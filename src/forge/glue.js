@@ -619,7 +619,7 @@ export function startRun(scene) {
       R.it.write();
       return b;
     })()),
-    bagMax: 48, // 알비온식 큰 가방 (5열 · 스크롤, 2026-11-28)
+    bagMax: 50, // 알비온식 큰 가방 (5열 × 10줄 · 스크롤, 2026-11-29)
     stones: 0, // 융합석: 탐험 중 주워 살아 돌아오면 거점에 쌓인다 (융합은 거점 융합로에서만 · 2026-11-29)
     mana: 100,
     maxMana: 100,
@@ -3191,7 +3191,7 @@ const SLOT_KO = { weapon: "무기", s1: "Q", s2: "E", magic: "R", armor: "방어
 // ── 거점 가방 · 저장되는 가방 (2026-11-28) ──
 //   가방(d.bag, 저장 키 목록)은 거점과 탐험에 같이 들고 다닌다. 살아 돌아오면 그대로, 쓰러지면 잃는다
 //   거점에서는 거점 장면(sc)에 가방을 그리고, 저장 데이터를 탐험 모양(fr)으로 바꿔 넘긴다. 바뀔 때마다 저장에 다시 쓴다
-export const BAG_MAX = 48;
+export const BAG_MAX = 50; // 5열 × 10줄 (2026-11-29)
 function hubFrOf() {
   const d = sd();
   d.bag ??= [];
@@ -3860,7 +3860,7 @@ export function pauseUI(h, view, L) {
     // 이번 탐험 요약 (어두운 홈)
     const fr = run?.fr, gold = Math.floor((run?.run?.gold ?? 0) + (run?.run?.milestoneGold ?? 0));
     add(h.add.rectangle(px + 12, y, PW - 24, 28, 0x060607, 0.55).setOrigin(0).setDepth(91.5).setStrokeStyle(1, 0x3d3331));
-    const cells = [["처치", `${run?.run?.kills ?? 0}`], ["골드", `${gold.toLocaleString()}`], ["가방", `${fr?.bag?.length ?? 0}/${fr?.bagMax ?? 48}`], ["융합석", `${stoneCount(fr)}`]];
+    const cells = [["처치", `${run?.run?.kills ?? 0}`], ["골드", `${gold.toLocaleString()}`], ["가방", `${fr?.bag?.length ?? 0}/${fr?.bagMax ?? 50}`], ["융합석", `${stoneCount(fr)}`]];
     const cw = (PW - 24) / cells.length;
     cells.forEach(([a, b], i) => {
       const cx = px + 12 + i * cw + cw / 2;
@@ -3980,9 +3980,11 @@ function albBag(h, B, add, slotBox, res, D) {
   ink(WX + 23, r1 - 9, `${bagGoldNow(sc).toLocaleString()}`, "tiny", ALB.C.ink);
   // 융합석 수는 따로 보이지 않는다 (가방 칸의 융합석 개수로 · 2026-11-29)
   fr.hub && ink(WX + 11, r1 + 4, `장착 ${SLOT_KEYS.filter((k) => fr.equip[k]).length}/5`, "tiny", ALB.C.label);
-  // 오른쪽: 정렬 · 능력치
+  // 오른쪽 위: 능력치 / 정렬은 가방 칸 바로 위 게이지 옆 (2026-11-29)
+  const DN = 23; // 칸·스크롤을 내린 양 (아래 여백 8px = 좌우 여백) · 게이지는 절반
+  const gy = WY + 112 + Math.round(DN / 2);
   const RAR = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4 }, KO = { weapon: 0, armor: 1, skill: 2, magic: 3, rune: 4, stone: 5 };
-  albBtn(h, add, WX + WW - 48, r1 - 14, 38, "정렬", () => {
+  albBtn(h, add, WX + WW - 48, gy + 3, 38, "정렬", () => {
     const P = bagSlots(fr);
     const items = P.filter(Boolean).sort((a, b) => (KO[a.kind] ?? 9) - (KO[b.kind] ?? 9) || (RAR[IT.RARITY_OF(b)] ?? 0) - (RAR[IT.RARITY_OF(a)] ?? 0) || IT.gradeOf(b) - IT.gradeOf(a));
     for (let i = 0; i < P.length; i++) P[i] = items[i] ?? null;
@@ -3990,12 +3992,10 @@ function albBag(h, B, add, slotBox, res, D) {
     R.j.play("click");
     renderBag(h);
   });
-  albBtn(h, add, WX + WW - 48, r1 + 2, 38, B.showStats ? "능력치▲" : "능력치", () => ((B.showStats = !B.showStats), R.j.play("click"), renderBag(h)), { style: B.showStats ? "paper" : "navy" });
-  // ── 용량 게이지 ──
-  const DN = 23; // 칸·스크롤을 내린 양 (아래 여백 8px = 좌우 여백) · 게이지는 절반
-  const gy = WY + 112 + Math.round(DN / 2);
-  ink(cx, gy - 1, `${fr.bag.length} / ${fr.bagMax}`, "tiny", ALB.C.ink).setOrigin(0.5, 0);
-  add(h.add.image(WX + 10, gy + 9, ALB.gaugeKey(h, 150, fr.bag.length / fr.bagMax)).setOrigin(0).setDepth(93));
+  albBtn(h, add, WX + WW - 48, r1 - 6, 38, B.showStats ? "능력치▲" : "능력치", () => ((B.showStats = !B.showStats), R.j.play("click"), renderBag(h)), { style: B.showStats ? "paper" : "navy" });
+  // ── 용량 게이지 (오른쪽에 정렬 단추 자리를 둔다) ──
+  ink(WX + 66, gy - 1, `${fr.bag.length} / ${fr.bagMax}`, "tiny", ALB.C.ink).setOrigin(0.5, 0);
+  add(h.add.image(WX + 10, gy + 9, ALB.gaugeKey(h, 112, fr.bag.length / fr.bagMax)).setOrigin(0).setDepth(93));
   // ── 가방 칸 5열 × 6줄 ──
   const COLS = 5, VR = 6, P = 31, GX = WX + 8 + 14, GY = WY + 126 + DN + 14;
   const rows = Math.ceil(fr.bagMax / COLS);

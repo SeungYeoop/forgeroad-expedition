@@ -54,7 +54,7 @@ export function panelFrame(P, S, title, R) {
 
 export function makeScreens(R, D) {
   const { Ne, it: SAVE, j, q, yt } = R;
-  const { mkItem, kindOf, itemIcon, IT, sd, STARTER, refresh, elCss, shopPrice, matCost, hubSellPrice, rarityDeco, BAG_MAX = 48 } = D;
+  const { mkItem, kindOf, itemIcon, IT, sd, STARTER, refresh, elCss, shopPrice, matCost, hubSellPrice, rarityDeco, BAG_MAX = 50 } = D;
   const matsOf = () => (sd().mats = sd().mats ?? {});
   const gkey = (id, g) => (g > 1 ? `${id}@${g}` : id);
   const gradeTag = (P, x, y, it, d = 207) => {
@@ -902,8 +902,9 @@ export function makeScreens(R, D) {
     const lx = B.bx, ly = B.by;
     bold(this, lx + 2, ly + 1, "팔 물건 고르기", "small");
     const GX = lx + 15, GY = ly + 32;
-    for (let k = 0; k < 48; k++) {
-      const c = k % 8, r = Math.floor(k / 8), x = GX + c * 31, y = GY + r * 31, R0 = bag[k];
+    const RP = Math.max(29, Math.min(31, Math.floor((B.bh - 46) / Math.ceil(BAG_MAX / 8))));
+    for (let k = 0; k < BAG_MAX; k++) {
+      const c = k % 8, r = Math.floor(k / 8), x = GX + c * 31, y = GY + r * RP, R0 = bag[k];
       aslot(this, x, y, R0?.it, { hi: k === this.sel && !!R0 });
       if (!R0) continue;
       const hit = A(this, sc.add.rectangle(x, y, 28, 28, 0, 0).setInteractive({ useHandCursor: !0 }), 208);

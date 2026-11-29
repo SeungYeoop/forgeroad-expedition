@@ -4151,8 +4151,9 @@ function albAltar(h, B, add, slotBox, res, WX, bottom) {
   } else if (ok && !B.fzFlare) {
     const g = add(h.add.image(rx, ry, "vx_glow").setTint(res.item.el ? elColor(res.item.el) : 0xffe0a0).setBlendMode(ADD).setDepth(93).setScale(1.3).setAlpha(lit ? 0.85 : 0.4));
     h.tweens.add({ targets: g, alpha: g.alpha * 0.45, scale: 1.65, duration: 650, yoyo: !0, repeat: -1 });
-    const ic = add(h.add.image(rx, ry, albIcon(sc, res.item)).setDepth(94).setAlpha(lit ? 1 : 0.5));
-    h.tweens.add({ targets: ic, y: ry - 3, duration: 900, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
+    // 미리보기도 칸 안에 (불 속에 아이콘만 떠 있지 않게)
+    add(h.add.image(rx, ry, ALB.slotKey("alb", !1, res.item)).setDepth(93.5).setAlpha(lit ? 1 : 0.75));
+    add(h.add.image(rx, ry, albIcon(sc, res.item)).setDepth(94).setAlpha(lit ? 1 : 0.5));
     for (const o of albBadges(h, rx, ry, res.item)) add(o.setAlpha(lit ? 1 : 0.5));
   }
   B.altar = { x: rx, y: ry };
@@ -4181,6 +4182,8 @@ function albAltar(h, B, add, slotBox, res, WX, bottom) {
   // 정보판: 새 조합 미리보기, 없으면 결과 자리에 놓인 다 된 물건
   const shown = ok && !outHere ? res.item : outHere ? fr.fzOut : null, full = outHere || lit;
   if (shown) {
+    // 물건이 있을 때만 칸 테두리 (빈 칸은 그리지 않는다)
+    add(h.add.image(SX, SY, ALB.slotKey("alb", !1, shown)).setDepth(93));
     add(h.add.image(SX, SY, albIcon(sc, shown)).setDepth(94).setAlpha(full ? 1 : 0.55));
     for (const o of albBadges(h, SX, SY, shown)) add(o.setAlpha(full ? 1 : 0.55));
     ink(IX + 42, IY + 9, cut(shown.name, 16), rarCss(shown), "small");

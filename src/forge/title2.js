@@ -165,28 +165,151 @@ export function buildTitle(sc, FG, o) {
   // 가로 순서 (←→): 게시판 · 시작 · 설정 · 초기화
   return { menu, sub, finish, isDone: () => done, order: [1, 0, 2, 3] };
 }
-// 알약 단추 (st0: red 시작 · navy · steel 초기화). armLabel이 오면 그 글일 때 진홍으로 (초기화 확인)
+// ── 타이틀 단추 (2026-11-29 고급판): 모서리를 깎은 쇠 판 · 금속 테 · 새긴 안쪽 선 · 유리 광택 ──
+//   s: 0 보통 · 1 마우스 올림(밝게) · 2 누름(어둡게, 광택 없음)
+const TB = {
+  red: { face: [0xe0505e, 0xa8202e, 0x520812], trim: [0xfff0b8, 0xd8a050, 0x6a3e14], ink: ["#ffe6a8", "#fff6d8"], glow: 0xff4050 },
+  navy: { face: [0x606a80, 0x3a4054, 0x1a1e28], trim: [0xf0d498, 0xb08850, 0x4e361a], ink: ["#e8c890", "#fff0cc"], glow: 0xffc070 },
+  steel: { face: [0x9e9a92, 0x6c6862, 0x383632], trim: [0xf4f0e8, 0xb0aca4, 0x4e4a46], ink: ["#ece6dc", "#ffffff"], glow: 0xfff0d8 },
+};
+const mixC = (a, b, t) => {
+  t = Math.max(0, Math.min(1, t));
+  const f = (s) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t);
+  return (f(16) << 16) | (f(8) << 8) | f(0);
+};
+const hex = (n) => "#" + n.toString(16).padStart(6, "0");
+const chamfer = (w, h) => Math.max(2, Math.min(6, Math.round(h / 5)));
+const trimW = (h) => (h >= 24 ? 2 : 1);
+// 깎은 사각형 안인가 (inset만큼 안쪽)
+const inShape = (x, y, w, h, c, k) => {
+  const L = k, Rr = w - 1 - k, T = k, B = h - 1 - k;
+  if (x < L || x > Rr || y < T || y > B) return !1;
+  const cc = Math.max(0, c - k * 0.55);
+  return x - L + (y - T) >= cc && Rr - x + (y - T) >= cc && x - L + (B - y) >= cc && Rr - x + (B - y) >= cc;
+};
+function tbtnKey(sc, w, h, st, s) {
+  const k = `tb2_${w}x${h}_${st}_${s}`;
+  if (sc.textures.exists(k)) return k;
+  const T = TB[st] ?? TB.navy, c = chamfer(w, h), tw = trimW(h), big = h >= 24;
+  const cv = sc.textures.createCanvas(k, w, h), g = cv.getContext();
+  const lite = s === 1 ? 0.16 : 0, dark = s === 2 ? 0.22 : 0;
+  const hs = (x, y) => (((x * 73856093) ^ (y * 19349663)) >>> 0) % 1000 / 1000;
+  const fi = 2 + tw; // 얼굴이 시작되는 안쪽 깊이
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      if (!inShape(x, y, w, h, c, 0)) continue;
+      let col;
+      if (!inShape(x, y, w, h, c, 1)) col = 0x08060a;
+      else if (!inShape(x, y, w, h, c, 1 + tw)) {
+        // 금속 테: 위는 밝게 · 아래는 짙게, 왼쪽 위 빛
+        const v = y / (h - 1);
+        col = v < 0.4 ? mixC(T.trim[0], T.trim[1], v / 0.4) : mixC(T.trim[1], T.trim[2], (v - 0.4) / 0.6);
+        x < w * 0.12 && (col = mixC(col, 0xffffff, 0.08));
+      } else if (!inShape(x, y, w, h, c, fi)) col = mixC(T.face[2], 0x000000, 0.55); // 새긴 홈
+      else {
+        const v = (y - fi) / Math.max(1, h - 1 - 2 * fi);
+        col = v < 0.5 ? mixC(T.face[0], T.face[1], v * 2) : mixC(T.face[1], T.face[2], (v - 0.5) * 2);
+        // 유리 광택 (위 40%) · 누르면 없다
+        s !== 2 && v < 0.42 && (col = mixC(col, 0xffffff, 0.13 * (1 - v / 0.42)));
+        // 얼굴 첫 줄 밝은 선 · 마지막 줄 그늘
+        !inShape(x, y - 1, w, h, c, fi) && (col = mixC(col, 0xffffff, s === 2 ? 0.05 : 0.32));
+        !inShape(x, y + 1, w, h, c, fi) && (col = mixC(col, 0x000000, 0.3));
+        // 큰 단추: 안쪽에 한 번 더 새긴 얇은 테
+        big && inShape(x, y, w, h, c, fi + 2) && !inShape(x, y, w, h, c, fi + 3) && (col = mixC(col, T.trim[1], 0.32));
+        col = mixC(col, hs(x, y) > 0.5 ? 0xffffff : 0x000000, 0.02);
+      }
+      lite && (col = mixC(col, 0xffffff, lite));
+      dark && (col = mixC(col, 0x000000, dark));
+      g.fillStyle = hex(col);
+      g.fillRect(x, y, 1, 1);
+    }
+  // 양옆 가운데 작은 쇠 마름모 (테 위 장식)
+  const my = Math.floor(h / 2), d = big ? 3 : 2;
+  for (const ex of [tw + 1, w - 2 - tw]) {
+    for (let j = -d; j <= d; j++) for (let i = -(d - Math.abs(j)); i <= d - Math.abs(j); i++) {
+      const col = j < 0 ? T.trim[0] : T.trim[2];
+      g.fillStyle = hex(mixC(dark ? mixC(col, 0, dark) : col, 0xffffff, lite));
+      g.fillRect(ex + i, my + j, 1, 1);
+    }
+  }
+  cv.refresh();
+  return k;
+}
+// 마우스를 올리면 얼굴을 비스듬히 훑는 빛 (프레임 10장)
+function shineKey(sc, w, h, f) {
+  const k = `tb2s_${w}x${h}_${f}`;
+  if (sc.textures.exists(k)) return k;
+  const c = chamfer(w, h), fi = 2 + trimW(h), cv = sc.textures.createCanvas(k, w, h), g = cv.getContext();
+  const bx = -h + ((w + 2 * h) * f) / 9;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      if (!inShape(x, y, w, h, c, fi)) continue;
+      const dd = Math.abs(x - bx + (y - h / 2) * 0.7);
+      if (dd > 5) continue;
+      g.fillStyle = `rgba(255,248,230,${dd < 1.5 ? 0.55 : 0.28 * (1 - (dd - 1.5) / 3.5)})`;
+      g.fillRect(x, y, 1, 1);
+    }
+  cv.refresh();
+  return k;
+}
+// 단추 하나 (st0: red 시작 · navy · steel 초기화). 밝아지는 것은 마우스를 올렸을 때만 (방향키로 고를 때는 예외)
 function plate(sc, o, put, x, y, w, h, label, st0, font, i) {
   x = Math.round(x), y = Math.round(y);
-  let st = st0, sel = !1, hov = !1;
+  let st = st0, sel = !1, hov = !1, down = !1;
   const P = {};
-  // 시작 단추 양옆 쇠 삼각형은 뺐다 (2026-11-29)
-  const bg = put(sc.add.image(x, y, ALB.pillKey(sc, w, h, st)).setOrigin(0).setInteractive({ useHandCursor: !0 }));
-  const col = () => (st === "red" ? "#ffe27a" : st === "steel" ? "#f0ece4" : ALB.C.gold);
+  const KB = (o.kbMode ??= { on: !1, all: [] });
+  const glow = put(sc.add.image(x + w / 2, y + h / 2, "vx_glow").setBlendMode(R.zt.BlendModes.ADD).setScale((w + 16) / 24, (h + 12) / 24).setAlpha(0));
+  const bg = put(sc.add.image(x, y, tbtnKey(sc, w, h, st, 0)).setOrigin(0).setInteractive({ useHandCursor: !0 }));
+  const shine = put(sc.add.image(x, y, shineKey(sc, w, h, 0)).setOrigin(0).setBlendMode(R.zt.BlendModes.ADD).setVisible(!1));
   const dy = font === "big" ? 9 : font === "small" ? 6 : 4;
-  const t = put(R.ct(sc, x + w / 2, y + Math.floor(h / 2) - dy, label, font, col(), ALB.darkStyle).setOrigin(0.5, 0));
-  const upd = () => (bg.setTexture(ALB.pillKey(sc, w, h, st, sel || hov ? 1 : 0)), t.setColor(col()));
-  bg.on("pointerover", () => ((hov = !0), upd(), o.onPick?.(i, !1)));
-  bg.on("pointerout", () => ((hov = !1), upd()));
-  bg.on("pointerdown", () => o.onPick?.(i, !0));
-  P.select = (v) => ((sel = v), upd(), P.onSel?.(v)); // 고른 단추 아래 금색 쐐기는 뺐다 (2026-11-29)
+  const ty = y + Math.floor(h / 2) - dy;
+  const t = put(R.ct(sc, x + w / 2, ty, label, font, TB[st].ink[0], { ...ALB.darkStyle, stroke: "#140a06", strokeThickness: font === "big" ? 3 : 2 }).setOrigin(0.5, 0));
+  let sweep = null;
+  const runShine = () => {
+    sweep?.remove();
+    let f = 0;
+    shine.setVisible(!0).setTexture(shineKey(sc, w, h, 0));
+    sweep = sc.time.addEvent({ delay: 34, repeat: 9, callback: () => (++f > 9 ? shine.setVisible(!1) : shine.setTexture(shineKey(sc, w, h, f))) });
+  };
+  const lit = () => hov || (sel && KB.on);
+  const upd = () => {
+    const L = lit(), s = down ? 2 : L ? 1 : 0;
+    bg.setTexture(tbtnKey(sc, w, h, st, s));
+    t.setColor(TB[st].ink[L ? 1 : 0]).setY(ty + (down ? 1 : 0));
+    sc.tweens.killTweensOf(glow);
+    sc.tweens.add({ targets: glow, alpha: L ? (st === "red" ? 0.26 : 0.2) : 0, duration: 140 });
+    glow.setTint(TB[st].glow);
+    P.onSel?.(L);
+  };
+  bg.on("pointerover", () => {
+    KB.on = !1, KB.all.forEach((p) => p !== P && p.refresh());
+    hov = !0, upd(), runShine(), o.onPick?.(i, !1);
+  });
+  bg.on("pointerout", () => ((hov = !1), (down = !1), upd()));
+  bg.on("pointerdown", () => {
+    down = !0, upd();
+    sc.time.delayedCall(90, () => ((down = !1), upd(), o.onPick?.(i, !0)));
+  });
+  P.select = (v) => {
+    const was = sel;
+    sel = v, upd();
+    v && !was && KB.on && runShine();
+  };
+  P.refresh = upd;
   // 글이 바뀌면 (초기화 확인) 진홍으로 · 단추 폭을 넘으면 글을 줄인다
   P.set = (s) => {
     t.setText(s).setScale(1);
-    t.width > w - 8 && t.setScale((w - 8) / t.width, 1);
+    t.width > w - 10 && t.setScale((w - 10) / t.width, 1);
     st = s === label ? st0 : "red";
     upd();
   };
+  KB.all.push(P);
+  // 방향키를 쓰면 고른 단추가 밝아지고, 마우스를 움직이면 다시 마우스 기준
+  if (!KB.hooked) {
+    KB.hooked = 1;
+    sc.input.keyboard?.on("keydown", (e) => /Arrow|^[wasdWASD]$/.test(e.key) && !KB.on && ((KB.on = !0), KB.all.forEach((p) => p.refresh())));
+    sc.input.on("pointermove", () => KB.on && ((KB.on = !1), KB.all.forEach((p) => p.refresh())));
+  }
   return P;
 }
 export function titleUpdate(sc, FG) {

@@ -2395,7 +2395,7 @@ export function onKill(sc, T) {
   if (T.opts?.midBoss) {
     // 중간 보스: 아이템 잔뜩 + 융합석
     const n = 1 + (Math.random() < 0.5 ? 1 : 0);
-    for (let i = 0; i < n; i++) sc.time.delayedCall(i * 120, () => dropItem(sc, x, y - 6, randomItem(sc)));
+    for (let i = 0; i < n; i++) sc.time.delayedCall(i * 120, () => dropItem(sc, x, y - 6, randomItem(sc, void 0, 0, 0.4)));
     sc.time.delayedCall(n * 120, () => gainStoneDrop(sc, x, y));
     dropMat(sc, x, y - 6, 3 + Math.floor(Math.random() * 3));
     sc.dropGold?.(x, y - 10, 220);
@@ -2433,7 +2433,7 @@ export function chestLoot(sc, x, y, tier) {
     if (Math.random() >= p) return;
     // 전설 상자 첫 아이템은 반드시 한 등급 위 (25%는 두 등급 위)
     const up = tier === 3 && i === 0 ? (Math.random() < 0.25 ? 2 : 1) : Math.random() < L.up ? 1 : 0;
-    jobs.push(() => dropItem(sc, x, y, randomItem(sc, void 0, up)));
+    jobs.push(() => dropItem(sc, x, y, randomItem(sc, void 0, up, tier >= 3 ? 1.5 : tier === 2 ? 0.5 : 0)));
   });
   const st = Math.floor(L.stones) + (Math.random() < L.stones % 1 ? 1 : 0);
   for (let i = 0; i < st; i++) jobs.push(() => gainStoneDrop(sc, x, y));
@@ -2518,12 +2518,14 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
   return v;
 }
 const KO2K = { 무기: "weapon", 스킬: "skill", 마법: "magic", 방어구: "armor", 각인: "rune" };
-export function randomItem(sc, hint, up = 0) {
+// magicW: 마법이 나올 무게 (2026-11-29 마법 제한 — 기본 0: 몬스터·일반 상자에서는 마법이 안 나온다. 황금·전설 상자 · 보스만 준다)
+export function randomItem(sc, hint, up = 0, magicW = 0) {
   const reg = sc.currentRegion?.()?.idx ?? 0;
   let kinds = null;
   if (hint) for (const [ko, k] of Object.entries(KO2K)) hint.includes(ko) && (kinds = [...(kinds ?? []), k]);
-  const pool = IT.dropPool(Math.min(11, reg), kinds);
-  const w = { weapon: 2, skill: 3, magic: 3, armor: 1.6, rune: 2.4 };
+  kinds && !magicW && (kinds = kinds.filter((k) => k !== "magic")), kinds && !kinds.length && (kinds = null);
+  const w = { weapon: 2, skill: 3, magic: magicW, armor: 1.6, rune: 2.4 };
+  const pool = IT.dropPool(Math.min(11, reg), kinds).filter((x) => w[x.kind] > 0);
   let tot = pool.reduce((s, x) => s + w[x.kind], 0);
   let r = Math.random() * tot;
   const g = Math.min(IT.GRADE_MAX, IT.dropGrade(reg) + up);
@@ -2773,6 +2775,11 @@ export function onBossKilled(sc, T) {
   try { fameOnKill(sc, { def: { hp: (T.def?.hp ?? 600) / 4, atk: T.def?.atk ?? 20 } }, 10); } catch (e) {}
   const fr = sc.fr;
   if (!fr) return;
+  // 보스: 35%로 마법 하나 (마법을 얻는 몇 안 되는 길)
+  if (Math.random() < 0.35) {
+    const mg = randomItem(sc, "마법", 1, 1);
+    mg?.kind === "magic" && sc.time.delayedCall(400, () => sc.fr && dropItem(sc, T.cx, T.cy - 10, mg));
+  }
   T.def?.relic && fr.relicIds.push(T.def.relic);
   gainStone(sc, 1);
   const [bx, by] = T?.body ? tc(T) : [sc.player.cx, sc.player.cy];
@@ -5448,7 +5455,8 @@ function basePrice(id) {
   const sh = (sd().shop ?? []).find((x) => x.key === id);
   return sh ? sh.price : 220;
 }
-export const shopPrice = (id, g) => Math.round(basePrice(id) * IT.GRADE_PRICE[g]);
+// 마법은 상점에서 아주 비싸다 (×20, 2026-11-29)
+export const shopPrice = (id, g) => Math.round(basePrice(id) * IT.GRADE_PRICE[g] * (IT.BASE[id]?.kind === "magic" ? 20 : 1));
 // 등급 g를 사는 데 드는 재료 {mat, n}
 export const matCost = (g) => null; // 재료는 뺐다
 // 거점 창고에서 팔 때 값 (산 값의 30%)

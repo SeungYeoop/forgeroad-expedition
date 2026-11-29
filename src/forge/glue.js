@@ -2467,6 +2467,7 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
     ch = null;
     bar.clear();
     spr.setPosition(x, y + 1);
+    setPrompt();
   };
   v.update = (dt) => {
     t += dt;
@@ -2538,6 +2539,7 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
     if (ch) return;
     const p = sc.player;
     ch = { t: 0, dur: CHEST_T[tier], px: p.cx, hp: p.hp, tick: 0 };
+    v.prompt = void 0; // 여는 동안은 이름 표시를 숨긴다 (진행 막대가 가려지지 않게)
     R.j.play("open", 0.5);
   };
   return v;
@@ -2580,24 +2582,42 @@ function openChestWin(sc, st, tier) {
   sc.fr.__chest = st;
   openBagOn(h, sc, { free: !1, legend: !1, chest: st, chestTier: tier });
 }
-// ── 상자 창 (왼쪽, 2026-11-30 진짜 상자): 젖힌 뚜껑 이름판 · 천 깐 안쪽에 내용물 6×4 · 앞판 아래 모두 가져가기 ──
+// ── 상자 전리품 창 (2026-11-30 알비온식 작은 창 · 상자 모양): 아치 뚜껑 이름판 · 천 깐 칸 3열(휠로 넘김) · 예상 값 · 모두 가져가기 ──
 function albChestWin(h, B, add, slotBox) {
-  const sc = B.sc, fr = sc.fr, { ct } = R, st = B.opts.chest, tier = B.opts.chestTier ?? 0, ADD = R.zt.BlendModes.ADD;
-  const AX = 4, AY = 8, L = CHA.CL;
+  const sc = B.sc, fr = sc.fr, { ct } = R, st = B.opts.chest, tier = B.opts.chestTier ?? 0, ADD = R.zt.BlendModes.ADD, L = CHA.CL;
+  const AX = 152, AY = Math.round((R.xt - CHA.CH) / 2);
+  add(h.add.image(AX + 3, AY + 4, CHA.chestWinKey(h, tier)).setOrigin(0).setTint(0x000000).setAlpha(0.35).setDepth(90.8)); // 그림자
   add(h.add.image(AX, AY, CHA.chestWinKey(h, tier)).setOrigin(0).setDepth(91));
   add(h.add.zone(AX, AY, CHA.CW, CHA.CH).setOrigin(0).setInteractive().setDepth(90.6));
   const items = st.contents ?? [];
-  // 이름판
-  add(ct(h, AX + L.plate[0], AY + L.plate[1] - 5, CHS.TIER_NAME[tier], "small", CHS.TIER_CSS[tier], { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(0.5, 0).setDepth(95));
-  // 안쪽에서 새어 나오는 등급 빛 (황금 · 전설은 더 밝게)
+  add(ct(h, AX + L.plate[0], AY + L.plate[1] - 4, CHS.TIER_NAME[tier], "tiny", CHS.TIER_CSS[tier], { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(0.5, 0).setDepth(95));
+  // 닫기
+  const cl = add(h.add.image(AX + CHA.CW - 15, AY + 26, "alb_close").setOrigin(0).setDepth(96).setInteractive({ useHandCursor: !0 }));
+  cl.on("pointerover", () => cl.setTexture("alb_close_hov")), cl.on("pointerout", () => cl.setTexture("alb_close")), cl.on("pointerdown", () => closeBag(h));
+  // 안쪽 빛 (등급 색)
   const [cx0, cy0, cx1, cy1] = L.cav;
-  const gl = add(h.add.image(AX + (cx0 + cx1) / 2, AY + cy0 + 10, "vx_glow").setTint(CHS.TIER_COLOR[tier]).setBlendMode(ADD).setDepth(92).setScale(8, 2).setAlpha(0.1 + tier * 0.07));
+  const gl = add(h.add.image(AX + (cx0 + cx1) / 2, AY + cy0 + 6, "vx_glow").setTint(CHS.TIER_COLOR[tier]).setBlendMode(ADD).setDepth(92).setScale(4, 1.2).setAlpha(0.12 + tier * 0.07));
   h.tweens.add({ targets: gl, alpha: gl.alpha * 0.45, duration: 1100, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
-  tier >= 2 && add(h.add.particles(AX + (cx0 + cx1) / 2, AY + cy0 + 6, "vx_px", { x: { min: -100, max: 100 }, speedY: { min: -26, max: -8 }, lifespan: 1400, frequency: tier === 3 ? 70 : 160, tint: tier === 3 ? [0xd8a0ff, 0xfff0b0] : [0xfff0a0, 0xffd060], alpha: { start: 0.9, end: 0 }, blendMode: ADD }).setDepth(92.2));
-  // 내용물 칸 (천 위)
-  const COLS = 6, GAP = 39, GX = AX + Math.round((cx0 + cx1 - (COLS - 1) * GAP) / 2), GY = AY + cy0 + 22;
-  for (let i = 0; i < 24; i++) slotBox(GX + (i % COLS) * GAP, GY + Math.floor(i / COLS) * GAP, { where: "chest", key: i }, { type: "chest", key: i }, "alb");
-  albBtn(h, add, AX + 70, AY + L.btnY, CHA.CW - 140, "모두 가져가기", () => {
+  // 칸 3열 × 보이는 4줄 (넘치면 휠)
+  const COLS = 3, VR = 4, P = 31, rows = Math.max(VR, Math.ceil(items.length / COLS));
+  B.chScroll = Math.max(0, Math.min(rows - VR, B.chScroll ?? 0));
+  const GX = AX + cx0 + 18, GY = AY + cy0 + 18;
+  for (let r = 0; r < VR; r++) for (let c2 = 0; c2 < COLS; c2++) {
+    const i = (B.chScroll + r) * COLS + c2;
+    slotBox(GX + c2 * 33, GY + r * P, { where: "chest", key: i }, { type: "chest", key: i }, "alb");
+  }
+  B.chestBox = { x: AX + cx0, y: AY + cy0, w: cx1 - cx0, h: cy1 - cy0, rows, VR };
+  if (rows > VR) {
+    const rx = AX + cx1 - 6, rh = cy1 - cy0 - 8, th = Math.max(10, Math.round((rh * VR) / rows));
+    add(h.add.image(rx, AY + cy0 + 4, ALB.railKey(h, rh)).setOrigin(0).setDepth(93));
+    add(h.add.image(rx, AY + cy0 + 4 + Math.round(((rh - th) * B.chScroll) / (rows - VR)), ALB.thumbKey(h, th)).setOrigin(0).setDepth(94));
+  }
+  // 예상 값 (판매소 기준)
+  const val = items.reduce((s2, it) => s2 + (it ? hubSellPrice(itemKey(it)) : 0), 0);
+  add(ct(h, AX + 9, AY + L.valY, "예상 값", "tiny", "#c8b49a", { ...ALB.darkStyle }).setDepth(95));
+  add(h.add.image(AX + CHA.CW - 14, AY + L.valY + 5, "icon_gold").setDepth(95));
+  add(ct(h, AX + CHA.CW - 20, AY + L.valY, val.toLocaleString(), "tiny", "#ffe08a", { ...ALB.darkStyle }).setOrigin(1, 0).setDepth(95));
+  albBtn(h, add, AX + 9, AY + L.btnY, CHA.CW - 18, "모두 가져가기", () => {
     let n = 0, full = !1;
     for (let i = 0; i < items.length; i++) if (items[i]) backToBag(fr, items[i]) ? ((items[i] = null), n++) : (full = !0);
     n && R.j.play("coin", 0.8);
@@ -3626,7 +3646,11 @@ function openBagOn(h, sc, opts) {
   // 휠: 가방 칸 위에서 굴리면 줄을 넘긴다
   B.onWheel = (p, objs, dx, dy) => {
     const inB = (G) => G && dy && p.x >= G.x && p.x <= G.x + G.w && p.y >= G.y && p.y <= G.y + G.h;
-    const G = B.gridBox, S = B.stashBox;
+    const G = B.gridBox, S = B.stashBox, CB = B.chestBox;
+    if (B.opts.chest && inB(CB)) {
+      const s = Math.max(0, Math.min(CB.rows - CB.VR, (B.chScroll ?? 0) + (dy > 0 ? 1 : -1)));
+      return void (s !== B.chScroll && ((B.chScroll = s), renderBag(h)));
+    }
     if (inB(S)) {
       const s = Math.max(0, Math.min(S.rows - S.VR, (B.stScroll ?? 0) + (dy > 0 ? 1 : -1)));
       return void (s !== B.stScroll && ((B.stScroll = s), renderBag(h)));
@@ -4454,7 +4478,7 @@ function albBag(h, B, add, slotBox, res, D) {
   if (B.opts.stash) albStash(h, B, add, slotBox, WX, D);
   // ── 알림 (아래 가운데 짙은 작은 판) ──
   if (B.msg) {
-    const mx = Math.round(B.albStashX ? (B.albStashX + WX) / 2 : B.opts.fuse || B.opts.sell || B.opts.chest ? (4 + FZW + WX) / 2 : (WX - 8) / 2); // 융합로가 열려 있으면 융합로와 가방 사이
+    const mx = Math.round(B.albStashX ? (B.albStashX + WX) / 2 : B.opts.fuse || B.opts.sell ? (4 + FZW + WX) / 2 : (WX - 8) / 2); // 융합로가 열려 있으면 융합로와 가방 사이
     const t = ct(h, mx, Hh - 22, B.msg, "tiny", "#e8d0b0", ALB.darkStyle).setOrigin(0.5, 0).setDepth(97);
     const pw = Math.ceil(t.width) + 14;
     add(h.add.rectangle(Math.round(mx - pw / 2), Hh - 26, pw, 16, 0x141318, 0.86).setOrigin(0).setStrokeStyle(1, 0x3d3331).setDepth(96.5));

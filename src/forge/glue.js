@@ -74,10 +74,10 @@ export function bind(refs) {
 
 // ── 저장 ─────────────────────────────────────────────
 export const STARTER = {
-  weapon: [["W01", 0], ["W02", 150], ["W03", 150], ["W14", 180]],
-  armor: [["A01", 0], ["A02", 140], ["A04", 120], ["A08", 160]],
-  skill: [["S01", 0], ["S02", 120], ["S04", 120], ["S15", 140], ["S05", 160]],
-  magic: [["M01", 0], ["M05", 140], ["M09", 140], ["M13", 140], ["M17", 140], ["M21", 140], ["M25", 160], ["M29", 160]],
+  weapon: [["W01", 60], ["W02", 150], ["W03", 150], ["W14", 180]],
+  armor: [["A01", 60], ["A02", 140], ["A04", 120], ["A08", 160]],
+  skill: [["S01", 50], ["S02", 120], ["S04", 120], ["S15", 140], ["S05", 160]],
+  magic: [["M01", 50], ["M05", 140], ["M09", 140], ["M13", 140], ["M17", 140], ["M21", 140], ["M25", 160], ["M29", 160]],
 };
 export function saveDefaults() {
   return { owned: ["W01", "A01", "S01", "M01"], equip: { weapon: "W01", s1: "S01", s2: null, magic: "M01", armor: "A01" } };
@@ -87,7 +87,6 @@ const sd = () => {
   IT.bindDestiny(d);
   (!d.fr || !Array.isArray(d.fr.owned)) && (d.fr = saveDefaults());
   d.fr.equip = { ...saveDefaults().equip, ...(d.fr.equip ?? {}) };
-  for (const id of ["W01", "A01", "S01", "M01"]) d.fr.owned.includes(id) || d.fr.owned.push(id);
   return d.fr;
 };
 
@@ -3424,9 +3423,9 @@ function dragMove(h, p) {
       const ok = t && canDrop(B, D.it, D.ent, t);
       B.hlImg = B.hlImg ?? h.add.image(0, 0, "vx_glow").setBlendMode(R.zt.BlendModes.ADD).setDepth(98);
       B.hlBox = B.hlBox ?? h.add.rectangle(0, 0, 10, 10).setStrokeStyle(2, 0x9aff9a).setDepth(98);
-      B.hlImg.setVisible(!!ok).setTint(0x80ff90).setAlpha(0.7);
-      B.hlBox.setVisible(!!ok);
-      ok && (B.hlImg.setPosition(t.x + t.w / 2, t.y + t.h / 2).setScale(Math.max(t.w, t.h) / 22), B.hlBox.setPosition(t.x + t.w / 2, t.y + t.h / 2).setSize(t.w + 2, t.h + 2));
+      B.hlImg.setVisible(!1);
+      B.hlBox.setVisible(!1);
+      !1 && (B.hlImg.setPosition(t.x + t.w / 2, t.y + t.h / 2).setScale(Math.max(t.w, t.h) / 22), B.hlBox.setPosition(t.x + t.w / 2, t.y + t.h / 2).setSize(t.w + 2, t.h + 2));
     }
   }
 }
@@ -3613,7 +3612,7 @@ function canDrop(B, it, srcEnt, tgt) {
 }
 // ── 인벤토리: 옷장(장비) · 가죽 배낭(가방) · 돌 제단(융합) ──
 const INK = "#2a1709", INK2 = "#5c3d22", INK_R = "#8a1a0e";
-const parRar = (it) => ({ common: "#3a2a1a", uncommon: "#1d6418", rare: "#183f88", epic: "#621a92", legendary: "#8a5200" })[IT.RARITY_OF(it)];
+const parRar = () => "#3a2a1a"; // 희귀도 색은 쓰지 않는다 (2026-11-29)
 const LIGHT = "#f4e4c4", LIGHT2 = "#c8b08a";
 function renderBag(h) {
   const B = h.frBag;
@@ -3642,14 +3641,10 @@ function renderBag(h) {
     const over = B.hl === `${tgt.type}:${tgt.key}`;
     const ok = D ? canDrop(B, D.it, D.ent, tgt) : !1;
     const hov = B.hover?.e && sameEnt(B.hover.e, e);
-    const hi = (over && ok) || hov;
+    const hi = hov && !D; // 끌어다 놓을 때 칸은 빛나지 않는다 (2026-11-29)
     const bg = add(h.add.image(x, y, slotKey(style, big, hi, it)).setDepth(93).setInteractive({ useHandCursor: !!it }));
-    B.slots.push({ bg, e, style, big, it, lock: over && ok });
+    B.slots.push({ bg, e, style, big, it, lock: !1 });
     const sw = bg.width, shh = bg.height;
-    if (D && !sameEnt(D.ent, e) && ok) {
-      const g = add(h.add.image(x, y, "vx_glow").setTint(0x80ff90).setBlendMode(ADD).setDepth(93).setScale(over ? 1.1 : 0.7).setAlpha(over ? 0.7 : 0.35));
-      void g;
-    }
     B.hits.push({ x: x - sw / 2, y: y - shh / 2, w: sw, h: shh, ...tgt });
     bg.on("pointerdown", (p) => {
       if (!it) return;
@@ -3924,7 +3919,6 @@ function albBadges(h, x, y, it) {
   if (isStone(it)) return [R.ct(h, x + o + 3, y + o - 6, `${it.count ?? 1}`, "tiny", "#f4ecd8", { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(1, 0).setDepth(94.7)];
   out.push(badgeAt(h, x - o, y - o, `alb_badge_tier_${IT.gradeOf(it)}`).setDepth(94.6));
   const rar = IT.RARITY_OF(it);
-  (rar !== "common" || it.tier > 0) && out.push(badgeAt(h, x + o, y + o, `alb_badge_${rar}${it.tier ? "_" + it.tier : ""}`).setDepth(94.6));
   return out;
 }
 function albBtn(h, add, x, y, w, label, cb, o = {}) {
@@ -4227,7 +4221,7 @@ function albDetail(h) {
   const nm = t(DX + 44, DY + 6, it.name, "small", nameCol, { wordWrap: { width: DW - 52, useAdvancedWrap: !0 } });
   const rk = { common: "일반", uncommon: "고급", rare: "희귀", epic: "영웅", legendary: "전설" }[IT.RARITY_OF(it)];
   let y = DY + 6 + Math.max(12, nm.height) + 1;
-  t(DX + 44, y, `${IT.KIND_KO[it.kind]}${it.el ? " · " + IT.elName(it.el) : ""} · ${rk}`, "tiny", ALB.C.label);
+  t(DX + 44, y, `${IT.KIND_KO[it.kind]}${it.el ? " · " + IT.elName(it.el) : ""}`, "tiny", ALB.C.label);
   y += 10;
   t(DX + 44, y, isStone(it) ? `${it.count ?? 1}개` : it.tier === 0 ? (it.relic ? "보스 유물" : "기본 아이템") : `${it.catKo ?? ""} ${IT.TIER_KO[it.tier]}`, "tiny", ALB.C.label);
   y = Math.max(y + 12, DY + 43);
@@ -4261,7 +4255,6 @@ function albDetail(h) {
   const DH = Math.min(maxBottom - DY, y - DY + 9);
   frame.setTexture(ALB.ironKey(h, DW, DH));
   // 오른쪽 아래 모서리: 희귀도 고리
-  add(badgeAt(h, DX + DW - 8, DY + DH - 6, `alb_badge_${IT.RARITY_OF(it)}${it.tier ? "_" + it.tier : ""}`).setDepth(94.6));
 }
 // ── 알비온식 창고 (2026-11-28): 가방 창 왼쪽에 같은 종이 창 한 장
 //   화면 왼쪽 끝 (가방은 오른쪽 끝, 상세창은 그 사이 · 2026-11-28 요청)

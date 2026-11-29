@@ -395,45 +395,149 @@ export function lamp2() {
     for (let j = 0; j < 4; j++) for (let i = -4 + j; i <= 4 - j; i++) B.put(13 + i, g - j, T5(PAL.stone, 0.3 - i / 5));
   });
 }
-// 융합로 (2026-11-29): 막돌로 쌓은 둥근 가마 + 굴뚝 + 불타는 아치 입구, 앞돌에 푸른 융합 문양 · 옆에 융합석 결정 · 모루
-export const fusionForge = () => art(120, 150, (B, L) => {
-  const g = 149, cx = 58;
-  // 바닥 판석
-  fieldstone(B, cx - 54, g - 7, cx + 54, g, 41, () => !0, (x) => -((x - cx) / 54) * 0.3);
-  // 굴뚝 (뒤, 오른쪽 위로)
-  fieldstone(B, cx + 8, g - 140, cx + 28, g - 60, 42, () => !0, (x) => -((x - cx - 18) / 10) * 0.45);
-  for (let i = cx + 5; i <= cx + 31; i++) for (let j = 0; j < 4; j++) B.put(i, g - 141 - j, T5(PAL.stone, 0.3 - j * 0.25 - (i - cx - 5) * 0.03));
-  // 가마 몸통: 아래가 넓은 둥근 돔
-  const dome = (x, y) => { const t = (g - 7 - y) / 84; return t >= 0 && t <= 1 && Math.abs(x - cx) <= 46 * Math.sqrt(1 - t * t * 0.92); };
-  fieldstone(B, cx - 46, g - 91, cx + 46, g - 7, 43, dome, (x, y) => -((x - cx) / 46) * 0.55 - Math.max(0, (y - (g - 30)) / 60));
-  // 아치 입구: 짙은 테 → 불
-  const ay = g - 8, aw = 17, ah = 34;
-  for (let j = 0; j < ah + 4; j++) for (let i = -aw - 4; i <= aw + 4; i++) {
-    const r = j > ah - aw ? Math.hypot(i, j - (ah - aw)) : Math.abs(i);
-    if (r > aw + 3.5 || (j > ah - aw && j - (ah - aw) > aw + 3.5)) continue;
-    const X = cx + i, Y = ay - j;
-    if (r > aw) B.put(X, Y, T5(RST, 0.25 - i / 30 - (r - aw) * 0.2));
-    else B.put(X, Y, FIRE[Math.min(4, Math.floor((r / aw) * 2.6 + (j / ah) * 1.6))]);
+// 융합로 (2026-11-29 고급판): 다듬은 돌 2단 기단 · 반듯한 마름돌 가마(쇠띠 두 줄 · 리벳) · 쐐기돌 아치와 반쯤 연 쇠문 · 불 혀
+//   · 돔 앞 푸른 융합 문양(겹친 두 고리) · 쇠 갓 굴뚝 · 왼쪽 가죽 풀무 · 오른쪽 그루터기 위 모루와 망치 · 앞 쇠 바구니 융합석 결정
+export const fusionForge = () => art(168, 186, (B, L) => {
+  const g = 185, cx = 84;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  // ── 기단 2단 (다듬은 판석) ──
+  const slab = (x0, x1, y0, y1, seed) => {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const blk = Math.floor((x - x0 + (y0 % 2) * 9) / 18), edge = (x - x0 + (y0 % 2) * 9) % 18 === 0;
+      let v = 0.3 - ((x - cx) / (x1 - x0)) * 0.7 + tx(x, y, 0.3, seed + blk) + (hash(blk, seed) - 0.5) * 0.3;
+      y === y0 && (v += 0.55);
+      y === y1 && (v = -0.95);
+      edge && (v = -0.8);
+      B.put(x, y, T5(PAL.stone, v));
+    }
+  };
+  slab(cx - 78, cx + 78, g - 7, g, 51);
+  slab(cx - 66, cx + 66, g - 15, g - 8, 52);
+  // ── 가마 몸통: 아래 넓고 위로 좁아지는 마름돌, 위는 돔 ──
+  const bodyTop = g - 98, bodyBot = g - 16;
+  const halfAt = (y) => (y >= bodyTop ? lerp(52, 44, (bodyBot - y) / (bodyBot - bodyTop)) : 44 * Math.sqrt(Math.max(0, 1 - ((bodyTop - y) / 26) ** 2)));
+  const domeTop = bodyTop - 26;
+  // 아치 입구 모양
+  const mW = 19, mBot = bodyBot, mMid = bodyBot - 30;
+  const inMouth = (x, y) => y <= mBot && (y >= mMid ? Math.abs(x - cx) <= mW : Math.hypot(x - cx, y - mMid) <= mW);
+  const inRing = (x, y) => !inMouth(x, y) && y <= mBot && (y >= mMid ? Math.abs(x - cx) <= mW + 7 : Math.hypot(x - cx, y - mMid) <= mW + 7);
+  for (let y = domeTop; y <= bodyBot; y++) {
+    const hw = halfAt(y);
+    const row = Math.floor((bodyBot - y) / 9), ry = (bodyBot - y) % 9;
+    for (let x = Math.round(cx - hw); x <= Math.round(cx + hw); x++) {
+      if (inMouth(x, y) || inRing(x, y)) continue;
+      const u = (x - cx) / hw;
+      // 마름돌: 줄마다 반 칸 어긋난 16px 돌, 둥근 몸통이라 가장자리로 갈수록 돌이 좁아 보인다
+      const sx = Math.asin(Math.max(-1, Math.min(1, u))) * 30 + (row % 2) * 8;
+      const col = Math.floor(sx / 16), cxp = ((sx % 16) + 16) % 16;
+      const joint = ry === 8 || cxp < 1;
+      let v = 0.08 - u * 0.62 + (hash(col, row, 61) - 0.5) * 0.35 + tx(x, y, 0.22, 62);
+      ry === 0 && (v += 0.35);
+      ry === 7 && (v -= 0.3);
+      cxp < 2.2 && cxp >= 1 && (v += 0.25);
+      Math.abs(u) > 0.9 && (v -= 0.5);
+      joint && (v = -0.95);
+      let c = T5(PAL.stone, v);
+      // 입구에서 비치는 불빛
+      const d = Math.hypot(x - cx, (y - (mBot - 14)) * 1.3);
+      d < 46 && (c = mix(c, 0xff8a3a, (1 - d / 46) * 0.38));
+      B.put(x, y, c);
+    }
   }
-  L.push([cx, ay - 12, 34, 0xff8030], [cx, ay - 4, 18, 0xffd060]);
-  fire(B, L, cx - 6, ay, 1.1), fire(B, L, cx + 7, ay, 0.9);
-  // 쐐기돌
-  for (let j = 0; j < 7; j++) for (let i = -4; i <= 4; i++) Math.abs(i) <= 4 - j * 0.3 && B.put(cx + i, ay - ah - 4 - j, T5(RST, 0.35 - i * 0.12));
-  // 푸른 융합 문양: 아치 위 둥근 고리 + 양옆 세로 금
-  const ry = ay - ah - 22;
-  for (let a = 0; a < 64; a++) { const t = (a / 64) * Math.PI * 2; B.put(Math.round(cx + Math.cos(t) * 8), Math.round(ry + Math.sin(t) * 6), a % 8 < 6 ? MAG : 0xd8f4ff); }
-  for (let j = -3; j <= 3; j++) B.put(cx, ry + j, 0xe8faff), B.put(cx + j, ry, 0xe8faff);
-  for (const sx of [-30, 30]) for (let j = 0; j < 22; j++) (j % 5 < 3) && B.put(cx + sx + Math.round(Math.sin(j * 0.7) * 1.2), g - 26 - j, j % 5 === 1 ? 0xd8f4ff : MAG);
-  L.push([cx, ry, 22, 0x8ad0f0], [cx - 30, g - 37, 12, 0x8ad0f0], [cx + 30, g - 37, 12, 0x8ad0f0]);
-  // 왼쪽 앞: 융합석 결정 무더기
-  const cry = (x, h, w) => { for (let j = 0; j < h; j++) { const hw = w * (1 - j / h); for (let i = -Math.ceil(hw); i <= hw; i++) B.put(x + i, g - 7 - j, i < -hw * 0.3 ? 0xe0f6ff : i < hw * 0.4 ? MAG : 0x4a8ab0); } };
-  cry(cx - 49, 16, 3.2), cry(cx - 42, 11, 2.6), cry(cx - 55, 9, 2.2);
-  L.push([cx - 48, g - 14, 16, 0x8ad0f0]);
-  // 오른쪽 앞: 모루 + 망치
-  const ax = cx + 46;
-  for (let j = 0; j < 4; j++) for (let i = -10; i < 9; i++) B.put(ax + i, g - 20 + j, T5(IRON, 0.5 - j * 0.3 - i * 0.02));
-  for (let j = 4; j < 9; j++) for (let i = -3; i < 4; i++) B.put(ax + i, g - 20 + j, T5(IRON, -0.3 - i * 0.05));
-  for (let j = 9; j < 13; j++) for (let i = -6; i < 7; i++) B.put(ax + i, g - 20 + j, T5(IRON, -0.5));
-  log(B, ax + 2, g - 21, ax + 12, g - 29, 1, 9);
-  for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) B.put(ax + 10 + i, g - 33 + j, T5(IRON, 0.3 - j * 0.25));
+  // ── 쇠띠 두 줄 + 리벳 ──
+  for (const by of [bodyBot - 44, bodyTop + 6]) {
+    const hw = halfAt(by);
+    for (let j = 0; j < 4; j++) for (let x = Math.round(cx - hw - 1); x <= Math.round(cx + hw + 1); x++) {
+      if (inMouth(x, by + j) || inRing(x, by + j)) continue;
+      const u = (x - cx) / hw;
+      B.put(x, by + j, T5(IRON, (j === 0 ? 0.55 : j === 3 ? -0.8 : 0.05) - u * 0.5));
+    }
+    for (let x = Math.round(cx - hw + 4); x < cx + hw - 3; x += 9) !inRing(x, by + 1) && !inMouth(x, by + 1) && (B.put(x, by + 1, 0xd8d4cc), B.put(x + 1, by + 2, 0x26241f));
+  }
+  // ── 쐐기돌 아치 고리 + 이맛돌 ──
+  for (let y = mMid - mW - 8; y <= mBot; y++) for (let x = cx - mW - 8; x <= cx + mW + 8; x++) {
+    if (!inRing(x, y)) continue;
+    const r = y >= mMid ? Math.abs(x - cx) - mW : Math.hypot(x - cx, y - mMid) - mW;
+    const a = Math.atan2(y - mMid, x - cx), seg = y >= mMid ? 100 + Math.floor((y - mMid) / 7) : Math.floor((a + Math.PI) / 0.24);
+    const jt = y >= mMid ? (y - mMid) % 7 === 6 : Math.abs(((a + Math.PI) / 0.24) % 1) < 0.1;
+    let v = 0.5 - ((x - cx) / 30) * 0.5 + (hash(seg, 7) - 0.5) * 0.3 - r * 0.06;
+    r > 6 && (v = -0.95);
+    jt && (v = -0.9);
+    let c = T5(RST, v);
+    r < 1.5 && (c = mix(c, 0xffb060, 0.6));
+    B.put(x, y, c);
+  }
+  for (let j = 0; j < 11; j++) for (let i = -6 + Math.floor(j / 3); i <= 6 - Math.floor(j / 3); i++) B.put(cx + i, mMid - mW - 9 + j, T5(RST, j === 0 ? 0.9 : 0.55 - i * 0.12));
+  // ── 불: 깊은 어둠 → 바닥 흰 노랑 + 불 혀 ──
+  const FR = [0x200a06, 0x4a140a, 0x8a2a10, 0xd85a1a, 0xff9a30, 0xffd060, 0xfff4c0];
+  for (let y = mMid - mW; y <= mBot; y++) for (let x = cx - mW; x <= cx + mW; x++) {
+    if (!inMouth(x, y)) continue;
+    const v = (y - (mMid - mW)) / (mBot - mMid + mW), hz = 1 - Math.abs(x - cx) / mW;
+    const tongue = Math.max(0, Math.sin(x * 0.55 + 1.3) * 0.5 + 0.5) * (v > 0.45 ? 0.35 : 0);
+    let f = v * 0.95 + hz * 0.4 - 0.32 + tongue + (hash(x, y, 71) - 0.5) * 0.12;
+    B.put(x, y, FR[Math.max(0, Math.min(6, Math.floor(f * 7)))]);
+  }
+  // 타는 숯 (바닥)
+  for (let i = -mW + 3; i < mW - 3; i += 5) for (let j = 0; j < 3; j++) for (let k = 0; k < 4; k++) B.put(cx + i + k, mBot - 2 - j, j === 2 ? 0x3a1a10 : k % 3 ? 0xff7020 : 0xffd060);
+  fire(B, L, cx - 7, mBot - 3, 1.3), fire(B, L, cx + 6, mBot - 3, 1.1), fire(B, L, cx, mBot - 4, 1.6);
+  L.push([cx, mBot - 14, 40, 0xff8030], [cx, mBot - 4, 22, 0xffd060]);
+  // ── 반쯤 연 쇠문 두 짝 (입구 양옆, 비스듬히) ──
+  for (const s of [-1, 1]) {
+    const hx = cx + s * (mW + 8);
+    for (let j = 0; j < 36; j++) for (let i = 0; i < 10; i++) {
+      const X = hx + s * i, Y = mBot - 2 - j + Math.round(i * 0.35);
+      const rv = (j % 12 === 2 && i % 4 === 2) ? 0.9 : i === 9 || j === 35 ? -0.8 : 0.1 - i * 0.05 - (s > 0 ? 0.3 : 0);
+      B.put(X, Y, T5(IRON, rv));
+    }
+    for (const hy of [mBot - 8, mBot - 30]) for (let k = 0; k < 3; k++) B.put(hx - s * k, hy, 0x26241f);
+  }
+  // 문턱 (밝은 판석)
+  for (let y = mBot + 1; y <= mBot + 3; y++) for (let x = cx - mW - 10; x <= cx + mW + 10; x++) B.put(x, y, T5(PAL.stone, y === mBot + 1 ? 0.95 : 0.1 - (x - cx) / 60));
+  // ── 돔 앞 푸른 융합 문양: 겹친 두 고리 + 가운데 마름모 ──
+  const ry0 = bodyTop - 8;
+  for (let a = 0; a < 96; a++) {
+    const t = (a / 96) * Math.PI * 2;
+    for (const ox of [-5, 5]) {
+      const X = Math.round(cx + ox + Math.cos(t) * 8), Y = Math.round(ry0 + Math.sin(t) * 7);
+      B.put(X, Y, a % 12 < 10 ? MAG : 0xe8faff), B.put(X, Y + 1, 0x1e3a4e);
+    }
+  }
+  for (let j = -3; j <= 3; j++) for (let i = -(3 - Math.abs(j)); i <= 3 - Math.abs(j); i++) B.put(cx + i, ry0 + j, Math.abs(i) + Math.abs(j) < 2 ? 0xffffff : 0xa8e8ff);
+  L.push([cx, ry0, 30, 0x8ad0f0], [cx - 5, ry0, 14, 0x8ad0f0], [cx + 5, ry0, 14, 0x8ad0f0]);
+  // ── 굴뚝: 위로 좁아지는 벽돌 + 쇠 갓 ──
+  const chX = cx + 20, chBot = domeTop + 14, chTop = 8;
+  for (let y = chTop; y <= chBot; y++) {
+    const hw = lerp(8, 11, (y - chTop) / (chBot - chTop)), row = Math.floor(y / 5), ry = y % 5;
+    for (let x = Math.round(chX - hw); x <= Math.round(chX + hw); x++) {
+      const u = (x - chX) / hw, bx = Math.floor((x - chX + 20 + (row % 2) * 4) / 8), jt = ry === 4 || (x - chX + 20 + (row % 2) * 4) % 8 === 0;
+      B.put(x, y, jt ? 0x2a1e18 : T5(RST, 0.35 - u * 0.65 + (hash(bx, row, 81) - 0.5) * 0.35));
+    }
+  }
+  for (let j = 0; j < 6; j++) for (let x = chX - 13 + Math.floor(j / 2); x <= chX + 13 - Math.floor(j / 2); x++) B.put(x, chTop - 1 - j, T5(IRON, (j === 5 ? 0.8 : j === 0 ? -0.8 : 0.2) - (x - chX) / 20));
+  for (let x = chX - 9; x <= chX + 9; x++) B.put(x, chTop - 7, 0x1a1612);
+  // ── 왼쪽: 가죽 풀무 (나무판 두 장 사이 주름 가죽) + 쇠 주둥이 ──
+  const bwx = cx - 70, bwy = g - 44;
+  for (let i = 0; i < 24; i++) {
+    const open = 7 - Math.abs(i - 10) * 0.45;
+    for (let j = -Math.ceil(open); j <= open; j++) B.put(bwx + i, bwy + j, T5(CLOTH.hide, 0.4 - j * 0.12 - (Math.round(i) % 4 === 0 ? 0.45 : 0)));
+    B.put(bwx + i, bwy - Math.ceil(open) - 1, T5(PAL.bark, 0.5)), B.put(bwx + i, bwy + Math.ceil(open) + 1, T5(PAL.bark, -0.5));
+  }
+  log(B, bwx - 6, bwy - 9, bwx + 2, bwy - 9, 1.4, 83);
+  for (let i = 24; i < 32; i++) for (let j = -1; j <= 1; j++) B.put(bwx + i, bwy + j, T5(IRON, 0.4 - j * 0.5));
+  log(B, bwx + 4, bwy + 9, bwx + 2, g - 15, 1.3, 84), log(B, bwx + 18, bwy + 9, bwx + 20, g - 15, 1.3, 85);
+  // ── 오른쪽: 그루터기 위 모루 + 기댄 망치 ──
+  const ax = cx + 70, ag = g - 15;
+  for (let j = 0; j < 12; j++) for (let i = -8; i <= 8; i++) B.put(ax + i, ag - j, j === 11 ? T5(CLOTH.ochre, 0.4 - Math.abs(i) * 0.08 + (Math.hypot(i, 0) % 3 < 1 ? -0.4 : 0)) : T5(PAL.bark, 0.3 - i * 0.08 + tx(i, j, 0.3, 86)));
+  const at = ag - 12;
+  for (let j = 0; j < 4; j++) for (let i = -11; i <= 9; i++) i > -11 + (j === 0 ? 0 : 2) && B.put(ax + i, at - 9 + j, T5(IRON, (j === 0 ? 0.8 : 0.1) - i * 0.03));
+  for (let j = 4; j < 7; j++) for (let i = -4; i <= 4; i++) B.put(ax + i, at - 9 + j, T5(IRON, -0.3 - i * 0.05));
+  for (let j = 7; j < 9; j++) for (let i = -7; i <= 7; i++) B.put(ax + i, at - 9 + j, T5(IRON, -0.55));
+  log(B, ax - 14, ag, ax - 4, ag - 24, 1.1, 87);
+  for (let j = 0; j < 5; j++) for (let i = 0; i < 8; i++) B.put(ax - 8 + i, ag - 28 + j, T5(IRON, 0.5 - j * 0.3));
+  // ── 앞 왼쪽: 쇠 바구니에 담긴 융합석 결정 ──
+  const kx = cx - 56, kg = g - 16;
+  const cry = (x, h, w, lean) => { for (let j = 0; j < h; j++) { const t = j / h, hw = w * (t < 0.7 ? 1 : (1 - t) / 0.3); for (let i = -Math.ceil(hw); i <= Math.ceil(hw); i++) Math.abs(i) <= hw + 0.2 && B.put(Math.round(x + i + lean * t), kg - 4 - j, i < -hw * 0.3 ? 0xe0f6ff : i < hw * 0.4 ? MAG : 0x3c86b4); } };
+  cry(kx - 5, 12, 2.4, -2), cry(kx + 5, 10, 2.2, 2), cry(kx, 17, 3, 0);
+  for (let i = -10; i <= 10; i++) for (let j = 0; j < 5; j++) (j === 0 || j === 4 || (i + 10) % 4 === 0) && B.put(kx + i, kg - j, T5(IRON, j === 0 ? 0.6 : -0.2 - i * 0.03));
+  L.push([kx, kg - 10, 22, 0x8ad0f0]);
 });

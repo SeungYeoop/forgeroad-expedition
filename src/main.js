@@ -14968,7 +14968,7 @@ class dr extends Ne {
 // 설정 창: 알비온식 어두운 대화창 (2026-11-28)
 dr.prototype.alb = 1;
 const bt = 252,
-  be = 2720;
+  be = 2960; // 거점 너비 (hub4 HUB_W와 같게)
 class cr {
   move(S, T) {
     ((S.x += S.vx * T),

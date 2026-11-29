@@ -12,9 +12,9 @@ import { townRow, roofsea, smelter, lumbermill, tannery, loom, stonecutter, mark
 import * as ZN from "./zones.js";
 import { CLOTH, seerTower, skyLift, boardArt, runeStone, signpost2, mineHead, smelter2, lumber2, tannery2, loom2, stonecut2, cart2, tent2, lamp2, fusionForge } from "./hubpaint2.js";
 
-export const HUB_W = 2720;
+export const HUB_W = 2960; // 융합로 자리만큼 넓힘 (2026-11-29)
 // 돌아온 방향별로 설 자리 (문 바로 안쪽)
-export const ARRIVE_X = { L: 190, R: 2530, U: 1640, D: 920 };
+export const ARRIVE_X = { L: 190, R: 2770, U: 1880, D: 920 };
 const SKY = [0x3a78c8, 0xcfe6f4], SKYC = 0xbcd8ec;
 const canvasOf = (w, h, fn) => { const B = G3.buffer(w, h, !1); fn(B); return B.toCanvas(); };
 const P = (w, h, fn, lights = []) => ({ c: canvasOf(w, h, fn), w, h, lights });
@@ -192,14 +192,14 @@ function FAC5() {
     { id: "exitD", name: `▼ 갱도 승강기 · ${dirName(0, 1)}`, x: 870, art: mineHead, exit: "D" },
     { id: "armory", name: "갑옷 공방", x: 1130, art: () => houseArt({ w: 160, wallH: 30, roofH: 52, seed: 6, beams: !0, windows: [-40, 40], extra: (B, L, cx, g) => { armorStand(B, cx + 74, g), armorStand(B, cx + 90, g); } }), npc: ["npc_armorer", -36, !0] },
     { id: "destiny", name: "운명의 비석", x: 1370, art: runeStone },
-    { id: "plaza", x: 1462, art: signpost2 },
+    { id: "plaza", x: 1475, art: signpost2 },
     // 융합로 (2026-11-29): 융합은 거점 융합로에서만
-    { id: "fuse", name: "융합로", x: 1540, art: fusionForge },
-    { id: "exitU", name: `▲ 하늘 승강장 · ${dirName(0, -1)}`, x: 1680, art: skyLift, exit: "U" },
-    { id: "lab", name: "마법사 탑", x: 1950, art: seerTower, npc: ["npc_mage", 44, !0] },
-    { id: "dojo", name: "무술 도장", x: 2190, art: () => houseArt({ w: 190, wallH: 32, roofH: 58, seed: 8, beams: !0, windows: [-56, 56], extra: (B, L, cx, g) => { dummyPost(B, cx - 104, g), dummyPost(B, cx - 120, g); } }), npc: ["npc_trainer", 40, !0], dummy: -150 },
-    { id: "board", name: "기록 게시판", x: 2430, art: boardArt, npc: ["npc_scribe", -66, !1] },
-    { id: "exitR", name: `▶ 동문 · ${dirName(1, 0)}`, x: 2620, art: () => palisadeGate(0xb87a30), exit: "R" },
+    { id: "fuse", name: "융합로", x: 1660, art: fusionForge },
+    { id: "exitU", name: `▲ 하늘 승강장 · ${dirName(0, -1)}`, x: 1920, art: skyLift, exit: "U" },
+    { id: "lab", name: "마법사 탑", x: 2190, art: seerTower, npc: ["npc_mage", 44, !0] },
+    { id: "dojo", name: "무술 도장", x: 2430, art: () => houseArt({ w: 190, wallH: 32, roofH: 58, seed: 8, beams: !0, windows: [-56, 56], extra: (B, L, cx, g) => { dummyPost(B, cx - 104, g), dummyPost(B, cx - 120, g); } }), npc: ["npc_trainer", 40, !0], dummy: -150 },
+    { id: "board", name: "기록 게시판", x: 2670, art: boardArt, npc: ["npc_scribe", -66, !1] },
+    { id: "exitR", name: `▶ 동문 · ${dirName(1, 0)}`, x: 2860, art: () => palisadeGate(0xb87a30), exit: "R" },
   ];
 }
 
@@ -251,12 +251,12 @@ export function buildHub(sc, R, gy) {
   };
   const out = { facilities: [], layers, street: null, floor: [], ext: [], VY: gy - 170 };
   // 큰 나무 (가을 노랑 · 올리브 · 자작) — 한 화면에 한두 그루, 사이로 구릉이 보이게
-  for (const [k, p, x] of [["h7_t1", leafTree(PAL.autumn, 1, 1), 210], ["h7_t2", leafTree(PAL.olive, 4, 1.05), 750], ["h7_t3", birch(PAL.olive, 7, 1), 1010], ["h7_t4", leafTree(PAL.autumn, 9, 0.95), 1560], ["h7_t5", leafTree(PAL.olive, 12, 1.1), 2060], ["h7_t6", birch(PAL.autumn, 15, 0.95), 2320]]) place(k, p, x, 0.7, 0.22);
+  for (const [k, p, x] of [["h7_t1", leafTree(PAL.autumn, 1, 1), 210], ["h7_t2", leafTree(PAL.olive, 4, 1.05), 750], ["h7_t3", birch(PAL.olive, 7, 1), 1010], ["h7_t4", leafTree(PAL.autumn, 9, 0.95), 1590], ["h7_t5", leafTree(PAL.olive, 12, 1.1), 2300], ["h7_t6", birch(PAL.autumn, 15, 0.95), 2560]]) place(k, p, x, 0.7, 0.22);
   // 큰 바위 무더기 (건물 뒤)
-  for (const [k, w, h, x, sd] of [["h7_rock1", 70, 44, 150, 1], ["h7_rock2", 56, 34, 1450, 2], ["h7_rock3", 80, 50, 2105, 3], ["h7_rock4", 46, 28, 790, 4]]) place(k, boulderArt(w, h, sd), x, 0.65, 0.2);
+  for (const [k, w, h, x, sd] of [["h7_rock1", 70, 44, 150, 1], ["h7_rock2", 56, 34, 1450, 2], ["h7_rock3", 80, 50, 2345, 3], ["h7_rock4", 46, 28, 790, 4]]) place(k, boulderArt(w, h, sd), x, 0.65, 0.2);
   // 천막 (붉은 물결 장식) · 제작 작업장 · 짚더미
-  for (const [k, p, x] of [["h8_tent1", tent2(80, 70, CLOTH.red), 228], ["h8_tent2", tent2(70, 64, CLOTH.blue), 2540]]) place(k, p, x, 0.8);
-  for (const [k, p, x] of [["h8_smelt", smelter2(), 462], ["h8_lumber", lumber2(), 736], ["h8_tan", tannery2(), 1010], ["h8_loom", loom2(), 1840], ["h8_stone", stonecut2(), 2060], ["h8_cart", cart2(), 2330]]) place(k, p, x, 1.4, 0.2);
+  for (const [k, p, x] of [["h8_tent1", tent2(80, 70, CLOTH.red), 228]]) place(k, p, x, 0.8);
+  for (const [k, p, x] of [["h8_smelt", smelter2(), 462], ["h8_lumber", lumber2(), 736], ["h8_tan", tannery2(), 1010], ["h8_loom", loom2(), 2080], ["h8_stone", stonecut2(), 2300], ["h8_cart", cart2(), 2570]]) place(k, p, x, 1.4, 0.2);
   for (const f of FAC5()) {
     const p = f.art();
     const { ox, oy } = place("h8_" + f.id, p, f.x, f.exit ? 1.2 : 1);
@@ -265,9 +265,9 @@ export function buildHub(sc, R, gy) {
       sc.add.particles(ox + p.w / 2 - 30, gy - 16, "vx_px", { x: { min: -10, max: 10 }, speedY: { min: -70, max: -30 }, lifespan: 1100, frequency: 70, tint: [0xffd060, 0xff7020], blendMode: ADD }).setDepth(8);
     }
     if (f.id === "fuse") {
-      sc.add.particles(ox + 76, oy + 6, "hub_smoke", { speedY: { min: -24, max: -10 }, speedX: { min: 2, max: 10 }, lifespan: 3400, frequency: 280, alpha: { start: 0.45, end: 0 }, scale: { start: 0.5, end: 1.8 } }).setDepth(0);
-      sc.add.particles(f.x - 2, gy - 12, "vx_px", { x: { min: -12, max: 12 }, speedY: { min: -60, max: -24 }, lifespan: 1000, frequency: 80, tint: [0xffd060, 0xff7020], blendMode: ADD }).setDepth(8);
-      sc.add.particles(f.x - 2, oy + 85, "vx_px", { x: { min: -10, max: 10 }, y: { min: -8, max: 8 }, speedY: { min: -22, max: -8 }, lifespan: 1600, frequency: 150, tint: [0x8ad0f0, 0xe0f6ff], blendMode: ADD }).setDepth(8);
+      sc.add.particles(ox + 104, oy + 0, "hub_smoke", { speedY: { min: -24, max: -10 }, speedX: { min: 2, max: 10 }, lifespan: 3400, frequency: 280, alpha: { start: 0.45, end: 0 }, scale: { start: 0.5, end: 1.8 } }).setDepth(0);
+      sc.add.particles(f.x, gy - 18, "vx_px", { x: { min: -12, max: 12 }, speedY: { min: -60, max: -24 }, lifespan: 1000, frequency: 80, tint: [0xffd060, 0xff7020], blendMode: ADD }).setDepth(8);
+      sc.add.particles(f.x, oy + 79, "vx_px", { x: { min: -10, max: 10 }, y: { min: -8, max: 8 }, speedY: { min: -22, max: -8 }, lifespan: 1600, frequency: 150, tint: [0x8ad0f0, 0xe0f6ff], blendMode: ADD }).setDepth(8);
     }
     if (f.id === "destiny") sc.add.particles(f.x, oy + 110, "vx_px", { x: { min: -22, max: 22 }, y: { min: -60, max: 40 }, speedY: { min: -30, max: -12 }, lifespan: 1800, frequency: 120, tint: [0xffd060, 0xfff0b0], blendMode: ADD }).setDepth(8);
     if (f.exit === "D") sc.add.particles(f.x, gy - 8, "vx_px", { x: { min: -18, max: 18 }, speedY: { min: -40, max: -16 }, lifespan: 1400, frequency: 90, tint: [0xff8040, 0xffc060], blendMode: ADD }).setDepth(8);
@@ -281,10 +281,10 @@ export function buildHub(sc, R, gy) {
       out.facilities.push({ id: f.id, name: f.name, x: f.x, labelY: oy, dummyX: f.dummy ? f.x + f.dummy : null, exit: f.exit });
     }
   }
-  const lampXs = [460, 1000, 1250, 1820, 2310];
+  const lampXs = [460, 1000, 1250, 1775, 2060, 2550];
   for (const x of lampXs) place("h8_lantern", lamp2(), x, 3, 0.25);
   // 땅선 소품 (덤불 · 들꽃 · 풀포기 · 돌 · 버섯 · 울타리) — 출구 앞은 비운다
-  sc.add.image(0, gy + 1, tex("h7_props", groundProps(HUB_W, 40, [[30, 170], [835, 905], [1645, 1715], [2550, 2700]]))).setOrigin(0, 1).setDepth(2.4);
+  sc.add.image(0, gy + 1, tex("h7_props", groundProps(HUB_W, 40, [[30, 170], [835, 905], [1885, 1955], [2790, 2940]]))).setOrigin(0, 1).setDepth(2.4);
   // 전경: 흙 단면(땅선 = 캔버스 8번 줄) → 비치는 물 → 물풀 (물풀은 더 빠르게 흐른다)
   const fl = (key, cv, f, y, d) => { const t = sc.add.tileSprite(W / 2, y, W, cv.height, tex(key, cv)).setOrigin(0.5, 0).setScrollFactor(0).setDepth(d); t.setData("f", f), out.floor.push(t); return t; };
   fl("h7_water", waterBank(640, Hh - WL + 2), 1, WL, 2.0);

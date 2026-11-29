@@ -233,7 +233,7 @@ export function makeScreens(R, D) {
       // 희귀 이상은 한 번 더 눌러야 판다 (실수 방지 · 2026-11-28)
       if (["rare", "epic", "legendary"].includes(IT.RARITY_OF(r.it)) && this.sellArm !== r.k) {
         this.sellArm = r.k;
-        this.say = `${IT.RARITY_KO[IT.RARITY_OF(r.it)]} 물건이로군. 정말 팔 건가? 한 번 더 누르게.`;
+        this.say = "귀한 물건이로군. 정말 팔 건가? 한 번 더 누르게.";
         j.play("error");
         return void this.render();
       }
@@ -326,7 +326,6 @@ export function makeScreens(R, D) {
       this.img(cx0 + 30, ty + 34, "ui_medal").setScale(0.75).setDepth(206);
       this.img(cx0 + 30, ty + 34, itemIcon(sc, it)).setScale(1.7).setDepth(207);
       for (const o of rarityDeco?.(sc, it, cx0 + 30, ty + 34, 38, 207.5) ?? []) A(this, o, o.depth);
-      IT.BASE[bid] && ["skill", "magic"].includes(IT.BASE[bid].kind) && this.t(X1 - 24, ty + 18, IT.RARITY_KO[IT.RARITY_OF(it)], "tiny", IT.RARITY_CSS[IT.RARITY_OF(it)], { stroke: "#2a1408", strokeThickness: 2 }).setOrigin(1, 0).setDepth(207);
       this.t(cx0 + 52, ty + 18, it.name, "body", nameCol(it)).setDepth(206);
       this.t(cx0 + 52, ty + 34, `${KO[this.kind]}${it.el ? " · " + IT.elName(it.el) : ""} · ${FREE.has(id) ? "기본 지급" : `${IT.GRADE_ROMAN[this.grade]} · 위력 ×${IT.GRADE_MULT[this.grade]}`}`, "tiny", FREE.has(id) ? q.textDim : ink(IT.GRADE_CSS[this.grade])).setDepth(206);
       A(this, sc.add.rectangle(cx0 + 16, ty + 52, cw - 32, 1, 0x9a7448), 206).setOrigin(0);
@@ -724,7 +723,7 @@ export function makeScreens(R, D) {
   // ══════════ 알비온식 거점 창 (2026-11-28 2차) — docs/intent/albion-ui-analysis.md 7-3 ══════════
   //   나무 머리띠(초상 원·제목·주인 말·골드·닫기 + 알약 줄) + 종이 몸통(표 머리·줄·세로 구분선·안쪽 판·진홍 실행 단추)
   const RAR_INK = { common: "#3a2a1a", uncommon: "#1d6418", rare: "#183f88", epic: "#621a92", legendary: "#8a5200" };
-  const rarInk = (it) => (it.el ? ink(elCss(it.el)) : RAR_INK[IT.RARITY_OF(it)] ?? ALB.C.ink);
+  const rarInk = (it) => (it.el ? ink(elCss(it.el)) : ALB.C.ink); // 희귀도 색은 쓰지 않는다 (2026-11-29)
   const at = (P, x, y, s, st = "tiny", col = ALB.C.ink, o = {}) => P.t(x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(206);
   const bold = (P, x, y, s, st = "small", col = ALB.C.ink) => at(P, x, y, s, st, col, { stroke: col, strokeThickness: 1 });
   const dt = (P, x, y, s, st = "tiny", col = "#ecd9b8", o = {}) => P.t(x, y, s, st, col, { ...ALB.darkStyle, ...o }).setDepth(206);
@@ -739,8 +738,6 @@ export function makeScreens(R, D) {
     if (it.kind === "stone") return void dt(P, x + 13, y + 2, `${it.count ?? 1}`, "tiny", "#f4ecd8", { stroke: "#140e18", strokeThickness: 2 }).setOrigin(1, 0).setDepth((o.d ?? 205) + 2);
     const g = o.grade ?? IT.gradeOf(it);
     badge(P, x - 9, y - 9, `alb_badge_tier_${g}`, (o.d ?? 205) + 2);
-    const rar = IT.RARITY_OF(it);
-    (rar !== "common" || it.tier > 0) && badge(P, x + 9, y + 9, `alb_badge_${rar}${it.tier ? "_" + it.tier : ""}`, (o.d ?? 205) + 2);
   }
   function abtn(P, x, y, w, label, cb, o = {}) {
     const sc = P.scene, hh = o.h ?? 13, en = o.enabled !== !1, st = o.look ?? (en ? o.style ?? "navy" : "off");
@@ -916,13 +913,13 @@ export function makeScreens(R, D) {
     if (!r) return void at(this, dx + dw / 2, dy + dh / 2 - 6, "가방이 비었다", "small", ALB.C.label).setOrigin(0.5, 0);
     aslot(this, dx + 20, dy + 20, r.it);
     at(this, dx + 40, dy + 6, r.it.name, "small", rarInk(r.it), { wordWrap: { width: dw - 46, useAdvancedWrap: !0 } });
-    at(this, dx + 40, dy + 20, `${IT.RARITY_KO[IT.RARITY_OF(r.it)]} · 가방 ${r.i + 1}번째 칸`, "tiny", ALB.C.label);
+    at(this, dx + 40, dy + 20, `가방 ${r.i + 1}번째 칸`, "tiny", ALB.C.label);
     grooveP(this, dx + 6, dy + 38, dw - 12);
     const descEnd = inkDescribe(this, r.it, dx + 8, dy + 43, dw - 16);
     const by = dy + dh - 46;
     // 정보 표 (이름표 회갈색 · 값 짙게)
     const total = bag.reduce((s2, b) => s2 + b.price, 0);
-    const rows = [["종류", IT.KIND_KO[r.it.kind] ?? "-"], ["희귀도", IT.RARITY_KO[IT.RARITY_OF(r.it)]], ["등급", `${IT.GRADE_ROMAN[IT.gradeOf(r.it)]} · 위력 ×${IT.GRADE_MULT[IT.gradeOf(r.it)]}`], ["가방 전체 값", `${yt(total)}G`], ["확인", ["rare", "epic", "legendary"].includes(IT.RARITY_OF(r.it)) ? "희귀 이상 · 두 번 눌러 판매" : "한 번에 판매"]];
+    const rows = [["종류", IT.KIND_KO[r.it.kind] ?? "-"], ["등급", `${IT.GRADE_ROMAN[IT.gradeOf(r.it)]} · 위력 ×${IT.GRADE_MULT[IT.gradeOf(r.it)]}`], ["가방 전체 값", `${yt(total)}G`], ["확인", ["rare", "epic", "legendary"].includes(IT.RARITY_OF(r.it)) ? "두 번 눌러 판매" : "한 번에 판매"]];
     const t0 = Math.max(descEnd + 4, by - 4 - rows.length * 12);
     rows.forEach(([a, b], k) => {
       const y = t0 + k * 12;

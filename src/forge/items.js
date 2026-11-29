@@ -84,7 +84,7 @@ export const pureOf = (a) => (PURE[a] ? PURE[a][0] : null);
 export const partsOf = (e) => (e ? ELEMS[e]?.parts ?? [] : []);
 
 // ── 종류 ─────────────────────────────────────────────
-export const KIND_KO = { weapon: "무기", skill: "스킬", magic: "마법", armor: "방어구", rune: "각인", stone: "재료" };
+export const KIND_KO = { weapon: "무기", skill: "스킬", magic: "마법", armor: "방어구", rune: "각인", stone: "재료", loot: "전리품" };
 export const TIER_KO = ["기본", "1차 융합", "완성품", "전설"];
 const KC = { weapon: "W", skill: "S", magic: "M", armor: "A", rune: "G" };
 // 종류 조합 → 결과 종류

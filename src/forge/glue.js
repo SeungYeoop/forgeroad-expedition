@@ -56,6 +56,7 @@ import * as HUBART from "./hubart.js";
 import { paintDeco } from "./natdeco.js";
 import * as FZ2 from "./furnace.js";
 import * as SHOP from "./shopart.js";
+import * as LT from "./loot.js";
 
 let R = null; // 엔진 참조 (main.js가 bind로 넘김)
 const ORIG_W = {};
@@ -425,6 +426,10 @@ function makeSlotIcon(scene, key, it) {
 // 융합석 아이콘 (2026-11-29): 푸른 결정 셋 + 안쪽 빛 (칸 아이콘 22px)
 let STONE_UID = 0;
 export const isStone = (it) => it?.kind === "stone";
+// 겹쳐 쌓이는 아이템: 융합석 · 몬스터 전리품 (같은 종류끼리 한 칸, 2026-11-29)
+const stackable = (it) => isStone(it) || LT.isLoot(it);
+const sameStack = (a, b) => !!(a && b && ((isStone(a) && isStone(b)) || (LT.isLoot(a) && LT.isLoot(b) && a.lid === b.lid)));
+const stackIn = (list, it) => (stackable(it) ? list.find((x) => sameStack(x, it) && (x.count ?? 1) < (isStone(x) ? 1e9 : LT.STACK_MAX)) : null);
 export const mkStone = (n = 1) => ({ ...IT.BASE.STONE, tier: 0, grade: 1, count: Math.max(1, n | 0), uid: `stone_${++STONE_UID}` });
 function stoneIconTex(scene) {
   const key = "fz_stone_ic";
@@ -451,6 +456,7 @@ function stoneIconTex(scene) {
 }
 export function itemIcon(scene, it) {
   if (isStone(it)) return (stoneIconTex(scene), "fz_stone_ic2");
+  if (LT.isLoot(it)) return LT.lootIcon(scene, it.lid);
   if (it.tier === 0 && scene.textures.exists(`fi_${it.id}`)) return `fi_${it.id}`;
   const key = `fr_ic_${it.uid}`;
   if (!scene.textures.exists(key)) makeSlotIcon(scene, key, it);
@@ -459,6 +465,7 @@ export function itemIcon(scene, it) {
 // 알비온식 칸 아이콘 (바탕판 없음)
 export function albIcon(scene, it) {
   if (isStone(it)) return stoneIconTex(scene);
+  if (LT.isLoot(it)) return LT.lootIcon(scene, it.lid);
   if (it.tier === 0 && scene.textures.exists(`fa_${it.id}`)) return `fa_${it.id}`;
   if (it.tier === 0 || !it.primary) return itemIcon(scene, it);
   return ICON.composeBare(scene, `fr_ab_${it.uid}`, it, elColor);
@@ -2370,6 +2377,15 @@ export function onKill(sc, T) {
   // 드롭
   const def = T.def ?? {};
   if (T.opts?.summoned) return;
+  // 몬스터 전리품 (2026-11-29): 종마다 희귀도 확률로 (정예 · 엔진 정예 3배)
+  {
+    const lids = LT.lootOf(def.id), k = T.isElite || LT.LOOT[lids[0]]?.elite ? 3 : 1;
+    let nDrop = 0;
+    for (const lid of lids) {
+      const L = LT.LOOT[lid];
+      if (Math.random() < Math.min(0.95, LT.DROP_P[L.rar] * k)) (nDrop++, sc.time.delayedCall(nDrop * 70, () => sc.fr && dropItem(sc, x, y - 8, LT.makeLoot(lid, 1))));
+    }
+  }
   fameOnKill(sc, T, T.opts?.midBoss ? 6 : T.isElite ? (T.rare ? 8 : 3) : 1);
   const luck = 1 + (wm.luck ?? 0);
   if (T.opts?.midBoss) {
@@ -2619,6 +2635,15 @@ export function gainStone(sc, n = 1) {
 export function gain(sc, item) {
   const fr = sc.fr;
   const h = sc.hud?.();
+  if (LT.isLoot(item)) {
+    const st = stackIn(fr.bag, item);
+    if (st) return void ((st.count = (st.count ?? 1) + (item.count ?? 1)), R.j.play("coin", 0.6));
+    if (fr.bag.length < fr.bagMax) return void (fr.bag.push(item), R.j.play("coin", 0.6));
+    const p = sc.player;
+    dropItem(sc, p.cx + p.facing * 18, p.body.y - 20, item);
+    h?.toast("가방이 가득 찼다 (바닥에 둠)", "#ffb0a0");
+    return;
+  }
   fr.found++;
   noteFound(fr, item);
   // 비어 있는 장비 칸이면 바로 장착
@@ -3535,7 +3560,7 @@ const held = (item) => ({ where: "held", key: ++HELD_N, item });
 function backToBag(fr, it, k) {
   if (!it) return !0;
   const P = bagSlots(fr);
-  const bst = isStone(it) && fr.bag.find(isStone);
+  const bst = stackIn(fr.bag, it);
   if (bst) return (bst.count = (bst.count ?? 1) + (it.count ?? 1)), !0;
   if (fr.bag.length >= fr.bagMax) return !1;
   fr.bag.push(it);
@@ -3658,6 +3683,7 @@ function dropOn(h, src, tgt) {
   if (!it) return;
   if (tgt.type === "forge") {
     if (!B.opts.fuse) return;
+    if (LT.isLoot(it)) return fail("전리품은 융합할 수 없습니다");
     if ((tgt.key === 3) !== isStone(it)) return fail(isStone(it) ? "융합석은 아래 도가니에" : "도가니에는 융합석만");
     if (tgt.key === 2 && !B.opts.legend) return fail("세 번째 칸은 휴식처 융합로에서만 씁니다");
     // 가방(·장비·결과 자리)에서 꺼내 칸에 올린다. 칸에 있던 것은 가방으로
@@ -3674,7 +3700,7 @@ function dropOn(h, src, tgt) {
     if (!fr.stash || src.where === "stash") return;
     if (src.where === "eq" && (src.key === "weapon" || src.key === "armor") && FREE_KEYS.has(itemKey(it))) return fail("기본 장비는 창고에 넣지 않습니다");
     takeOut(fr, src);
-    const sst = isStone(it) && fr.stash.find(isStone);
+    const sst = stackIn(fr.stash, it);
     sst ? (sst.count += it.count ?? 1) : fr.stash.push(it);
     B.msg = `창고에 넣음: ${it.name}`;
     return changed();
@@ -3706,7 +3732,7 @@ function dropOn(h, src, tgt) {
   }
   if (src.where === "stash" && tgt.type === "bag") {
     const P = bagSlots(fr);
-    const bst = isStone(it) && fr.bag.find(isStone);
+    const bst = stackIn(fr.bag, it);
     if (bst) return (takeOut(fr, src), (bst.count += it.count ?? 1), (B.msg = `가방에 넣음: ${it.name}`), changed());
     if (fr.bag.length >= fr.bagMax) return fail("가방이 가득 찼습니다");
     takeOut(fr, src);
@@ -3844,7 +3870,7 @@ function canDrop(B, it, srcEnt, tgt) {
   if (srcEnt.where === "stash") return tgt.type === "bag" ? B.sc.fr.bag.length < B.sc.fr.bagMax : (tgt.type === "eq" && slotFits(tgt.key, it));
   if (tgt.type === "eq") return slotFits(tgt.key, it);
   if (tgt.type === "sell") return !1;
-  if (tgt.type === "forge") return !!B.opts.fuse && (tgt.key === 3) === isStone(it) && (tgt.key !== 2 || B.opts.legend);
+  if (tgt.type === "forge") return !!B.opts.fuse && !LT.isLoot(it) && (tgt.key === 3) === isStone(it) && (tgt.key !== 2 || B.opts.legend);
   if (tgt.type === "bag" && srcEnt.where === "eq") {
     const there = bagSlots(B.sc.fr)[tgt.key];
     return there ? slotFits(srcEnt.key, there) : !0; // 무기·갑옷도 뺄 수 있다
@@ -4159,7 +4185,7 @@ export function settingsBuild(P) {
 const badgeAt = (h, x, y, key) => h.add.image(Math.round(x) - 5, Math.round(y) - 5, key).setOrigin(0);
 function albBadges(h, x, y, it) {
   const o = ALB.SLOT / 2 - 5, out = [];
-  if (isStone(it)) return [R.ct(h, x + o + 3, y + o - 6, `${it.count ?? 1}`, "tiny", "#f4ecd8", { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(1, 0).setDepth(94.7)];
+  if (stackable(it)) return [R.ct(h, x + o + 3, y + o - 6, `${it.count ?? 1}`, "tiny", "#f4ecd8", { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(1, 0).setDepth(94.7)];
   out.push(badgeAt(h, x - o, y - o, `alb_badge_tier_${IT.gradeOf(it)}`).setDepth(94.6));
   const rar = IT.RARITY_OF(it);
   return out;
@@ -4653,6 +4679,10 @@ export function itemInfo(sc, it) {
   const rows = [], lines = [];
   const pb = IT.BASE[it.tier === 0 ? it.id : it.primary] ?? {};
   if (isStone(it)) return { lines: [noDot(pb.desc)], rows: [["수량", `${it.count ?? 1}개`]] };
+  if (LT.isLoot(it)) {
+    const L = LT.LOOT[it.lid] ?? {};
+    return { lines: [], rows: [["종류", "전리품"], ["희귀도", LT.RAR_KO[L.rar] ?? "-"], ["출처", `${L.zname ?? ""} · ${L.monster ?? ""}`], ["값", `개당 ${L.value ?? 0}G`], ["수량", `${it.count ?? 1}개`]] };
+  }
   const atk = sc?.player?.stats?.atk ?? 20, magic = it.kind === "magic";
   const mult = (it.power ?? 1) * IT.gradeMult(it) * (magic ? 0.7 : 1);
   const num = (n) => Math.max(1, Math.round(((atk * Number(n)) / 100) * mult));
@@ -5308,6 +5338,7 @@ export function tiles(scene, reg, key) {
 // 저장 키: 기본 아이템은 "W02", 등급이 있으면 "W02@3". 융합품은 "id|속성|단계(@등급)"
 const itemKey = (it) => {
   if (isStone(it)) return `STONE*${it.count ?? 1}`;
+  if (LT.isLoot(it)) return LT.lootKey(it);
   const g = IT.gradeOf(it);
   const k = it.tier === 0 ? it.id : `${it.id}|${it.el ?? "-"}|${it.tier}`;
   return g > 1 ? `${k}@${g}` : k;
@@ -5321,6 +5352,7 @@ const snapItem = (it) => {
 export function mkItem(id) {
   if (!id) return null;
   if (String(id).startsWith("STONE")) return mkStone(Number(String(id).split("*")[1]) || 1);
+  if (String(id).startsWith("LT:")) return LT.lootFromKey(id);
   const [bid, gs] = String(id).split("@");
   if (IT.BASE[bid]) return IT.makeBase(bid, Number(gs) || 1);
   const sv = sd().items?.[id];
@@ -5329,9 +5361,9 @@ export function mkItem(id) {
   it.name = IT.stripGrade(it.name);
   return it;
 }
-const kindOf = (id) => (String(id ?? "").startsWith("STONE") ? "stone" : id ? IT.BASE[String(id).split("@")[0]]?.kind ?? sd().items?.[id]?.kind ?? null : null);
+const kindOf = (id) => (String(id ?? "").startsWith("STONE") ? "stone" : String(id ?? "").startsWith("LT:") ? "loot" : id ? IT.BASE[String(id).split("@")[0]]?.kind ?? sd().items?.[id]?.kind ?? null : null);
 function noteFound(fr, it) {
-  if (!it || it.kind === "rune" || isStone(it)) return;
+  if (!it || it.kind === "rune" || isStone(it) || LT.isLoot(it)) return;
   fr.foundList = fr.foundList ?? {};
   fr.foundList[itemKey(it)] = it;
 }
@@ -5360,6 +5392,7 @@ export function hubSellPrice(key) {
   const it = mkItem(key);
   if (!it) return 0;
   if (isStone(it)) return 25 * (it.count ?? 1);
+  if (LT.isLoot(it)) return LT.lootValue(it);
   const g = IT.gradeOf(it);
   return it.tier === 0 ? Math.round(shopPrice(it.id, g) * 0.3) : Math.round(UNLOCK_PRICE(it) * IT.GRADE_PRICE[g] * 0.5);
 }

@@ -20128,7 +20128,7 @@ class Pr extends zt.Scene {
     j.playMusic("result", { root: 57, scale: [0, 2, 3, 5, 7, 8, 10], tempo: 70, wave: "triangle", mood: 10, hub: !0 });
     // 쓰러졌으면 알비온식 사망 화면 (탐험 일지 대신 · 2026-11-28)
     if (!T.abandoned && FG.deathScreen(this, T)) return;
-    // 살아 돌아오면 탐험 일지 없이 바로 거점으로 (가져온 것만 보여 준다 · 2026-11-29)
+    // 살아 돌아오면 탐험 일지·가져온 것 창 없이 바로 거점으로 (2026-11-29)
     if (T.abandoned) {
       try {
         const key = Ai(this, qi(T.distance));
@@ -20137,6 +20137,7 @@ class Pr extends zt.Scene {
       } catch (l) {}
       this.add.rectangle(0, 0, ot, xt, 0x08060c, 0.62).setOrigin(0);
       this.cameras.main.fadeIn(300);
+      this.frPicked = !0;
       this.time.delayedCall(10, () => this.leave());
       return;
     }

@@ -5460,9 +5460,7 @@ export function deathScreen(scene, T) {
     vg.fillStyle(0x6a0a0a, a).fillRect(0, i * 5, W, 5).fillRect(0, H - (i + 1) * 5, W, 5).fillRect(i * 6, 0, 6, H).fillRect(W - (i + 1) * 6, 0, 6, H);
   }
   for (let i = 0; i < 40; i++) scene.add.rectangle(Math.random() * W, Math.random() * H, 1, 1, 0xb0a090, 0.15 + Math.random() * 0.2);
-  // 제목
-  const t1 = ct(scene, W / 2, 22, "쓰러졌다", "title", "#e05040", { stroke: "#1a0606", strokeThickness: 6 }).setOrigin(0.5, 0).setAlpha(0);
-  scene.tweens.add({ targets: t1, alpha: 1, y: 18, duration: 600 });
+  // 제목 "쓰러졌다"는 띄우지 않는다 (2026-11-29) — 어디서 · 누구에게만
   ct(scene, W / 2, 58, `${T.frZoneName ?? "어딘가"}  ·  ${D.killer ? `${D.killer.name}에게` : "알 수 없는 이유로"}`, "small", "#c8b8a8", { stroke: "#0a0606", strokeThickness: 3 }).setOrigin(0.5, 0);
   // 패널 틀
   const panel = (x, y, w, h, title) => {

@@ -19614,16 +19614,8 @@ class wr extends zt.Scene {
       },
     });
   }
-  deathFade(T = !1) {
-    const C = ct(this, ot / 2, xt / 2, T ? "거점으로 귀환한다..." : "쓰러졌다...", "title", T ? q.gold : "#ff6a5a", {
-      stroke: "#140e18",
-      strokeThickness: 6,
-    })
-      .setOrigin(0.5)
-      .setDepth(60)
-      .setAlpha(0);
-    this.tweens.add({ targets: C, alpha: 1, duration: 700 });
-  }
+  // 쓰러졌을 때 · 귀환할 때 가운데 글은 띄우지 않는다 (2026-11-29 사용자 요청: "쓰러졌다..." 제거)
+  deathFade(T = !1) {}
   openModal() {
     ((this.modalOpen = !0), this.scene.pause("Run"), j.play("open"));
   }

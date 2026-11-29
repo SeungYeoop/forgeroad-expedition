@@ -541,3 +541,118 @@ export const fusionForge = () => art(168, 186, (B, L) => {
   for (let i = -10; i <= 10; i++) for (let j = 0; j < 5; j++) (j === 0 || j === 4 || (i + 10) % 4 === 0) && B.put(kx + i, kg - j, T5(IRON, j === 0 ? 0.6 : -0.2 - i * 0.03));
   L.push([kx, kg - 10, 22, 0x8ad0f0]);
 });
+
+// ── 판매소 「상인 교역소」 (2026-11-29): 이엉 긴 집들과 다른 2층 반목조 건물 ──
+//   흰 회벽 + 짙은 나무 뼈대(빗살 버팀) · 붉은 너와 지붕 + 지붕창 · 돌 굴뚝 · 2층 내민 층과 덧문 창
+//   1층 왼쪽 = 줄무늬 차양 아래 열린 가판대(천 두루마리 · 항아리 · 사과 바구니) · 오른쪽 = 쇠띠 두른 창고 문
+//   도르래 들보에 매단 상자 · 쇠 까치발 끝 금화 간판(저울 문양) · 오색 깃발 줄 · 앞마당 통 · 상자 · 자루 · 손수레
+const PLASTER = [0xf6ecd6, 0xe6d8ba, 0xccbe9c, 0xa89a7c, 0x7a6e58];
+const SHINGLE = [0xb8684e, 0x96503a, 0x76402e, 0x562c20, 0x381c14];
+export const tradingPost = () => art(224, 204, (B, L) => {
+  const g = 203, X0 = 44, X1 = 188, F1 = g - 6, F2 = g - 52, TOP = g - 96;
+  const beam = (x0, y0, x1, y1, w = 2) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)); for (let k = 0; k <= n; k++) for (let q = 0; q < w; q++) { const x = x0 + ((x1 - x0) * k) / n, y = y0 + ((y1 - y0) * k) / n; B.put(Math.round(x + (y1 === y0 ? 0 : q)), Math.round(y + (y1 === y0 ? q : 0)), T5(DARKBARK, q === 0 ? 0.1 : -0.5)); } };
+  // 돌 기단
+  fieldstone(B, X0 - 4, F1, X1 + 4, g, 21);
+  // 회벽 (1층 · 2층은 양쪽으로 6 내민다)
+  const wall = (x0, x1, y0, y1, seed) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) B.put(x, y, TT(PLASTER, 0.2 - ((x - x0) / (x1 - x0)) * 0.5 - (y - y0 < 3 ? 0.5 : 0), x, y, 0.35, seed)); };
+  wall(X0, X1, F2, F1, 3);
+  wall(X0 - 6, X1 + 6, TOP, F2 - 3, 4);
+  // 나무 뼈대: 테두리 · 기둥 · 빗살 버팀
+  for (const [y, a, b] of [[F1 - 1, X0, X1], [F2, X0 - 6, X1 + 6], [F2 - 3, X0 - 6, X1 + 6], [TOP, X0 - 6, X1 + 6]]) beam(a, y, b, y, 3);
+  for (const x of [X0, X0 + 72, X1 - 2]) beam(x, F2, x, F1, 3);
+  for (const x of [X0 - 6, X0 + 30, X0 + 72, X0 + 112, X1 + 4]) beam(x, TOP, x, F2 - 3, 3);
+  beam(X0 - 6, F2 - 3, X0 + 30, TOP), beam(X0 + 112, TOP, X1 + 4, F2 - 3), beam(X0 + 30, TOP + 10, X0 + 72, TOP + 10, 2);
+  // 내민 층 받침 까치발
+  for (const x of [X0 + 4, X0 + 72, X1 - 6]) for (let j = 0; j < 6; j++) for (let i = 0; i <= j; i++) B.put(x + i - 3, F2 + j, T5(DARKBARK, -0.3 - j * 0.05));
+  // 2층 창 두 개 (초록 덧문 · 꽃 상자)
+  for (const wx of [X0 + 46, X0 + 88]) {
+    glowWin(B, L, wx, TOP + 16, 12, 16, 0xffc860, 0);
+    for (const sx of [wx - 7, wx + 13]) for (let j = 0; j < 18; j++) for (let i = 0; i < 6; i++) B.put(sx + i, TOP + 15 + j, T5([0x8ab07a, 0x6a9060, 0x4e7048, 0x365036, 0x223222], 0.2 - i * 0.12 - (j % 5 === 0 ? 0.5 : 0)));
+    for (let i = -2; i < 14; i++) B.put(wx + i, TOP + 33, T5(PAL.plank, 0.2)), B.put(wx + i, TOP + 34, T5(PAL.plank, -0.5));
+    for (let i = -1; i < 13; i += 2) B.put(wx + i, TOP + 31, hash(i, wx) > 0.5 ? 0xe85a4a : 0xf0d050), B.put(wx + i + 1, TOP + 32, 0x5a8a3a);
+  }
+  // 지붕: 붉은 너와 (엇갈린 줄 · 아래로 갈수록 밝게) + 용마루 + 지붕창
+  const RT = TOP - 62, rx0 = X0 - 16, rx1 = X1 + 16, cx = (rx0 + rx1) / 2;
+  for (let y = RT; y <= TOP; y++) {
+    const t = (y - RT) / (TOP - RT), hw = 4 + ((rx1 - rx0) / 2 - 4) * t;
+    for (let x = Math.round(cx - hw); x <= cx + hw; x++) {
+      const row = Math.floor((y - RT) / 5), off = row % 2 ? 4 : 0, seam = (x + off) % 8 === 0, lip = (y - RT) % 5 === 4;
+      const u = (x - cx) / hw;
+      B.put(x, y, T5(SHINGLE, 0.25 - u * 0.55 + t * 0.15 + (seam ? -0.45 : 0) + (lip ? -0.55 : 0) + tx(x, y, 0.3, 9)));
+    }
+  }
+  for (let y = TOP + 1; y <= TOP + 3; y++) for (let x = rx0; x <= rx1; x++) B.put(x, y, T5(DARKBARK, y === TOP + 1 ? 0 : -0.6));
+  // 지붕창
+  {
+    const dx = cx - 14, dy = RT + 28;
+    for (let y = dy; y < dy + 20; y++) for (let x = dx; x < dx + 28; x++) B.put(x, y, TT(PLASTER, 0.1 - (x - dx) / 40, x, y, 0.3, 5));
+    for (let y = dy - 10; y < dy; y++) { const hw = 16 - (dy - y) * 1.5; for (let x = Math.round(cx - hw); x <= cx + hw; x++) B.put(x, y, T5(SHINGLE, 0.1 - (x - cx) / 30 + ((x + y) % 6 === 0 ? -0.4 : 0))); }
+    glowWin(B, L, dx + 9, dy + 3, 10, 14, 0xffd070, 1);
+  }
+  // 돌 굴뚝 (오른쪽)
+  fieldstone(B, X1 - 18, RT + 4, X1 - 4, RT + 40, 33);
+  for (let x = X1 - 20; x <= X1 - 2; x++) B.put(x, RT + 3, T5(PAL.stone, 0.4)), B.put(x, RT + 4, T5(PAL.stone, -0.4));
+  // 1층 왼쪽: 열린 가판대 (그늘진 안 · 계산대 · 물건)
+  const sx0 = X0 + 4, sx1 = X0 + 68, sy0 = F2 + 6;
+  for (let y = sy0; y < F1 - 2; y++) for (let x = sx0; x <= sx1; x++) B.put(x, y, mix(0x2a1a10, 0x4a3020, (y - sy0) / (F1 - sy0)));
+  for (const [x, c] of [[sx0 + 6, 0xc04a3a], [sx0 + 16, 0x4a7ac0], [sx0 + 26, 0xd8c890], [sx0 + 36, 0x5a9a5a]]) for (let y = sy0 + 4; y < sy0 + 14; y++) for (let i = 0; i < 7; i++) B.put(x + i, y, mix(c, 0x000000, i / 12 + (y % 3 === 0 ? 0.15 : 0)));
+  const cy = F1 - 16;
+  for (let y = cy; y < F1 - 1; y++) for (let x = sx0 - 2; x <= sx1 + 2; x++) B.put(x, y, T5(PAL.plank, y === cy ? 0.6 : y === cy + 1 ? 0.1 : -0.3 - ((x - sx0) % 16 === 0 ? 0.4 : 0)));
+  for (const [x, c] of [[sx0 + 4, 0xb85a3a], [sx0 + 14, 0x6a7a8a]]) for (let j = 0; j < 9; j++) { const hw = 3.5 * Math.sin(Math.PI * (0.2 + j / 11)) + 0.5; for (let i = -Math.ceil(hw); i <= hw; i++) B.put(x + i, cy - 1 - j, mix(c, i < 0 ? 0xffffff : 0x000000, i < 0 ? 0.18 : 0.25)); }
+  wicker(B, sx0 + 26, cy - 6, 14, 6);
+  for (let i = 0; i < 6; i++) { const ax = sx0 + 28 + i * 2, ay = cy - 8 - (i % 2); B.put(ax, ay, 0xd8382a), B.put(ax + 1, ay, 0xb82a20), B.put(ax, ay - 1, 0xff6a50); }
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 16; i++) B.put(sx0 + 46 + i, cy - 1 - j, mix(i < 8 ? 0x8a3a6a : 0xd8b040, 0x000000, j * 0.1));
+  // 줄무늬 차양 (벽에서 앞으로 비스듬히 · 물결 끝단) + 기둥
+  const ax0 = X0 - 26, ay0 = F2 + 2, ay1 = F2 + 16;
+  for (let x = ax0; x <= sx1 + 6; x++) {
+    const t = (sx1 + 6 - x) / (sx1 + 6 - ax0), top = Math.round(ay0 + (ay1 - ay0) * t), d = 4 + Math.round(2 * Math.abs(Math.sin(x * 0.45)));
+    const stripe = Math.floor((x - ax0) / 7) % 2 ? CLOTH.red : CLOTH.canvas;
+    for (let y = top - 4; y <= top + d; y++) B.put(x, y, T5(stripe, 0.35 - t * 0.3 - (y > top ? 0.35 : 0) + (y === top + d ? -0.4 : 0)));
+  }
+  for (const px of [ax0 + 2, ax0 + 52]) log(B, px, ay1 + 4, px, F1, 1.2, 5);
+  // 오른쪽: 쇠띠 두른 창고 문 + 1층 창
+  {
+    const dx = X0 + 84, dw = 26, dh = 34;
+    for (let y = F1 - dh; y < F1; y++) for (let x = dx; x < dx + dw; x++) B.put(x, y, T5(PAL.plank, 0.2 - ((x - dx) % 7 === 0 ? 0.6 : 0) - ((x - dx) / dw) * 0.4));
+    for (const y of [F1 - dh + 6, F1 - 8]) for (let x = dx; x < dx + dw; x++) B.put(x, y, IRON[2]), B.put(x, y + 1, IRON[4]), (x - dx) % 6 === 2 && B.put(x, y, IRON[0]);
+    for (let y = F1 - dh - 2; y < F1; y++) B.put(dx - 1, y, T5(DARKBARK, -0.5)), B.put(dx + dw, y, T5(DARKBARK, -0.5));
+    B.put(dx + dw - 5, F1 - 18, 0xd8b040), B.put(dx + dw - 5, F1 - 17, 0x8a6a20);
+    glowWin(B, L, X1 - 28, F2 + 12, 12, 14, 0xffc860, 1);
+  }
+  // 도르래 들보 (지붕 밑 왼쪽으로 내민 나무) + 밧줄 + 매단 상자
+  log(B, X0 - 6, TOP - 6, X0 - 34, TOP - 6, 2, 7);
+  for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) Math.hypot(i, j) <= 3 && B.put(X0 - 30 + i, TOP - 2 + j, Math.hypot(i, j) > 2 ? IRON[3] : IRON[1]);
+  rope(B, X0 - 30, TOP + 1, X0 - 30, TOP + 22, 0, 0x6a5a40);
+  { const bx = X0 - 37, by = TOP + 22; for (let j = 0; j < 12; j++) for (let i = 0; i < 14; i++) B.put(bx + i, by + j, i === 0 || j === 0 || i === 13 || j === 11 || i === j + 1 ? T5(PAL.plank, -0.6) : T5(PAL.plank, 0.3 - i / 20)); }
+  // 금화 간판: 오른쪽 벽 쇠 까치발 끝에 둥근 금판 (저울 문양)
+  {
+    const hx = X1 + 6, hy = F2 - 18, ex = X1 + 30;
+    for (let x = hx; x <= ex; x++) B.put(x, hy, IRON[3]), B.put(x, hy + 1, IRON[1]);
+    for (let k = 0; k < 10; k++) B.put(hx + k, hy + 10 - k, IRON[3]);
+    for (const dx of [-5, 5]) rope(B, ex + dx * 0.4, hy + 2, ex + dx, hy + 8, 0, IRON[2]);
+    const cx2 = ex, cy2 = hy + 17;
+    for (let j = -10; j <= 10; j++) for (let i = -10; i <= 10; i++) { const d = Math.hypot(i, j); d <= 10 && B.put(cx2 + i, cy2 + j, d > 9 ? 0x6a4a18 : d > 7.6 ? 0xc89a30 : T5(PAL.gold, 0.4 - (i + j) / 14)); }
+    for (let i = -5; i <= 5; i++) B.put(cx2 + i, cy2 - 3, 0x6a4a18);
+    for (let j = -6; j <= 3; j++) B.put(cx2, cy2 + j, 0x6a4a18);
+    for (const d of [-5, 5]) for (let i = -2; i <= 2; i++) B.put(cx2 + d + i, cy2 + 1 + (Math.abs(i) === 2 ? -1 : 0), 0x6a4a18);
+    B.put(cx2 - 4, cy2 - 7, 0xfff4c0), B.put(cx2 - 3, cy2 - 7, 0xfff4c0);
+  }
+  // 오색 깃발 줄 (처마 아래)
+  {
+    const y0 = TOP + 5, x0 = X0 - 6, x1 = X1 + 6, cols = [0xd84a3a, 0xe8c040, 0x4a8ad0, 0x5aa84a, 0xf0e8d0];
+    rope(B, x0, y0, x1, y0, 3, 0x5a4830);
+    for (let k = 0, x = x0 + 5; x < x1 - 3; x += 9, k++) { const t = (x - x0) / (x1 - x0), y = Math.round(y0 + 3 * 4 * t * (1 - t)), c = cols[k % cols.length]; for (let j = 0; j < 6; j++) for (let i = 0; i < 5 - Math.floor(j * 0.8); i++) B.put(x + i - 2 + Math.floor(j * 0.4), y + 1 + j, mix(c, 0x000000, i > 2 ? 0.25 : 0)); }
+  }
+  // 앞마당: 통 둘 · 상자 · 자루 둘
+  for (const [x, c] of [[X1 + 14, 0], [X1 + 26, 1]]) for (let j = 0; j < 14; j++) for (let i = -6; i <= 6; i++) { const half = 6 - Math.abs(j - 7) * 0.15; Math.abs(i) <= half && B.put(x + i, g - j, j === 3 || j === 10 ? IRON[3] : T5(PAL.plank, 0.4 - (i / 6) * 0.7 - (i % 3 === 0 ? 0.25 : 0) - c * 0.1)); }
+  for (let j = 0; j < 12; j++) for (let i = 0; i < 12; i++) B.put(X1 + 6 + i, g - 14 - j, i === 0 || j === 0 || i === 11 || j === 11 || i === j ? T5(PAL.plank, -0.55) : T5(PAL.plank, 0.35 - i / 24));
+  for (const [x, c] of [[6, 0xd8c890], [16, 0xb8a070]]) for (let j = 0; j < 12; j++) { const hw = 5 - Math.abs(j - 6) * 0.25 - (j > 9 ? (j - 9) * 1.4 : 0); for (let i = -Math.ceil(hw); i <= hw; i++) B.put(x + i, g - j, mix(c, 0x000000, i < -1 ? 0 : i < 2 ? 0.18 : 0.35)); }
+  // 손수레 (왼쪽 앞): 짐칸 · 손잡이 · 바퀴 · 실은 사과와 채소
+  {
+    const wx = 30, wy = g - 6;
+    for (let x = 18; x < 44; x++) for (let y = g - 18; y < g - 8; y++) B.put(x, y, T5(PAL.plank, 0.3 - (x - 18) / 40 - (y === g - 18 ? -0.4 : 0) - ((x - 18) % 6 === 0 ? 0.4 : 0)));
+    log(B, 44, g - 14, 58, g - 4, 1, 3);
+    for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const d = Math.hypot(i, j); d <= 6 && (d > 4.8 || Math.abs(i) < 1 || Math.abs(j) < 1) && B.put(wx + i, wy + j, d > 4.8 ? T5(DARKBARK, 0) : T5(PAL.plank, -0.2)); }
+    for (let i = 0; i < 5; i++) B.put(22 + i * 4, g - 20, 0xd8382a), B.put(23 + i * 4, g - 21, 0x5a9a3a);
+  }
+});

@@ -10,7 +10,7 @@ import { lamp } from "./hub2.js";
 import { storehouse, smithy, armorer, wizardTower, dojoHall, noticeBoard, waystone } from "./hubbuild.js";
 import { townRow, roofsea, smelter, lumbermill, tannery, loom, stonecutter, marketStall, cart } from "./hubtown.js";
 import * as ZN from "./zones.js";
-import { CLOTH, seerTower, skyLift, boardArt, runeStone, signpost2, mineHead, smelter2, lumber2, tannery2, loom2, stonecut2, cart2, tent2, lamp2, fusionForge } from "./hubpaint2.js";
+import { CLOTH, seerTower, skyLift, boardArt, runeStone, signpost2, mineHead, smelter2, lumber2, tannery2, loom2, stonecut2, cart2, tent2, lamp2, fusionForge, tradingPost } from "./hubpaint2.js";
 
 export const HUB_W = 2960; // 융합로 자리만큼 넓힘 (2026-11-29)
 // 돌아온 방향별로 설 자리 (문 바로 안쪽)
@@ -210,7 +210,7 @@ function FAC5() {
     { id: "armory", name: "갑옷 공방", x: 1240, art: () => houseArt({ w: 160, wallH: 30, roofH: 52, seed: 6, beams: !0, windows: [-40, 40], extra: (B, L, cx, g) => { armorStand(B, cx + 74, g), armorStand(B, cx + 90, g); } }), npc: ["npc_armorer", -36, !0] },
     { id: "destiny", name: "운명의 비석", x: 1440, art: runeStone },
     { id: "plaza", x: 1572, art: signpost2 },
-    { id: "market", name: "판매소", x: 1722, art: tradeHouse, npc: ["npc_trader", 44, !0] },
+    { id: "market", name: "판매소", x: 1722, art: tradingPost, npc: ["npc_trader", -40, !0] },
     { id: "wardrobe", name: "창고", x: 1934, art: () => houseArt({ w: 150, wallH: 30, roofH: 54, beams: !0, windows: [-46], seed: 2, extra: (B, L, cx, g) => { barrelB(B, cx + 62, g), barrelB(B, cx + 76, g), crateB(B, cx - 84, g), crateB(B, cx - 72, g, 10), crateB(B, cx - 80, g - 12, 9); } }), npc: ["npc_quarter", 46, !0] },
     // 융합로 (2026-11-29): 융합은 거점 융합로에서만
     { id: "fuse", name: "융합로", x: 2140, art: fusionForge },

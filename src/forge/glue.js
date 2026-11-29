@@ -381,7 +381,35 @@ function makeSlotIcon(scene, key, it) {
   const kind = IT.BASE[it.tier === 0 ? it.id : it.primary]?.kind;
   recolor(scene, src, key, it.el ? elColor(it.el) : kind === "magic" ? 0x9ab0ff : null, it.el ? 0.55 : 0);
 }
+// 융합석 아이콘 (2026-11-29): 푸른 결정 셋 + 안쪽 빛 (칸 아이콘 22px)
+let STONE_UID = 0;
+export const isStone = (it) => it?.kind === "stone";
+export const mkStone = (n = 1) => ({ ...IT.BASE.STONE, tier: 0, grade: 1, count: Math.max(1, n | 0), uid: `stone_${++STONE_UID}` });
+function stoneIconTex(scene) {
+  const key = "fz_stone_ic";
+  if (scene.textures.exists(key)) return key;
+  const S = 22, cv = scene.textures.createCanvas(key, S, S), c = cv.getContext();
+  const px = (x, y, col) => ((c.fillStyle = col), c.fillRect(x, y, 1, 1));
+  const crystal = (cx, base, h, w, lean) => {
+    for (let j = 0; j < h; j++) {
+      const t = j / h, hw = w * (j < h * 0.7 ? 1 : (1 - t) / 0.3), xc = cx + lean * t;
+      for (let i = -Math.ceil(hw); i <= Math.ceil(hw); i++) {
+        if (Math.abs(i) > hw + 0.2) continue;
+        const u = i / Math.max(1, hw);
+        const edge = Math.abs(i) >= Math.ceil(hw) - 0.01;
+        px(Math.round(xc + i), base - j, edge ? "#163852" : u < -0.35 ? "#d8f6ff" : u < 0.25 ? "#7cc8ee" : "#3c86b4");
+      }
+    }
+  };
+  crystal(7, 19, 10, 2.6, -2), crystal(15, 19, 9, 2.4, 2), crystal(11, 20, 16, 3.4, 0);
+  for (const [x, y] of [[10, 9], [10, 10], [11, 8]]) px(x, y, "#ffffff");
+  for (let i = 3; i < 19; i++) px(i, 21, "#0e2232");
+  cv.refresh();
+  scene.textures.exists("fz_stone_ic2") || scene.textures.addCanvas("fz_stone_ic2", cv.getSourceImage());
+  return key;
+}
 export function itemIcon(scene, it) {
+  if (isStone(it)) return (stoneIconTex(scene), "fz_stone_ic2");
   if (it.tier === 0 && scene.textures.exists(`fi_${it.id}`)) return `fi_${it.id}`;
   const key = `fr_ic_${it.uid}`;
   if (!scene.textures.exists(key)) makeSlotIcon(scene, key, it);
@@ -389,6 +417,7 @@ export function itemIcon(scene, it) {
 }
 // 알비온식 칸 아이콘 (바탕판 없음)
 export function albIcon(scene, it) {
+  if (isStone(it)) return stoneIconTex(scene);
   if (it.tier === 0 && scene.textures.exists(`fa_${it.id}`)) return `fa_${it.id}`;
   if (it.tier === 0 || !it.primary) return itemIcon(scene, it);
   return ICON.composeBare(scene, `fr_ab_${it.uid}`, it, elColor);
@@ -472,8 +501,8 @@ export function bootTextures(scene) {
   });
   // 융합석
   g("fr_stone", 16, 16, (b) => {
-    b.poly([[8, 1], [14, 6], [12, 14], [4, 14], [2, 6]], 0xff8a3a);
-    b.poly([[8, 3], [12, 7], [10, 12], [6, 12], [4, 7]], 0xffc070);
+    b.poly([[8, 1], [14, 6], [12, 14], [4, 14], [2, 6]], 0x3c86b4);
+    b.poly([[8, 3], [12, 7], [10, 12], [6, 12], [4, 7]], 0x7cc8ee);
     b.px(7, 5, 0xffffff);
     b.px(8, 5, 0xffffff);
     b.outline();
@@ -2439,7 +2468,7 @@ export function randomItem(sc, hint, up = 0) {
 // ── 줍기 ─────────────────────────────────────────────
 function dropItem(sc, x, y, item, stone = !1) {
   if (!item && !stone) return;
-  const col = stone ? 0xff8a3a : item.relic ? 0xd070ff : item.el ? elColor(item.el) : 0xffffff;
+  const col = stone ? 0x8ad0f0 : item.relic ? 0xd070ff : item.el ? elColor(item.el) : 0xffffff;
   const key = stone ? "fr_stone" : itemIcon(sc, item);
   const s = sc.add.image(x, y, key).setDepth(24).setScale(stone ? 1 : 0.8);
   const b = sc.add.image(x, y, "fr_beam").setOrigin(0.5, 1).setTint(col).setDepth(23).setBlendMode(R.zt.BlendModes.ADD).setAlpha(0.8);
@@ -2493,7 +2522,7 @@ function updatePickups(sc, dt) {
     k.b.setPosition(k.x, k.y + 8).setAlpha(0.5 + Math.sin(k.t * 4) * 0.25);
     const d = dist2(k.x, k.y, p.cx, p.cy);
     // 가방이 가득 차면 줍지 않고 바닥에 둔다
-    if (!k.stone && !k.mat && fr.bag.length >= fr.bagMax && !autoSlot(fr, k.item)) {
+    if (!k.mat && (k.stone ? !stoneFits(fr) : fr.bag.length >= fr.bagMax && !autoSlot(fr, k.item))) {
       if (d < 20 && (fr.fullWarn ?? 0) < Date.now()) {
         fr.fullWarn = Date.now() + 2500;
         sc.fx.text(p.cx, p.body.y - 36, "가방이 가득 찼습니다", "#ffb0a0");
@@ -2522,10 +2551,24 @@ function pullWaiting(sc) {
     gain(sc, k.item);
   }
 }
+// 융합석은 가방 칸 하나에 쌓인다 (2026-11-29)
+export const stoneCount = (fr) => (fr?.bag ?? []).reduce((s, it) => s + (isStone(it) ? it.count ?? 1 : 0), 0);
+const stoneFits = (fr) => fr.bag.some(isStone) || fr.bag.length < fr.bagMax;
+function addStones(fr, n) {
+  const st = fr.bag.find(isStone);
+  if (st) return ((st.count = (st.count ?? 1) + n), !0);
+  if (fr.bag.length >= fr.bagMax) return !1;
+  fr.bag.push(mkStone(n));
+  return !0;
+}
 export function gainStone(sc, n = 1) {
-  sc.fr.stones += n;
-  const h = sc.hud?.();
-  h?.toast(`융합석 +${n}`, "#ffb060");
+  const h = sc.hud?.(), p = sc.player;
+  if (!addStones(sc.fr, n)) {
+    for (let i = 0; i < n; i++) p && dropItem(sc, p.cx + p.facing * 18, p.body.y - 20, null, !0);
+    h?.toast("가방이 가득 찼다 (바닥에 둠)", "#ffb0a0");
+    return;
+  }
+  h?.toast(`융합석 +${n}`, "#a8e0ff");
   R.j.play("coinBig");
 }
 export function gain(sc, item) {
@@ -2613,7 +2656,7 @@ export function onBossKilled(sc, T) {
   const fr = sc.fr;
   if (!fr) return;
   T.def?.relic && fr.relicIds.push(T.def.relic);
-  fr.stones += 1;
+  gainStone(sc, 1);
   const [bx, by] = T?.body ? tc(T) : [sc.player.cx, sc.player.cy];
   dropMat(sc, bx, by - 6, 6 + Math.floor(Math.random() * 4));
   fr.restPending = 1;
@@ -2842,7 +2885,7 @@ function openRest(sc) {
   const p = sc.player;
   const fr = sc.fr;
   const reg = sc.currentRegion();
-  h.choice(`휴식처 · ${reg.name}`, `화로가 타오른다. 융합석 ${fr.stones} · 가방 ${fr.bag.length}/${fr.bagMax}`, [
+  h.choice(`휴식처 · ${reg.name}`, `화로가 타오른다. 융합석 ${stoneCount(fr)} · 가방 ${fr.bag.length}/${fr.bagMax}`, [
     { label: "상점", desc: "아이템·융합석·회복약", icon: "icon_gold", cb: () => (sc.openShop((fr.restShop = fr.restShop ?? {})), sc.time.delayedCall(30, () => waitClose(sc, () => openRest(sc)))) },
     {
       label: "회복의 샘",
@@ -2940,8 +2983,8 @@ export function hudUpdate(hud) {
   });
   const wtag = fr.equip.weapon?.cat === "WS" ? `  ·  충전 ${fr.charge}` : "";
   const mn = Object.values(fr.mats ?? {}).reduce((a, b) => a + b, 0);
-  const sig = `${fr.bag.length}|${fr.stones}|${fr.sp}|${mn}|${wtag}`;
-  hud.frBagSig !== sig && ((hud.frBagSig = sig), hud.frBagText.setText(`가방 ${fr.bag.length}/${fr.bagMax} · 융합석 ${fr.stones}${fr.sp ? ` · 스탯 +${fr.sp}` : ""} [Tab]${wtag}`));
+  const sig = `${fr.bag.length}|${stoneCount(fr)}|${fr.sp}|${mn}|${wtag}`;
+  hud.frBagSig !== sig && ((hud.frBagSig = sig), hud.frBagText.setText(`가방 ${fr.bag.length}/${fr.bagMax} · 융합석 ${stoneCount(fr)}${fr.sp ? ` · 스탯 +${fr.sp}` : ""} [Tab]${wtag}`));
   const w2 = hud.wSlots[1];
   w2?.icon?.setVisible(!1);
   const f = hud.sSlots[3];
@@ -3152,9 +3195,16 @@ export const BAG_MAX = 48;
 function hubFrOf() {
   const d = sd();
   d.bag ??= [];
+  // 예전 저장의 융합석 수(d.stones)는 가방 융합석으로 옮긴다
+  if (d.stones > 0) {
+    const i = d.bag.findIndex((k) => String(k).startsWith("STONE"));
+    const n = d.stones + (i >= 0 ? Number(String(d.bag[i]).split("*")[1]) || 1 : 0);
+    i >= 0 ? (d.bag[i] = `STONE*${n}`) : d.bag.length < BAG_MAX ? d.bag.push(`STONE*${n}`) : d.owned.push(`STONE*${n}`);
+    d.stones = 0;
+  }
   const mk = (k) => (k ? mkItem(k) : null), eq = {};
   for (const k of SLOT_KEYS) eq[k] = mk(d.equip[k]);
-  return { hub: 1, equip: eq, bag: d.bag.map(mk).filter(Boolean), bagMax: BAG_MAX, stones: d.stones ?? 0, fused: 0, mats: d.mats ?? {}, pickups: [], chain: {}, sp: 0, attr: { str: 0, vit: 0, int: 0, agi: 0, luk: 0 }, ents: [], zones: [] };
+  return { hub: 1, equip: eq, bag: d.bag.map(mk).filter(Boolean), bagMax: BAG_MAX, fused: 0, mats: d.mats ?? {}, pickups: [], chain: {}, sp: 0, attr: { str: 0, vit: 0, int: 0, agi: 0, luk: 0 }, ents: [], zones: [] };
 }
 // 거점 카메라는 움직이므로, 가방은 카메라가 고정된 작은 UI 장면에 그린다
 // (장면 추가는 다음 틱에 처리되므로, 준비될 때까지 기다렸다가 cb — 게임 업데이트 도중 열면 null이라 거점이 멈추던 문제)
@@ -3249,7 +3299,6 @@ function hubSync(sc) {
     sc.frHubEq[k] = nk;
   }
   d.bag = fr.bag.map((it) => bagKeyOf(d, it));
-  d.stones = fr.stones ?? 0;
   // 창고를 열었으면 보유 목록 = 창고 + 장착 (무료 기본 장비는 세지 않는다)
   fr.stash && (d.owned = [...fr.stash.map((it) => bagKeyOf(d, it)), ...SLOT_KEYS.map((k) => d.equip[k]).filter((k) => k && !FREE_KEYS.has(k))].filter((k) => !FREE_KEYS.has(k)));
   R.it.write();
@@ -3269,7 +3318,7 @@ export function openBag(sc, opts) {
 }
 function openBagOn(h, sc, opts) {
   if (!h) return;
-  const B = (h.frBag = { sc, opts, sel: [], objs: [], info: [], forge: [null, null, null], msg: "", hover: null, pin: null, drag: null, hits: [], scroll: 0 });
+  const B = (h.frBag = { sc, opts, sel: [], objs: [], info: [], forge: [null, null, null, null], msg: "", hover: null, pin: null, drag: null, hits: [], scroll: 0 });
   B.onMove = (p) => dragMove(h, p);
   B.onUp = (p) => dragEnd(h, p);
   // 휠: 가방 칸 위에서 굴리면 줄을 넘긴다
@@ -3335,7 +3384,7 @@ const entItem = (fr, e) => (!e ? null : e.where === "eq" ? fr.equip[e.key] : e.w
 const sameEnt = (a, b) => !!(a && b && a.where === b.where && a.key === b.key);
 function forgeResult(B) {
   const fr = B.sc.fr;
-  const items = B.forge.map((e) => entItem(fr, e)).filter(Boolean);
+  const items = B.forge.slice(0, 3).map((e) => entItem(fr, e)).filter(Boolean);
   if (items.length < 2) return null;
   const key = items.map((x) => x.uid).join("|") + (B.opts.legend ? "L" : "");
   if (B.resKey === key) return B.resVal;
@@ -3418,23 +3467,27 @@ function dropOn(h, src, tgt) {
   if (!it) return;
   if (tgt.type === "forge") {
     if (!B.opts.fuse) return;
+    if ((tgt.key === 3) !== isStone(it)) return fail(isStone(it) ? "융합석은 아래 도가니에" : "도가니에는 융합석만");
     if (tgt.key === 2 && !B.opts.legend) return fail("세 번째 칸은 휴식처 융합로에서만 씁니다");
     B.forge = B.forge.map((e) => (sameEnt(e, src) ? null : e));
     B.forge[tgt.key] = { where: src.where, key: src.key };
     B.msg = "";
     return void R.j.play("buy");
   }
-  const changed = () => ((B.forge = [null, null, null]), (B.pin = null), applyLoadout(sc), R.j.play("buy"));
+  const changed = () => ((B.forge = [null, null, null, null]), (B.pin = null), applyLoadout(sc), R.j.play("buy"));
   if (tgt.type === "stash") {
     if (!fr.stash || src.where === "stash") return;
     if (src.where === "eq" && (src.key === "weapon" || src.key === "armor") && FREE_KEYS.has(itemKey(it))) return fail("기본 장비는 창고에 넣지 않습니다");
     takeOut(fr, src);
-    fr.stash.push(it);
+    const sst = isStone(it) && fr.stash.find(isStone);
+    sst ? (sst.count += it.count ?? 1) : fr.stash.push(it);
     B.msg = `창고에 넣음: ${it.name}`;
     return changed();
   }
   if (src.where === "stash" && tgt.type === "bag") {
     const P = bagSlots(fr);
+    const bst = isStone(it) && fr.bag.find(isStone);
+    if (bst) return (takeOut(fr, src), (bst.count += it.count ?? 1), (B.msg = `가방에 넣음: ${it.name}`), changed());
     if (fr.bag.length >= fr.bagMax) return fail("가방이 가득 찼습니다");
     takeOut(fr, src);
     fr.bag.push(it);
@@ -3493,7 +3546,7 @@ function dropOn(h, src, tgt) {
     const g = sellPrice(sc, it);
     bagGold(sc, g);
     B.msg = `${it.name} 판매 +${g}G`;
-    B.forge = [null, null, null];
+    B.forge = [null, null, null, null];
     B.pin = null;
     applyLoadout(sc);
     R.j.play("coin");
@@ -3508,7 +3561,12 @@ function quickAction(h, e, toForge) {
   if (e.where === "forge") return void ((B.forge[e.key] = null), R.j.play("click"), renderBag(h));
   const it = entItem(fr, e);
   if (!it) return;
-  if (toForge || it.kind === "rune") {
+  if (isStone(it) && B.opts.fuse) {
+    B.forge[3] && sameEnt(B.forge[3], e) ? (B.forge[3] = null) : dropOn(h, e, { type: "forge", key: 3 });
+    return void renderBag(h);
+  }
+  if (isStone(it) && !fr.stash) return void R.j.play("error");
+  if ((toForge || it.kind === "rune") && !isStone(it)) {
     if (!B.opts.fuse) return void R.j.play("error");
     if (B.forge.some((f) => sameEnt(f, e))) B.forge = B.forge.map((f) => (sameEnt(f, e) ? null : f));
     else {
@@ -3546,7 +3604,7 @@ function canDrop(B, it, srcEnt, tgt) {
   if (srcEnt.where === "stash") return tgt.type === "bag" ? B.sc.fr.bag.length < B.sc.fr.bagMax : (tgt.type === "eq" && slotFits(tgt.key, it));
   if (tgt.type === "eq") return slotFits(tgt.key, it);
   if (tgt.type === "sell") return !1;
-  if (tgt.type === "forge") return !!B.opts.fuse && (tgt.key < 2 || B.opts.legend);
+  if (tgt.type === "forge") return !!B.opts.fuse && (tgt.key === 3) === isStone(it) && (tgt.key !== 2 || B.opts.legend);
   if (tgt.type === "bag" && srcEnt.where === "eq") {
     const there = bagSlots(B.sc.fr)[tgt.key];
     return there ? slotFits(srcEnt.key, there) : srcEnt.key !== "weapon" && srcEnt.key !== "armor";
@@ -3720,11 +3778,11 @@ function renderBag(h) {
   if (ok) {
     const b = Be(h, FX + FW / 2 - 50, FY + FH - 20, 100, 17, cost ? `망치질 · 융합석 ${cost}` : "망치질!", () => {
       B.sel = B.forge.filter(Boolean).map((e) => ({ ...e, item: entItem(fr, e) }));
-      B.forge = [null, null, null];
+      B.forge = [null, null, null, null];
       B.hover = null;
       doFuse(h, res.item, cost);
     }, { small: !0, depth: 97, style: "green" });
-    fr.stones >= cost || b.setEnabled(!1);
+    b.setEnabled(!1); // 예전 그림 (쓰지 않음)
     B.objs.push(...b.container);
   }
   }
@@ -3732,7 +3790,7 @@ function renderBag(h) {
   const cy0 = FY + FH + 4, sOver = B.hl === "sell:0", sOk = D ? canDrop(B, D.it, D.ent, { type: "sell" }) : !1;
   add(h.add.image(FX + 72, cy0 + 22, "icon_gold").setDepth(95).setScale(0.8));
   lt(FX + 80, cy0 + 15, `${bagGoldNow(sc)}`, "tiny", "#ffd84a");
-  fr.hub || (add(h.add.image(FX + 126, cy0 + 22, "fr_stone").setDepth(95).setScale(0.8)), lt(FX + 134, cy0 + 15, `융합석 ${fr.stones}`, "tiny", "#a8e0ff"));
+  fr.hub || (add(h.add.image(FX + 126, cy0 + 22, "fr_stone").setDepth(95).setScale(0.8)), lt(FX + 134, cy0 + 15, `융합석 ${stoneCount(fr)}`, "tiny", "#a8e0ff"));
   B.msg && lt(W / 2, Hh - 26, B.msg, "small", "#ffb090").setOrigin(0.5, 0);
 }
 // ══ 알비온식 어두운 대화창: 일시정지 · 설정 (2026-11-28) ══
@@ -3802,7 +3860,7 @@ export function pauseUI(h, view, L) {
     // 이번 탐험 요약 (어두운 홈)
     const fr = run?.fr, gold = Math.floor((run?.run?.gold ?? 0) + (run?.run?.milestoneGold ?? 0));
     add(h.add.rectangle(px + 12, y, PW - 24, 28, 0x060607, 0.55).setOrigin(0).setDepth(91.5).setStrokeStyle(1, 0x3d3331));
-    const cells = [["처치", `${run?.run?.kills ?? 0}`], ["골드", `${gold.toLocaleString()}`], ["가방", `${fr?.bag?.length ?? 0}/${fr?.bagMax ?? 48}`], ["융합석", `${fr?.stones ?? 0}`]];
+    const cells = [["처치", `${run?.run?.kills ?? 0}`], ["골드", `${gold.toLocaleString()}`], ["가방", `${fr?.bag?.length ?? 0}/${fr?.bagMax ?? 48}`], ["융합석", `${stoneCount(fr)}`]];
     const cw = (PW - 24) / cells.length;
     cells.forEach(([a, b], i) => {
       const cx = px + 12 + i * cw + cw / 2;
@@ -3863,6 +3921,7 @@ export function settingsBuild(P) {
 const badgeAt = (h, x, y, key) => h.add.image(Math.round(x) - 5, Math.round(y) - 5, key).setOrigin(0);
 function albBadges(h, x, y, it) {
   const o = ALB.SLOT / 2 - 5, out = [];
+  if (isStone(it)) return [R.ct(h, x + o + 3, y + o - 6, `${it.count ?? 1}`, "tiny", "#f4ecd8", { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(1, 0).setDepth(94.7)];
   out.push(badgeAt(h, x - o, y - o, `alb_badge_tier_${IT.gradeOf(it)}`).setDepth(94.6));
   const rar = IT.RARITY_OF(it);
   (rar !== "common" || it.tier > 0) && out.push(badgeAt(h, x + o, y + o, `alb_badge_${rar}${it.tier ? "_" + it.tier : ""}`).setDepth(94.6));
@@ -3923,15 +3982,15 @@ function albBag(h, B, add, slotBox, res, D) {
     ink(WX + 11, r1 + 4, `장착 ${SLOT_KEYS.filter((k) => fr.equip[k]).length}/5`, "tiny", ALB.C.label);
   } else {
     add(h.add.image(WX + 16, r1 + 8, "fr_stone").setDepth(95).setScale(0.6));
-    ink(WX + 23, r1 + 4, `${fr.stones}`, "tiny", ALB.C.ink);
+    ink(WX + 23, r1 + 4, `${stoneCount(fr)}`, "tiny", ALB.C.ink);
   }
   // 오른쪽: 정렬 · 능력치
-  const RAR = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4 }, KO = { weapon: 0, armor: 1, skill: 2, magic: 3, rune: 4 };
+  const RAR = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4 }, KO = { weapon: 0, armor: 1, skill: 2, magic: 3, rune: 4, stone: 5 };
   albBtn(h, add, WX + WW - 48, r1 - 14, 38, "정렬", () => {
     const P = bagSlots(fr);
     const items = P.filter(Boolean).sort((a, b) => (KO[a.kind] ?? 9) - (KO[b.kind] ?? 9) || (RAR[IT.RARITY_OF(b)] ?? 0) - (RAR[IT.RARITY_OF(a)] ?? 0) || IT.gradeOf(b) - IT.gradeOf(a));
     for (let i = 0; i < P.length; i++) P[i] = items[i] ?? null;
-    B.forge = [null, null, null];
+    B.forge = [null, null, null, null];
     R.j.play("click");
     renderBag(h);
   });
@@ -3981,44 +4040,154 @@ function albBag(h, B, add, slotBox, res, D) {
   B.detArgs = [];
   renderDetail(h);
 }
+// ── 융합로 창 (2026-11-29): 진짜 가마처럼 — 철 갓 · 막돌 벽 · 불타는 아치 입구(결과물) · 양옆 돌 선반(재료) · 위 깔때기(전설 셋째 재료) · 아래 쇠 도가니(융합석)
+const FZ = { W: 204, H: 164 };
+function furnaceTex(h, W, H) {
+  const key = `fz_furnace_${W}x${H}`;
+  if (h.textures.exists(key)) return key;
+  const cv = h.textures.createCanvas(key, W, H), c = cv.getContext();
+  const hx = (n) => "#" + (n >>> 0).toString(16).padStart(6, "0").slice(-6);
+  const mixN = (a, b, t) => {
+    const f = (s) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t);
+    return (f(16) << 16) | (f(8) << 8) | f(0);
+  };
+  const hs = (x, y, k = 0) => {
+    let n = (x * 374761393 + y * 668265263 + k * 1442695041) | 0;
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  };
+  const put = (x, y, col) => ((c.fillStyle = typeof col === "string" ? col : hx(col)), c.fillRect(x, y, 1, 1));
+  const cx = W / 2, mTop = 44, mMid = 70, mBot = 108, mR = 26;
+  const inMouth = (x, y) => y <= mBot && (y >= mMid ? Math.abs(x + 0.5 - cx) <= mR : Math.hypot(x + 0.5 - cx, y - mMid) <= mR);
+  const inRim = (x, y) => !inMouth(x, y) && y <= mBot && (y >= mMid ? Math.abs(x + 0.5 - cx) <= mR + 6 : Math.hypot(x + 0.5 - cx, y - mMid) <= mR + 6);
+  // 막돌 벽 (줄마다 높이 · 돌마다 폭이 다르고, 입구 가까울수록 불빛이 비친다)
+  const BR = [0x6e625a, 0x7a6c62, 0x665a52, 0x5e534c, 0x726458];
+  for (let row = 0, y0 = 16; y0 < H; row++) {
+    const rh = 6 + Math.floor(hs(row, 3) * 3);
+    let x0 = -Math.floor(hs(row, 7) * 14), k = 0;
+    while (x0 < W) {
+      const bw = 12 + Math.floor(hs(row, k, 5) * 12), base = BR[Math.floor(hs(k, row, 9) * BR.length)];
+      for (let y = y0; y < Math.min(H, y0 + rh); y++)
+        for (let x = Math.max(0, x0); x < Math.min(W, x0 + bw); x++) {
+          const top = y === y0, bot = y === y0 + rh - 1, lft = x === x0, rgt = x === x0 + bw - 1;
+          let col = top || lft ? mixN(base, 0xd8c8b0, 0.22) : bot || rgt ? mixN(base, 0x1a1210, 0.4) : base;
+          hs(x, y, 11) > 0.86 && (col = mixN(col, 0x2a2018, 0.25));
+          const d = Math.hypot(x - cx, (y - 84) * 1.2), warm = Math.max(0, 1 - d / 92) * 0.42;
+          col = mixN(col, 0xff8a3a, warm);
+          col = mixN(col, 0x0c0808, Math.max(0, (y - 120) / 140) + Math.max(0, Math.abs(x - cx) - 70) / 160);
+          put(x, y, col);
+        }
+      for (let y = y0; y < Math.min(H, y0 + rh); y++) x0 + bw < W && put(x0 + bw, y, 0x241a16);
+      x0 += bw + 1, k++;
+    }
+    for (let x = 0; x < W; x++) y0 + rh < H && put(x, y0 + rh, 0x1e1612);
+    y0 += rh + 1;
+  }
+  // 아치 테 (쐐기돌 고리) + 이맛돌
+  for (let y = mTop - 7; y <= mBot; y++)
+    for (let x = cx - mR - 7; x <= cx + mR + 7; x++) {
+      if (!inRim(x, y)) continue;
+      const a = Math.atan2(y - mMid, x + 0.5 - cx), seg = y >= mMid ? Math.floor((y - mMid) / 7) + 100 : Math.floor((a + Math.PI) / 0.21);
+      const joint = y >= mMid ? (y - mMid) % 7 === 6 : Math.abs(((a + Math.PI) / 0.21) % 1) < 0.12;
+      const r = y >= mMid ? Math.abs(x + 0.5 - cx) - mR : Math.hypot(x + 0.5 - cx, y - mMid) - mR;
+      let col = mixN(0x9a8878, 0x6a5a4e, hs(seg, 1) * 0.5);
+      col = r > 4.5 ? 0x2a1e18 : r < 1.2 ? mixN(col, 0xffb060, 0.55) : mixN(col, 0xffa050, 0.25 * (1 - r / 6));
+      joint && (col = 0x2a1e18);
+      put(x, y, col);
+    }
+  for (let j = 0; j < 9; j++) for (let i = -5 + Math.floor(j / 3); i <= 5 - Math.floor(j / 3); i++) put(cx + i - 0.5, mTop - 8 + j, j === 0 ? 0xcab8a0 : mixN(0xa89684, 0x5a4a40, (i + 5) / 12));
+  // 불: 안쪽 깊은 어둠 → 바닥 가운데 흰 노랑
+  const FIRE = [0x2a0e08, 0x5a1a0c, 0x8a2a10, 0xd85a1a, 0xff9a30, 0xffd060, 0xfff4c0];
+  for (let y = mTop; y <= mBot; y++)
+    for (let x = cx - mR; x <= cx + mR; x++) {
+      if (!inMouth(x, y)) continue;
+      const v = (y - mTop) / (mBot - mTop), hz = 1 - Math.abs(x + 0.5 - cx) / mR;
+      let f = v * 0.95 + hz * 0.45 - 0.3 + (hs(x, y, 21) - 0.5) * 0.18 + Math.sin(x * 0.7 + y * 0.25) * 0.05;
+      f = Math.max(0, Math.min(0.999, f));
+      put(x, y, FIRE[Math.floor(f * FIRE.length)]);
+    }
+  // 화덕 문턱
+  for (let y = mBot + 1; y <= mBot + 6; y++) for (let x = cx - 36; x <= cx + 36; x++) put(x, y, y === mBot + 1 ? 0xd8c4a8 : y === mBot + 6 ? 0x2a1e18 : mixN(0xa89480, 0x6a5848, (y - mBot) / 6 + hs(x, y, 4) * 0.15));
+  // 양옆 돌 선반 (재료) + 쇠 받침
+  for (const sx of [40, W - 40]) {
+    for (let y = 92; y <= 96; y++) for (let x = sx - 20; x <= sx + 20; x++) put(x, y, y === 92 ? 0xd0bca0 : y === 96 ? 0x2a1e18 : mixN(0x9a8674, 0x5e4e42, (y - 92) / 4));
+    for (const bx of [sx - 14, sx + 14]) for (let j = 0; j < 6; j++) for (let i = 0; i < 6 - j; i++) put(bx + (bx < sx ? i - 2 : -i + 2), 97 + j, i === 0 ? 0x8a8478 : 0x3e3a36);
+    // 선반에서 불 입구로 가는 홈
+    const x0 = sx < cx ? sx + 16 : cx + mR + 7, x1 = sx < cx ? cx - mR - 7 : sx - 16;
+    for (let x = x0; x <= x1; x++) put(x, 74, 0x1a120e), put(x, 75, 0x120c0a), put(x, 76, 0x4a3a30);
+  }
+  // 위 깔때기 (셋째 재료 → 불 입구)
+  for (let y = 36; y < mTop - 7; y++) for (let x = cx - 6; x <= cx + 6; x++) put(x, y, Math.abs(x - cx) === 6 ? 0x26241f : 0x58544e);
+  // 아래 쇠 도가니 받침 (융합석)
+  for (let a = 0; a <= 60; a++) {
+    const t = Math.PI * (a / 60), x = cx + Math.cos(t) * 21, y = 132 + Math.sin(t) * 15;
+    for (let k = 0; k < 3; k++) put(Math.round(x), Math.round(y) + k, k === 0 ? 0x9a968c : k === 1 ? 0x58544e : 0x26241f);
+  }
+  for (const sx of [-17, 17]) for (let j = 0; j < 7; j++) put(cx + sx, 116 + j, 0x3e3a36), put(cx + sx + 1, 116 + j, 0x76726a);
+  // 철 갓 (제목 띠) + 리벳
+  for (let y = 0; y < 16; y++) for (let x = 0; x < W; x++) put(x, y, y === 0 ? 0x6a6670 : y === 15 ? 0x0e0c12 : y === 14 ? 0x1c1a22 : mixN(0x3e3a46, 0x22202a, y / 14 + hs(x, y, 31) * 0.08));
+  for (const rx of [5, W - 6, 60, W - 61]) put(rx, 7, 0xb0aaa0), put(rx + 1, 8, 0x2a2830);
+  // 바깥 테
+  for (let x = 0; x < W; x++) put(x, H - 1, 0x0e0a0a), put(x, H - 2, 0x2a201c);
+  for (let y = 0; y < H; y++) put(0, y, 0x0e0a0a), put(W - 1, y, 0x0e0a0a), put(1, y, 0x3a302a), put(W - 2, y, 0x1a1410);
+  cv.refresh();
+  return key;
+}
 function albAltar(h, B, add, slotBox, res, WX, bottom) {
   const sc = B.sc, fr = sc.fr, { ct } = R;
-  const AW = 150, AH = 84, AX = WX - 4 - AW, AY = bottom - AH;
+  const ADD = R.zt.BlendModes.ADD;
+  const AW = FZ.W, AH = FZ.H, AX = WX - 4 - AW, AY = bottom - AH, cx = AX + AW / 2;
   B.albAltarTop = AY;
-  add(h.add.image(AX, AY, ALB.ironKey(h, AW, AH, { seed: 5 })).setOrigin(0).setDepth(91));
+  add(h.add.image(AX, AY, furnaceTex(h, AW, AH)).setOrigin(0).setDepth(91));
   add(h.add.zone(AX, AY, AW, AH).setOrigin(0).setInteractive().setDepth(90.6));
-  const ink = (x, y, s, col = ALB.C.ink, o = {}) => add(ct(h, x, y, s, "tiny", col, { ...ALB.inkStyle, ...o }).setDepth(95));
-  ink(AX + 8, AY + 6, "융합로", ALB.C.ink, { stroke: ALB.C.ink, strokeThickness: 1 });
-  ink(AX + AW - 8, AY + 6, `융합석 ${fr.stones}`, ALB.C.label).setOrigin(1, 0);
-  const ok = res && !res.err, nS = B.opts.legend ? 3 : 2, aty = AY + 34;
-  const xs = nS === 3 ? [AX + 22, AX + 52, AX + 82] : [AX + 24, AX + 62];
-  for (let j = 0; j < nS; j++) slotBox(xs[j], aty, { where: "forge", key: j }, { type: "forge", key: j }, "alb");
-  nS === 2 && ink(AX + 43, aty - 5, "+", ALB.C.ink).setOrigin(0.5, 0);
-  const rx = AX + AW - 26;
-  ink(rx - 22, aty - 5, "▶", ok ? ALB.C.inkRed : ALB.C.label).setOrigin(0.5, 0);
-  const rb = add(h.add.image(rx, aty, ok ? "alb_slot_hi" : "alb_hollow").setDepth(93).setInteractive());
+  const dark = (x, y, s, col = "#e8c890", o = {}) => add(ct(h, x, y, s, "tiny", col, { ...ALB.darkStyle, ...o }).setDepth(95));
+  const ok = res && !res.err;
+  const stIt = entItem(fr, B.forge[3]);
+  const lit = ok && isStone(stIt);
+  // 불빛: 늘 은은히 일렁이고, 준비되면 크게
+  const g1 = add(h.add.image(cx, AY + 88, "vx_glow").setTint(0xff7020).setBlendMode(ADD).setDepth(91.5).setScale(lit ? 3.4 : 2.4).setAlpha(lit ? 0.55 : 0.32));
+  h.tweens.add({ targets: g1, alpha: (lit ? 0.55 : 0.32) * 0.55, scale: (lit ? 3.4 : 2.4) * 0.92, duration: 420 + Math.random() * 200, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
+  add(h.add.particles(cx, AY + 104, "vx_px", { x: { min: -18, max: 18 }, speedY: { min: lit ? -70 : -40, max: -14 }, speedX: { min: -8, max: 8 }, lifespan: { min: 500, max: 1100 }, frequency: lit ? 45 : 110, tint: [0xffd060, 0xff8a30, 0xff5a1a], alpha: { start: 1, end: 0 }, blendMode: ADD }).setDepth(92));
+  // 재료가 오른 선반의 홈에 불이 흐른다
+  const chan = (x0, x1, on) => on && add(h.add.rectangle(Math.min(x0, x1), AY + 74, Math.abs(x1 - x0), 2, 0xff9a30, 0.85).setOrigin(0).setBlendMode(ADD).setDepth(91.6));
+  chan(AX + 56, cx - 33, !!B.forge[0]);
+  chan(cx + 33, AX + AW - 56, !!B.forge[1]);
+  // 철 갓: 이름 · 결과/알림
+  dark(AX + 7, AY + 3, "융합로", "#f0d8a8", { stroke: "#140e18", strokeThickness: 1 });
+  const fmsg = !res ? "" : res.err ? res.err : res.item.name;
+  fmsg && dark(AX + AW - 7, AY + 3, cut(fmsg, 20), res.err ? "#ff8a7a" : rarCss(res.item)).setOrigin(1, 0);
+  // 빈 칸이 벽돌 위에서도 보이게: 움푹 파인 짙은 홈
+  const well = (x, y, col = 0x120c0a) => add(h.add.rectangle(x - 15, y - 15, 30, 30, col, 0.72).setOrigin(0).setStrokeStyle(1, 0x4a3a30).setDepth(92.6));
+  well(AX + 40, AY + 76), well(AX + AW - 40, AY + 76), B.opts.legend && well(cx, AY + 24), well(cx, AY + 132, 0x0a1620);
+  // 칸: 0 왼쪽 선반 · 1 오른쪽 선반 · 2 위 깔때기(전설) · 3 아래 도가니(융합석)
+  slotBox(AX + 40, AY + 76, { where: "forge", key: 0 }, { type: "forge", key: 0 }, "alb");
+  slotBox(AX + AW - 40, AY + 76, { where: "forge", key: 1 }, { type: "forge", key: 1 }, "alb");
+  B.opts.legend && slotBox(cx, AY + 24, { where: "forge", key: 2 }, { type: "forge", key: 2 }, "alb");
+  stIt && add(h.add.image(cx, AY + 132, "vx_glow").setTint(0x8ad0f0).setBlendMode(ADD).setDepth(92.5).setScale(1.3).setAlpha(0.55));
+  slotBox(cx, AY + 132, { where: "forge", key: 3 }, { type: "forge", key: 3 }, "alb");
+  // 불 입구 가운데: 결과물
+  const ry = AY + 82;
+  const rb = add(h.add.zone(cx - 16, ry - 16, 32, 32).setOrigin(0).setDepth(93).setInteractive());
   rb.on("pointerover", () => ok && !B.hover?.res && setHover(h, { res: 1, it: res.item }));
   rb.on("pointerout", () => B.hover?.res && setHover(h, null));
   if (ok) {
-    const g = add(h.add.image(rx, aty, "vx_glow").setTint(res.item.el ? elColor(res.item.el) : 0xffa040).setBlendMode(R.zt.BlendModes.ADD).setDepth(92.8).setScale(0.9).setAlpha(0.6));
-    h.tweens.add({ targets: g, alpha: 0.25, duration: 700, yoyo: !0, repeat: -1 });
-    add(h.add.image(rx, aty, albIcon(sc, res.item)).setDepth(94));
-    for (const o of albBadges(h, rx, aty, res.item)) add(o);
+    const g = add(h.add.image(cx, ry, "vx_glow").setTint(res.item.el ? elColor(res.item.el) : 0xffe0a0).setBlendMode(ADD).setDepth(93).setScale(1.2).setAlpha(0.8));
+    h.tweens.add({ targets: g, alpha: 0.35, scale: 1.5, duration: 650, yoyo: !0, repeat: -1 });
+    const ic = add(h.add.image(cx, ry, albIcon(sc, res.item)).setDepth(94).setAlpha(lit ? 1 : 0.55));
+    h.tweens.add({ targets: ic, y: ry - 2, duration: 900, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
+    for (const o of albBadges(h, cx, ry, res.item)) add(o.setAlpha(lit ? 1 : 0.55));
   }
-  B.altar = { x: rx, y: aty };
-  const fmsg = !res ? "" : res.err ? res.err : res.item.name;
-  ink(AX + 8, AY + 52, cut(fmsg, 22), res?.err ? ALB.C.inkRed : ok ? parRar(res.item) : ALB.C.label);
-  const cost = B.opts.free ? 0 : 1;
-  if (ok) {
-    const can = fr.stones >= cost;
-    albBtn(h, add, AX + 8, AY + AH - 22, AW - 16, cost ? `망치질 · 융합석 ${cost}` : "망치질!", () => {
-      if (!can) return void R.j.play("error");
-      B.sel = B.forge.filter(Boolean).map((e) => ({ ...e, item: entItem(fr, e) }));
-      B.forge = [null, null, null];
-      B.hover = null;
-      doFuse(h, res.item, cost);
-    }, { style: can ? "red" : "off" });
-  }
+  B.altar = { x: cx, y: ry };
+  // 망치질: 재료가 맞고 도가니에 융합석이 있어야
+  const bw = 64;
+  albBtn(h, add, cx - bw / 2, AY + AH - 17, bw, "융합", () => {
+    if (!lit) return void R.j.play("error");
+    const st = entItem(fr, B.forge[3]);
+    B.sel = B.forge.slice(0, 3).filter(Boolean).map((e) => ({ ...e, item: entItem(fr, e) }));
+    B.forge = [null, null, null, null];
+    B.hover = null;
+    doFuse(h, res.item, st);
+  }, { style: lit ? "red" : "off" });
 }
 // 상세창: 아이템 (철틀 종이) / 능력치 (종이 한 장)
 function albDetail(h) {
@@ -4056,14 +4225,14 @@ function albDetail(h) {
   const frame = add(h.add.image(DX, DY, ALB.ironKey(h, DW, 60)).setOrigin(0).setDepth(92));
   add(h.add.image(DX + 3, DY + 3, ALB.iconPanelKey(h, 36)).setOrigin(0).setDepth(93));
   add(h.add.image(DX + 21, DY + 21, albIcon(sc, it)).setDepth(94));
-  add(badgeAt(h, DX + 7, DY + 7, `alb_badge_tier_${IT.gradeOf(it)}`).setDepth(94.6));
+  isStone(it) || add(badgeAt(h, DX + 7, DY + 7, `alb_badge_tier_${IT.gradeOf(it)}`).setDepth(94.6));
   const nameCol = it.el ? ink2(elCss(it.el)) : parRar(it);
   const nm = t(DX + 44, DY + 6, it.name, "small", nameCol, { wordWrap: { width: DW - 52, useAdvancedWrap: !0 } });
   const rk = { common: "일반", uncommon: "고급", rare: "희귀", epic: "영웅", legendary: "전설" }[IT.RARITY_OF(it)];
   let y = DY + 6 + Math.max(12, nm.height) + 1;
   t(DX + 44, y, `${IT.KIND_KO[it.kind]}${it.el ? " · " + IT.elName(it.el) : ""} · ${rk}`, "tiny", ALB.C.label);
   y += 10;
-  t(DX + 44, y, it.tier === 0 ? (it.relic ? "보스 유물" : "기본 아이템") : `${it.catKo ?? ""} ${IT.TIER_KO[it.tier]}`, "tiny", ALB.C.label);
+  t(DX + 44, y, isStone(it) ? `${it.count ?? 1}개` : it.tier === 0 ? (it.relic ? "보스 유물" : "기본 아이템") : `${it.catKo ?? ""} ${IT.TIER_KO[it.tier]}`, "tiny", ALB.C.label);
   y = Math.max(y + 12, DY + 43);
   const line = (s, col = ALB.C.ink2) => {
     const o = t(DX + 8, y, s, "tiny", col, { wordWrap: { width: DW - 16, useAdvancedWrap: !0 }, lineSpacing: 1 });
@@ -4081,7 +4250,7 @@ function albDetail(h) {
     mana && pairs.push(["마나", `${mana}`]);
   }
   it.kind === "armor" && pairs.push(["방어", `${armorDefense(it)}`]);
-  pairs.push(["판매가", `${sellPrice(sc, it)}G`]);
+  isStone(it) || pairs.push(["판매가", `${sellPrice(sc, it)}G`]);
   let px = DX + 8;
   for (const [a, b] of pairs) {
     const la = t(px, y, a, "tiny", ALB.C.label);
@@ -4326,11 +4495,15 @@ function takeOut(fr, s) {
   P[s.key] = null;
   return it;
 }
-function doFuse(h, result, cost) {
+function doFuse(h, result, st) {
   const B = h.frBag;
   const sc = B.sc, fr = sc.fr;
-  if (fr.stones < cost) return void R.j.play("error");
-  fr.stones -= cost;
+  if (!isStone(st) || !fr.bag.includes(st)) return void R.j.play("error");
+  if ((st.count = (st.count ?? 1) - 1) <= 0) {
+    const P0 = bagSlots(fr), i0 = P0.indexOf(st);
+    bagReplace(fr, st, null);
+    i0 >= 0 && (P0[i0] = null);
+  }
   const sel = B.sel.filter((s) => s.item);
   // 장착 칸 재료가 있으면 결과물은 그 칸으로
   const eqSlot = sel.find((s) => s.where === "eq" && slotFits(s.key, result))?.key;
@@ -4410,6 +4583,8 @@ function sell(h, s) {
   R.j.play("coin");
   renderBag(h);
 }
+// 시험용: 가방 상태를 바꾸고 다시 그린다 (tools 스크린샷)
+export const bagDebug = (h, f) => h?.frBag && (f(h.frBag, { quickAction: (e) => quickAction(h, e, !1), res: () => forgeResult(h.frBag), ent: (e) => entItem(h.frBag.sc.fr, e), fuse: (r, st) => doFuse(h, r, st) }), renderBag(h));
 export function bagOpen(h) {
   return !!h.frBag;
 }
@@ -4635,6 +4810,7 @@ export function tiles(scene, reg, key) {
 // ── 발견한 아이템 → 상점 등록 ───────────────────────
 // 저장 키: 기본 아이템은 "W02", 등급이 있으면 "W02@3". 융합품은 "id|속성|단계(@등급)"
 const itemKey = (it) => {
+  if (isStone(it)) return `STONE*${it.count ?? 1}`;
   const g = IT.gradeOf(it);
   const k = it.tier === 0 ? it.id : `${it.id}|${it.el ?? "-"}|${it.tier}`;
   return g > 1 ? `${k}@${g}` : k;
@@ -4647,6 +4823,7 @@ const snapItem = (it) => {
 // 저장 키(기본 id 또는 융합 키) → 아이템
 export function mkItem(id) {
   if (!id) return null;
+  if (String(id).startsWith("STONE")) return mkStone(Number(String(id).split("*")[1]) || 1);
   const [bid, gs] = String(id).split("@");
   if (IT.BASE[bid]) return IT.makeBase(bid, Number(gs) || 1);
   const sv = sd().items?.[id];
@@ -4655,9 +4832,9 @@ export function mkItem(id) {
   it.name = IT.stripGrade(it.name);
   return it;
 }
-const kindOf = (id) => (id ? IT.BASE[String(id).split("@")[0]]?.kind ?? sd().items?.[id]?.kind ?? null : null);
+const kindOf = (id) => (String(id ?? "").startsWith("STONE") ? "stone" : id ? IT.BASE[String(id).split("@")[0]]?.kind ?? sd().items?.[id]?.kind ?? null : null);
 function noteFound(fr, it) {
-  if (!it || it.kind === "rune") return;
+  if (!it || it.kind === "rune" || isStone(it)) return;
   fr.foundList = fr.foundList ?? {};
   fr.foundList[itemKey(it)] = it;
 }
@@ -4685,6 +4862,7 @@ export function hubSellPrice(key) {
   if (FREE_KEYS.has(key)) return 0;
   const it = mkItem(key);
   if (!it) return 0;
+  if (isStone(it)) return 25 * (it.count ?? 1);
   const g = IT.gradeOf(it);
   return it.tier === 0 ? Math.round(shopPrice(it.id, g) * 0.3) : Math.round(UNLOCK_PRICE(it) * IT.GRADE_PRICE[g] * 0.5);
 }
@@ -4712,7 +4890,7 @@ export function settleLoot(sc, safe) {
         const key = bagKeyOf(d, it);
         d.bag.length < BAG_MAX ? d.bag.push(key) : stash(d, it);
         out.items.push({ key, item: snapItem(it) });
-        if (it.tier === 0 && !it.relic && !FREE_KEYS.has(it.id) && !Object.values(STARTER).flat().some((x) => x[0] === it.id) && !(d.shop ?? []).some((x) => x.key === it.id)) {
+        if (it.tier === 0 && !it.relic && !isStone(it) && !FREE_KEYS.has(it.id) && !Object.values(STARTER).flat().some((x) => x[0] === it.id) && !(d.shop ?? []).some((x) => x.key === it.id)) {
           (d.shop = d.shop ?? []).push({ key: it.id, price: UNLOCK_PRICE(it) });
           out.newShop.push(it.id);
         }
@@ -4731,8 +4909,6 @@ export function settleLoot(sc, safe) {
     d.equip.armor = d.equip.armor ?? "A01";
     d.mats = d.mats ?? {};
     for (const [m, n] of Object.entries(out.mats)) d.mats[m] = (d.mats[m] ?? 0) + n;
-    out.stones = fr.stones ?? 0;
-    d.stones = (d.stones ?? 0) + out.stones;
     sc.run.gold += out.runeGold;
   } else {
     for (const [, it] of items) FREE_KEYS.has(itemKey(it)) || out.items.push({ key: itemKey(it), item: snapItem(it) });

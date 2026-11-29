@@ -84,7 +84,7 @@ export const pureOf = (a) => (PURE[a] ? PURE[a][0] : null);
 export const partsOf = (e) => (e ? ELEMS[e]?.parts ?? [] : []);
 
 // ── 종류 ─────────────────────────────────────────────
-export const KIND_KO = { weapon: "무기", skill: "스킬", magic: "마법", armor: "방어구", rune: "각인" };
+export const KIND_KO = { weapon: "무기", skill: "스킬", magic: "마법", armor: "방어구", rune: "각인", stone: "재료" };
 export const TIER_KO = ["기본", "1차 융합", "완성품", "전설"];
 const KC = { weapon: "W", skill: "S", magic: "M", armor: "A", rune: "G" };
 // 종류 조합 → 결과 종류
@@ -104,6 +104,8 @@ const KORD = ["weapon", "skill", "magic", "armor", "rune"];
 // ── 기본 아이템 ─────────────────────────────────────
 export const BASE = {};
 for (const it of ITEMS) BASE[it.id] = { ...it, el: elOf(it.element) };
+// 융합석 (2026-11-29): 가방에 쌓이는 재료 아이템 (드롭 풀에는 없다 · 가방 칸 하나에 여러 개)
+BASE.STONE = { id: "STONE", kind: "stone", name: "융합석", desc: "융합로 아래 칸에 올리면 융합 한 번에 하나가 녹는다.", traits: [] };
 // 보스 유물 보정 (기획서 단독 효과를 장비 형식으로)
 Object.assign(BASE.B01, { el: "fire", speed: "느림", range: "근접 넓음", attack: "2연 내려치기 (200/240%), 적중 시 잔불 줄기", special: "충전 강타: 잔불 줄기 3개를 남김", traits: ["베기", "강타", "잔불"] });
 Object.assign(BASE.B10, { el: "wind", speed: "보통", range: "원거리", attack: "화살 1발 (130%), 날아가다 회오리로 변함", special: "공중 공격 피해 +40%", traits: ["투사체", "회오리"] });
@@ -657,4 +659,4 @@ const BASE_RAR = {};
     for (const b of L) BASE_RAR[b.id] = sc(b) >= cut || pctTotal(b.dmg) === 0 ? "uncommon" : "common";
   }
 }
-export const RARITY_OF = (it) => (it.tier === 3 ? "legendary" : it.tier === 2 ? "epic" : it.tier === 1 ? "rare" : it.relic ? "epic" : BASE_RAR[it.id] ?? "common");
+export const RARITY_OF = (it) => (it.kind === "stone" ? "rare" : it.tier === 3 ? "legendary" : it.tier === 2 ? "epic" : it.tier === 1 ? "rare" : it.relic ? "epic" : BASE_RAR[it.id] ?? "common");

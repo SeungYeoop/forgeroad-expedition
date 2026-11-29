@@ -89,6 +89,7 @@ export function makeScreens(R, D) {
     else if (b.kind === "skill") (tx(b.desc), tx(`쿨타임 ${b.cd}초 · 피해 ${b.dmg}`, "tiny", q.blue));
     else if (b.kind === "magic") (tx(b.desc), tx(`마나 ${b.mana} · 피해 ${b.dmg}`, "tiny", q.blue));
     else if (b.kind === "armor") (tx(`방어 ${b.defense}`), tx(b.desc));
+    else if (b.kind === "stone") return (tx(b.desc), tx(`${it.count ?? 1}개`, "tiny", q.textDim), y);
     b.fused || tx(`특성: ${(b.traits ?? []).join(", ") || "없음"}`, "tiny", q.textDim);
     return y;
   }
@@ -735,6 +736,7 @@ export function makeScreens(R, D) {
     A(P, sc.add.image(x, y, it ? (o.hi ? "alb_slot_hi" : "alb_slot") : o.hi ? "alb_hollow_hi" : "alb_hollow"), o.d ?? 205);
     if (!it) return;
     A(P, sc.add.image(x, y, aIcon(sc, it)).setAlpha(o.dim ? 0.4 : 1), (o.d ?? 205) + 1);
+    if (it.kind === "stone") return void dt(P, x + 13, y + 2, `${it.count ?? 1}`, "tiny", "#f4ecd8", { stroke: "#140e18", strokeThickness: 2 }).setOrigin(1, 0).setDepth((o.d ?? 205) + 2);
     const g = o.grade ?? IT.gradeOf(it);
     badge(P, x - 9, y - 9, `alb_badge_tier_${g}`, (o.d ?? 205) + 2);
     const rar = IT.RARITY_OF(it);
@@ -789,6 +791,7 @@ export function makeScreens(R, D) {
     else if (b.kind === "skill") (tx(b.desc), tx(`쿨타임 ${b.cd}초 · 피해 ${b.dmg}`, "#183f88"));
     else if (b.kind === "magic") (tx(b.desc), tx(`마나 ${b.mana} · 피해 ${b.dmg}`, "#183f88"));
     else if (b.kind === "armor") (tx(`방어 ${b.defense}`), tx(b.desc));
+    else if (b.kind === "stone") return (tx(b.desc), tx(`${it.count ?? 1}개`, ALB.C.label), y);
     b.fused || tx(`특성: ${(b.traits ?? []).join(", ") || "없음"}`, ALB.C.label);
     return y;
   }

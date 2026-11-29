@@ -153,7 +153,8 @@ export function buildTitle(sc, FG, o) {
     onComplete: () => {
       if (done) return;
       R.j.play("swingHeavy", 1), R.j.play("explosion", 0.35);
-      sc.cameras.main.shake(180, 0.006);
+      // 화면 전체를 흔들면 화면에 고정된 그림자·비네트 가장자리가 드러난다 → 로고만 흔든다 (2026-11-29)
+      sc.tweens.addCounter({ from: 1, to: 0, duration: 180, onUpdate: (tw) => { const k = tw.getValue() * 4; L.setPosition(Math.round((Math.random() * 2 - 1) * k), Math.round((Math.random() * 2 - 1) * k)); }, onComplete: () => L.setPosition(0, 0) });
       sc.add.particles(W / 2, 112, "vx_px", { speed: { min: 80, max: 260 }, angle: { min: 180, max: 360 }, gravityY: 420, lifespan: 800, quantity: 40, emitting: !1, tint: [0xfff0a0, 0xffa040, 0xff6020], blendMode: R.zt.BlendModes.ADD }).setScrollFactor(0).setDepth(71).explode(40);
     },
   });

@@ -66,7 +66,7 @@ try {
       p.hp = p.maxHp;
       const e = sc.spawnEnemy(${JSON.stringify(fid)}, p.cx + 130, p.body.y - 4);
       if (!e) return "spawn failed";
-      e.aggro = !0;
+      ${process.env.NOAGGRO ? "" : "e.aggro = !0;"}
       D.e = e;
       D.rec = { t0: e.life, hits: 0, stg: 0, stuns: 0, atks: 0, taken: [], flow: [], lastAnim: "", wasStun: !1 };
       // 매 프레임 관찰

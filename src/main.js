@@ -15851,8 +15851,10 @@ class Cs {
       (this._hy = E),
       (FG.foeEnsure(S, T), (this.sprite = S.add.sprite(C, E, `e_${T}`, 0).setOrigin(0.5, 1).setDepth(10).setScale(v))),
       (this.cd = 0.5 + Math.random() * this.cooldown),
-      m.ai === "ambush" && (this.state = "hidden"),
-      m.ai === "burrower" && ((this.state = "burrowed"), this.sprite.setVisible(!1)),
+      // 옛 엔진의 숨기·땅속 상태는 옛 적만: 새 몬스터(foe)는 행동 스크립트가 직접 숨는다.
+      //   (새 몬스터에 붙으면 상태가 영영 안 바뀌어 "맞지도 않고 알아채지도 않는" 몬스터가 됐다 — 2026-11-29)
+      !m.foe && m.ai === "ambush" && (this.state = "hidden"),
+      !m.foe && m.ai === "burrower" && ((this.state = "burrowed"), this.sprite.setVisible(!1)),
       this.isElite)
     ) {
       const i = yi[this.traits[0]];

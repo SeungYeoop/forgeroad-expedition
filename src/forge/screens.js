@@ -810,7 +810,8 @@ export function makeScreens(R, D) {
     const sc = this.scene, d = sd();
     const [npc, greet] = KEEPER[this.kind];
     const [title] = String(this.title).split(" · ");
-    const B = win(this, { x: 94, y: 20, w: 452, h: 320, title, sub: `“${this.say ?? greet}”`, medal: ALB.portraitKey(sc, 34, npc, 10, 2) });
+    // 머리 둘째 줄(사기·팔기 탭 · 티어 단추)을 없앤 만큼 머리를 낮추고 창도 그만큼 줄인다 (2026-11-29)
+    const B = win(this, { x: 94, y: 29, w: 452, h: 302, head: 40, title, sub: `“${this.say ?? greet}”`, medal: ALB.portraitKey(sc, 34, npc, 10, 2) });
     // 머리 둘째 줄: 사기·팔기 / 티어
     const ry = B.y + 38;
     // 사기·팔기 탭 없음 (2026-11-29): 상점은 사기만, 판매소는 팔기만
@@ -820,11 +821,7 @@ export function makeScreens(R, D) {
     const L = this.list();
     this.sel = Math.max(0, Math.min(this.sel, L.length - 1));
     const [id, price, bid] = this.cur();
-    dt(this, B.x + B.w - 12 - 6 * 26 - 26, ry + 2, "티어", "tiny", "#c8b49a");
-    for (let g = 1; g <= IT.GRADE_MAX; g++) {
-      const ok = FREE.has(id) || IT.canEquip({ id: bid, grade: g });
-      abtn(this, B.x + B.w - 12 - (IT.GRADE_MAX - g + 1) * 26, ry, 24, `T${g}`, () => this.pickGrade(g), { look: g === this.grade ? "paper" : ok ? "navy" : "off" });
-    }
+    // 머리의 T1~T6 단추는 없앴다 (2026-11-29) — 티어는 오른쪽 티어 표의 줄을 눌러 고른다
     // ── 왼쪽: 진열 목록 ──
     const lx = B.bx, ly = B.by, VR = 7, RH = 30;
     bold(this, lx + 2, ly + 1, "진열 물건", "small");
@@ -922,7 +919,7 @@ export function makeScreens(R, D) {
     const sc = this.scene, d = sd();
     const bag = (d.bag ?? []).map((k, i) => ({ k, i, it: mkItem(k), price: hubSellPrice(k) })).filter((r) => r.it);
     this.sel = Math.max(0, Math.min(this.sel, bag.length - 1));
-    dt(this, B.x + B.w - 12, B.y + 40, `가방 ${bag.length} / ${BAG_MAX}`, "tiny", "#c8b49a").setOrigin(1, 0);
+    at(this, B.bx + 248, B.by + 3, `가방 ${bag.length} / ${BAG_MAX}`, "tiny", ALB.C.label).setOrigin(1, 0);
     const lx = B.bx, ly = B.by;
     bold(this, lx + 2, ly + 1, "팔 물건 고르기", "small");
     const GX = lx + 15, GY = ly + 32;

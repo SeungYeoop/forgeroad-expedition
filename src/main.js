@@ -11748,7 +11748,7 @@ class qn {
     } else (this.ws.clearTint(), this.ws2.clearTint());
     if (
       (this.ws
-        .setVisible(!0)
+        .setVisible(!this.sheathed) // 귀환 중에는 무기를 집어넣는다 (glue sheathed)
         .setPosition(Math.round(v), Math.round(o))
         .setRotation(f(a))
         .setFlipY(T < 0)
@@ -11757,7 +11757,7 @@ class qn {
     ) {
       const c = d || this.sp ? e : m - T * 5;
       this.ws2
-        .setVisible(!0)
+        .setVisible(!this.sheathed)
         .setPosition(Math.round(c), Math.round(d || this.sp ? r : t + 1))
         .setRotation(f(i))
         .setFlipY(T < 0)
@@ -15078,7 +15078,7 @@ class pr extends zt.Scene {
         // 융합로: 융합은 거점에서만 (2026-11-29)
         fuse: () => (FG.openFuseHub(this), null),
         // 판매소: 파는 곳은 여기뿐 (2026-11-29)
-        market: () => new (P().FrShop)(this, cl, ["sell"], "판매소"),
+        market: () => (FG.openSellHub(this), null),
         board: () => new (P().Board)(this, cl),
         exit: () => (this.startRun(), null),
         // 갈림길 요새: 네 갈래 출구 (그 방향 이웃 구역에서 탐험 시작)

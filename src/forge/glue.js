@@ -2603,7 +2603,8 @@ function updatePickups(sc, dt) {
       } else if (k.vy < 0 && C.solidAtPx(k.x, ny - 7)) k.vy = 0;
       else k.y = ny;
       k.rot += k.spin * dt;
-      k.y > 900 && ((k.y = p.body.y - 20), (k.x = p.cx));
+      // 구멍으로 한참 떨어졌거나 오래 떠 있으면 플레이어 발밑으로 (월드 y는 900을 훨씬 넘는다 — 예전 기준이 물건을 플레이어에 붙여 두던 버그)
+      (k.y > p.body.y + 700 || k.t > 6) && ((k.y = p.body.y - 24), (k.x = p.cx + rnd(-10, 10)), (k.vy = 0), (k.t = 0.3));
     } else {
       // 구르기: 마찰로 멈춘다 · 발밑이 비면 다시 떨어진다
       if (Math.abs(k.vx) > 3) {
@@ -2626,15 +2627,7 @@ function updatePickups(sc, dt) {
     const d = dist2(k.x, k.y, p.cx, p.cy - 4);
     k.t > 0.25 && d < nd && ((nd = d), (near = k));
   }
-  fr.pickNear = near;
-  // 가장 가까운 물건 이름 (희귀도 색)
-  const nm = near ? (near.stone ? "융합석" : near.item?.name ?? "") : "";
-  if (!sc.frPickLbl) sc.frPickLbl = R.ct(sc, 0, 0, "", "tiny", "#ffffff", { stroke: "#140e18", strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(60);
-  sc.frPickLbl.setVisible(!!near && !p.dead);
-  if (near) {
-    sc.frPickLbl.text !== nm && sc.frPickLbl.setText(nm);
-    sc.frPickLbl.setColor(LT.RAR_CSS[near.rar] ?? "#ffffff").setPosition(near.x, near.y - 10);
-  }
+  fr.pickNear = near; // 이름 표시는 하지 않는다 (2026-11-29)
   // F를 꾹 누르고 있으면 연달아 줍는다
   if (sc.frPickHeld && near) {
     fr.pickCd = (fr.pickCd ?? 0) - dt;

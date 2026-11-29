@@ -3978,12 +3978,8 @@ function albBag(h, B, add, slotBox, res, D) {
   // 왼쪽: 금화 · 융합석(탐험) / 장착 수(거점)
   add(h.add.image(WX + 16, r1 - 5, "icon_gold").setDepth(95));
   ink(WX + 23, r1 - 9, `${bagGoldNow(sc).toLocaleString()}`, "tiny", ALB.C.ink);
-  if (fr.hub && !B.opts.fuse) {
-    ink(WX + 11, r1 + 4, `장착 ${SLOT_KEYS.filter((k) => fr.equip[k]).length}/5`, "tiny", ALB.C.label);
-  } else {
-    add(h.add.image(WX + 16, r1 + 8, "fr_stone").setDepth(95).setScale(0.6));
-    ink(WX + 23, r1 + 4, `${stoneCount(fr)}`, "tiny", ALB.C.ink);
-  }
+  // 융합석 수는 따로 보이지 않는다 (가방 칸의 융합석 개수로 · 2026-11-29)
+  fr.hub && ink(WX + 11, r1 + 4, `장착 ${SLOT_KEYS.filter((k) => fr.equip[k]).length}/5`, "tiny", ALB.C.label);
   // 오른쪽: 정렬 · 능력치
   const RAR = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4 }, KO = { weapon: 0, armor: 1, skill: 2, magic: 3, rune: 4, stone: 5 };
   albBtn(h, add, WX + WW - 48, r1 - 14, 38, "정렬", () => {
@@ -3996,11 +3992,12 @@ function albBag(h, B, add, slotBox, res, D) {
   });
   albBtn(h, add, WX + WW - 48, r1 + 2, 38, B.showStats ? "능력치▲" : "능력치", () => ((B.showStats = !B.showStats), R.j.play("click"), renderBag(h)), { style: B.showStats ? "paper" : "navy" });
   // ── 용량 게이지 ──
-  const gy = WY + 112;
+  const DN = 23; // 칸·스크롤을 내린 양 (아래 여백 8px = 좌우 여백) · 게이지는 절반
+  const gy = WY + 112 + Math.round(DN / 2);
   ink(cx, gy - 1, `${fr.bag.length} / ${fr.bagMax}`, "tiny", ALB.C.ink).setOrigin(0.5, 0);
   add(h.add.image(WX + 10, gy + 9, ALB.gaugeKey(h, 150, fr.bag.length / fr.bagMax)).setOrigin(0).setDepth(93));
   // ── 가방 칸 5열 × 6줄 ──
-  const COLS = 5, VR = 6, P = 31, GX = WX + 8 + 14, GY = WY + 126 + 14;
+  const COLS = 5, VR = 6, P = 31, GX = WX + 8 + 14, GY = WY + 126 + DN + 14;
   const rows = Math.ceil(fr.bagMax / COLS);
   B.scroll = Math.max(0, Math.min(rows - VR, B.scroll ?? 0));
   for (let r = 0; r < VR; r++)
@@ -4009,7 +4006,7 @@ function albBag(h, B, add, slotBox, res, D) {
       i < fr.bagMax && slotBox(GX + c * P, GY + r * P, { where: "bag", key: i }, { type: "bag", key: i }, "alb");
     }
   // 스크롤: 주황 끝 단추 + 남색 철 홈 + 은 손잡이
-  const sx = WX + WW - 13, sy0 = WY + 130, sh = VR * P - 3; // 스크롤: 칸보다 살짝 아래로 (2026-11-29)
+  const sx = WX + WW - 13, sy0 = WY + 130 + DN, sh = VR * P - 3; // 스크롤: 칸보다 살짝 아래로 (2026-11-29)
   const up = add(h.add.image(sx - 1, sy0, "alb_arr_up").setOrigin(0).setDepth(94).setInteractive({ useHandCursor: !0 }));
   const dn = add(h.add.image(sx - 1, sy0 + sh - 6, "alb_arr_dn").setOrigin(0).setDepth(94).setInteractive({ useHandCursor: !0 }));
   const scr = (d) => {
@@ -4022,7 +4019,7 @@ function albBag(h, B, add, slotBox, res, D) {
   add(h.add.image(sx, sy0 + 8, ALB.railKey(h, rh)).setOrigin(0).setDepth(93));
   const th = Math.max(12, Math.round((rh * VR) / rows));
   add(h.add.image(sx, sy0 + 8 + Math.round(((rh - th) * B.scroll) / Math.max(1, rows - VR)), ALB.thumbKey(h, th)).setOrigin(0).setDepth(94));
-  B.gridBox = { x: WX + 6, y: WY + 126, w: WW - 12, h: VR * P, rows, VR };
+  B.gridBox = { x: WX + 6, y: WY + 126 + DN, w: WW - 12, h: VR * P, rows, VR };
   // ── 융합 제단 (거점 융합로에서만 · 2026-11-29): 가방 창 왼쪽 아래 철틀 작은 창 ──
   B.albAltarTop = Hh;
   B.albStashX = null;

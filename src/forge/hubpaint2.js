@@ -395,3 +395,45 @@ export function lamp2() {
     for (let j = 0; j < 4; j++) for (let i = -4 + j; i <= 4 - j; i++) B.put(13 + i, g - j, T5(PAL.stone, 0.3 - i / 5));
   });
 }
+// 융합로 (2026-11-29): 막돌로 쌓은 둥근 가마 + 굴뚝 + 불타는 아치 입구, 앞돌에 푸른 융합 문양 · 옆에 융합석 결정 · 모루
+export const fusionForge = () => art(120, 150, (B, L) => {
+  const g = 149, cx = 58;
+  // 바닥 판석
+  fieldstone(B, cx - 54, g - 7, cx + 54, g, 41, () => !0, (x) => -((x - cx) / 54) * 0.3);
+  // 굴뚝 (뒤, 오른쪽 위로)
+  fieldstone(B, cx + 8, g - 140, cx + 28, g - 60, 42, () => !0, (x) => -((x - cx - 18) / 10) * 0.45);
+  for (let i = cx + 5; i <= cx + 31; i++) for (let j = 0; j < 4; j++) B.put(i, g - 141 - j, T5(PAL.stone, 0.3 - j * 0.25 - (i - cx - 5) * 0.03));
+  // 가마 몸통: 아래가 넓은 둥근 돔
+  const dome = (x, y) => { const t = (g - 7 - y) / 84; return t >= 0 && t <= 1 && Math.abs(x - cx) <= 46 * Math.sqrt(1 - t * t * 0.92); };
+  fieldstone(B, cx - 46, g - 91, cx + 46, g - 7, 43, dome, (x, y) => -((x - cx) / 46) * 0.55 - Math.max(0, (y - (g - 30)) / 60));
+  // 아치 입구: 짙은 테 → 불
+  const ay = g - 8, aw = 17, ah = 34;
+  for (let j = 0; j < ah + 4; j++) for (let i = -aw - 4; i <= aw + 4; i++) {
+    const r = j > ah - aw ? Math.hypot(i, j - (ah - aw)) : Math.abs(i);
+    if (r > aw + 3.5 || (j > ah - aw && j - (ah - aw) > aw + 3.5)) continue;
+    const X = cx + i, Y = ay - j;
+    if (r > aw) B.put(X, Y, T5(RST, 0.25 - i / 30 - (r - aw) * 0.2));
+    else B.put(X, Y, FIRE[Math.min(4, Math.floor((r / aw) * 2.6 + (j / ah) * 1.6))]);
+  }
+  L.push([cx, ay - 12, 34, 0xff8030], [cx, ay - 4, 18, 0xffd060]);
+  fire(B, L, cx - 6, ay, 1.1), fire(B, L, cx + 7, ay, 0.9);
+  // 쐐기돌
+  for (let j = 0; j < 7; j++) for (let i = -4; i <= 4; i++) Math.abs(i) <= 4 - j * 0.3 && B.put(cx + i, ay - ah - 4 - j, T5(RST, 0.35 - i * 0.12));
+  // 푸른 융합 문양: 아치 위 둥근 고리 + 양옆 세로 금
+  const ry = ay - ah - 22;
+  for (let a = 0; a < 64; a++) { const t = (a / 64) * Math.PI * 2; B.put(Math.round(cx + Math.cos(t) * 8), Math.round(ry + Math.sin(t) * 6), a % 8 < 6 ? MAG : 0xd8f4ff); }
+  for (let j = -3; j <= 3; j++) B.put(cx, ry + j, 0xe8faff), B.put(cx + j, ry, 0xe8faff);
+  for (const sx of [-30, 30]) for (let j = 0; j < 22; j++) (j % 5 < 3) && B.put(cx + sx + Math.round(Math.sin(j * 0.7) * 1.2), g - 26 - j, j % 5 === 1 ? 0xd8f4ff : MAG);
+  L.push([cx, ry, 22, 0x8ad0f0], [cx - 30, g - 37, 12, 0x8ad0f0], [cx + 30, g - 37, 12, 0x8ad0f0]);
+  // 왼쪽 앞: 융합석 결정 무더기
+  const cry = (x, h, w) => { for (let j = 0; j < h; j++) { const hw = w * (1 - j / h); for (let i = -Math.ceil(hw); i <= hw; i++) B.put(x + i, g - 7 - j, i < -hw * 0.3 ? 0xe0f6ff : i < hw * 0.4 ? MAG : 0x4a8ab0); } };
+  cry(cx - 49, 16, 3.2), cry(cx - 42, 11, 2.6), cry(cx - 55, 9, 2.2);
+  L.push([cx - 48, g - 14, 16, 0x8ad0f0]);
+  // 오른쪽 앞: 모루 + 망치
+  const ax = cx + 46;
+  for (let j = 0; j < 4; j++) for (let i = -10; i < 9; i++) B.put(ax + i, g - 20 + j, T5(IRON, 0.5 - j * 0.3 - i * 0.02));
+  for (let j = 4; j < 9; j++) for (let i = -3; i < 4; i++) B.put(ax + i, g - 20 + j, T5(IRON, -0.3 - i * 0.05));
+  for (let j = 9; j < 13; j++) for (let i = -6; i < 7; i++) B.put(ax + i, g - 20 + j, T5(IRON, -0.5));
+  log(B, ax + 2, g - 21, ax + 12, g - 29, 1, 9);
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) B.put(ax + 10 + i, g - 33 + j, T5(IRON, 0.3 - j * 0.25));
+});

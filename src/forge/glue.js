@@ -591,7 +591,7 @@ export function startRun(scene) {
       return b;
     })()),
     bagMax: 48, // 알비온식 큰 가방 (5열 · 스크롤, 2026-11-28)
-    stones: 1,
+    stones: 0, // 융합석: 탐험 중 주워 살아 돌아오면 거점에 쌓인다 (융합은 거점 융합로에서만 · 2026-11-29)
     mana: 100,
     maxMana: 100,
     manaRegen: 5,
@@ -2577,7 +2577,7 @@ function offerDef(sc, item, stone) {
     tag: stone ? "재료" : `${IT.KIND_KO[item.kind]}${item.el ? " · " + IT.elName(item.el) : ""}`,
     relic: !1,
     max: 1,
-    desc: () => (stone ? "필드에서 1차·2차 융합을 할 수 있다" : IT.describe(item)),
+    desc: () => (stone ? "거점 융합로에서 융합에 쓴다 · 살아 돌아와야 남는다" : IT.describe(item)),
     apply: () => (stone ? gainStone(sc, 1) : gain(sc, item)),
   };
   return { def: R.Ee[id], stack: 1 };
@@ -2843,7 +2843,6 @@ function openRest(sc) {
   const fr = sc.fr;
   const reg = sc.currentRegion();
   h.choice(`휴식처 · ${reg.name}`, `화로가 타오른다. 융합석 ${fr.stones} · 가방 ${fr.bag.length}/${fr.bagMax}`, [
-    { label: "융합로", desc: "융합석 없이 융합 · 전설 융합 가능", icon: "fr_stone", cb: () => openBag(sc, { free: !0, legend: !0, onClose: () => openRest(sc) }) },
     { label: "상점", desc: "아이템·융합석·회복약", icon: "icon_gold", cb: () => (sc.openShop((fr.restShop = fr.restShop ?? {})), sc.time.delayedCall(30, () => waitClose(sc, () => openRest(sc)))) },
     {
       label: "회복의 샘",
@@ -3155,7 +3154,7 @@ function hubFrOf() {
   d.bag ??= [];
   const mk = (k) => (k ? mkItem(k) : null), eq = {};
   for (const k of SLOT_KEYS) eq[k] = mk(d.equip[k]);
-  return { hub: 1, equip: eq, bag: d.bag.map(mk).filter(Boolean), bagMax: BAG_MAX, stones: 0, mats: d.mats ?? {}, pickups: [], chain: {}, sp: 0, attr: { str: 0, vit: 0, int: 0, agi: 0, luk: 0 }, ents: [], zones: [] };
+  return { hub: 1, equip: eq, bag: d.bag.map(mk).filter(Boolean), bagMax: BAG_MAX, stones: d.stones ?? 0, fused: 0, mats: d.mats ?? {}, pickups: [], chain: {}, sp: 0, attr: { str: 0, vit: 0, int: 0, agi: 0, luk: 0 }, ents: [], zones: [] };
 }
 // 거점 카메라는 움직이므로, 가방은 카메라가 고정된 작은 UI 장면에 그린다
 // (장면 추가는 다음 틱에 처리되므로, 준비될 때까지 기다렸다가 cb — 게임 업데이트 도중 열면 null이라 거점이 멈추던 문제)
@@ -3202,6 +3201,18 @@ export function openStashHub(sc) {
     sc.events.once("shutdown", () => ui.frBag && closeBag(ui));
   });
 }
+// 거점 융합로 (2026-11-29): 융합은 여기서만. 가방·장비 물건 둘(전설은 셋)을 올리고 융합석 1개
+export function openFuseHub(sc) {
+  const cur = sc.scene.get("FrBagUI");
+  if (cur?.frBag) closeBag(cur);
+  if (sc.leaving) return;
+  sc.fr = hubFrOf();
+  sc.frHubEq = { ...sd().equip };
+  withBagUI(sc, (ui) => {
+    openBagOn(ui, sc, { free: !1, legend: !0, hub: !0, fuse: !0 });
+    sc.events.once("shutdown", () => ui.frBag && closeBag(ui));
+  });
+}
 export function toggleBagHub(sc) {
   const cur = sc.scene.get("FrBagUI");
   if (cur?.frBag) return void closeBag(cur);
@@ -3238,6 +3249,7 @@ function hubSync(sc) {
     sc.frHubEq[k] = nk;
   }
   d.bag = fr.bag.map((it) => bagKeyOf(d, it));
+  d.stones = fr.stones ?? 0;
   // 창고를 열었으면 보유 목록 = 창고 + 장착 (무료 기본 장비는 세지 않는다)
   fr.stash && (d.owned = [...fr.stash.map((it) => bagKeyOf(d, it)), ...SLOT_KEYS.map((k) => d.equip[k]).filter((k) => k && !FREE_KEYS.has(k))].filter((k) => !FREE_KEYS.has(k)));
   R.it.write();
@@ -3405,6 +3417,7 @@ function dropOn(h, src, tgt) {
   const it = entItem(fr, src);
   if (!it) return;
   if (tgt.type === "forge") {
+    if (!B.opts.fuse) return;
     if (tgt.key === 2 && !B.opts.legend) return fail("세 번째 칸은 휴식처 융합로에서만 씁니다");
     B.forge = B.forge.map((e) => (sameEnt(e, src) ? null : e));
     B.forge[tgt.key] = { where: src.where, key: src.key };
@@ -3474,6 +3487,7 @@ function dropOn(h, src, tgt) {
     return changed();
   }
   if (tgt.type === "sell") {
+    return; // 판매는 상점에서만 (2026-11-29)
     if (src.where === "eq" && (src.key === "weapon" || src.key === "armor")) return fail("장착 중인 무기·방어구는 팔 수 없습니다");
     takeOut(fr, src);
     const g = sellPrice(sc, it);
@@ -3495,6 +3509,7 @@ function quickAction(h, e, toForge) {
   const it = entItem(fr, e);
   if (!it) return;
   if (toForge || it.kind === "rune") {
+    if (!B.opts.fuse) return void R.j.play("error");
     if (B.forge.some((f) => sameEnt(f, e))) B.forge = B.forge.map((f) => (sameEnt(f, e) ? null : f));
     else {
       const j = B.forge.slice(0, B.opts.legend ? 3 : 2).indexOf(null);
@@ -3528,10 +3543,10 @@ function quickAction(h, e, toForge) {
 function canDrop(B, it, srcEnt, tgt) {
   if (!it) return !1;
   if (tgt.type === "stash") return !!B.sc.fr.stash && srcEnt.where !== "stash";
-  if (srcEnt.where === "stash") return tgt.type === "bag" ? B.sc.fr.bag.length < B.sc.fr.bagMax : tgt.type === "sell" || tgt.type === "forge" || (tgt.type === "eq" && slotFits(tgt.key, it));
+  if (srcEnt.where === "stash") return tgt.type === "bag" ? B.sc.fr.bag.length < B.sc.fr.bagMax : (tgt.type === "eq" && slotFits(tgt.key, it));
   if (tgt.type === "eq") return slotFits(tgt.key, it);
-  if (tgt.type === "sell") return !(srcEnt.where === "eq" && (srcEnt.key === "weapon" || srcEnt.key === "armor"));
-  if (tgt.type === "forge") return tgt.key < 2 || B.opts.legend;
+  if (tgt.type === "sell") return !1;
+  if (tgt.type === "forge") return !!B.opts.fuse && (tgt.key < 2 || B.opts.legend);
   if (tgt.type === "bag" && srcEnt.where === "eq") {
     const there = bagSlots(B.sc.fr)[tgt.key];
     return there ? slotFits(srcEnt.key, there) : srcEnt.key !== "weapon" && srcEnt.key !== "armor";
@@ -3676,9 +3691,8 @@ function renderBag(h) {
   add(h.add.rectangle(FX, FY, FW, FH, 0x0a0614, 0.45).setOrigin(0).setDepth(91));
   add(h.add.rectangle(FX, FY, FW, FH).setStrokeStyle(2, 0x1a1420).setOrigin(0).setDepth(92));
   // 거점에서는 융합을 할 수 없다 (융합석은 탐험 중에만) → 제단 대신 안내 (2026-11-28 · 점진적 공개)
-  if (fr.hub) {
-    lt(FX + FW / 2, FY + FH / 2 - 12, "융합 제단", "small").setOrigin(0.5, 0);
-    lt(FX + FW / 2, FY + FH / 2 + 6, "탐험 중에만 쓸 수 있다", "tiny", LIGHT2).setOrigin(0.5, 0);
+  if (!B.opts.fuse) {
+    lt(FX + FW / 2, FY + FH / 2 - 12, "융합로", "small").setOrigin(0.5, 0);
   } else {
   lt(FX + 8, FY + 4, B.opts.legend ? "융합로 · 전설" : "융합 제단", "tiny");
   const ok = res && !res.err;
@@ -3716,10 +3730,6 @@ function renderBag(h) {
   }
   // 판매 궤짝 + 자원 (맨 아래 줄)
   const cy0 = FY + FH + 4, sOver = B.hl === "sell:0", sOk = D ? canDrop(B, D.it, D.ent, { type: "sell" }) : !1;
-  const crate = add(h.add.image(FX + 34, cy0 + 16, "inv_crate").setDepth(92).setScale(0.5));
-  sOver && sOk && crate.setTint(0xffd0a0);
-  lt(FX + 66, cy0 + 2, D && sOk ? `판매 +${sellPrice(sc, D.it)}G` : "끌어 놓아 판매", "tiny", "#ffe0a0");
-  B.hits.push({ x: FX + 2, y: cy0, w: 64, h: 28, type: "sell", key: 0 });
   add(h.add.image(FX + 72, cy0 + 22, "icon_gold").setDepth(95).setScale(0.8));
   lt(FX + 80, cy0 + 15, `${bagGoldNow(sc)}`, "tiny", "#ffd84a");
   fr.hub || (add(h.add.image(FX + 126, cy0 + 22, "fr_stone").setDepth(95).setScale(0.8)), lt(FX + 134, cy0 + 15, `융합석 ${fr.stones}`, "tiny", "#a8e0ff"));
@@ -3909,7 +3919,7 @@ function albBag(h, B, add, slotBox, res, D) {
   // 왼쪽: 금화 · 융합석(탐험) / 장착 수(거점)
   add(h.add.image(WX + 16, r1 - 5, "icon_gold").setDepth(95));
   ink(WX + 23, r1 - 9, `${bagGoldNow(sc).toLocaleString()}`, "tiny", ALB.C.ink);
-  if (fr.hub) {
+  if (fr.hub && !B.opts.fuse) {
     ink(WX + 11, r1 + 4, `장착 ${SLOT_KEYS.filter((k) => fr.equip[k]).length}/5`, "tiny", ALB.C.label);
   } else {
     add(h.add.image(WX + 16, r1 + 8, "fr_stone").setDepth(95).setScale(0.6));
@@ -3954,17 +3964,10 @@ function albBag(h, B, add, slotBox, res, D) {
   const th = Math.max(12, Math.round((rh * VR) / rows));
   add(h.add.image(sx, sy0 + 8 + Math.round(((rh - th) * B.scroll) / Math.max(1, rows - VR)), ALB.thumbKey(h, th)).setOrigin(0).setDepth(94));
   B.gridBox = { x: WX + 6, y: sy0, w: WW - 12, h: VR * P, rows, VR };
-  // ── 맨 아래: 판매 칸 ──
-  for (const o of ALB.groove(h, WX + 8, WY + WH - 38, WW - 16, 92)) add(o);
-  const sOver = B.hl === "sell:0", sOk = D ? canDrop(B, D.it, D.ent, { type: "sell" }) : !1;
-  const sxC = WX + 22, syC = WY + WH - 20;
-  add(h.add.image(sxC, syC, sOver && sOk ? "alb_eq_sell_hi" : "alb_eq_sell").setDepth(93));
-  B.hits.push({ x: sxC - 14, y: syC - 14, w: 28, h: 28, type: "sell", key: 0 });
-  ink(WX + 42, syC - 5, D && sOk ? `판매  +${sellPrice(sc, D.it)}G` : "판매", "small", D && sOk ? ALB.C.inkRed : ALB.C.ink);
-  // ── 융합 제단 (탐험 중에만): 가방 창 왼쪽 아래 철틀 작은 창 ──
+  // ── 융합 제단 (거점 융합로에서만 · 2026-11-29): 가방 창 왼쪽 아래 철틀 작은 창 ──
   B.albAltarTop = Hh;
   B.albStashX = null;
-  if (!fr.hub) albAltar(h, B, add, slotBox, res, WX, WY + WH);
+  if (B.opts.fuse) albAltar(h, B, add, slotBox, res, WX, WY + WH);
   if (B.opts.stash) albStash(h, B, add, slotBox, WX, D);
   // ── 알림 (아래 가운데 짙은 작은 판) ──
   if (B.msg) {
@@ -3985,7 +3988,7 @@ function albAltar(h, B, add, slotBox, res, WX, bottom) {
   add(h.add.image(AX, AY, ALB.ironKey(h, AW, AH, { seed: 5 })).setOrigin(0).setDepth(91));
   add(h.add.zone(AX, AY, AW, AH).setOrigin(0).setInteractive().setDepth(90.6));
   const ink = (x, y, s, col = ALB.C.ink, o = {}) => add(ct(h, x, y, s, "tiny", col, { ...ALB.inkStyle, ...o }).setDepth(95));
-  ink(AX + 8, AY + 6, B.opts.legend ? "융합로 · 전설" : "융합 제단", ALB.C.ink, { stroke: ALB.C.ink, strokeThickness: 1 });
+  ink(AX + 8, AY + 6, "융합로", ALB.C.ink, { stroke: ALB.C.ink, strokeThickness: 1 });
   ink(AX + AW - 8, AY + 6, `융합석 ${fr.stones}`, ALB.C.label).setOrigin(1, 0);
   const ok = res && !res.err, nS = B.opts.legend ? 3 : 2, aty = AY + 34;
   const xs = nS === 3 ? [AX + 22, AX + 52, AX + 82] : [AX + 24, AX + 62];
@@ -4292,7 +4295,7 @@ function renderDetail(h, PX, PY, PW, PH) {
   it.kind === "armor" && line(`방어 ${armorDefense(it)}`, "tiny", "#183f88");
   it.kind === "rune" && line("장착 불가 · 융합 재료 전용", "tiny", INK_R);
   const e = B.hover.e;
-  const hint = B.hover.res ? "융합 결과물" : fr.stash && e?.where === "stash" ? "우클릭: 가방으로" : fr.stash && e?.where === "bag" ? "우클릭: 창고로" : e?.where === "eq" ? "우클릭: 해제" : `우클릭: 장착 · 판매 ${sellPrice(sc, it)}G`;
+  const hint = B.hover.res ? "융합 결과물" : fr.stash && e?.where === "stash" ? "우클릭: 가방으로" : fr.stash && e?.where === "bag" ? "우클릭: 창고로" : e?.where === "eq" ? "우클릭: 해제" : "우클릭: 장착";
   t(PX + PW / 2, y + 4, hint, "tiny", INK2).setOrigin(0.5, 0);
   // 종이를 내용 높이에 맞추고 아래쪽에 붙인다 (게임 화면을 덜 가리게 · 2026-11-28)
   const nh = Math.max(70, Math.min(PH, y + 22 - PY)), dy = PH - nh;
@@ -4500,7 +4503,7 @@ function makeHubPanelsOld() {
       else if (b.kind === "armor") (tx(`방어 ${b.defense}`), tx(b.desc));
       b.fused || tx(`특성: ${(b.traits ?? []).join(", ") || "없음"}`, "tiny", q.textDim);
       y += 6;
-      tx("산 장비는 장비 관리소에서 출발 장비로 장착합니다. 탐험 중에는 다른 아이템과 융합할 수 있습니다.", "tiny", "#ffb060");
+      tx("산 장비는 장비 관리소에서 출발 장비로 장착합니다. 거점 융합로에서 다른 아이템과 융합할 수 있습니다.", "tiny", "#ffb060");
       const own = d.owned.includes(id);
       const by = E + R.Qt - 66;
       own ? this.btn(C + 8, by, 170, 22, "보유 중", () => {}, { enabled: !1 }) : this.btn(C + 8, by, 170, 22, `구매 · ${yt(price)} 골드`, () => this.primary(), { style: "green", enabled: SAVE.data.gold >= price });
@@ -4648,7 +4651,9 @@ export function mkItem(id) {
   if (IT.BASE[bid]) return IT.makeBase(bid, Number(gs) || 1);
   const sv = sd().items?.[id];
   if (!sv) return null;
-  return { ...JSON.parse(JSON.stringify(sv)), uid: `sv_${id.replace(/[^\w]/g, "_")}` };
+  const it = { ...JSON.parse(JSON.stringify(sv)), uid: `sv_${id.replace(/[^\w]/g, "_")}` };
+  it.name = IT.stripGrade(it.name);
+  return it;
 }
 const kindOf = (id) => (id ? IT.BASE[String(id).split("@")[0]]?.kind ?? sd().items?.[id]?.kind ?? null : null);
 function noteFound(fr, it) {
@@ -4726,6 +4731,8 @@ export function settleLoot(sc, safe) {
     d.equip.armor = d.equip.armor ?? "A01";
     d.mats = d.mats ?? {};
     for (const [m, n] of Object.entries(out.mats)) d.mats[m] = (d.mats[m] ?? 0) + n;
+    out.stones = fr.stones ?? 0;
+    d.stones = (d.stones ?? 0) + out.stones;
     sc.run.gold += out.runeGold;
   } else {
     for (const [, it] of items) FREE_KEYS.has(itemKey(it)) || out.items.push({ key: itemKey(it), item: snapItem(it) });
@@ -4845,7 +4852,7 @@ export function resultPick(scene, result, done) {
   const L = result?.frLoot;
   if (!L) return !1;
   const matN = Object.values(L.mats).reduce((s, n) => s + n, 0);
-  if (!L.items.length && !matN && L.safe) return !1;
+  if (!L.items.length && !matN && !L.stones && L.safe) return !1;
   scene.frPicking = !0;
   const { ct, Ce, Be, q, ot, xt } = R;
   const objs = [];
@@ -4877,6 +4884,7 @@ export function resultPick(scene, result, done) {
   let my = Y + 198;
   const ms = IT.MAT_LIST.filter((m) => L.mats[m.id]).map((m) => `${m.name} ×${L.mats[m.id]}`).join("  ·  ");
   const extra = [];
+  L.stones && extra.push(`융합석 +${L.stones}`);
   L.runeGold && extra.push(`각인 판매 +${L.runeGold}G`);
   L.newShop.length && extra.push(`상점에 새 물건 ${L.newShop.length}종`);
   L.safe || extra.push("벌어 둔 골드도 모두 잃었다");

@@ -15070,6 +15070,8 @@ class pr extends zt.Scene {
         lab: () => new (P().FrShop)(this, cl, ["magic"], "마법 연구소 · 마법"),
         // 창고: 알비온식 창고 (왼쪽 창고 · 오른쪽 가방, 2026-11-28)
         wardrobe: () => (FG.openStashHub(this), null),
+        // 융합로: 융합은 거점에서만 (2026-11-29)
+        fuse: () => (FG.openFuseHub(this), null),
         board: () => new (P().Board)(this, cl),
         exit: () => (this.startRun(), null),
         // 갈림길 요새: 네 갈래 출구 (그 방향 이웃 구역에서 탐험 시작)
@@ -20126,6 +20128,18 @@ class Pr extends zt.Scene {
     j.playMusic("result", { root: 57, scale: [0, 2, 3, 5, 7, 8, 10], tempo: 70, wave: "triangle", mood: 10, hub: !0 });
     // 쓰러졌으면 알비온식 사망 화면 (탐험 일지 대신 · 2026-11-28)
     if (!T.abandoned && FG.deathScreen(this, T)) return;
+    // 살아 돌아오면 탐험 일지 없이 바로 거점으로 (가져온 것만 보여 준다 · 2026-11-29)
+    if (T.abandoned) {
+      try {
+        const key = Ai(this, qi(T.distance));
+        this.add.image(ot / 2, xt / 2, key + "_sky");
+        [0, 1, 2].forEach((m) => this.add.tileSprite(ot / 2, xt / 2, ot, xt, `${key}_${m}`));
+      } catch (l) {}
+      this.add.rectangle(0, 0, ot, xt, 0x08060c, 0.62).setOrigin(0);
+      this.cameras.main.fadeIn(300);
+      this.time.delayedCall(10, () => this.leave());
+      return;
+    }
     const C = (T.achievementsNow ?? []).filter((l) => zi[l]),
       W = ot,
       H = xt,

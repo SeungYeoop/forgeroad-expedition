@@ -308,11 +308,11 @@ export const GRADE_MULT = [1, 1, 1.18, 1.39, 1.64, 1.94, 2.29];
 export const GRADE_CSS = ["#e0e0e0", "#c8c8c8", "#8fe07a", "#7ab8ff", "#d090ff", "#ffb040", "#ff6a5a"];
 export const gradeOf = (it) => Math.max(1, Math.min(GRADE_MAX, it?.grade ?? 1));
 export const gradeMult = (it) => GRADE_MULT[gradeOf(it)] * masteryMult(it);
-const stripGrade = (name) => String(name ?? "").replace(/ ([ⅠⅡⅢⅣⅤ]|T\d)$/, "");
+export const stripGrade = (name) => String(name ?? "").replace(/ ([ⅠⅡⅢⅣⅤ]|T\d)$/, "");
 export function withGrade(it, g) {
   if (!it) return it;
   it.grade = Math.max(1, Math.min(GRADE_MAX, g | 0 || 1));
-  it.name = stripGrade(it.name) + " " + GRADE_ROMAN[it.grade];
+  it.name = stripGrade(it.name); // 이름 뒤 티어는 붙이지 않는다 (아이콘 배지에 이미 있다 · 2026-11-29)
   return it;
 }
 // 지역 난이도(lvl) → 떨어지는 티어: 그래스메어 T1~2 · 그린스텝 T3~4 · 스톤브리지 T5~6

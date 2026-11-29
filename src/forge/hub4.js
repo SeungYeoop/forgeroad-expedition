@@ -10,7 +10,7 @@ import { lamp } from "./hub2.js";
 import { storehouse, smithy, armorer, wizardTower, dojoHall, noticeBoard, waystone } from "./hubbuild.js";
 import { townRow, roofsea, smelter, lumbermill, tannery, loom, stonecutter, marketStall, cart } from "./hubtown.js";
 import * as ZN from "./zones.js";
-import { CLOTH, seerTower, skyLift, boardArt, runeStone, signpost2, mineHead, smelter2, lumber2, tannery2, loom2, stonecut2, cart2, tent2, lamp2 } from "./hubpaint2.js";
+import { CLOTH, seerTower, skyLift, boardArt, runeStone, signpost2, mineHead, smelter2, lumber2, tannery2, loom2, stonecut2, cart2, tent2, lamp2, fusionForge } from "./hubpaint2.js";
 
 export const HUB_W = 2720;
 // 돌아온 방향별로 설 자리 (문 바로 안쪽)
@@ -192,7 +192,9 @@ function FAC5() {
     { id: "exitD", name: `▼ 갱도 승강기 · ${dirName(0, 1)}`, x: 870, art: mineHead, exit: "D" },
     { id: "armory", name: "갑옷 공방", x: 1130, art: () => houseArt({ w: 160, wallH: 30, roofH: 52, seed: 6, beams: !0, windows: [-40, 40], extra: (B, L, cx, g) => { armorStand(B, cx + 74, g), armorStand(B, cx + 90, g); } }), npc: ["npc_armorer", -36, !0] },
     { id: "destiny", name: "운명의 비석", x: 1370, art: runeStone },
-    { id: "plaza", x: 1470, art: signpost2 },
+    { id: "plaza", x: 1462, art: signpost2 },
+    // 융합로 (2026-11-29): 융합은 거점 융합로에서만
+    { id: "fuse", name: "융합로", x: 1540, art: fusionForge },
     { id: "exitU", name: `▲ 하늘 승강장 · ${dirName(0, -1)}`, x: 1680, art: skyLift, exit: "U" },
     { id: "lab", name: "마법사 탑", x: 1950, art: seerTower, npc: ["npc_mage", 44, !0] },
     { id: "dojo", name: "무술 도장", x: 2190, art: () => houseArt({ w: 190, wallH: 32, roofH: 58, seed: 8, beams: !0, windows: [-56, 56], extra: (B, L, cx, g) => { dummyPost(B, cx - 104, g), dummyPost(B, cx - 120, g); } }), npc: ["npc_trainer", 40, !0], dummy: -150 },
@@ -253,7 +255,7 @@ export function buildHub(sc, R, gy) {
   // 큰 바위 무더기 (건물 뒤)
   for (const [k, w, h, x, sd] of [["h7_rock1", 70, 44, 150, 1], ["h7_rock2", 56, 34, 1450, 2], ["h7_rock3", 80, 50, 2105, 3], ["h7_rock4", 46, 28, 790, 4]]) place(k, boulderArt(w, h, sd), x, 0.65, 0.2);
   // 천막 (붉은 물결 장식) · 제작 작업장 · 짚더미
-  for (const [k, p, x] of [["h8_tent1", tent2(80, 70, CLOTH.red), 228], ["h8_tent2", tent2(70, 64, CLOTH.blue), 1535]]) place(k, p, x, 0.8);
+  for (const [k, p, x] of [["h8_tent1", tent2(80, 70, CLOTH.red), 228], ["h8_tent2", tent2(70, 64, CLOTH.blue), 2540]]) place(k, p, x, 0.8);
   for (const [k, p, x] of [["h8_smelt", smelter2(), 462], ["h8_lumber", lumber2(), 736], ["h8_tan", tannery2(), 1010], ["h8_loom", loom2(), 1840], ["h8_stone", stonecut2(), 2060], ["h8_cart", cart2(), 2330]]) place(k, p, x, 1.4, 0.2);
   for (const f of FAC5()) {
     const p = f.art();
@@ -261,6 +263,11 @@ export function buildHub(sc, R, gy) {
     if (f.id === "forge") {
       sc.add.particles(ox + p.w / 2 + 52, oy + 30, "hub_smoke", { speedY: { min: -26, max: -12 }, speedX: { min: 4, max: 12 }, lifespan: 3600, frequency: 240, alpha: { start: 0.5, end: 0 }, scale: { start: 0.6, end: 2 } }).setDepth(0);
       sc.add.particles(ox + p.w / 2 - 30, gy - 16, "vx_px", { x: { min: -10, max: 10 }, speedY: { min: -70, max: -30 }, lifespan: 1100, frequency: 70, tint: [0xffd060, 0xff7020], blendMode: ADD }).setDepth(8);
+    }
+    if (f.id === "fuse") {
+      sc.add.particles(ox + 76, oy + 6, "hub_smoke", { speedY: { min: -24, max: -10 }, speedX: { min: 2, max: 10 }, lifespan: 3400, frequency: 280, alpha: { start: 0.45, end: 0 }, scale: { start: 0.5, end: 1.8 } }).setDepth(0);
+      sc.add.particles(f.x - 2, gy - 12, "vx_px", { x: { min: -12, max: 12 }, speedY: { min: -60, max: -24 }, lifespan: 1000, frequency: 80, tint: [0xffd060, 0xff7020], blendMode: ADD }).setDepth(8);
+      sc.add.particles(f.x - 2, oy + 85, "vx_px", { x: { min: -10, max: 10 }, y: { min: -8, max: 8 }, speedY: { min: -22, max: -8 }, lifespan: 1600, frequency: 150, tint: [0x8ad0f0, 0xe0f6ff], blendMode: ADD }).setDepth(8);
     }
     if (f.id === "destiny") sc.add.particles(f.x, oy + 110, "vx_px", { x: { min: -22, max: 22 }, y: { min: -60, max: 40 }, speedY: { min: -30, max: -12 }, lifespan: 1800, frequency: 120, tint: [0xffd060, 0xfff0b0], blendMode: ADD }).setDepth(8);
     if (f.exit === "D") sc.add.particles(f.x, gy - 8, "vx_px", { x: { min: -18, max: 18 }, speedY: { min: -40, max: -16 }, lifespan: 1400, frequency: 90, tint: [0xff8040, 0xffc060], blendMode: ADD }).setDepth(8);

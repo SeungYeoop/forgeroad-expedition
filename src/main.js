@@ -15118,7 +15118,7 @@ class pr extends zt.Scene {
           .setScrollFactor(0)
           .setDepth(100),
         (it.loadError = null)),
-      it.data.tutorialDone || this.tutorial());
+      void 0); // 시작 안내판은 띄우지 않는다 (2026-11-29)
     const o = zt.Input.Keyboard.KeyCodes;
     ((this.keys = this.input.keyboard.addKeys({
       A: o.A,

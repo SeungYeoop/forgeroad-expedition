@@ -206,29 +206,21 @@ export function showLoad(sc, z, R, o = {}) {
   // ── 아래 정보 띠 (알비온식 짙은 철판 · 2026-11-29) ──
   const D0 = R.dangerOf ? R.dangerOf(z) : null;
   const shade = add(sc.add.graphics());
-  for (let i = 0; i < 16; i++) shade.fillStyle(0x05040a, 0.045 * i).fillRect(0, H - 130 + i * 5, W, 5);
-  const BY = H - 66, BH = 66;
+  for (let i = 0; i < 10; i++) shade.fillStyle(0x05040a, 0.05 * i).fillRect(0, H - 80 + i * 5, W, 5);
+  // 한 줄로 얇게 (2026-11-30): 마름모 · 이름 · 소개 · 퍼센트 — 층·위험 알약은 없앴다
+  const BY = H - 34, BH = 34;
   add(sc.add.image(-4, BY, ALB.darkPanelKey(sc, W + 8, BH + 6, 21)).setOrigin(0));
   add(sc.add.graphics()).fillStyle(0x050406, 0.8).fillRect(0, BY - 2, W, 1).fillStyle(0xd8a860, 0.6).fillRect(0, BY - 1, W, 1);
-  // 위험 고리 마름모 + 이름 + 층·위험 알약 + 소개
-  const dc = D0?.color ?? 0xc8bca0, ring = add(sc.add.graphics()), rx = 22, ry = BY + 17;
-  ring.fillStyle(0x08080a).fillTriangle(rx - 8, ry, rx, ry - 8, rx + 8, ry).fillTriangle(rx - 8, ry, rx, ry + 8, rx + 8, ry);
-  ring.fillStyle(0x9a9aa2).fillTriangle(rx - 6, ry, rx, ry - 6, rx + 6, ry).fillTriangle(rx - 6, ry, rx, ry + 6, rx + 6, ry);
-  ring.fillStyle(dc).fillTriangle(rx - 4, ry, rx, ry - 4, rx + 4, ry).fillTriangle(rx - 4, ry, rx, ry + 4, rx + 4, ry);
-  const name = add(R.ct(sc, 36, BY + 8, z.name ?? "", "big", "#e8c8a0", ALB.darkStyle));
-  let cx = 36 + name.width + 10;
-  const chip = (label, col, st) => {
-    const t = R.ct(sc, 0, 0, label, "tiny", col, ALB.darkStyle);
-    const w = Math.ceil(t.width) + 14;
-    add(sc.add.image(cx, BY + 10, ALB.pillKey(sc, w, 13, st)).setOrigin(0));
-    add(t.setPosition(cx + w / 2, BY + 12).setOrigin(0.5, 0));
-    cx += w + 4;
-  };
-  R.layerName && chip(R.layerName(z.y), "#f0ece4", "steel");
-  D0 && chip(`${D0.name} · ${D0.label}`, D0.css, "navy");
-  // 설명은 진행 막대 바로 위 · 퍼센트는 그 줄 오른쪽 끝
-  add(R.ct(sc, 14, BY + 34, DESC[z.id] ?? "", "small", "#c8b8a0", { ...ALB.darkStyle, wordWrap: { width: W - 80, useAdvancedWrap: !0 } }));
-  const pct = add(R.ct(sc, W - 12, BY + 34, "0%", "small", "#f4e6d0", ALB.darkStyle).setOrigin(1, 0));
+  const dc = D0?.color ?? 0xc8bca0, ring = add(sc.add.graphics()), rx = 18, ry = BY + 13;
+  ring.fillStyle(0x08080a).fillTriangle(rx - 7, ry, rx, ry - 7, rx + 7, ry).fillTriangle(rx - 7, ry, rx, ry + 7, rx + 7, ry);
+  ring.fillStyle(0x9a9aa2).fillTriangle(rx - 5, ry, rx, ry - 5, rx + 5, ry).fillTriangle(rx - 5, ry, rx, ry + 5, rx + 5, ry);
+  ring.fillStyle(dc).fillTriangle(rx - 3, ry, rx, ry - 3, rx + 3, ry).fillTriangle(rx - 3, ry, rx, ry + 3, rx + 3, ry);
+  const name = add(R.ct(sc, 30, BY + 4, z.name ?? "", "big", "#e8c8a0", ALB.darkStyle));
+  const pct = add(R.ct(sc, W - 12, BY + 8, "0%", "small", "#f4e6d0", ALB.darkStyle).setOrigin(1, 0));
+  // 소개: 이름 오른쪽 같은 줄, 넘치면 줄임표
+  const dx0 = 30 + name.width + 12, room = W - 60 - dx0;
+  const desc = add(R.ct(sc, dx0, BY + 8, DESC[z.id] ?? "", "small", "#c8b8a0", ALB.darkStyle));
+  for (let t0 = DESC[z.id] ?? ""; desc.width > room && t0.length > 2; ) (t0 = t0.slice(0, -2)), desc.setText(t0 + "…");
   const bar = add(sc.add.graphics());
   const L = {
     stage: "plan",

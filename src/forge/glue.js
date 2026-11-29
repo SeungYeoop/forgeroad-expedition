@@ -2442,20 +2442,29 @@ export function chestLoot(sc, x, y, tier) {
   // 하나씩 튀어나온다
   jobs.forEach((f, i) => sc.time.delayedCall(i * 120, () => sc.fr && f()));
 }
-// 상자 물체 (엔진 이벤트 관리자 evm이 가까우면 prompt를 띄우고 E로 interact)
+// 상자 물체 (2026-11-29 알비온식): F를 누르고 있으면 열린다 (나무 1.5 · 철 3 · 황금 5 · 전설 8초).
+//   움직이거나 맞거나 F를 놓으면 끊긴다. 열리면 상자 창에서 골라 가져간다 — 남은 건 상자에 그대로 (다시 F로 연다)
 //   o.camp: 지키는 무리 — 그 무리가 살아 있는 동안 사슬로 잠겨 있다
+const CHEST_T = [1.5, 3, 5, 8];
 export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
   tier = Math.max(0, Math.min(3, tier | 0));
   const col = CHS.TIER_COLOR[tier], name = CHS.TIER_NAME[tier];
   const ADD = R.zt.BlendModes.ADD;
   const glow = sc.add.image(x, y - 12, "vx_glow").setTint(col).setBlendMode(ADD).setDepth(5).setAlpha(0).setScale(0.7 + tier * 0.18);
   const spr = sc.add.sprite(x, y + 1, `fr_chest${tier}`, st.opened ? 3 : 0).setOrigin(0.5, 1).setDepth(6);
-  const v = { chunk: null, x, y, sprites: [spr, glow], alive: !0 };
+  const bar = sc.add.graphics().setDepth(40);
+  const v = { chunk: null, x, y, sprites: [spr, glow, bar], alive: !0 };
   const guards = () => (o.camp ? (sc.enemies ?? []).filter((e) => !e.dead && !e.removed && e.opts?.camp === o.camp && Math.hypot(e.cx - x, e.body.y - y) < 420).length : 0);
-  let sealed = !st.opened && guards() > 0, chk = 0, fxT = 0, t = 0, openT = -1;
-  const setPrompt = () => (v.prompt = st.opened ? void 0 : sealed ? `잠김 · ${name} (지키는 적을 쓰러뜨리면 열린다)` : `열기 · ${name}`);
+  let sealed = !st.opened && guards() > 0, chk = 0, fxT = 0, t = 0, openT = -1, ch = null;
+  const left = () => (st.contents ?? []).filter(Boolean).length;
+  const setPrompt = () => (v.prompt = st.opened ? (left() ? `${name} (남은 ${left()})` : void 0) : sealed ? `잠김 · ${name}` : name);
   !st.opened && spr.setFrame(sealed ? 4 : 0);
   setPrompt();
+  const stop = () => {
+    ch = null;
+    bar.clear();
+    spr.setPosition(x, y + 1);
+  };
   v.update = (dt) => {
     t += dt;
     if (openT >= 0) {
@@ -2464,20 +2473,34 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
       glow.setAlpha(Math.max(0, 0.9 - openT * 0.35));
       return;
     }
+    // 여는 중: F를 쥐고 · 가까이 · 안 맞고 · 안 움직여야
+    if (ch) {
+      const p = sc.player;
+      if (!p || p.dead || !sc.frPickHeld || Math.abs(p.cx - ch.px) > 6 || Math.abs(p.cx - x) > 44 || p.hp < ch.hp) return void (stop(), R.j.play("error", 0.4));
+      ch.t += dt;
+      const f = Math.min(1, ch.t / ch.dur), W = 34;
+      bar.clear();
+      bar.fillStyle(0x0a0808, 0.85).fillRect(x - W / 2 - 1, y - 40, W + 2, 5);
+      bar.fillStyle(col, 1).fillRect(x - W / 2, y - 39, W * f, 3);
+      bar.fillStyle(0xffffff, 0.4).fillRect(x - W / 2, y - 39, W * f, 1);
+      // 상자가 덜컹거리고 빛이 점점 세진다
+      spr.setPosition(x + (Math.random() - 0.5) * (1 + f * 2), y + 1);
+      glow.setAlpha(0.2 + f * 0.6);
+      (ch.tick -= dt) <= 0 && ((ch.tick = 0.45 - f * 0.25), R.j.play("click", 0.3 + f * 0.4), sc.fx.burst("glow", x + (Math.random() - 0.5) * 18, y - 8 - Math.random() * 10, 2, col));
+      if (ch.t >= ch.dur) (stop(), openNow());
+      return;
+    }
     if (st.opened) return;
-    // 잠김 → 풀림
     if ((chk -= dt) <= 0) {
       chk = 0.25;
       const s2 = guards() > 0;
       if (sealed && !s2) {
         sc.fx.burst("chunk", x, y - 12, 10, 0x9a9aa4);
         sc.fx.burst("glow", x, y - 12, 14, col);
-        sc.fx.text(x, y - 34, "봉인이 풀렸다", CHS.TIER_CSS[tier]);
         R.j.play("open");
       }
       sealed !== s2 && ((sealed = s2), spr.setFrame(sealed ? 4 : 0), setPrompt());
     }
-    // 반짝임: 등급이 높을수록 자주·밝게. 잠긴 동안은 붉게
     glow.setAlpha(sealed ? 0.18 + 0.08 * Math.sin(t * 3) : (0.12 + tier * 0.1) * (0.75 + 0.25 * Math.sin(t * 2.4)));
     sealed && glow.setTint(0xff4040);
     !sealed && glow.setTint(col);
@@ -2487,35 +2510,98 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
       tier === 3 && sc.fx.burst("rise", x + (Math.random() - 0.5) * 18, y - 4, 1, 0x7af0ff);
     }
   };
+  function openNow() {
+    st.opened = !0;
+    openT = 0;
+    R.j.play("chest");
+    tier >= 2 && R.j.play("magic", 0.6);
+    sc.fx.burst("glow", x, y - 12, 18 + tier * 10, col);
+    tier >= 2 && sc.fx.shake?.(tier === 3 ? 3 : 1.5);
+    const beam = sc.add.image(x, y - 6, "fr_beam").setOrigin(0.5, 1).setTint(col).setDepth(23).setBlendMode(ADD).setAlpha(0.9).setScale(0.6 + tier * 0.35, 0.3);
+    sc.tweens.add({ targets: beam, scaleY: 1.4 + tier * 0.5, alpha: 0, duration: 900 + tier * 250, ease: "Cubic.easeOut", onComplete: () => beam.destroy() });
+    st.contents = rollChest(sc, tier);
+    // 알비온식: 상자는 내용물만 (옛 유물 고르기 카드 · 축복은 띄우지 않는다)
+    after?.();
+    sc.time.delayedCall(320, () => sc.fr && (openChestWin(sc, st, tier), setPrompt()));
+  }
   v.interact = () => {
-    if (st.opened) return;
+    if (st.opened) return void (left() && openChestWin(sc, st, tier));
     sealed && guards() === 0 && ((sealed = !1), spr.setFrame(0));
     if (sealed) {
       sc.fx.text(x, y - 34, "지키는 적이 남아 있다", "#ff8a8a");
       R.j.play("warn", 0.5);
       return;
     }
-    st.opened = !0;
-    v.prompt = void 0;
-    openT = 0;
-    R.j.play("chest");
-    tier >= 2 && R.j.play("magic", 0.6);
-    sc.fx.burst("glow", x, y - 12, 18 + tier * 10, col);
-    tier >= 1 && sc.fx.text(x, y - 36, name, CHS.TIER_CSS[tier]);
-    tier >= 2 && sc.fx.shake?.(tier === 3 ? 3 : 1.5);
-    // 빛기둥
-    const beam = sc.add.image(x, y - 6, "fr_beam").setOrigin(0.5, 1).setTint(col).setDepth(23).setBlendMode(ADD).setAlpha(0.9).setScale(0.6 + tier * 0.35, 0.3);
-    sc.tweens.add({ targets: beam, scaleY: 1.4 + tier * 0.5, alpha: 0, duration: 900 + tier * 250, ease: "Cubic.easeOut", onComplete: () => beam.destroy() });
-    sc.time.delayedCall(180, () => {
-      if (!sc.fr && !sc.dropGold) return;
-      sc.dropGold(x, y - 14, CHEST_LOOT[tier].gold);
-      chestLoot(sc, x, y - 14, tier);
-      (tier === 3 || (tier === 2 && Math.random() < 0.35)) && sc.queueRelic(0.6);
-      tier >= 1 && Math.random() < 0.5 && evm.randomBlessing(x, y - 30, !0);
-      after?.();
-    });
+    if (ch) return;
+    const p = sc.player;
+    ch = { t: 0, dur: CHEST_T[tier], px: p.cx, hp: p.hp, tick: 0 };
+    R.j.play("open", 0.5);
   };
   return v;
+}
+// 상자 내용물 굴리기: 구역 전리품 묶음 · 골드 주머니 · 장비(황금·전설은 낮은 확률로 마법) · 융합석
+function rollChest(sc, tier) {
+  const L = CHEST_LOOT[tier], out = [];
+  const push = (it) => {
+    if (!it) return;
+    const same = out.find((x) => sameStack(x, it));
+    same ? (same.count = (same.count ?? 1) + (it.count ?? 1)) : out.push(it);
+  };
+  // 장비
+  L.items.forEach((p, i) => {
+    if (Math.random() >= p) return;
+    const up = tier === 3 && i === 0 ? (Math.random() < 0.25 ? 2 : 1) : Math.random() < L.up ? 1 : 0;
+    push(randomItem(sc, void 0, up, tier >= 3 ? 1.5 : tier === 2 ? 0.5 : 0));
+  });
+  // 융합석
+  const stn = Math.floor(L.stones) + (Math.random() < L.stones % 1 ? 1 : 0);
+  stn > 0 && push(mkStone(stn));
+  // 이 구역 몬스터 전리품 묶음 (등급이 높을수록 희귀한 것)
+  const zid = zoneOfPlayer(sc)?.id, pool = Object.values(LT.LOOT).filter((l) => l.zid === zid && !l.pouch);
+  const nb = [2, 3, 4, 6][tier] + (Math.random() < 0.5 ? 1 : 0);
+  const rw = [{ common: 6, uncommon: 2, rare: 0.4, epic: 0 }, { common: 5, uncommon: 3, rare: 0.8, epic: 0.1 }, { common: 3, uncommon: 4, rare: 2, epic: 0.4 }, { common: 2, uncommon: 4, rare: 3, epic: 1.2 }][tier];
+  for (let k = 0; k < nb && pool.length; k++) {
+    let r = Math.random() * pool.reduce((s, l) => s + rw[l.rar], 0), pick = pool[0];
+    for (const l of pool) if ((r -= rw[l.rar]) <= 0) { pick = l; break; }
+    push(LT.makeLoot(pick.lid, 1 + Math.floor(Math.random() * (pick.rar === "common" ? 4 : 2))));
+  }
+  // 골드 → 주머니
+  for (const lid of LT.pouchesFor(L.gold * (0.8 + Math.random() * 0.4))) push(LT.makeLoot(lid, 1));
+  return out;
+}
+// 상자 창 열기: 가방 창 + 왼쪽 상자 창
+function openChestWin(sc, st, tier) {
+  const h = sc.hud?.();
+  if (!h) return;
+  h.frBag && closeBag(h);
+  sc.fr.__chest = st;
+  openBagOn(h, sc, { free: !1, legend: !1, chest: st, chestTier: tier });
+}
+// ── 상자 창 (왼쪽): 상자 이름 · 내용물 6×4 · 모두 가져가기 ──
+function albChestWin(h, B, add, slotBox) {
+  const sc = B.sc, fr = sc.fr, { ct } = R, st = B.opts.chest, tier = B.opts.chestTier ?? 0;
+  const AX = 4, AY = 8, AW = FZW, CH = 214;
+  add(h.add.image(AX, AY, ALB.darkPanelKey(h, AW, CH, 19)).setOrigin(0).setDepth(90.5));
+  add(h.add.zone(AX, AY, AW, CH).setOrigin(0).setInteractive().setDepth(90.6));
+  add(h.add.image(AX + 4, AY + 4, ALB.ironKey(h, AW - 8, 16)).setOrigin(0).setDepth(91));
+  add(ct(h, AX + 12, AY + 7, CHS.TIER_NAME[tier], "tiny", CHS.TIER_CSS[tier], { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 1 }).setDepth(95));
+  const items = st.contents ?? [];
+  add(ct(h, AX + AW - 12, AY + 7, `${items.filter(Boolean).length}`, "tiny", "#c8b49a", { ...ALB.darkStyle }).setOrigin(1, 0).setDepth(95));
+  const PX = AX + 4, PY = AY + 24, PW = AW - 8, PH = CH - 28;
+  add(h.add.image(PX, PY, ALB.parchKey(h, PW, PH, { seed: 51, tone: -0.04 })).setOrigin(0).setDepth(92));
+  // 등급 빛 (뒤에 은은히)
+  const gl = add(h.add.image(AX + AW / 2, PY + 70, "vx_glow").setTint(CHS.TIER_COLOR[tier]).setBlendMode(R.zt.BlendModes.ADD).setDepth(92.1).setScale(6, 3).setAlpha(0.12 + tier * 0.04));
+  h.tweens.add({ targets: gl, alpha: gl.alpha * 0.5, duration: 900, yoyo: !0, repeat: -1 });
+  const COLS = 6, GAP = 39, GX = PX + Math.round((PW - (COLS - 1) * GAP) / 2), GY = PY + 24;
+  const N = Math.max(24, items.length);
+  for (let i = 0; i < Math.min(24, N); i++) slotBox(GX + (i % COLS) * GAP, GY + Math.floor(i / COLS) * GAP, { where: "chest", key: i }, { type: "chest", key: i }, "alb");
+  albBtn(h, add, PX + 10, PY + PH - 22, PW - 20, "모두 가져가기", () => {
+    let n = 0, full = !1;
+    for (let i = 0; i < items.length; i++) if (items[i]) backToBag(fr, items[i]) ? ((items[i] = null), n++) : (full = !0);
+    n && R.j.play("coin", 0.8);
+    full && ((B.msg = "가방이 가득 찼습니다"), R.j.play("error", 0.5));
+    renderBag(h);
+  }, { style: items.some(Boolean) ? "red" : "off", h: 15 });
 }
 const KO2K = { 무기: "weapon", 스킬: "skill", 마법: "magic", 방어구: "armor", 각인: "rune" };
 // magicW: 마법이 나올 무게 (2026-11-29 마법 제한 — 기본 0: 몬스터·일반 상자에서는 마법이 안 나온다. 황금·전설 상자 · 보스만 준다)
@@ -3601,7 +3687,7 @@ const bagReplace = (fr, a, b) => {
   const i = fr.bag.indexOf(a);
   i >= 0 && (b ? (fr.bag[i] = b) : fr.bag.splice(i, 1));
 };
-const entItem = (fr, e) => (!e ? null : e.where === "eq" ? fr.equip[e.key] : e.where === "bag" ? bagSlots(fr)[e.key] ?? null : e.where === "stash" ? fr.stashView?.[e.key] ?? null : e.where === "out" ? fr.fzOut ?? null : e.where === "sellq" ? entItem(fr, fr.sellQ?.[e.key]) : e.where === "held" ? e.item ?? null : null);
+const entItem = (fr, e) => (!e ? null : e.where === "eq" ? fr.equip[e.key] : e.where === "bag" ? bagSlots(fr)[e.key] ?? null : e.where === "stash" ? fr.stashView?.[e.key] ?? null : e.where === "out" ? fr.fzOut ?? null : e.where === "sellq" ? entItem(fr, fr.sellQ?.[e.key]) : e.where === "held" ? e.item ?? null : e.where === "chest" ? fr.__chest?.contents?.[e.key] ?? null : null);
 const sameEnt = (a, b) => !!(a && b && a.where === b.where && a.key === b.key);
 // 융합로·판매대에 올린 물건은 가방에서 빠져 그 칸이 직접 든다 (2026-11-29)
 let HELD_N = 0;
@@ -3691,6 +3777,15 @@ function dropOn(h, src, tgt) {
   const B = h.frBag;
   const sc = B.sc, fr = sc.fr;
   const fail = (m) => ((B.msg = m), R.j.play("error"));
+  // 상자 창: 꺼내기만 (가방으로)
+  if (src.where === "chest") {
+    const C = B.opts.chest?.contents ?? [], it0 = C[src.key];
+    if (!it0 || tgt?.type === "chest") return;
+    if (!backToBag(fr, it0, tgt?.type === "bag" ? tgt.key : null)) return fail("가방이 가득 찼습니다");
+    C[src.key] = null;
+    return void R.j.play("coin", 0.6);
+  }
+  if (tgt?.type === "chest") return;
   // 판매대 (2026-11-29): 가방 물건만 올린다. 판매대 칸을 밖으로 끌면 내려놓는다
   if (src.where === "sellq") {
     const q = fr.sellQ ?? [], e = q[src.key];
@@ -3855,6 +3950,7 @@ function quickAction(h, e, toForge) {
   const B = h.frBag;
   const fr = B.sc.fr;
   if (e.where === "forge") return void (dropOn(h, e, null), renderBag(h));
+  if (e.where === "chest") return void (dropOn(h, e, null), renderBag(h));
   // 골드 주머니: 우클릭하면 묶음째 열어 골드가 바로 들어온다
   {
     const it0 = entItem(fr, e);
@@ -3926,7 +4022,8 @@ function quickAction(h, e, toForge) {
 }
 function canDrop(B, it, srcEnt, tgt) {
   if (!it) return !1;
-  if (tgt.type === "out") return !1;
+  if (tgt.type === "out" || tgt.type === "chest") return !1;
+  if (srcEnt.where === "chest") return tgt.type === "bag";
   if (tgt.type === "sellq") return !!B.opts.sell && srcEnt.where === "bag";
   if (srcEnt.where === "sellq") return tgt.type === "bag" || tgt.type === "sellq";
   if (srcEnt.where === "out") return tgt.type === "bag" ? B.sc.fr.bag.length < B.sc.fr.bagMax : tgt.type === "eq" ? slotFits(tgt.key, it) : tgt.type === "forge" && !!B.opts.fuse && (tgt.key === 3) === isStone(it) && (tgt.key !== 2 || B.opts.legend);
@@ -4351,10 +4448,11 @@ function albBag(h, B, add, slotBox, res, D) {
   B.albStashX = null;
   if (B.opts.fuse) albAltar(h, B, add, slotBox, res, WX, WY + WH);
   if (B.opts.sell) albSellWin(h, B, add, slotBox);
+  if (B.opts.chest) albChestWin(h, B, add, slotBox);
   if (B.opts.stash) albStash(h, B, add, slotBox, WX, D);
   // ── 알림 (아래 가운데 짙은 작은 판) ──
   if (B.msg) {
-    const mx = Math.round(B.albStashX ? (B.albStashX + WX) / 2 : B.opts.fuse || B.opts.sell ? (4 + FZW + WX) / 2 : (WX - 8) / 2); // 융합로가 열려 있으면 융합로와 가방 사이
+    const mx = Math.round(B.albStashX ? (B.albStashX + WX) / 2 : B.opts.fuse || B.opts.sell || B.opts.chest ? (4 + FZW + WX) / 2 : (WX - 8) / 2); // 융합로가 열려 있으면 융합로와 가방 사이
     const t = ct(h, mx, Hh - 22, B.msg, "tiny", "#e8d0b0", ALB.darkStyle).setOrigin(0.5, 0).setDepth(97);
     const pw = Math.ceil(t.width) + 14;
     add(h.add.rectangle(Math.round(mx - pw / 2), Hh - 26, pw, 16, 0x141318, 0.86).setOrigin(0).setStrokeStyle(1, 0x3d3331).setDepth(96.5));

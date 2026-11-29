@@ -4127,37 +4127,40 @@ function furnaceTex(h, W, H) {
 function albAltar(h, B, add, slotBox, res, WX, bottom) {
   const sc = B.sc, fr = sc.fr, { ct } = R;
   const ADD = R.zt.BlendModes.ADD;
-  const AW = FZ.W, AH = FZ.H, AX = WX - 4 - AW, AY = bottom - AH, cx = AX + AW / 2;
-  B.albAltarTop = AY;
-  add(h.add.image(AX, AY, furnaceTex(h, AW, AH)).setOrigin(0).setDepth(91));
+  // 화면 왼쪽 끝 · 세로 가운데 · 1.5배 (그림 한 칸 = 화면 3픽셀로 고르게) — 2026-11-29 사용자 요청
+  const k = 1.5, AW = Math.round(FZ.W * k), AH = Math.round(FZ.H * k), AX = 4, AY = Math.round((R.xt - AH) / 2), cx = AX + AW / 2;
+  const X = (n) => Math.round(AX + n * k), Y = (n) => Math.round(AY + n * k);
+  // 설명창은 가방 바로 왼쪽 위라 융합로와 거의 겹치지 않는다 → 아래로 막지 않는다
+  B.albAltarTop = R.xt;
+  add(h.add.image(AX, AY, furnaceTex(h, FZ.W, FZ.H)).setOrigin(0).setScale(k).setDepth(91));
   add(h.add.zone(AX, AY, AW, AH).setOrigin(0).setInteractive().setDepth(90.6));
   const dark = (x, y, s, col = "#e8c890", o = {}) => add(ct(h, x, y, s, "tiny", col, { ...ALB.darkStyle, ...o }).setDepth(95));
   const ok = res && !res.err;
   const stIt = entItem(fr, B.forge[3]);
   const lit = ok && isStone(stIt);
   // 불빛: 늘 은은히 일렁이고, 준비되면 크게
-  const g1 = add(h.add.image(cx, AY + 88, "vx_glow").setTint(0xff7020).setBlendMode(ADD).setDepth(91.5).setScale(lit ? 3.4 : 2.4).setAlpha(lit ? 0.55 : 0.32));
-  h.tweens.add({ targets: g1, alpha: (lit ? 0.55 : 0.32) * 0.55, scale: (lit ? 3.4 : 2.4) * 0.92, duration: 420 + Math.random() * 200, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
-  add(h.add.particles(cx, AY + 104, "vx_px", { x: { min: -18, max: 18 }, speedY: { min: lit ? -70 : -40, max: -14 }, speedX: { min: -8, max: 8 }, lifespan: { min: 500, max: 1100 }, frequency: lit ? 45 : 110, tint: [0xffd060, 0xff8a30, 0xff5a1a], alpha: { start: 1, end: 0 }, blendMode: ADD }).setDepth(92));
+  const g1 = add(h.add.image(cx, Y(88), "vx_glow").setTint(0xff7020).setBlendMode(ADD).setDepth(91.5).setScale((lit ? 3.4 : 2.4) * k).setAlpha(lit ? 0.55 : 0.32));
+  h.tweens.add({ targets: g1, alpha: (lit ? 0.55 : 0.32) * 0.55, scale: (lit ? 3.4 : 2.4) * 0.92 * k, duration: 420 + Math.random() * 200, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
+  add(h.add.particles(cx, Y(104), "vx_px", { x: { min: -27, max: 27 }, speedY: { min: lit ? -70 : -40, max: -14 }, speedX: { min: -8, max: 8 }, lifespan: { min: 500, max: 1100 }, frequency: lit ? 45 : 110, tint: [0xffd060, 0xff8a30, 0xff5a1a], alpha: { start: 1, end: 0 }, blendMode: ADD }).setDepth(92));
   // 재료가 오른 선반의 홈에 불이 흐른다
-  const chan = (x0, x1, on) => on && add(h.add.rectangle(Math.min(x0, x1), AY + 74, Math.abs(x1 - x0), 2, 0xff9a30, 0.85).setOrigin(0).setBlendMode(ADD).setDepth(91.6));
-  chan(AX + 56, cx - 33, !!B.forge[0]);
-  chan(cx + 33, AX + AW - 56, !!B.forge[1]);
+  const chan = (x0, x1, on) => on && add(h.add.rectangle(Math.min(x0, x1), Y(74), Math.abs(x1 - x0), 3, 0xff9a30, 0.85).setOrigin(0).setBlendMode(ADD).setDepth(91.6));
+  chan(X(56), cx - 33 * k, !!B.forge[0]);
+  chan(cx + 33 * k, X(FZ.W - 56), !!B.forge[1]);
   // 철 갓: 이름 · 결과/알림
-  dark(AX + 7, AY + 3, "융합로", "#f0d8a8", { stroke: "#140e18", strokeThickness: 1 });
+  dark(X(7), Y(3), "융합로", "#f0d8a8", { stroke: "#140e18", strokeThickness: 1 });
   const fmsg = !res ? "" : res.err ? res.err : res.item.name;
-  fmsg && dark(AX + AW - 7, AY + 3, cut(fmsg, 20), res.err ? "#ff8a7a" : rarCss(res.item)).setOrigin(1, 0);
+  fmsg && dark(X(FZ.W - 7), Y(3), cut(fmsg, 20), res.err ? "#ff8a7a" : rarCss(res.item)).setOrigin(1, 0);
   // 빈 칸이 벽돌 위에서도 보이게: 움푹 파인 짙은 홈
-  const well = (x, y, col = 0x120c0a) => add(h.add.rectangle(x - 15, y - 15, 30, 30, col, 0.72).setOrigin(0).setStrokeStyle(1, 0x4a3a30).setDepth(92.6));
-  well(AX + 40, AY + 76), well(AX + AW - 40, AY + 76), B.opts.legend && well(cx, AY + 24), well(cx, AY + 132, 0x0a1620);
+  const well = (x, y, col = 0x120c0a) => add(h.add.rectangle(x - 18, y - 18, 36, 36, col, 0.72).setOrigin(0).setStrokeStyle(1, 0x4a3a30).setDepth(92.6));
+  well(X(40), Y(76)), well(X(FZ.W - 40), Y(76)), B.opts.legend && well(cx, Y(24)), well(cx, Y(132), 0x0a1620);
   // 칸: 0 왼쪽 선반 · 1 오른쪽 선반 · 2 위 깔때기(전설) · 3 아래 도가니(융합석)
-  slotBox(AX + 40, AY + 76, { where: "forge", key: 0 }, { type: "forge", key: 0 }, "alb");
-  slotBox(AX + AW - 40, AY + 76, { where: "forge", key: 1 }, { type: "forge", key: 1 }, "alb");
-  B.opts.legend && slotBox(cx, AY + 24, { where: "forge", key: 2 }, { type: "forge", key: 2 }, "alb");
-  stIt && add(h.add.image(cx, AY + 132, "vx_glow").setTint(0x8ad0f0).setBlendMode(ADD).setDepth(92.5).setScale(1.3).setAlpha(0.55));
-  slotBox(cx, AY + 132, { where: "forge", key: 3 }, { type: "forge", key: 3 }, "alb");
+  slotBox(X(40), Y(76), { where: "forge", key: 0 }, { type: "forge", key: 0 }, "alb");
+  slotBox(X(FZ.W - 40), Y(76), { where: "forge", key: 1 }, { type: "forge", key: 1 }, "alb");
+  B.opts.legend && slotBox(cx, Y(24), { where: "forge", key: 2 }, { type: "forge", key: 2 }, "alb");
+  stIt && add(h.add.image(cx, Y(132), "vx_glow").setTint(0x8ad0f0).setBlendMode(ADD).setDepth(92.5).setScale(1.3).setAlpha(0.55));
+  slotBox(cx, Y(132), { where: "forge", key: 3 }, { type: "forge", key: 3 }, "alb");
   // 불 입구 가운데: 결과물
-  const ry = AY + 82;
+  const ry = Y(82);
   const rb = add(h.add.zone(cx - 16, ry - 16, 32, 32).setOrigin(0).setDepth(93).setInteractive());
   rb.on("pointerover", () => ok && !B.hover?.res && setHover(h, { res: 1, it: res.item }));
   rb.on("pointerout", () => B.hover?.res && setHover(h, null));
@@ -4170,8 +4173,8 @@ function albAltar(h, B, add, slotBox, res, WX, bottom) {
   }
   B.altar = { x: cx, y: ry };
   // 망치질: 재료가 맞고 도가니에 융합석이 있어야
-  const bw = 64;
-  albBtn(h, add, cx - bw / 2, AY + AH - 17, bw, "융합", () => {
+  const bw = 84;
+  albBtn(h, add, cx - bw / 2, Y(FZ.H - 13), bw, "융합", () => {
     if (!lit) return void R.j.play("error");
     const st = entItem(fr, B.forge[3]);
     B.sel = B.forge.slice(0, 3).filter(Boolean).map((e) => ({ ...e, item: entItem(fr, e) }));

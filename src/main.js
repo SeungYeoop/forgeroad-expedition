@@ -7530,7 +7530,7 @@ class Ln extends zt.Scene {
         Array.from({ length: m }, (a, v) => v),
         t,
       );
-    for (const R of ["npc_smith", "npc_armorer", "npc_trainer", "npc_mage", "npc_quarter", "npc_scribe"])
+    for (const R of ["npc_smith", "npc_armorer", "npc_trainer", "npc_mage", "npc_quarter", "npc_scribe", "npc_trader"])
       T(`${R}_idle`, R, [0, 1, 2, 3], 4);
   }
 }
@@ -15077,6 +15077,8 @@ class pr extends zt.Scene {
         wardrobe: () => (FG.openStashHub(this), null),
         // 융합로: 융합은 거점에서만 (2026-11-29)
         fuse: () => (FG.openFuseHub(this), null),
+        // 판매소: 파는 곳은 여기뿐 (2026-11-29)
+        market: () => new (P().FrShop)(this, cl, ["sell"], "판매소"),
         board: () => new (P().Board)(this, cl),
         exit: () => (this.startRun(), null),
         // 갈림길 요새: 네 갈래 출구 (그 방향 이웃 구역에서 탐험 시작)
@@ -15086,13 +15088,15 @@ class pr extends zt.Scene {
         exitD: () => (FG.setHubDest("D"), this.startRun(), null),
       };
     this.facilities = H2.facilities.map((f) => ({ ...f, open: OPEN[f.id] }));
+    // 귀환으로 왔으면 빛기둥 도착 연출
+    this.time.delayedCall(80, () => FG.hubArrivalFx(this));
     this.input.keyboard.on("keydown-V", () => this.panelOpen || FG.toggleDestiny(this));
     // 거점에서도 가방 (2026-11-28)
     this.input.keyboard.addCapture("TAB");
     this.input.keyboard.on("keydown-TAB", () => FG.toggleBagHub(this));
     const t = (i, e, r) => null;
     const a = FG.hubStats(this);
-    ((this.player = new Ws(this, a, FG.hubArrivalX(1420), bt)),
+    ((this.player = new Ws(this, a, FG.hubArrivalX(1500), bt)),
       (this.player.facing = -1),
       // 왼쪽 위 돈·기록 라벨은 쓰지 않는다 (2026-11-28 · 돈은 가방[Tab]에서)
       Ce(this, 4, 4, 150, 34, "ui_hud_gold").setScrollFactor(0).setDepth(100).setVisible(!1),
@@ -19236,7 +19240,18 @@ class Er extends zt.Scene {
   }
   // 살아서 거점으로 돌아간다: 들고 있는 것 전부 창고로
   extract() {
-    this.dying || this.player.dead || ((this.abandoned = !0), (this.player.iframes = 99), this.beginDeath());
+    // 귀환 (2026-11-29): 죽음 연출(느려짐·확대·"거점으로 귀환한다..." 글) 대신 귀환 전용 빛기둥 연출
+    if (this.dying || this.player.dead) return;
+    ((this.dying = !0), (this.abandoned = !0), (this.player.hurt = () => {}), j.stopMusic()); // 무적 깜빡임 없이 맞지 않게
+    FG.recallFx(this, () => {
+      ((this.run.distance = Math.floor(this.maxDist)), this.snapBuild());
+      FG.settleLoot(this, !0);
+      const C = it.settle(this.run, !0);
+      (this.cameras.main.fadeOut(450, 0, 0, 0),
+        this.time.delayedCall(500, () => {
+          (this.cleanup(), this.scene.stop("Hud"), this.scene.start("Result", { result: C }));
+        }));
+    });
   }
   cleanup() {
     var T, C;

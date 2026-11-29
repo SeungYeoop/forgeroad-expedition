@@ -101,6 +101,8 @@ export function makeScreens(R, D) {
     armor: ["npc_armorer", "몸 지키는 게 먼저지. 둘러보게.", "그걸 입으면 한결 든든할 걸세."],
     skill: ["npc_trainer", "기술은 몸으로 익히는 법. 골라 보게.", "그 기술, 제대로 써먹어 보라고."],
     magic: ["npc_mage", "마법서가 기다리고 있었어요.", "그 주문은 조금 까다롭지만 강력해요."],
+    // 판매소 (2026-11-29): 파는 곳은 여기뿐 — 상점은 사기만
+    sell: ["npc_trader", "무엇이든 사들이지. 값은 후하게 쳐주네.", "좋은 물건이군."],
   };
   class FrShop extends Ne {
     constructor(scene, onClose, kinds, title) {
@@ -108,12 +110,13 @@ export function makeScreens(R, D) {
       this.R = R;
       this.kinds = kinds;
       this.kind = kinds[0];
+      this.sellMode = this.kind === "sell";
       this.cols = 5;
       this.page = 0;
       this.grade = 1;
       this.say = KEEPER[this.kind][1];
       this.k2 = (e) => {
-        if (this.closed) return;
+        if (this.closed || this.kind === "sell") return;
         (e.key === "q" || e.key === "Q") && this.pickGrade(Math.max(1, this.grade - 1));
         (e.key === "e" || e.key === "E") && this.pickGrade(Math.min(IT.GRADE_MAX, this.grade + 1));
       };
@@ -188,6 +191,7 @@ export function makeScreens(R, D) {
     }
     // 사기 · 팔기 탭 (진열장 위 · 2026-11-28)
     modeTabs(sx, sy) {
+      return; // 사기·팔기 탭 없음: 상점은 사기만, 팔기는 판매소에서 (2026-11-29)
       for (const [m, ko] of [[!1, "사기"], [!0, "팔기"]])
         this.btn(sx + 12 + (m ? 60 : 0), sy + 6, 56, 18, ko, () => this.sellMode !== m && ((this.sellMode = m), (this.sel = 0), (this.say = m ? "가방에서 팔 물건을 고르게. 값은 넉넉히 쳐주지." : KEEPER[this.kind][1]), j.play("click"), this.render()), { style: this.sellMode === m ? "green" : void 0, small: !0 });
     }
@@ -809,7 +813,8 @@ export function makeScreens(R, D) {
     const B = win(this, { x: 94, y: 20, w: 452, h: 320, title, sub: `“${this.say ?? greet}”`, medal: ALB.portraitKey(sc, 34, npc, 10, 2) });
     // 머리 둘째 줄: 사기·팔기 / 티어
     const ry = B.y + 38;
-    for (const [m, ko, xx] of [[!1, "사기", 0], [!0, "팔기", 38]])
+    // 사기·팔기 탭 없음 (2026-11-29): 상점은 사기만, 판매소는 팔기만
+    for (const [m, ko, xx] of [])
       abtn(this, B.x + 48 + xx, ry, 36, ko, () => this.sellMode !== m && ((this.sellMode = m), (this.sel = 0), (this.say = m ? "가방에서 팔 물건을 고르게. 값은 넉넉히 쳐주지." : greet), j.play("click"), this.render()), { style: this.sellMode === m ? "paper" : "navy" });
     if (this.sellMode) return this.albSell(B);
     const L = this.list();

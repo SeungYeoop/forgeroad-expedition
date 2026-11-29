@@ -14,7 +14,7 @@ import { CLOTH, seerTower, skyLift, boardArt, runeStone, signpost2, mineHead, sm
 
 export const HUB_W = 2960; // 융합로 자리만큼 넓힘 (2026-11-29)
 // 돌아온 방향별로 설 자리 (문 바로 안쪽)
-export const ARRIVE_X = { L: 190, R: 2770, U: 1880, D: 920 };
+export const ARRIVE_X = { L: 200, R: 2760, U: 2350, D: 850 };
 const SKY = [0x3a78c8, 0xcfe6f4], SKYC = 0xbcd8ec;
 const canvasOf = (w, h, fn) => { const B = G3.buffer(w, h, !1); fn(B); return B.toCanvas(); };
 const P = (w, h, fn, lights = []) => ({ c: canvasOf(w, h, fn), w, h, lights });
@@ -184,21 +184,38 @@ function FAC() {
 const anvil = (B, x, g) => { for (let j = 0; j < 4; j++) for (let i = -9; i < 11; i++) B.put(x + i, g - 12 + j, j === 0 ? 0x9a9aa4 : 0x5a5a62); for (let j = 4; j < 9; j++) for (let i = -3; i < 4; i++) B.put(x + i, g - 12 + j, 0x4a4a52); for (let j = 9; j < 12; j++) for (let i = -6; i < 7; i++) B.put(x + i, g - 12 + j, 0x3a3a42); };
 const armorStand = (B, x, g) => { for (let j = 0; j < 26; j++) B.put(x, g - j, 0x5a3e28); for (let j = 0; j < 14; j++) for (let i = -6; i <= 6; i++) Math.abs(i) < 6 - Math.max(0, j - 9) * 0.6 && B.put(x + i, g - 24 + j, i < -2 ? 0xd8dce4 : i < 3 ? 0xa8acb8 : 0x6a6e7a); for (let j = 0; j < 6; j++) for (let i = -3; i <= 3; i++) B.put(x + i, g - 31 + j, i < 0 ? 0xc8ccd4 : 0x8a8e9a); };
 const dummyPost = (B, x, g) => { for (let j = 0; j < 30; j++) for (let i = 0; i < 3; i++) B.put(x + i - 1, g - j, i ? 0x5a3e28 : 0x7a5a3c); for (let i = -9; i <= 9; i++) for (let j = 0; j < 3; j++) B.put(x + i, g - 22 + j, j ? 0x5a3e28 : 0x7a5a3c); hay(B, x, g - 26, 12, 8); };
+// 판매소: 긴 집 + 앞 천막 차양 · 상자·통·자루 · 저울 · 동전 간판
+const coinSign = (B, x, y) => { for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) { const d = Math.hypot(i, j); d <= 7 && B.put(x + i, y + j, d > 6 ? 0x6a4a18 : d > 4.6 ? 0xc89a30 : (i + j) < -2 ? 0xffe8a0 : 0xe8b840); } for (let j = -3; j <= 3; j++) B.put(x, y + j, 0x8a6a20); for (let j = -14; j < -7; j++) B.put(x, y + j, 0x3a3a40); };
+const scales = (B, x, g) => { for (let j = 0; j < 18; j++) B.put(x, g - j, 0x8a6a30); for (let i = -10; i <= 10; i++) B.put(x + i, g - 18, 0xc8a050); for (const d of [-10, 10]) { for (let j = 0; j < 5; j++) B.put(x + d, g - 17 + j, 0x6a5a40); for (let i = -4; i <= 4; i++) B.put(x + d + i, g - 12, 0xd8b050), B.put(x + d + i, g - 11, 0x8a6a20); } };
+const sack = (B, x, g, c = 0xb8a070) => { for (let j = 0; j < 12; j++) { const hw = 5 - Math.abs(j - 6) * 0.25 - (j > 9 ? (j - 9) * 1.4 : 0); for (let i = -Math.ceil(hw); i <= hw; i++) B.put(x + i, g - j, i < -1 ? c : i < 2 ? mix(c, 0x000000, 0.18) : mix(c, 0x000000, 0.35)); } for (let i = -1; i <= 1; i++) B.put(x + i, g - 12, 0x6a4a28); };
+const tradeHouse = () => houseArt({ w: 150, wallH: 30, roofH: 50, seed: 10, beams: !0, windows: [44], extra: (B, L, cx, g) => {
+  // 차양 (붉은 줄무늬 천) + 계산대
+  for (let y = g - 40; y < g - 32; y++) for (let x = cx - 70; x <= cx - 6; x++) B.put(x, y, ((x - cx) >> 3) % 2 ? 0xb05a3c : 0xf0e4c4);
+  for (let x = cx - 70; x <= cx - 6; x += 8) for (let j = 0; j < 3; j++) B.put(x + 3, g - 32 + j, 0x8e4430);
+  for (const px of [cx - 70, cx - 6]) for (let y = g - 40; y <= g; y++) B.put(px, y, 0x5a3e28);
+  for (let y = g - 12; y <= g; y++) for (let x = cx - 66; x <= cx - 10; x++) B.put(x, y, y === g - 12 ? 0xa87a4a : 0x6a4a2a);
+  scales(B, cx - 24, g - 13);
+  sack(B, cx - 52, g - 13, 0xd8c890);
+  crateB(B, cx + 58, g), crateB(B, cx + 70, g, 10), barrelB(B, cx + 88, g), sack(B, cx + 46, g);
+  coinSign(B, cx + 20, g - 58);
+} });
 function FAC5() {
+  // 2026-11-29 다시 배치 (쓰기 편하게): 왼쪽 = 사는 곳 묶음 · 가운데 = 운명의 비석 광장(도착) · 오른쪽 = 돌아와서 바로 쓰는 곳(판매소 → 창고 → 융합로)
   return [
     { id: "exitL", name: `◀ 서문 · ${dirName(-1, 0)}`, x: 100, art: () => palisadeGate(0x3a7a44), exit: "L" },
-    { id: "wardrobe", name: "창고", x: 330, art: () => houseArt({ w: 150, wallH: 30, roofH: 54, beams: !0, windows: [-46], seed: 2, extra: (B, L, cx, g) => { barrelB(B, cx + 62, g), barrelB(B, cx + 76, g), crateB(B, cx - 84, g), crateB(B, cx - 72, g, 10), crateB(B, cx - 80, g - 12, 9); } }), npc: ["npc_quarter", 46, !0] },
-    { id: "forge", name: "대장간 · 무기", x: 590, art: () => houseArt({ w: 160, wallH: 32, roofH: 50, seed: 4, lit: 0xff7a20, doorDX: -30, windows: [40], extra: (B, L, cx, g) => { anvil(B, cx + 10, g); for (let y = g - 110; y < g - 30; y++) for (let i = 0; i < 12; i++) B.put(cx + 46 + i, y, (y + (i > 5 ? 3 : 0)) % 6 === 0 || i === 0 ? 0x5e5850 : i < 6 ? 0xa8a090 : 0x847c70); L.push([cx - 30, g - 14, 30, 0xff8030]); } }), npc: ["npc_smith", 24, !0] },
-    { id: "exitD", name: `▼ 갱도 승강기 · ${dirName(0, 1)}`, x: 870, art: mineHead, exit: "D" },
-    { id: "armory", name: "갑옷 공방", x: 1130, art: () => houseArt({ w: 160, wallH: 30, roofH: 52, seed: 6, beams: !0, windows: [-40, 40], extra: (B, L, cx, g) => { armorStand(B, cx + 74, g), armorStand(B, cx + 90, g); } }), npc: ["npc_armorer", -36, !0] },
-    { id: "destiny", name: "운명의 비석", x: 1370, art: runeStone },
-    { id: "plaza", x: 1475, art: signpost2 },
+    { id: "dojo", name: "무술 도장", x: 350, art: () => houseArt({ w: 190, wallH: 32, roofH: 58, seed: 8, beams: !0, windows: [-56, 56], extra: (B, L, cx, g) => { dummyPost(B, cx - 104, g), dummyPost(B, cx - 120, g); } }), npc: ["npc_trainer", 40, !0], dummy: -140 },
+    { id: "lab", name: "마법사 탑", x: 580, art: seerTower, npc: ["npc_mage", 44, !0] },
+    { id: "exitD", name: `▼ 갱도 승강기 · ${dirName(0, 1)}`, x: 800, art: mineHead, exit: "D" },
+    { id: "forge", name: "대장간 · 무기", x: 1020, art: () => houseArt({ w: 160, wallH: 32, roofH: 50, seed: 4, lit: 0xff7a20, doorDX: -30, windows: [40], extra: (B, L, cx, g) => { anvil(B, cx + 10, g); for (let y = g - 110; y < g - 30; y++) for (let i = 0; i < 12; i++) B.put(cx + 46 + i, y, (y + (i > 5 ? 3 : 0)) % 6 === 0 || i === 0 ? 0x5e5850 : i < 6 ? 0xa8a090 : 0x847c70); L.push([cx - 30, g - 14, 30, 0xff8030]); } }), npc: ["npc_smith", 24, !0] },
+    { id: "armory", name: "갑옷 공방", x: 1240, art: () => houseArt({ w: 160, wallH: 30, roofH: 52, seed: 6, beams: !0, windows: [-40, 40], extra: (B, L, cx, g) => { armorStand(B, cx + 74, g), armorStand(B, cx + 90, g); } }), npc: ["npc_armorer", -36, !0] },
+    { id: "destiny", name: "운명의 비석", x: 1440, art: runeStone },
+    { id: "plaza", x: 1572, art: signpost2 },
+    { id: "market", name: "판매소", x: 1722, art: tradeHouse, npc: ["npc_trader", 44, !0] },
+    { id: "wardrobe", name: "창고", x: 1934, art: () => houseArt({ w: 150, wallH: 30, roofH: 54, beams: !0, windows: [-46], seed: 2, extra: (B, L, cx, g) => { barrelB(B, cx + 62, g), barrelB(B, cx + 76, g), crateB(B, cx - 84, g), crateB(B, cx - 72, g, 10), crateB(B, cx - 80, g - 12, 9); } }), npc: ["npc_quarter", 46, !0] },
     // 융합로 (2026-11-29): 융합은 거점 융합로에서만
-    { id: "fuse", name: "융합로", x: 1660, art: fusionForge },
-    { id: "exitU", name: `▲ 하늘 승강장 · ${dirName(0, -1)}`, x: 1920, art: skyLift, exit: "U" },
-    { id: "lab", name: "마법사 탑", x: 2190, art: seerTower, npc: ["npc_mage", 44, !0] },
-    { id: "dojo", name: "무술 도장", x: 2430, art: () => houseArt({ w: 190, wallH: 32, roofH: 58, seed: 8, beams: !0, windows: [-56, 56], extra: (B, L, cx, g) => { dummyPost(B, cx - 104, g), dummyPost(B, cx - 120, g); } }), npc: ["npc_trainer", 40, !0], dummy: -150 },
-    { id: "board", name: "기록 게시판", x: 2670, art: boardArt, npc: ["npc_scribe", -66, !1] },
+    { id: "fuse", name: "융합로", x: 2140, art: fusionForge },
+    { id: "exitU", name: `▲ 하늘 승강장 · ${dirName(0, -1)}`, x: 2390, art: skyLift, exit: "U" },
+    { id: "board", name: "기록 게시판", x: 2630, art: boardArt, npc: ["npc_scribe", -66, !1] },
     { id: "exitR", name: `▶ 동문 · ${dirName(1, 0)}`, x: 2860, art: () => palisadeGate(0xb87a30), exit: "R" },
   ];
 }
@@ -281,10 +298,10 @@ export function buildHub(sc, R, gy) {
       out.facilities.push({ id: f.id, name: f.name, x: f.x, labelY: oy, dummyX: f.dummy ? f.x + f.dummy : null, exit: f.exit });
     }
   }
-  const lampXs = [460, 1000, 1250, 1775, 2060, 2550];
+  const lampXs = [478, 912, 1346, 1620, 2040, 2530];
   for (const x of lampXs) place("h8_lantern", lamp2(), x, 3, 0.25);
   // 땅선 소품 (덤불 · 들꽃 · 풀포기 · 돌 · 버섯 · 울타리) — 출구 앞은 비운다
-  sc.add.image(0, gy + 1, tex("h7_props", groundProps(HUB_W, 40, [[30, 170], [835, 905], [1885, 1955], [2790, 2940]]))).setOrigin(0, 1).setDepth(2.4);
+  sc.add.image(0, gy + 1, tex("h7_props", groundProps(HUB_W, 40, [[30, 170], [765, 835], [2355, 2425], [2790, 2940]]))).setOrigin(0, 1).setDepth(2.4);
   // 전경: 흙 단면(땅선 = 캔버스 8번 줄) → 비치는 물 → 물풀 (물풀은 더 빠르게 흐른다)
   const fl = (key, cv, f, y, d) => { const t = sc.add.tileSprite(W / 2, y, W, cv.height, tex(key, cv)).setOrigin(0.5, 0).setScrollFactor(0).setDepth(d); t.setData("f", f), out.floor.push(t); return t; };
   fl("h7_water", waterBank(640, Hh - WL + 2), 1, WL, 2.0);

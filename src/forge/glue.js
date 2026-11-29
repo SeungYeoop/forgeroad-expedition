@@ -2800,22 +2800,102 @@ export function recallTick(sc, dt) {
   g.fillStyle(0x0a1418, 0.85).fillRect(hx - W / 2 - 1, hy - 1, W + 2, 6);
   g.fillStyle(0x80f0ff, 1).fillRect(hx - W / 2, hy, W * f, 4);
   g.fillStyle(0xffffff, 0.35).fillRect(hx - W / 2, hy, W * f, 1);
-  // 발밑 빛 고리 + 몸을 감싸는 빛 기둥
-  g.lineStyle(1, 0x80f0ff, 0.35 + 0.4 * f).strokeEllipse(hx, p.body.y, 26 + 10 * f, 6 + 2 * f);
-  g.fillStyle(0x80f0ff, 0.06 + 0.12 * f).fillRect(hx - 9, p.body.y - 40 - 60 * f, 18, 40 + 60 * f);
+  // 발밑 룬 고리 두 겹 (서로 반대로 돈다) + 차오르는 빛 기둥
+  const gy = p.body.y, rot = C.t * 1.6;
+  for (const [rx, ry, n, dir, a0] of [[30 + 6 * f, 7 + 1.5 * f, 10, 1, 0.5], [18, 4.2, 6, -1, 0.7]]) {
+    g.lineStyle(1, 0x80f0ff, (0.3 + 0.45 * f) * a0).strokeEllipse(hx, gy, rx * 2, ry * 2);
+    for (let i = 0; i < n; i++) {
+      const a = dir * rot + (i / n) * Math.PI * 2;
+      g.fillStyle(0xbff8ff, 0.35 + 0.55 * f).fillRect(Math.round(hx + Math.cos(a) * rx) - 1, Math.round(gy + Math.sin(a) * ry), 2, 1);
+    }
+  }
+  g.fillStyle(0x80f0ff, 0.04 + 0.1 * f).fillRect(hx - 10, gy - 30 - 90 * f, 20, 30 + 90 * f);
+  g.fillStyle(0xe8fcff, 0.05 + 0.12 * f).fillRect(hx - 3, gy - 30 - 90 * f, 6, 30 + 90 * f);
   const s = `귀환 ${(RECALL_T - C.t).toFixed(1)}초 · ${C.cost.toLocaleString()}G`;
   C.txt.text !== s && C.txt.setText(s);
   C.txt.setPosition(hx, hy - 3);
   C.fxT -= dt;
-  C.fxT <= 0 && ((C.fxT = 0.08), sc.fx.burst("rise", hx + rnd(-10, 10), p.body.y - rnd(0, 8), 1, 0x80f0ff));
+  // 둘레에서 빛 알갱이가 소용돌이치며 모여든다
+  if (C.fxT <= 0) {
+    C.fxT = 0.11 - 0.05 * f;
+    const a = Math.random() * Math.PI * 2, r = 40 + Math.random() * 30;
+    const m = sc.add.image(hx + Math.cos(a) * r, gy - 14 + Math.sin(a) * r * 0.5, "vx_px").setTint(0xbff8ff).setBlendMode(R.zt.BlendModes.ADD).setDepth(41).setScale(1.5);
+    sc.tweens.add({ targets: m, x: hx + rnd(-3, 3), y: gy - 18 - rnd(0, 20), alpha: 0.2, scale: 0.6, duration: 600, ease: "Cubic.easeIn", onComplete: () => m.destroy() });
+  }
   if (C.t < RECALL_T) return;
   if (goldHave(sc) < C.cost) return stopRecall(sc, "골드 부족");
   payGold(sc, C.cost);
   stopRecall(sc);
-  sc.fx.burst("rise", p.cx, p.cy, 40, 0x80f0ff);
-  sc.cameras.main.flash(300, 160, 240, 255);
-  R.j.play("portal");
   sc.extract?.();
+}
+// ── 귀환 연출 (2026-11-29): 글·화면 확대 없이 — 빛 알갱이가 모이고 → 빛기둥이 내려와 → 몸이 빛으로 가늘어지며 떠오른다 → 번쩍 ──
+let RECALL_ARRIVE = !1;
+const ghostOf = (sc, p) => {
+  const s = p.sprite;
+  return sc.add.sprite(s.x, s.y, s.texture.key, s.frame.name).setOrigin(s.originX, s.originY).setFlipX(s.flipX).setDepth(s.depth + 0.1);
+};
+export function recallFx(sc, done) {
+  const p = sc.player, ADD = R.zt.BlendModes.ADD, x = p.cx, gy = p.body.y;
+  p.body.vx = 0;
+  R.j.play("magic", 0.8);
+  // 1) 빛 알갱이가 사방에서 모인다
+  for (let i = 0; i < 30; i++) {
+    const a = Math.random() * Math.PI * 2, r = 50 + Math.random() * 50;
+    const m = sc.add.image(x + Math.cos(a) * r, gy - 16 + Math.sin(a) * r * 0.6, "vx_px").setTint(i % 3 ? 0x9af0ff : 0xffffff).setBlendMode(ADD).setDepth(42).setScale(2);
+    sc.tweens.add({ targets: m, x, y: gy - 16, scale: 0.5, duration: 420 + Math.random() * 120, ease: "Cubic.easeIn", onComplete: () => m.destroy() });
+  }
+  const ring = sc.add.image(x, gy - 2, "vx_glow").setTint(0x80f0ff).setBlendMode(ADD).setDepth(39).setScale(3, 0.8).setAlpha(0.6);
+  sc.tweens.add({ targets: ring, scaleX: 0.8, scaleY: 0.3, alpha: 1, duration: 520, ease: "Cubic.easeIn" });
+  // 2) 빛기둥이 위에서 내려꽂힌다
+  sc.time.delayedCall(520, () => {
+    R.j.play("portal", 0.9);
+    const beam = sc.add.image(x, gy + 2, "fr_beam").setOrigin(0.5, 1).setTint(0xbff8ff).setBlendMode(ADD).setDepth(43).setScale(0.5, 0).setAlpha(1);
+    sc.tweens.add({ targets: beam, scaleY: 3.4, scaleX: 3, duration: 160, ease: "Cubic.easeOut" });
+    sc.fx.shake?.(2);
+    // 3) 몸이 빛으로 가늘어지며 떠오른다 (진짜 그림은 숨기고 같은 모습의 그림자를 움직인다)
+    const gh = ghostOf(sc, p).setTintFill(0xe8fcff);
+    p.sprite.setVisible(!1), p.shadow?.setVisible(!1), p.weapons?.hide?.();
+    sc.tweens.add({ targets: gh, scaleX: 0.12, scaleY: 1.7, y: gh.y - 26, duration: 420, delay: 120, ease: "Cubic.easeIn" });
+    sc.tweens.add({ targets: gh, alpha: 0, duration: 200, delay: 460, onComplete: () => gh.destroy() });
+    sc.time.delayedCall(560, () => {
+      sc.cameras.main.flash(260, 190, 245, 255);
+      for (let i = 0; i < 22; i++) {
+        const m = sc.add.image(x + rnd(-6, 6), gy - rnd(10, 50), "vx_px").setTint(0xbff8ff).setBlendMode(ADD).setDepth(44).setScale(1.6);
+        sc.tweens.add({ targets: m, y: m.y - rnd(60, 140), x: m.x + rnd(-14, 14), alpha: 0, duration: 700 + Math.random() * 300, onComplete: () => m.destroy() });
+      }
+      sc.tweens.add({ targets: beam, scaleX: 0, alpha: 0, duration: 380, ease: "Cubic.easeIn", onComplete: () => beam.destroy() });
+      sc.tweens.add({ targets: ring, alpha: 0, duration: 300, onComplete: () => ring.destroy() });
+    });
+    sc.time.delayedCall(1000, () => ((RECALL_ARRIVE = !0), done()));
+  });
+}
+// 거점 도착: 빛기둥이 내려오고 몸이 빛에서 다시 짜인다 (귀환으로 왔을 때만)
+export function hubArrivalFx(sc) {
+  if (!RECALL_ARRIVE || !sc.player?.sprite) return;
+  RECALL_ARRIVE = !1;
+  const p = sc.player, W = p.weapons, wv = [W?.ws?.visible, W?.ws2?.visible];
+  // 화면이 밝아지는 동안(0.5초)은 숨겨 두고, 다 밝아진 뒤 빛기둥으로 내려온다
+  p.sprite.setVisible(!1), W?.ws?.setVisible(!1), W?.ws2?.setVisible(!1), p.shadow?.setVisible(!1);
+  sc.time.delayedCall(480, () => p.sprite?.active && arriveBeam(sc, p, W, wv));
+}
+function arriveBeam(sc, p, W, wv) {
+  const ADD = R.zt.BlendModes.ADD, x = p.cx, gy = p.body.y;
+  const beam = sc.add.image(x, gy + 2, "fr_beam").setOrigin(0.5, 1).setTint(0xbff8ff).setBlendMode(ADD).setDepth(43).setScale(3, 3.4).setAlpha(0.95);
+  const gh = ghostOf(sc, p).setTintFill(0xe8fcff).setScale(0.12, 1.7).setY(p.sprite.y - 26).setAlpha(0);
+  R.j.play("portal", 0.7);
+  sc.tweens.add({ targets: gh, alpha: 1, duration: 140 });
+  sc.tweens.add({ targets: gh, scaleX: 1, scaleY: 1, y: p.sprite.y, duration: 420, delay: 120, ease: "Back.easeOut" });
+  sc.tweens.add({ targets: beam, scaleX: 0, alpha: 0, duration: 420, delay: 380, ease: "Cubic.easeIn", onComplete: () => beam.destroy() });
+  sc.time.delayedCall(560, () => {
+    gh.destroy();
+    p.sprite.setVisible(!0), W?.ws?.setVisible(!!wv[0]), W?.ws2?.setVisible(!!wv[1]);
+    p.sprite.setTintFill(0xe8fcff);
+    sc.time.delayedCall(90, () => p.sprite.clearTint());
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2, m = sc.add.image(x, gy - 14, "vx_px").setTint(0xbff8ff).setBlendMode(ADD).setDepth(44).setScale(1.6);
+      sc.tweens.add({ targets: m, x: x + Math.cos(a) * rnd(30, 60), y: gy - 14 + Math.sin(a) * rnd(12, 30), alpha: 0, duration: 600, onComplete: () => m.destroy() });
+    }
+  });
 }
 
 // ── 물속 산소 (2026-11-28) ─────────────────────────────
@@ -4915,6 +4995,8 @@ export function bootLate(scene) {
     npc_mage: { body: 0x4a4a7a, trim: 0xd8b040, dark: 0x2a2a3a, helm: "hood", glow: 0xa0e0ff, cape: 0x2a2a4a, hair: "grey", beard: 2, skirt: !0 },
     npc_quarter: { body: 0x3a7a5a, trim: 0xe0c070, dark: 0x2a3a30, helm: "bandana", cape: 0x8a7a5a, hair: "blond", beard: 1 },
     npc_scribe: { body: 0xb0a080, trim: 0x6a4a2a, dark: 0x5a4a3a, helm: "none", skirt: !0, cape: 0x8a6a4a, hair: "blond", beard: 0, braid: !0 },
+    // 판매소 상인 (2026-11-29): 짙은 포도주색 겉옷 · 금테 · 모피 어깨 · 회색 수염
+    npc_trader: { body: 0x6a2a3a, trim: 0xd8b040, dark: 0x3a1a22, helm: "none", cape: 0x4a2a1a, hair: "grey", beard: 2, shoulder: "fur" },
   };
   for (const [k, look] of Object.entries(NPC)) makeNpc(scene, R.ht, R.Et, R.As, k, look);
 }

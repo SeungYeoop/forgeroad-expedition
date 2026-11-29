@@ -7443,8 +7443,9 @@ class Ln extends zt.Scene {
       this.makeAnims(),
       console.info(`[boot] assets generated in ${(performance.now() - S).toFixed(0)}ms`),
       (C = document.getElementById("loading")) == null || C.remove());
-    const T = it.recoverInterruptedRun();
-    this.scene.start("Title", { recovered: T });
+    // 끊긴 탐험은 정산만 하고 '지난 탐험 이어보기'는 띄우지 않는다 (2026-11-29)
+    it.recoverInterruptedRun() && ((it.data.pendingResult = null), it.write());
+    this.scene.start("Title", { recovered: null });
   }
   makeVignette() {
     const S = document.createElement("canvas");

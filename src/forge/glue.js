@@ -239,7 +239,7 @@ function fistBuf() {
   // 건틀릿 그림과 같은 10×9 캔버스 (크기가 같아야 다시 그릴 수 있다) — 주먹은 작게 (4×4, 2026-11-29 줄임)
   const b = new R.ht(10, 9);
   const S = [0xf0c8a0, 0xe0b08a, 0xbc8462, 0x8a563e], O = 0x1c120c;
-  const x0 = 4, y0 = 3;
+  const x0 = 4, y0 = 1; // 주먹을 2칸 위로 (2026-11-29)
   for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) b.px(x0 + x, y0 + y, y === 3 || x === 0 ? S[3] : y === 0 ? S[0] : x > 2 ? S[2] : S[1]);
   b.px(x0 + 2, y0 + 1, S[2]);
   for (let y = 1; y < 3; y++) b.px(x0 - 1, y0 + y, 0x847058), b.px(x0 - 2, y0 + y, 0xa89474);

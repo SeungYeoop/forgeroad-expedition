@@ -778,18 +778,15 @@ export function makeScreens(R, D) {
   }
   // 종이 위 설명 (잉크 색)
   function inkDescribe(P, it, x, y, w) {
-    const b = IT.BASE[it.id] && !it.mats ? IT.BASE[it.id] : { ...it, fused: 1 };
-    const tx = (s, col = ALB.C.ink2) => {
-      const t = at(P, x, y, s, "tiny", col, { wordWrap: { width: w, useAdvancedWrap: !0 }, lineSpacing: 1 });
-      y += t.height + 3;
-    };
-    if (b.fused) tx(IT.describe(it));
-    else if (b.kind === "weapon") (tx(`기본 공격 — ${b.attack}`), tx(`특수 동작 — ${b.special}`), tx(`속도 ${b.speed} · 사거리 ${b.range}`, ALB.C.label));
-    else if (b.kind === "skill") (tx(b.desc), tx(`쿨타임 ${b.cd}초 · 피해 ${b.dmg}`, "#183f88"));
-    else if (b.kind === "magic") (tx(b.desc), tx(`마나 ${b.mana} · 피해 ${b.dmg}`, "#183f88"));
-    else if (b.kind === "armor") (tx(`방어 ${b.defense}`), tx(b.desc));
-    else if (b.kind === "stone") return (tx(b.desc), tx(`${it.count ?? 1}개`, ALB.C.label), y);
-    b.fused || tx(`특성: ${(b.traits ?? []).join(", ") || "없음"}`, ALB.C.label);
+    // 아이템 정보: 설명 글 + 이름표/값 줄 (피해는 실제 데미지 · 가운데 점 없이 · 2026-11-29)
+    const info = D.itemInfo ? D.itemInfo(P.scene, it) : { lines: [IT.describe(it)], rows: [] };
+    for (const s of info.lines) y += at(P, x, y, s, "tiny", ALB.C.ink2, { wordWrap: { width: w, useAdvancedWrap: !0 }, lineSpacing: 1 }).height + 3;
+    info.lines.length && (y += 1);
+    info.rows.forEach(([a, b]) => {
+      at(P, x, y, a, "tiny", ALB.C.label);
+      y += Math.max(11, at(P, x + 44, y, b, "tiny", ALB.C.ink, { wordWrap: { width: w - 44, useAdvancedWrap: !0 }, lineSpacing: 1 }).height + 1) + 1;
+    });
+    info.need && (y += at(P, x, y + 2, info.need, "tiny", ALB.C.inkRed, { wordWrap: { width: w, useAdvancedWrap: !0 }, lineSpacing: 1 }).height + 3);
     return y;
   }
 
@@ -835,7 +832,7 @@ export function makeScreens(R, D) {
       on && A(this, sc.add.rectangle(lx, y0, 246, RH, 0xfff0c8, 0.4).setOrigin(0).setStrokeStyle(1, 0xc8a050), 204);
       aslot(this, lx + 15, y0 + 15, it, { hi: on });
       at(this, lx + 34, y0 + 5, it.name, "small", rarInk(it));
-      at(this, lx + 34, y0 + 18, `${KO[this.kind]}${it.el ? " · " + IT.elName(it.el) : ""}`, "tiny", ALB.C.label);
+      at(this, lx + 34, y0 + 18, `${it.el ? IT.elName(it.el) + " " : ""}${KO[this.kind]}`, "tiny", ALB.C.label);
       at(this, lx + 167, y0 + 10, FREE.has(rid) ? "∞" : `${n}`, "tiny", n ? ALB.C.ink : ALB.C.label).setOrigin(0.5, 0);
       if (FREE.has(rid)) at(this, lx + 217, y0 + 10, "기본", "tiny", "#1d6418").setOrigin(0.5, 0);
       else {
@@ -859,9 +856,9 @@ export function makeScreens(R, D) {
     const locked = !FREE.has(id) && !IT.canEquip({ id: bid, grade: this.grade });
     aslot(this, dx + 20, dy + 20, it, { grade: this.grade });
     at(this, dx + 40, dy + 6, it.name, "small", rarInk(it), { wordWrap: { width: dw - 46, useAdvancedWrap: !0 } });
-    at(this, dx + 40, dy + 20, FREE.has(id) ? "기본 지급 · 잃지 않음" : `${IT.GRADE_ROMAN[this.grade]} · 위력 ×${IT.GRADE_MULT[this.grade]}`, "tiny", ALB.C.label);
+    at(this, dx + 40, dy + 20, `${IT.GRADE_ROMAN[this.grade]}  위력 ×${IT.GRADE_MULT[this.grade]}`, "tiny", ALB.C.label);
     grooveP(this, dx + 6, dy + 38, dw - 12);
-    const descEnd = inkDescribe(this, mkItem(bid), dx + 8, dy + 43, dw - 16);
+    const descEnd = inkDescribe(this, it, dx + 8, dy + 43, dw - 16);
     // 아래: 재료 · 값 · 구매
     const by = dy + dh - 62;
     // 티어별 위력 · 값 (고른 티어 강조 · 잠긴 티어 표시)
@@ -883,11 +880,11 @@ export function makeScreens(R, D) {
     grooveP(this, dx + 6, by, dw - 12);
     const mc = matCost(this.grade), have = mc ? matsOf()[mc.mat.id] ?? 0 : 0;
     if (mc) (A(this, sc.add.image(dx + 13, by + 10, `fr_mat_${mc.mat.id}`), 206), at(this, dx + 22, by + 5, `${mc.mat.name} ×${mc.n}  (보유 ${have})`, "tiny", have < mc.n ? ALB.C.inkRed : ALB.C.ink));
-    else at(this, dx + 8, by + 5, FREE.has(id) ? "항상 보유" : `보유 ${countOf(id)}개 · 쓰러지면 잃음`, "tiny", ALB.C.label);
+    else at(this, dx + 8, by + 5, FREE.has(id) ? "항상 보유" : `보유 ${countOf(id)}개 (쓰러지면 잃음)`, "tiny", ALB.C.label);
     at(this, dx + 8, by + 20, "가격", "tiny", ALB.C.label);
     A(this, sc.add.image(dx + 38, by + 25, "icon_gold"), 206);
     bold(this, dx + 45, by + 18, FREE.has(id) ? "무료" : yt(price), "body", this.canPay(price) || FREE.has(id) ? ALB.C.ink : ALB.C.inkRed);
-    abtn(this, dx + 6, dy + dh - 20, dw - 12, FREE.has(id) ? "기본 장비" : locked ? "잠김 · 운명 보드(V)" : `T${this.grade} 구매`, () => this.buy(), { style: "red", h: 15, enabled: !FREE.has(id) && !locked && this.canPay(price) });
+    abtn(this, dx + 6, dy + dh - 20, dw - 12, FREE.has(id) ? "기본 장비" : locked ? "잠김 (운명 보드 V)" : `T${this.grade} 구매`, () => this.buy(), { style: "red", h: 15, enabled: !FREE.has(id) && !locked && this.canPay(price) });
     this.hintText?.setText("");
   };
   // ── 상점 (팔기): 왼쪽 가방 칸 8×6, 오른쪽 판매 ──
@@ -919,7 +916,7 @@ export function makeScreens(R, D) {
     const by = dy + dh - 46;
     // 정보 표 (이름표 회갈색 · 값 짙게)
     const total = bag.reduce((s2, b) => s2 + b.price, 0);
-    const rows = [["종류", IT.KIND_KO[r.it.kind] ?? "-"], ["등급", `${IT.GRADE_ROMAN[IT.gradeOf(r.it)]} · 위력 ×${IT.GRADE_MULT[IT.gradeOf(r.it)]}`], ["가방 전체 값", `${yt(total)}G`], ["확인", ["rare", "epic", "legendary"].includes(IT.RARITY_OF(r.it)) ? "두 번 눌러 판매" : "한 번에 판매"]];
+    const rows = [["가방 전체 값", `${yt(total)}G`], ["확인", ["rare", "epic", "legendary"].includes(IT.RARITY_OF(r.it)) ? "두 번 눌러 판매" : "한 번에 판매"]];
     const t0 = Math.max(descEnd + 4, by - 4 - rows.length * 12);
     rows.forEach(([a, b], k) => {
       const y = t0 + k * 12;

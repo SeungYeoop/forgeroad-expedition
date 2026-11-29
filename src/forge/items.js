@@ -535,7 +535,7 @@ function genName(cat, first, second, el) {
     case "WS": return `${second.name} ${first.name}`;
     case "WM": return `${pre}${first.name}`;
     case "WG": return `${second.name}의 ${first.name}`;
-    case "SS": return `${first.name}·${second.name}`;
+    case "SS": return `${first.name} ${second.name}`;
     case "SM": return `${pre}${first.name}`;
     case "SA": return `반격 ${first.name}`;
     case "SG": return `${second.name}의 ${first.name}`;
@@ -544,7 +544,7 @@ function genName(cat, first, second, el) {
     case "MG": return `${second.name}의 ${first.name}`;
     case "AA": return `강화 ${first.name}`;
     case "AG": return `${second.name}의 ${first.name}`;
-    case "GG": return `${first.name}·${second.name} 각인`;
+    case "GG": return `${first.name} ${second.name} 각인`;
     default: return `${first.name}+${second.name}`;
   }
 }

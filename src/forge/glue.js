@@ -4180,6 +4180,56 @@ function albAltar(h, B, add, slotBox, res, WX, bottom) {
     doFuse(h, res.item, st);
   }, { style: lit ? "red" : "off" });
 }
+// ── 아이템 정보 (2026-11-29): 설명 글 + 이름표/값 줄. 피해는 % 대신 실제 데미지(지금 공격력 기준), 가운데 점 없이 ──
+const noDot = (s) => String(s ?? "").replace(/\s*·\s*/g, ", ");
+export function itemInfo(sc, it) {
+  if (!it) return { lines: [], rows: [] };
+  const rows = [], lines = [];
+  const pb = IT.BASE[it.tier === 0 ? it.id : it.primary] ?? {};
+  if (isStone(it)) return { lines: [noDot(pb.desc)], rows: [["수량", `${it.count ?? 1}개`]] };
+  const atk = sc?.player?.stats?.atk ?? 20, magic = it.kind === "magic";
+  const mult = (it.power ?? 1) * IT.gradeMult(it) * (magic ? 0.7 : 1);
+  const num = (n) => Math.max(1, Math.round(((atk * Number(n)) / 100) * mult));
+  // "100/100/140%" · "60% × 5회" · "최대 400%" → 실제 데미지
+  const dmg = (v) => noDot(String(v ?? "").replace(/(\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)*)%/g, (_, g) => g.split("/").map(num).join("/")));
+  rows.push(["종류", IT.KIND_KO[it.kind] ?? "-"]);
+  it.el && rows.push(["속성", IT.elName(it.el)]);
+  rows.push(["티어", `T${IT.gradeOf(it)}`]);
+  if (it.tier > 0) {
+    lines.push(noDot(it.desc));
+    it.mats?.length && rows.push(["재료", it.mats.map((m) => IT.BASE[m]?.name ?? m).join(" + ")]);
+  } else if (pb.relic) lines.push(noDot(pb.desc));
+  if (it.kind === "weapon") {
+    pb.attack && rows.push(["공격", dmg(pb.attack)]);
+    pb.special && rows.push(["특수", dmg(pb.special)]);
+    pb.speed && rows.push(["속도", pb.speed]);
+    pb.range && rows.push(["사거리", pb.range]);
+  } else if (it.kind === "skill" || magic) {
+    it.tier === 0 && pb.desc && lines.push(noDot(pb.desc));
+    pb.dmg && rows.push(["데미지", dmg(pb.dmg)]);
+    rows.push(["쿨타임", `${+itemCooldown(it).toFixed(1)}초`]);
+    const mn = itemMana(it);
+    mn && rows.push(["마나", `${mn}`]);
+  } else if (it.kind === "armor") {
+    rows.push(["방어", `${armorDefense(it)}`]);
+    it.tier === 0 && pb.desc && rows.push(["효과", noDot(pb.desc)]);
+  } else if (it.kind === "rune") {
+    lines.push("장착하지 않는 융합 재료");
+    pb.on_weapon && rows.push(["무기에", dmg(pb.on_weapon)]);
+    pb.on_cast && rows.push(["스킬에", dmg(pb.on_cast)]);
+    pb.on_armor && rows.push(["방어구에", dmg(pb.on_armor)]);
+  }
+  return { lines, rows, need: IT.canEquip(it) ? "" : noDot(IT.needText(it)) };
+}
+// 정보 표 그리기: 왼쪽 이름표(회갈) · 오른쪽 값(짙게, 길면 줄바꿈). 반환: 다음 y
+export function drawInfoRows(t, rows, x, y, w, labCol, valCol, lw = 44) {
+  rows.forEach(([a, b], i) => {
+    t(x, y, a, labCol);
+    const v = t(x + lw, y, b, valCol, { wordWrap: { width: w - lw, useAdvancedWrap: !0 }, lineSpacing: 1 });
+    y += Math.max(11, v.height + 1) + (i < rows.length - 1 ? 1 : 0);
+  });
+  return y;
+}
 // 상세창: 아이템 (철틀 종이) / 능력치 (종이 한 장)
 function albDetail(h) {
   const B = h.frBag, sc = B.sc, fr = sc.fr, { ct } = R;
@@ -4219,36 +4269,19 @@ function albDetail(h) {
   isStone(it) || add(badgeAt(h, DX + 7, DY + 7, `alb_badge_tier_${IT.gradeOf(it)}`).setDepth(94.6));
   const nameCol = it.el ? ink2(elCss(it.el)) : parRar(it);
   const nm = t(DX + 44, DY + 6, it.name, "small", nameCol, { wordWrap: { width: DW - 52, useAdvancedWrap: !0 } });
-  const rk = { common: "일반", uncommon: "고급", rare: "희귀", epic: "영웅", legendary: "전설" }[IT.RARITY_OF(it)];
   let y = DY + 6 + Math.max(12, nm.height) + 1;
-  t(DX + 44, y, `${IT.KIND_KO[it.kind]}${it.el ? " · " + IT.elName(it.el) : ""}`, "tiny", ALB.C.label);
-  y += 10;
-  t(DX + 44, y, isStone(it) ? `${it.count ?? 1}개` : it.tier === 0 ? (it.relic ? "보스 유물" : "기본 아이템") : `${it.catKo ?? ""} ${IT.TIER_KO[it.tier]}`, "tiny", ALB.C.label);
+  t(DX + 44, y, isStone(it) ? "융합 재료" : it.tier === 0 ? (it.relic ? "보스 유물" : "기본 아이템") : `${it.catKo ?? ""} ${IT.TIER_KO[it.tier]}`.trim(), "tiny", ALB.C.label);
   y = Math.max(y + 12, DY + 43);
-  const line = (s, col = ALB.C.ink2) => {
-    const o = t(DX + 8, y, s, "tiny", col, { wordWrap: { width: DW - 16, useAdvancedWrap: !0 }, lineSpacing: 1 });
+  const info = itemInfo(sc, it);
+  for (const s of info.lines) {
+    const o = t(DX + 8, y, s, "tiny", ALB.C.ink2, { wordWrap: { width: DW - 16, useAdvancedWrap: !0 }, lineSpacing: 1 });
     y += o.height + 3;
-  };
-  line(IT.describe(it));
-  it.tier > 0 && line(`재료: ${it.mats.map((m) => IT.BASE[m]?.name ?? m).join(" + ")}`, ALB.C.label);
-  it.kind === "rune" && line("장착 불가 · 융합 재료 전용", ALB.C.inkRed);
-  // 이름표 줄 (이름표 회갈색 · 값 짙게) + 밑줄
+  }
+  info.lines.length && (y += 1);
+  y = drawInfoRows((x2, y2, s, col, o = {}) => t(x2, y2, s, "tiny", col, o), info.rows, DX + 8, y, DW - 16, ALB.C.label, ALB.C.ink);
+  isStone(it) || (y = drawInfoRows((x2, y2, s, col, o = {}) => t(x2, y2, s, "tiny", col, o), [["판매가", `${sellPrice(sc, it)}G`]], DX + 8, y + 1, DW - 16, ALB.C.label, ALB.C.ink));
+  info.need && (y += t(DX + 8, y + 2, info.need, "tiny", ALB.C.inkRed, { wordWrap: { width: DW - 16, useAdvancedWrap: !0 }, lineSpacing: 1 }).height + 3);
   y += 2;
-  const pairs = [];
-  if (it.kind === "skill" || it.kind === "magic") {
-    pairs.push(["쿨타임", `${itemCooldown(it).toFixed(1)}초`]);
-    const mana = itemMana(it);
-    mana && pairs.push(["마나", `${mana}`]);
-  }
-  it.kind === "armor" && pairs.push(["방어", `${armorDefense(it)}`]);
-  isStone(it) || pairs.push(["판매가", `${sellPrice(sc, it)}G`]);
-  let px = DX + 8;
-  for (const [a, b] of pairs) {
-    const la = t(px, y, a, "tiny", ALB.C.label);
-    const vb = t(px + la.width + 4, y, b, "tiny", ALB.C.ink, { stroke: ALB.C.ink, strokeThickness: 1 });
-    px += la.width + vb.width + 12;
-  }
-  y += 11;
   for (const o of ALB.groove(h, DX + 8, y, DW - 16, 95)) add(o);
   B.hover.res && (t(DX + 8, y + 4, "융합 결과물", "tiny", ALB.C.label), (y += 12));
   // 높이를 내용에 맞춘다 (+아래 철 띠). 제단과 겹치지 않게
@@ -4591,7 +4624,7 @@ export function panelFrame(P, S, title) {
   return SCR.panelFrame(P, S, title, R);
 }
 export function makeHubPanels() {
-  if (R) return SCR.makeScreens(R, { mkItem, kindOf, itemIcon, albIcon, IT, sd, STARTER, elCss, shopPrice, matCost, hubSellPrice, rarityDeco, BAG_MAX, refresh: (sc) => sc.player?.applyStats?.(hubStats(sc)) });
+  if (R) return SCR.makeScreens(R, { mkItem, kindOf, itemIcon, albIcon, IT, sd, STARTER, elCss, shopPrice, matCost, hubSellPrice, rarityDeco, BAG_MAX, itemInfo, refresh: (sc) => sc.player?.applyStats?.(hubStats(sc)) });
   return makeHubPanelsOld();
 }
 function makeHubPanelsOld() {

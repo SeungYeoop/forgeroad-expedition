@@ -1968,7 +1968,7 @@ export function shift(sc, T) {
     e.kind === "fx" && e.onShift?.(T);
     e.kind === "gfx" && e.gfx.x !== void 0 && (e.gfx.x -= T);
   }
-  for (const k of fr.pickups) ((k.x -= T), k.s.setX(k.x), k.b.setX(k.x));
+  for (const k of fr.pickups) ((k.x -= T), k.s.setX(k.x), k.b?.setX(k.x));
   VFX.shiftVfx(sc, T);
 }
 
@@ -2380,6 +2380,10 @@ export function onKill(sc, T) {
   // 몬스터 전리품 (2026-11-29): 종마다 희귀도 확률로 (정예 · 엔진 정예 3배)
   {
     const lids = LT.lootOf(def.id), k = T.isElite || LT.LOOT[lids[0]]?.elite ? 3 : 1;
+    if (Math.random() < (k > 1 ? 0.15 : 0.03)) {
+      const big = k > 1 ? (Math.random() < 0.35 ? "pouch.l" : "pouch.m") : Math.random() < 0.2 ? "pouch.m" : "pouch.s";
+      sc.time.delayedCall(40, () => sc.fr && dropItem(sc, x, y - 8, LT.makeLoot(big, 1)));
+    }
     let nDrop = 0;
     for (const lid of lids) {
       const L = LT.LOOT[lid];
@@ -2528,30 +2532,40 @@ export function randomItem(sc, hint, up = 0) {
 }
 
 // ── 줍기 ─────────────────────────────────────────────
+// ── 떨어진 물건 (2026-11-29 경제 개편 3단계): 현실처럼 — 튀어나와 포물선 · 무게에 맞게 튕기고 구르다 멈춘다 ──
+//   희귀도마다 떨어질 때 빛 · 소리가 다르다 (영웅 = 빛기둥). 자석처럼 끌려오지 않는다: F로 줍는다 (꾹 누르면 연달아)
+const PICK_R = 26;
+const pickRar = (k) => (k.stone ? "uncommon" : k.item ? (LT.isLoot(k.item) ? LT.LOOT[k.item.lid]?.rar ?? "common" : ({ common: "common", uncommon: "uncommon", rare: "rare", epic: "epic", legendary: "epic" })[IT.RARITY_OF(k.item)] ?? "rare") : "common");
+const pickW = (k) => (k.item && LT.isLoot(k.item) ? LT.LOOT[k.item.lid]?.w ?? 1 : k.stone ? 0.6 : 1.1);
 function dropItem(sc, x, y, item, stone = !1) {
   if (!item && !stone) return;
-  const col = stone ? 0x8ad0f0 : item.relic ? 0xd070ff : item.el ? elColor(item.el) : 0xffffff;
+  const ADD = R.zt.BlendModes.ADD;
   const key = stone ? "fr_stone" : itemIcon(sc, item);
   const s = sc.add.image(x, y, key).setDepth(24).setScale(stone ? 1 : 0.8);
-  const b = sc.add.image(x, y, "fr_beam").setOrigin(0.5, 1).setTint(col).setDepth(23).setBlendMode(R.zt.BlendModes.ADD).setAlpha(0.8);
-  sc.fr.pickups.push({ s, b, x, y, vy: -220, vx: rnd(-60, 60), item, stone, t: 0, ground: !1 });
-  sc.fx.burst("glow", x, y, 10, col);
+  const k = { s, b: null, x, y, item, stone, t: 0, ground: !1, rot: 0 };
+  const rar = pickRar(k), w = pickW(k), col = LT.RAR_COL[rar];
+  // 무거울수록 덜 날아간다
+  k.vx = rnd(-75, 75) * (1.25 - Math.min(1, w) * 0.45);
+  k.vy = -(190 + Math.random() * 110) * (1.15 - Math.min(1.2, w) * 0.25);
+  k.spin = rnd(-9, 9) * (1.3 - Math.min(1, w) * 0.5);
+  k.w = w, k.rar = rar;
+  // 희귀 이상: 은은한 빛 · 영웅: 빛기둥
+  if (rar === "rare" || rar === "epic") k.b = sc.add.image(x, y, "fr_beam").setOrigin(0.5, 1).setTint(col).setDepth(23).setBlendMode(ADD).setAlpha(rar === "epic" ? 0.85 : 0.45).setScale(rar === "epic" ? 1.1 : 0.6, rar === "epic" ? 1.6 : 0.55);
+  sc.fr.pickups.push(k);
+  rar !== "common" && sc.fx.burst("glow", x, y, rar === "epic" ? 16 : rar === "rare" ? 9 : 4, col);
+  rar === "epic" ? (R.j.play("magic", 0.7), sc.fx.anim?.("ring", x, y, { scale: 1.2, tint: col })) : rar === "rare" && R.j.play("coin", 0.8);
 }
 function gainStoneDrop(sc, x, y) {
   dropItem(sc, x, y, null, !0);
 }
+// 골드 → 주머니 (엔진 dropGold · 상자 · 보스): 동전 대신 줍는 주머니
+export function dropPouches(sc, x, y, gold) {
+  if (!sc.fr) return;
+  LT.pouchesFor(gold).forEach((lid, i) => sc.time.delayedCall(i * 60, () => sc.fr && dropItem(sc, x, y - 6, LT.makeLoot(lid, 1))));
+}
 // 지역 재료: 가방 칸을 쓰지 않는다. 쓰러지면 잃는다
 function dropMat(sc, x, y, n = 1) {
-  // 재료는 뺐다 (상점은 골드만)
-  return;
-  if (!sc.fr || n <= 0) return;
-  for (let i = 0; i < n; i++) {
-    // 재료 티어도 지역 티어를 따라 굴린다 (T2 숯 · T3 철광석 · T4 결정 · T5 수정 · T6 별쇠)
-    const m = IT.matOfGrade(Math.max(2, IT.dropGrade(sc.currentRegion?.()?.idx ?? 0))) ?? IT.MATS.ember;
-    const s = sc.add.image(x, y, `fr_mat_${m.id}`).setDepth(24);
-    const b = sc.add.image(x, y, "fr_beam").setOrigin(0.5, 1).setTint(m.color).setDepth(23).setBlendMode(R.zt.BlendModes.ADD).setAlpha(0.6).setScale(0.7, 0.6);
-    sc.fr.pickups.push({ s, b, x, y, vy: -200 - Math.random() * 90, vx: rnd(-80, 80), mat: m.id, t: 0, ground: !1 });
-  }
+  return; // 재료는 뺐다 (상점은 골드만)
 }
 function gainMat(sc, id) {
   const fr = sc.fr, m = IT.MATS[id];
@@ -2561,58 +2575,94 @@ function gainMat(sc, id) {
   R.j.play("coin");
 }
 function updatePickups(sc, dt) {
-  const fr = sc.fr;
-  const p = sc.player;
+  const fr = sc.fr, p = sc.player, C = sc.collider;
+  let near = null, nd = PICK_R;
   for (let i = fr.pickups.length - 1; i >= 0; i--) {
     const k = fr.pickups[i];
     k.t += dt;
     if (!k.ground) {
-      k.vy = Math.min(500, k.vy + 900 * dt);
-      k.x += k.vx * dt;
+      k.vy = Math.min(560, k.vy + 900 * dt);
+      // 벽에 부딪히면 튕겨 나온다
+      const nx = k.x + k.vx * dt;
+      C.solidAtPx(nx + Math.sign(k.vx) * 5, k.y) ? (k.vx = -k.vx * 0.35) : (k.x = nx);
       const ny = k.y + k.vy * dt;
-      if (k.vy > 0 && sc.collider.solidAtPx(k.x, ny + 6)) {
-        // 실제 지면(1px 단위)에 내려앉는다
-        let gy = Math.floor(ny + 6);
-        while (gy > ny - 10 && sc.collider.solidAtPx(k.x, gy - 1)) gy--;
-        k.ground = !0;
-        k.y = gy - 8;
-      } else k.y = ny;
-      k.y > 900 && (k.y = p.body.y - 20, k.x = p.cx);
-    }
-    const bob = k.ground ? Math.sin(k.t * 3) * 2 : 0;
-    k.s.setPosition(k.x, k.y + bob);
-    k.b.setPosition(k.x, k.y + 8).setAlpha(0.5 + Math.sin(k.t * 4) * 0.25);
-    const d = dist2(k.x, k.y, p.cx, p.cy);
-    // 가방이 가득 차면 줍지 않고 바닥에 둔다
-    if (!k.mat && (k.stone ? !stoneFits(fr) : fr.bag.length >= fr.bagMax && !autoSlot(fr, k.item))) {
-      if (d < 20 && (fr.fullWarn ?? 0) < Date.now()) {
-        fr.fullWarn = Date.now() + 2500;
-        sc.fx.text(p.cx, p.body.y - 36, "가방이 가득 찼습니다", "#ffb0a0");
+      if (k.vy > 0 && C.solidAtPx(k.x, ny + 7)) {
+        let gy = Math.floor(ny + 7);
+        while (gy > ny - 12 && C.solidAtPx(k.x, gy - 1)) gy--;
+        k.y = gy - 7;
+        // 세게 떨어지면 튕긴다 (가벼울수록 더) · 약하면 내려앉아 구른다
+        const bounce = Math.max(0.12, 0.46 - k.w * 0.16);
+        if (k.vy > 95) {
+          k.vy = -k.vy * bounce;
+          k.vx *= 0.72;
+          k.spin *= 0.6;
+          k.vy < -70 && (sc.fx.burst("dust", k.x, gy - 1, 2, 0xb8a888), R.j.play("land", 0.12 + Math.min(0.2, k.w * 0.1)));
+        } else (k.ground = !0), (k.vy = 0);
+      } else if (k.vy < 0 && C.solidAtPx(k.x, ny - 7)) k.vy = 0;
+      else k.y = ny;
+      k.rot += k.spin * dt;
+      k.y > 900 && ((k.y = p.body.y - 20), (k.x = p.cx));
+    } else {
+      // 구르기: 마찰로 멈춘다 · 발밑이 비면 다시 떨어진다
+      if (Math.abs(k.vx) > 3) {
+        const nx = k.x + k.vx * dt;
+        C.solidAtPx(nx + Math.sign(k.vx) * 5, k.y) ? (k.vx = -k.vx * 0.3) : (k.x = nx);
+        k.rot += (k.vx * dt) / 7;
+        k.vx *= Math.max(0, 1 - dt * (3 + k.w * 4));
+      } else {
+        k.vx = 0;
+        // 넘어진 자세로 천천히 눕는다 (가장 가까운 눕는 각)
+        const rest = Math.round(k.rot / (Math.PI / 2)) * (Math.PI / 2);
+        k.rot += (rest - k.rot) * Math.min(1, dt * 8);
       }
-      continue;
+      !C.solidAtPx(k.x, k.y + 9) && (k.ground = !1);
     }
-    if (k.t > 0.4 && d < 60) ((k.x += (p.cx - k.x) * Math.min(1, dt * 10)), (k.y += (p.cy - k.y) * Math.min(1, dt * 10)));
-    if (k.t > 0.4 && d < 14 && !p.dead) {
-      k.s.destroy();
-      k.b.destroy();
-      fr.pickups.splice(i, 1);
-      k.stone ? gainStone(sc, 1) : k.mat ? gainMat(sc, k.mat) : gain(sc, k.item);
-    }
+    k.s.setPosition(k.x, k.y).setRotation(k.rot);
+    k.b && k.b.setPosition(k.x, k.y + 7).setAlpha((k.rar === "epic" ? 0.7 : 0.35) + Math.sin(k.t * 4) * 0.15);
+    // 희귀 이상: 바닥에서 가끔 반짝
+    k.ground && (k.rar === "rare" || k.rar === "epic") && Math.random() < dt * 2 && sc.fx.burst("glow", k.x + rnd(-5, 5), k.y + rnd(-5, 3), 1, LT.RAR_COL[k.rar]);
+    const d = dist2(k.x, k.y, p.cx, p.cy - 4);
+    k.t > 0.25 && d < nd && ((nd = d), (near = k));
   }
-}
-// 가방이 가득 차서 발밑에 남아 있던 아이템: 가방에 자리가 나면 바로 넣는다 (가방 창을 다시 열 필요 없이)
-function pullWaiting(sc) {
-  const fr = sc.fr, p = sc.player;
-  if (!fr?.pickups || !p) return;
-  for (let i = fr.pickups.length - 1; i >= 0 && fr.bag.length < fr.bagMax; i--) {
-    const k = fr.pickups[i];
-    if (k.stone || !k.item || dist2(k.x, k.y, p.cx, p.cy) > 70) continue;
-    k.s.destroy();
-    k.b.destroy();
-    fr.pickups.splice(i, 1);
-    gain(sc, k.item);
+  fr.pickNear = near;
+  // 가장 가까운 물건 이름 (희귀도 색)
+  const nm = near ? (near.stone ? "융합석" : near.item?.name ?? "") : "";
+  if (!sc.frPickLbl) sc.frPickLbl = R.ct(sc, 0, 0, "", "tiny", "#ffffff", { stroke: "#140e18", strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(60);
+  sc.frPickLbl.setVisible(!!near && !p.dead);
+  if (near) {
+    sc.frPickLbl.text !== nm && sc.frPickLbl.setText(nm);
+    sc.frPickLbl.setColor(LT.RAR_CSS[near.rar] ?? "#ffffff").setPosition(near.x, near.y - 10);
   }
+  // F를 꾹 누르고 있으면 연달아 줍는다
+  if (sc.frPickHeld && near) {
+    fr.pickCd = (fr.pickCd ?? 0) - dt;
+    fr.pickCd <= 0 && ((fr.pickCd = 0.13), pickUp(sc, near));
+  } else fr.pickCd = 0.18;
 }
+// F 한 번: 가까운 물건을 줍는다 (주웠으면 true → 상호작용은 하지 않는다)
+export function pickNear(sc) {
+  const k = sc?.fr?.pickNear;
+  if (!k || sc.player?.dead) return !1;
+  pickUp(sc, k);
+  return !0;
+}
+function pickUp(sc, k) {
+  const fr = sc.fr, p = sc.player, i = fr.pickups.indexOf(k);
+  if (i < 0) return;
+  const fits = k.stone ? stoneFits(fr) : LT.isLoot(k.item) ? !!stackIn(fr.bag, k.item) || fr.bag.length < fr.bagMax : fr.bag.length < fr.bagMax || !!autoSlot(fr, k.item);
+  if (!fits) {
+    (fr.fullWarn ?? 0) < Date.now() && ((fr.fullWarn = Date.now() + 1500), sc.fx.text(p.cx, p.body.y - 36, "가방이 가득 찼습니다", "#ffb0a0"), R.j.play("error", 0.5));
+    return;
+  }
+  fr.pickups.splice(i, 1);
+  // 손으로 빨려 들어가는 짧은 연출
+  const s = k.s, b = k.b;
+  b?.destroy();
+  sc.tweens.add({ targets: s, x: p.cx, y: p.cy - 6, scale: 0.3, alpha: 0.4, duration: 120, onComplete: () => s.destroy() });
+  k.stone ? gainStone(sc, 1) : gain(sc, k.item);
+}
+// 가방이 가득 차서 발밑에 남아 있던 물건은 F로 다시 줍는다 (저절로 들어가지 않는다)
+function pullWaiting(sc) {}
 // 융합석은 가방 칸 하나에 쌓인다 (2026-11-29)
 export const stoneCount = (fr) => (fr?.bag ?? []).reduce((s, it) => s + (isStone(it) ? it.count ?? 1 : 0), 0);
 const stoneFits = (fr) => fr.bag.some(isStone) || fr.bag.length < fr.bagMax;
@@ -3805,6 +3855,20 @@ function quickAction(h, e, toForge) {
   const B = h.frBag;
   const fr = B.sc.fr;
   if (e.where === "forge") return void (dropOn(h, e, null), renderBag(h));
+  // 골드 주머니: 우클릭하면 묶음째 열어 골드가 바로 들어온다
+  {
+    const it0 = entItem(fr, e);
+    if (LT.isPouch(it0) && (e.where === "bag" || e.where === "stash")) {
+      const g = LT.lootValue(it0), sc0 = B.sc;
+      takeOut(fr, e);
+      sc0.run ? (sc0.run.gold += g) : ((R.it.data.gold = (R.it.data.gold ?? 0) + g), R.it.write());
+      R.j.play("coinBig");
+      const p0 = sc0.player;
+      p0 && sc0.fx?.text?.(p0.cx, p0.body.y - 34, `+${g}G`, "#ffe08a");
+      B.opts.hub && hubSync(sc0);
+      return void renderBag(h);
+    }
+  }
   if (B.opts.sell && (e.where === "bag" || e.where === "sellq")) {
     if (!entItem(fr, e)) return;
     const q = (fr.sellQ = fr.sellQ ?? []);
@@ -4679,6 +4743,7 @@ export function itemInfo(sc, it) {
   const rows = [], lines = [];
   const pb = IT.BASE[it.tier === 0 ? it.id : it.primary] ?? {};
   if (isStone(it)) return { lines: [noDot(pb.desc)], rows: [["수량", `${it.count ?? 1}개`]] };
+  if (LT.isPouch(it)) return { lines: [], rows: [["종류", "골드 주머니"], ["열면", `${LT.lootValue(it)}G`], ["수량", `${it.count ?? 1}개`]] };
   if (LT.isLoot(it)) {
     const L = LT.LOOT[it.lid] ?? {};
     return { lines: [], rows: [["종류", "전리품"], ["희귀도", LT.RAR_KO[L.rar] ?? "-"], ["출처", `${L.zname ?? ""} · ${L.monster ?? ""}`], ["값", `개당 ${L.value ?? 0}G`], ["수량", `${it.count ?? 1}개`]] };

@@ -18921,11 +18921,13 @@ class Er extends zt.Scene {
       j.play("coinBig")),
       T.isElite && (m *= T.rare ? Ri.rareEliteGoldMult : Ri.eliteGoldMult),
       (m *= C),
-      T.opts.noGold || this.dropGold(T.cx, T.cy, m * (0.85 + Math.random() * 0.3)),
+      // 처치 골드는 없앴다 (2026-11-29 경제 개편) — 몬스터 전리품 · 가끔 골드 주머니 (glue onKill)
       !T.opts.summoned && Math.random() < (T.isElite ? 0.3 : 0.04) && this.gold.dropHeart(T.cx, T.cy));
   }
   dropGold(T, C, E, R = !1) {
     const h = E * this.diffCache.goldMult * 0.3;
+    // 동전 대신 줍는 골드 주머니 (상자 · 보스 · 마법 효과 등)
+    if (FG.dropPouches) return void FG.dropPouches(this, T, C, h);
     this.gold.drop(T, C, h, R ? 1.6 : 1);
   }
   addGold(T) {
@@ -19046,7 +19048,9 @@ class Er extends zt.Scene {
         ((h.aimX = n.cx + e * 120), (h.aimY = i));
       }
     }
-    v && this.evm.nearest && (h.interact = !0);
+    // F: 가까운 떨어진 물건을 먼저 줍고, 없으면 상호작용 · 꾹 누르면 연달아 줍기
+    this.frPickHeld = T.F.isDown && !FG.bagBlocks(this);
+    v && (FG.pickNear(this) || (this.evm.nearest && (h.interact = !0)));
   }
   update(T, C) {
     var a, v, o;

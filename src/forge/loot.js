@@ -100,6 +100,18 @@ for (const mid of Object.keys(MON)) build(mid);
   for (const list of Object.values(seen)) if (list.length > 1) for (const L of list) L.name = `${L.monster} ${L.name.split(" ").slice(1).join(" ") || L.name}`;
 }
 export const lootOf = (mid) => LOOT_OF[mid] ?? [];
+// ── 골드 주머니 (2026-11-29): 처치 골드 대신. 가방에서 우클릭하면 바로 골드가 들어온다 ──
+export const POUCH = [["pouch.s", "작은 골드 주머니", 15, "common"], ["pouch.m", "골드 주머니", 60, "uncommon"], ["pouch.l", "큰 골드 주머니", 240, "rare"]];
+for (const [lid, name, gold, rar] of POUCH) LOOT[lid] = { lid, mid: null, zid: null, zname: "", monster: "", elite: !1, rar, name, shape: "goldpouch", w: 0.9, value: gold, hue: 0xc8a050, pouch: 1 };
+export const isPouch = (it) => it?.kind === "loot" && !!LOOT[it.lid]?.pouch;
+// 골드 액수 → 주머니들 (큰 것부터, 남는 7G 이상은 작은 주머니 하나)
+export function pouchesFor(gold) {
+  const out = [];
+  let g = Math.round(gold);
+  for (const [lid, , v] of [...POUCH].reverse()) while (g >= v && out.length < 8) (out.push(lid), (g -= v));
+  g >= 7 && out.length < 8 && out.push("pouch.s");
+  return out;
+}
 
 // ── 가방 아이템 ──
 let UID = 0;
@@ -181,6 +193,15 @@ export function lootIcon(scene, lid) {
     case "scale": fill(U(ell(11, 9, 6, 6), poly([[5, 9], [17, 9], [11, 19]])), ramp(L?.rar === "epic" ? 0xe8b840 : L?.hue ?? 0x5a8a5a)); for (let x = 8; x < 15; x++) put(x, 8 + Math.abs(x - 11) * 0.5, 0xffffff); break;
     case "shell": fill(U(ell(11, 12, 8, 6), poly([[4, 12], [18, 12], [11, 4]])), ramp(mix(0xc89a6a, L?.hue ?? 0, 0.2))); for (let i = -6; i <= 6; i += 3) for (let k = 0; k < 8; k++) put(11 + i * (k / 8), 5 + k, 0x8a5a3a); break;
     case "tail": for (let i = 0; i < 18; i++) fill(ell(3 + i, 8 + i * 0.5 + Math.sin(i * 0.4) * 2, 3.2 - i * 0.15, 3.2 - i * 0.15), pal); break;
+    case "goldpouch": {
+      // 가죽 주머니 + 끈 + 삐져나온 금화
+      fill(U(ell(11, 13, 7, 6.5), poly([[7, 6], [15, 6], [14, 9], [8, 9]])), ramp(0x9a6a3a));
+      for (let x = 7; x < 16; x++) put(x, 8, 0x5a3418), put(x, 9, 0xd8b040);
+      fill(ell(15, 5, 2.4, 1.6), GOLD), fill(ell(8, 4.5, 2.2, 1.5), GOLD), fill(ell(12, 3.5, 2.2, 1.5), GOLD);
+      put(14, 4, 0xfff4c0), put(11, 3, 0xfff4c0);
+      L?.lid === "pouch.l" && (fill(ell(5, 15, 2, 1.4), GOLD), fill(ell(18, 16, 2, 1.4), GOLD));
+      break;
+    }
     case "silk": fill(ell(11, 11, 7, 7), ramp(0xe8e4dc)); for (let a = 0; a < 6; a++) for (let k = 0; k < 7; k++) put(11 + Math.cos(a) * k, 11 + Math.sin(a) * k, 0xb0aca0); break;
     default: fill(ell(11, 11, 6, 6), pal);
   }

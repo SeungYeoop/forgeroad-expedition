@@ -44,6 +44,9 @@ export function splash(host, x, y, n = 6, o = {}) {
 }
 // 바닥에 남는 젤리 자국: 옆으로 쫙 퍼졌다가 천천히 사라진다
 export function puddle(host, x, y, o = {}) {
+  const gy = groundBelow(host, x, y - 2, 480);
+  if (gy == null) return null;
+  y = gy - 1;
   const sc = slimeFx(host).scene, s = o.scale ?? 1, dur = o.dur ?? 3;
   const im = sc.add.image(Math.round(x), Math.round(y) + 1, "sl_pud").setOrigin(0.5, 1).setDepth(9).setScale(s * 0.25, s).setAlpha(0.95);
   sc.tweens.add({ targets: im, scaleX: s, duration: 180, ease: "Quad.easeOut" });

@@ -666,6 +666,11 @@ function placeProps(P) {
   const surf = (x) => (P.h ? P.h[clamp(Math.round(x / Q), 0, P.h.length - 1)] : 0);
   // 뒷벽이 있는 자리 (횃불·창·벽감은 뒷벽에만 단다)
   const wallAt = (x, y) => gAt(WL, x, y) > 0;
+  // 뒷벽 장식이 통째로 뒷벽 안에 들어가는가 (가장자리에 걸치면 잘려 보인다 · 2026-11-29)
+  const wallBox = (x, yA, yB, hw) => {
+    for (let y2 = Math.min(yA, yB); y2 <= Math.max(yA, yB); y2 += 8) for (let x2 = x - hw; x2 <= x + hw; x2 += 8) if (!wallAt(x2, y2)) return !1;
+    return !0;
+  };
   const avoid = [P.peak, P.deep, ...(P.mouths ?? [])].filter(Boolean);
   const pads = P.pads ?? [];
   const water = (P.spec ?? []).filter((r) => r.t === 3 || r.t === 11 || r.t === 12);
@@ -800,15 +805,15 @@ function placeProps(P) {
         void open;
         const deep = ug && yy > surf(x) + 1400;
         // 뒷벽 장식 (뒷벽 층): 하늘 신전은 창·걸개, 땅속 던전은 벽감·때 낀 걸개, 큰 동굴은 흐릿한 큰 종유석·수정
-        if (ctx === "skb" && clear >= 170 && wallAt(x, yy - 90) && !bgAt.some((q) => Math.abs(q.x - x) < 320 && Math.abs(q.y - yy) < 120) && free(x, yy, 40)) {
+        if (ctx === "skb" && clear >= 170 && wallBox(x, yy - clear + 6, yy - 20, 40) && !bgAt.some((q) => Math.abs(q.x - x) < 320 && Math.abs(q.y - yy) < 120) && free(x, yy, 40)) {
           const win = R() < 0.5, sz = clear > 220 ? 2 : 1;
           bgAt.push({ x, y: yy });
           out.push({ x, y: win ? yy - 70 : yy - clear + 6, k: win ? "p_window" : "p_tapestry", s: sz, v: R.int(0, 1), acc: null, hang: win ? 0 : 1, bg: 1 });
-        } else if (ctx === "ugb" && clear >= 110 && wallAt(x, yy - 40) && !bgAt.some((q) => Math.abs(q.x - x) < 260 && Math.abs(q.y - yy) < 100) && free(x, yy, 40)) {
+        } else if (ctx === "ugb" && clear >= 110 && wallBox(x, yy - Math.min(clear, 170) + 6, yy - 12, 32) && !bgAt.some((q) => Math.abs(q.x - x) < 260 && Math.abs(q.y - yy) < 100) && free(x, yy, 40)) {
           bgAt.push({ x, y: yy });
           const tap = clear >= 170 && R() < 0.35;
           out.push({ x, y: tap ? yy - clear + 6 : yy - 30 - R.int(0, 20), k: tap ? "p_tapestry" : "p_niche", s: 1, v: R.int(0, 1), sc: tap ? 1 : R() < 0.5 ? 1 : 1.25, acc: null, hang: tap ? 1 : 0, bg: 1, g: 1 });
-        } else if (ctx === "cave" && !GS && !SB && !LC && !(CS === "mine" && woodAt(x, yy - 24)) && clear >= 150 && !out.some((q) => q.bg && !q.hang && Math.abs(q.x - x) < 170 && Math.abs(q.y - yy) < 140) && R() < 0.85) {
+        } else if (ctx === "cave" && !GS && !SB && !LC && !(CS === "mine" && woodAt(x, yy - 24)) && clear >= 150 && (!wallAt(x, yy - 24) || wallBox(x, yy - Math.min(clear, 200), yy - 8, Math.round(Math.min(2.6, clear / 70) * 18))) && !out.some((q) => q.bg && !q.hang && Math.abs(q.x - x) < 170 && Math.abs(q.y - yy) < 140) && R() < 0.85) {
           const big = Math.min(2.6, clear / 70);
           const bk = CS === "root" ? (R() < 0.6 ? "p_shroom" : "p_stalag") : CS === "mine" ? "p_rockcol" : R() < (CS === "drip" ? 0.85 : 0.7) ? "p_stalag" : "p_crystal";
           bk === "p_rockcol"
@@ -827,7 +832,7 @@ function placeProps(P) {
         if ((brk || mineW) && clear >= 110 && !torchAt.some((t) => Math.abs(t.x - x) < (mineW ? 300 : 220) && Math.abs(t.y - yy) < 60) && free(x + 40, yy, 12)) {
           let c2 = 0;
           for (let q = yy - 4; q > yy - 120 && !solid(x + 40, q); q -= 4) c2 += 4;
-          c2 >= 110 && (wallAt(x + 40, yy - 60) || mineW) && (torchAt.push({ x: x + 40, y: yy }), out.push({ x: x + 40, y: yy - 46, k: "p_torch", s: 0, v: 0, acc: null, hang: 0, bg: 1, dim: 0 }));
+          c2 >= 110 && (wallBox(x + 40, yy - 80, yy - 20, 12) || mineW) && (torchAt.push({ x: x + 40, y: yy }), out.push({ x: x + 40, y: yy - 46, k: "p_torch", s: 0, v: 0, acc: null, hang: 0, bg: 1, dim: 0 }));
         }
       } else {
         // ── 천장 (바위 밑) ──

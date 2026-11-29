@@ -1,5 +1,6 @@
 // 포지로드 ↔ 원본 엔진 연결부.
 // 원본(끝없는 경계)의 전투·지형·UI는 그대로 쓰고, 장비·스킬·마법·융합·드롭을 포지로드 규칙으로 바꾼다.
+import * as GATES from "./gates.js";
 import * as IT from "./items.js";
 import * as VFX from "./vfx.js";
 import * as ATMO from "./atmo.js";
@@ -479,6 +480,7 @@ export function rarityDeco(scene, it, x, y, s, depth) {
 
 // 부팅 시 생성하는 공용 텍스처
 export function bootTextures(scene) {
+  GATES.gateTextures(scene);
   CHS.chestTextures(scene);
   VFX.bootVfx(scene, R.ht, R.lt);
   ICON.bootIcons(scene, R.ht, R.lt);
@@ -696,6 +698,8 @@ export const isFr = (id) => typeof id == "string" && id.startsWith("fr");
 const RAR_I = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4 };
 function windupOf(sk, S, it) {
   const kind = it.kind ?? IT.BASE[it.id]?.kind;
+  // 기본 아이템(파이어볼·회전베기 등)은 준비 없이 바로 나간다 (2026-11-29) · 융합품·유물만 준비 동작
+  if (it.tier === 0 && !it.relic && !IT.BASE[it.id]?.relic) return 0;
   const r = RAR_I[IT.RARITY_OF(it)] ?? 0;
   if (kind === "magic") return 0.25 + r * 0.125;
   if (kind === "skill" && (sk.nums(sk.slots[S])?.cooldown ?? 0) >= 4) return 0.2 + r * 0.1;
@@ -2299,7 +2303,6 @@ export function fameOnKill(sc, T, mult = 1) {
     if (!u || !(u.tierUp || u.lineUp || u.specUp)) continue;
     // 티어 해금 = 큰 알림, 계열 레벨 = 작은 알림 (2026-11-28 · 오른쪽 위 글자 알림 대신)
     if (u.tierUp) bigNotice(h, { title: `T${u.tierUp} 해금`, sub: `운명 보드 · ${u.lineName} ${u.lineUp}레벨 — 이제 T${u.tierUp} 장비를 낄 수 있다`, css: IT.GRADE_CSS[u.tierUp], color: parseInt(String(IT.GRADE_CSS[u.tierUp] ?? "#ffd070").slice(1, 7), 16), icon: itemIcon(sc, it) });
-    else if (u.lineUp) bigNotice(h, { small: 1, title: `${u.lineName} ${u.lineUp}레벨`, css: "#ffe6a0", color: 0xffd070 });
     applyLoadout(sc);
   }
 }
@@ -2567,7 +2570,6 @@ export function gainStone(sc, n = 1) {
     h?.toast("가방이 가득 찼다 (바닥에 둠)", "#ffb0a0");
     return;
   }
-  h?.toast(`융합석 +${n}`, "#a8e0ff");
   R.j.play("coinBig");
 }
 export function gain(sc, item) {
@@ -2580,13 +2582,11 @@ export function gain(sc, item) {
   if (slot) {
     fr.equip[slot] = item;
     applyLoadout(sc);
-    h?.toast(`장착 ${item.name}`, rarCss(item));
     R.j.play("buff");
     return;
   }
   if (fr.bag.length < fr.bagMax) {
     fr.bag.push(item);
-    h?.toast(`+ ${item.name}`, rarCss(item));
     R.j.play("buy");
   } else {
     // 가방이 가득 참: 팔지 않고 바닥에 떨어뜨린다
@@ -2973,11 +2973,8 @@ export function hudUpdate(hud) {
     if (f && f._frSig !== sig) (f._frSig = sig), f.setStrokeStyle(1, it ? ICON.KIND_COL[it.kind] : 0x403848, it ? 1 : 0.5);
     // 희귀도 테두리: 아이템이 바뀔 때만 (uid로)
     const ri = hud.frRarImgs?.[i], rs = it ? `${it.uid ?? it.id}|${IT.RARITY_OF(it)}` : "";
-    if (ri && ri._frSig !== rs) {
-      ri._frSig = rs;
-      it ? ri.setTexture(rarityFrame(hud, IT.RARITY_OF(it), 22)).setVisible(!0) : ri.setVisible(!1);
-      f?.setStrokeStyle(1, 0, 0);
-    }
+    ri?.visible && ri.setVisible(!1); // 희귀도 테두리는 쓰지 않는다 (2026-11-29)
+    void rs;
     if (t && t._frSig !== sig) (t._frSig = sig), t.setText(it ? (it.kind === "magic" ? "마법" : "스킬") : "").setColor(it ? ICON.KIND_CSS[it.kind] : "#ffffff");
   });
   const wtag = fr.equip.weapon?.cat === "WS" ? `  ·  충전 ${fr.charge}` : "";
@@ -5826,11 +5823,11 @@ export function zoneObjs(evm, S, T, traits) {
   // 떠도는 정예 무리는 지웠다 (2026-11-28 사용자 요청)
 }
 const EXIT_LOOK = {
-  L: { arrow: "◀", tex: "fr_gate" },
-  R: { arrow: "▶", tex: "fr_gate" },
-  U: { arrow: "▲", tex: "fr_gate_up" },
-  D: { arrow: "▼", tex: "fr_gate_down" },
-  DG: { arrow: "▼", tex: "fr_gate_down" },
+  L: { arrow: "◀", tex: "fg_gate_side", gy: 36, th: 84 },
+  R: { arrow: "▶", tex: "fg_gate_side", gy: 36, th: 84 },
+  U: { arrow: "▲", tex: "fg_gate_up", gy: 36, th: 84 },
+  D: { arrow: "▼", tex: "fg_gate_down", gy: 20, th: 68 },
+  DG: { arrow: "▼", tex: "fg_gate_down", gy: 20, th: 68 },
 };
 function exitObj(sc, chunk, x, y, z, e) {
   const ADD = R.zt.BlendModes.ADD;
@@ -5839,13 +5836,13 @@ function exitObj(sc, chunk, x, y, z, e) {
   const L = EXIT_LOOK[e.at];
   const tex = L.tex;
   const arch = sc.add.image(x, y + 1, tex).setOrigin(0.5, 1).setDepth(5);
-  const glow = sc.add.image(x, y - 18, "fr_gate_glow").setTint(D.color).setBlendMode(ADD).setDepth(4).setAlpha(0.7);
+  const glow = sc.add.image(x, y - L.gy, "fg_gate_glow").setTint(D.color).setBlendMode(ADD).setDepth(5.5).setAlpha(0.7);
   const what = !dst ? "거점으로 귀환 (안전)" : e.at === "DG" ? "숨은 던전" : z.kind === "dungeon" ? "던전 밖으로" : dst.name;
   const prompt = `${L.arrow} ${what}${dst && z.kind !== "dungeon" ? ` · ${D.name}` : ""}`;
   const shut = dst && ZN.isLocked(dst.id);
   const tagTxt = (!dst ? "거점" : e.at === "DG" ? "숨은 던전" : e.at === "U" ? `▲ ${dst.short}` : e.at === "D" ? `▼ ${dst.short}` : dst.short) + (shut ? ` · ${ZN.lockTag(dst.id)}` : "");
   shut && (glow.setTint(0x6a6a72), arch.setTint(0x8a8a90));
-  const tag = R.ct(sc, x, y - 52, tagTxt, "tiny", shut ? "#9a9aa0" : D.css, { stroke: "#140e18", strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(6);
+  const tag = R.ct(sc, x, y - L.th, tagTxt, "tiny", shut ? "#9a9aa0" : D.css, { stroke: "#140e18", strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(6);
   e.at === "DG" && sc.fr && ((sc.fr.dgSeen ??= []).includes(z.id) || sc.fr.dgSeen.push(z.id));
   const o = { chunk, x, y, sprites: [arch, glow, tag], alive: !0, prompt };
   let t = Math.random() * 6, fxT = 0;
@@ -5856,7 +5853,7 @@ function exitObj(sc, chunk, x, y, z, e) {
     fxT -= dt;
     if (fxT <= 0) {
       fxT = 0.2;
-      up < 0 ? sc.fx.burst("rise", x + rnd(-8, 8), y - 6, 1, D.color) : sc.fx.burst("glow", x + rnd(-9, 9), y - rnd(6, 36), 1, D.color);
+      up < 0 ? sc.fx.burst("rise", x + rnd(-10, 10), y - 6, 1, D.color) : sc.fx.burst("glow", x + rnd(-11, 11), y - rnd(6, L.gy * 2 - 6), 1, D.color);
     }
   };
   o.interact = () => {

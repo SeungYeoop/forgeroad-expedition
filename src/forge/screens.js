@@ -118,10 +118,20 @@ export function makeScreens(R, D) {
         (e.key === "e" || e.key === "E") && this.pickGrade(Math.min(IT.GRADE_MAX, this.grade + 1));
       };
       scene.input.keyboard.on("keydown", this.k2);
+      // 설명·티어 상자 스크롤 (휠)
+      this.wh = (p, o, ddx, ddy) => {
+        const b = this.detBox;
+        if (this.closed || !b || !ddy || !(this.detMax > 0) || p.x < b.x || p.x > b.x + b.w || p.y < b.y || p.y > b.y + b.h) return;
+        const n = Math.max(0, Math.min(this.detMax, (this.detOff ?? 0) + (ddy > 0 ? 16 : -16)));
+        n !== this.detOff && ((this.detOff = n), this.render());
+      };
+      scene.input.on("wheel", this.wh);
       this.render();
     }
     close() {
       this.scene.input.keyboard.off("keydown", this.k2);
+      this.scene.input.off("wheel", this.wh);
+      this.detMaskG?.destroy();
       super.close();
     }
     pickGrade(g) {
@@ -858,24 +868,39 @@ export function makeScreens(R, D) {
     at(this, dx + 40, dy + 6, it.name, "small", rarInk(it), { wordWrap: { width: dw - 46, useAdvancedWrap: !0 } });
     at(this, dx + 40, dy + 20, `${IT.GRADE_ROMAN[this.grade]}  위력 ×${IT.GRADE_MULT[this.grade]}`, "tiny", ALB.C.label);
     grooveP(this, dx + 6, dy + 38, dw - 12);
-    const descEnd = inkDescribe(this, it, dx + 8, dy + 43, dw - 16);
     // 아래: 재료 · 값 · 구매
     const by = dy + dh - 62;
-    // 티어별 위력 · 값 (고른 티어 강조 · 잠긴 티어 표시)
-    const RT = 11, tTop = Math.max(descEnd + 4, by - 4 - (IT.GRADE_MAX + 1) * RT - 2);
-    const nRows = Math.min(IT.GRADE_MAX, Math.floor((by - 4 - tTop - RT) / RT));
-    if (nRows >= 2) {
-      colHead(this, dx + 6, tTop, 30, "티어", !0), colHead(this, dx + 38, tTop, 44, "위력"), colHead(this, dx + 84, tTop, dw - 90, "값");
-      for (let g = 1; g <= nRows; g++) {
-        const y = tTop + 12 + (g - 1) * RT, on = g === this.grade, ok = FREE.has(id) || IT.canEquip({ id: bid, grade: g });
-        on && A(this, sc.add.rectangle(dx + 6, y, dw - 12, RT, 0xfff0c8, 0.5).setOrigin(0).setStrokeStyle(1, 0xc8a050), 204);
-        at(this, dx + 10, y + 1, `T${g}`, "tiny", on ? ALB.C.ink : ALB.C.label);
-        at(this, dx + 42, y + 1, `×${IT.GRADE_MULT[g]}`, "tiny", ALB.C.ink);
-        const pr = g === 1 && FREE.has(bid) ? "무료" : `${yt(shopPrice(bid, g))}G`, mc2 = matCost(g);
-        at(this, dx + 88, y + 1, ok ? `${pr}${mc2 ? ` + ${mc2.mat.name} ${mc2.n}` : ""}` : "잠김", "tiny", ok ? ALB.C.ink : ALB.C.inkRed);
-        const hit = A(this, sc.add.rectangle(dx + 6, y, dw - 12, RT, 0, 0).setOrigin(0).setInteractive({ useHandCursor: !0 }), 208);
+    // 설명 + 티어 표는 스크롤 구역 (휠로 넘긴다 · 2026-11-29)
+    const sy0 = dy + 40, sy1 = by - 3, o0 = this.objs.length;
+    this.detKey !== id && ((this.detKey = id), (this.detOff = 0));
+    const off = Math.min(this.detOff ?? 0, this.detMax ?? 0);
+    const descEnd = inkDescribe(this, it, dx + 8, dy + 43 - off, dw - 16);
+    const RT = 11, tTop = descEnd + 4;
+    colHead(this, dx + 6, tTop, 30, "티어", !0), colHead(this, dx + 38, tTop, 44, "위력"), colHead(this, dx + 84, tTop, dw - 96, "값");
+    for (let g = 1; g <= IT.GRADE_MAX; g++) {
+      const y = tTop + 12 + (g - 1) * RT, on = g === this.grade, ok = FREE.has(id) || IT.canEquip({ id: bid, grade: g });
+      on && A(this, sc.add.rectangle(dx + 6, y, dw - 18, RT, 0xfff0c8, 0.5).setOrigin(0).setStrokeStyle(1, 0xc8a050), 204);
+      at(this, dx + 10, y + 1, `T${g}`, "tiny", on ? ALB.C.ink : ALB.C.label);
+      at(this, dx + 42, y + 1, `×${IT.GRADE_MULT[g]}`, "tiny", ALB.C.ink);
+      const pr = g === 1 && FREE.has(bid) ? "무료" : `${yt(shopPrice(bid, g))}G`, mc2 = matCost(g);
+      at(this, dx + 88, y + 1, ok ? `${pr}${mc2 ? ` + ${mc2.mat.name} ${mc2.n}` : ""}` : "잠김", "tiny", ok ? ALB.C.ink : ALB.C.inkRed);
+      if (y >= sy0 && y + RT <= sy1) {
+        const hit = A(this, sc.add.rectangle(dx + 6, y, dw - 18, RT, 0, 0).setOrigin(0).setInteractive({ useHandCursor: !0 }), 208);
         hit.on("pointerdown", () => this.pickGrade(g));
       }
+    }
+    const contentEnd = tTop + 12 + IT.GRADE_MAX * RT + off;
+    this.detMax = Math.max(0, contentEnd - sy1 + 2);
+    this.detMaskG?.destroy();
+    const mg = (this.detMaskG = sc.make.graphics({ add: !1 }));
+    mg.setScrollFactor(0).fillStyle(0xffffff).fillRect(dx, sy0, dw, sy1 - sy0);
+    const mask = mg.createGeometryMask();
+    for (const o of this.objs.slice(o0)) o.setMask?.(mask);
+    this.detBox = { x: dx, y: sy0, w: dw, h: sy1 - sy0 };
+    if (this.detMax > 0) {
+      const rh = sy1 - sy0 - 4, th = Math.max(10, Math.round((rh * rh) / (rh + this.detMax)));
+      A(this, sc.add.rectangle(dx + dw - 6, sy0 + 2, 3, rh, 0x5a3a22, 0.25).setOrigin(0), 205);
+      A(this, sc.add.rectangle(dx + dw - 6, sy0 + 2 + Math.round(((rh - th) * off) / this.detMax), 3, th, 0x8a6a42, 0.9).setOrigin(0), 206);
     }
     grooveP(this, dx + 6, by, dw - 12);
     const mc = matCost(this.grade), have = mc ? matsOf()[mc.mat.id] ?? 0 : 0;

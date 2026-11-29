@@ -12370,7 +12370,9 @@ class Ws {
     return (T && R > 0 && this.host.fx.number(this.cx, this.body.y - 30, `+${R}`, "#7be36a"), R);
   }
   hurt(S) {
-    if (this.dead || this.iframes > 0) return;
+    if (this.dead) return;
+    // 무적 중에 들어온 공격: 회피 직후였으면 완벽 회피 (glue)
+    if (this.iframes > 0) return void FG.dodgeHit(this, S);
     const T = this.stats;
     let C = S.dmg;
     if (
@@ -15910,21 +15912,25 @@ class Cs {
       (this.flashT = 0.07),
       this.sprite.setTintFill(16777215),
       this.state === "hidden" && this.reveal());
-    const E = 1 - this.heavy;
+    // 공격 중인 새 몬스터(fz.armorT): 밀림·버팀 깎임이 줄어든다 — 휘두르는 적을 툭 쳐서 끊을 수 없다
+    const armd = this.def.foe && this.fz?.armorT > 0 ? 0.35 : 1;
+    const E = (1 - this.heavy) * armd;
     if (
       (C.knock > 0 &&
         E > 0 &&
-        ((this.body.vx = C.dir * C.knock * E * 0.8), C.knockUp && !this.def.flying && (this.body.vy = -C.knockUp * E)),
+        ((this.body.vx = C.dir * C.knock * E * 0.8), C.knockUp && !this.def.flying && armd === 1 && (this.body.vy = -C.knockUp * E)),
+      this.def.foe && FG.foeFlinch(this, C),
       C.stagger > 0 && this.def.ai !== "golden")
     ) {
       // 버티기 게이지: 충격이 쌓여 넘칠 때만 경직 (가벼운 공격은 스킬을 끊지 못한다)
       const now = this.host.time.now, guard = (this._poiseUntil ?? 0) > now;
-      const R = C.stagger * (1 - this.heavy * 0.6) * (this.isElite ? 0.6 : 1);
+      const R = C.stagger * (1 - this.heavy * 0.6) * (this.isElite ? 0.6 : 1) * armd;
       const cap = (this.isElite ? (this.rare ? 3.2 : 2.4) : 1.1) * (this.traits.includes("armored") ? 1.6 : 1) * (1 + this.heavy);
       this._poiseDmg = (this._poiseDmg ?? 0) + (guard ? R * 0.25 : R);
       if (R > 0.05 && this._poiseDmg >= cap) {
         this._poiseDmg = 0;
-        this.stunT = Math.max(this.stunT, Math.max(0.35, R));
+        // 새 몬스터: 크게 비틀거림 / 강타면 엉덩방아 (그림이 있는 몬스터만, 길이는 glue가 정한다)
+        this.stunT = Math.max(this.stunT, (this.def.foe && FG.foeBreak(this, C)) || Math.max(0.35, R));
         this._poiseUntil = now + 1600;
         this.host.fx?.burst?.("glow", this.cx, this.cy - 6, 6, 16777215);
         this.state === "windup" && (this.setState("recover", 0.2), this.clearWarn());
@@ -16085,7 +16091,8 @@ class Cs {
       (inT || FG.leashTick(this, S),
       o && this.state !== "hidden" && this.state !== "burrowed" && (this.aggro = !0),
       this.isElite && this.aggro && !h && this.updateTraits(S, v),
-      (this._poiseDmg = Math.max(0, (this._poiseDmg ?? 0) - S * 0.5)),
+      // 버팀 회복: 새 몬스터는 1.5초 동안 안 맞아야 다시 찬다 (연타를 끊기지 않고 이어 넣으면 무너진다)
+      (this._poiseDmg = Math.max(0, (this._poiseDmg ?? 0) - (E.foe ? (this.sinceHit > 1.5 ? S * 0.8 : 0) : S * 0.5))),
       this.stunT > 0 || h)
     ) {
       ((this.stunT -= S),

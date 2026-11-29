@@ -221,6 +221,50 @@ export const SFX = {
     tn(E, o, t, { f0: 140 * h, f1: 45, dur: 0.18, g: 0.3 * a });
     [1200, 900, 700].forEach((f, i) => tn(E, o, t + 0.06 + i * 0.05, { f0: f * h, f1: f * 0.8 * h, dur: 0.08, g: 0.045 * a }));
   },
+  // ── 1:1 결투 (2026-11-29) ──
+  // 고블린 고함: 코맹맹이 날카로운 외침 (올라갔다 꺾임)
+  gobYell(E, t, a, h) {
+    const o = out(E, 1, { verb: 0.18, pan: sideR(E, 0.15) });
+    tn(E, o, t, { w: "sawtooth", f0: 420 * h, f1: 760 * h, ft: 0.09, dur: 0.16, a: 0.012, hold: 0.06, dec: 0.05, g: 0.1 * a, bp: 1500, q: 3 });
+    tn(E, o, t + 0.13, { w: "sawtooth", f0: 820 * h, f1: 430 * h, dur: 0.26, a: 0.01, hold: 0.08, dec: 0.07, g: 0.09 * a, bp: 1700, q: 3.5 });
+    tn(E, o, t, { w: "square", f0: 210 * h, f1: 300 * h, dur: 0.3, a: 0.02, hold: 0.1, dec: 0.06, g: 0.03 * a, lp: 900 });
+    nz(E, o, t, { dur: 0.34, a: 0.02, hold: 0.12, dec: 0.06, g: 0.05 * a, f0: 2400, f1: 1800, q: 4 });
+  },
+  // 힘주는 짧은 소리 (공격 직전)
+  gobGrunt(E, t, a, h) {
+    const o = out(E, 1, { verb: 0.08 });
+    tn(E, o, t, { w: "sawtooth", f0: 300 * h, f1: 210 * h, dur: 0.11, a: 0.008, g: 0.08 * a, bp: 1100, q: 2.5 });
+    nz(E, o, t, { dur: 0.08, a: 0.005, g: 0.05 * a, f0: 1600, f1: 900, q: 3 });
+  },
+  // 낄낄
+  gobCackle(E, t, a, h) {
+    const o = out(E, 1, { verb: 0.15, pan: sideR(E, 0.15) });
+    for (let i = 0; i < 4; i++) tn(E, o, t + i * 0.085, { w: "sawtooth", f0: (720 - i * 40) * h, f1: (560 - i * 30) * h, dur: 0.06, a: 0.005, g: 0.07 * a, bp: 1600, q: 3 });
+  },
+  // 큰 기술 신호: 낮게 긁히는 숨 + 쇠 스치는 소리 (등 뒤에서 와도 알 수 있게)
+  bigTell(E, t, a, h) {
+    const o = out(E, 1, { verb: 0.22 });
+    nz(E, o, t, { dur: 0.34, a: 0.12, hold: 0.08, dec: 0.05, g: 0.12 * a, f0: 500, f1: 1400, q: 1.6 });
+    tn(E, o, t, { w: "sawtooth", f0: 120 * h, f1: 180 * h, dur: 0.36, a: 0.1, hold: 0.1, dec: 0.05, g: 0.06 * a, lp: 700 });
+    nz(E, o, t + 0.22, { type: "highpass", dur: 0.16, a: 0.04, g: 0.05 * a, f0: 5200 });
+    tn(E, o, t + 0.24, { f0: 3100 * h, f1: 3600 * h, dur: 0.14, a: 0.03, g: 0.02 * a });
+  },
+  // 버팀이 무너짐: 묵직한 둔탁음 + 뼈 울림
+  breakHit(E, t, a, h) {
+    const o = out(E, 1, { verb: 0.14 }), d = out(E, 0.8, { drive: 1 });
+    tn(E, d, t, { w: "triangle", f0: 180 * h, f1: 50, dur: 0.18, g: 0.38 * a });
+    tn(E, o, t, { f0: 70 * h, f1: 34, dur: 0.3, g: 0.4 * a });
+    nz(E, o, t, { type: "lowpass", dur: 0.2, g: 0.24 * a, f0: 1400, f1: 160, q: 0.7 });
+    nz(E, o, t + 0.01, { dur: 0.05, g: 0.1 * a, f0: 2600, q: 1.5 });
+  },
+  // 완벽 회피: 바람 가르는 소리 + 맑은 울림
+  perfectDodge(E, t, a, h) {
+    const o = out(E, 1, { verb: 0.4 });
+    nz(E, o, t, { dur: 0.22, a: 0.01, g: 0.16 * a, f0: 1800, fm: 5200, fmt: 0.08, f1: 2400, q: 1.2 });
+    fm(E, o, t + 0.02, { f: 1760 * h, r: 2, i0: 1.4, i1: 0, dur: 0.5, g: 0.06 * a });
+    fm(E, o, t + 0.06, { f: 2637 * h, r: 2, i0: 1, i1: 0, dur: 0.45, g: 0.04 * a });
+    E.duck(0.3, t, 0.3);
+  },
   bossRoar(E, t, a, h) {
     const o = out(E, 1, { verb: 0.35, drive: 1 }), ctx = E.ctx;
     // 으르렁: 톱니 둘 + 28Hz 떨림 + 모음 꼴 거름

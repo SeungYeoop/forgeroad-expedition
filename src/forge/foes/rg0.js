@@ -5,6 +5,7 @@ import { register } from "./core.js";
 import { pxSlime, pxSlimeMini } from "./pg0.js";
 import { slimeFx, splash, puddle, groundBelow } from "./slimefx.js";
 import { pxGoblin } from "./pgob.js";
+import { read, choose, armor, delay, ready, cool } from "./bkit.js";
 import { pxWolf, pxBoar, pxWasp, pxMandrake } from "./pgm2.js";
 import { pxOgre, pxCentaur } from "./pgl.js";
 
@@ -180,26 +181,218 @@ register("gm_slime_mini", {
   },
 });
 
-// ════ 고블린 정찰병 ════ 약하고 날랜 정통 RPG 고블린. 혼자 어슬렁거리다 알아채면 펄쩍 뛰고,
-//   멀면 돌팔매(가끔 두 번 연속), 가까우면 칼 젖혔다 돌진 찌르기 → 가끔 내려베기 연타 → 뒤로 깡충 빠지고 낄낄 비웃는다.
-//   체력이 바닥나면 한 번 도망쳤다가 다시 돌을 던진다
+// ════ 고블린 정찰병 ════ 약하지만 영악한 들판 고블린. 1:1 결투의 기준 몬스터 (2026-11-29 개편)
+//   읽는 것: 거리 · 내가 휘두르는지 · 방금 굴렀는지 · 등을 보였는지 · 같은 공격만 되풀이하는지 · 자기 체력
+//   수: 단검 1~3연타(3타 = 낮게 크게 휘두르기, 끝나면 큰 빈틈) · 뛰어들기 찌르기(웅크려 칼을 머리 위로 → 착지하면 칼이 땅에 박혀 빈틈)
+//       · 돌 던지기 · 웅크려 간 보기 · 하는 척하고 빠지기 · 내가 휘두르면 뒤로 깡충(같은 공격을 되풀이하면 깡충 뒤 반격)
+//   체력 30%: 흙 뿌려 눈 가리고 달아났다 돌아오거나, 이성을 잃고 몰아치다 지쳐 헐떡인다(큰 빈틈)
+//   버팀이 무너지면 비틀거림 · 강타엔 엉덩방아 (엔진 glue.foeBreak)
 const DUST = 0xc8c0a0;
 register("gm_goblin", {
   atkMul: 0.9,
+  hpMul: 2.2,
   ...pxGoblin, speed: 105, sight: 240,
   *brain(e, A) {
-    const M = e.fz.mem, now = () => e.life;
-    M.atkT = now() + 0.5;
-    M.thT = now() + 0.8 + Math.random();
-    M.dustT = 0;
+    const M = e.fz.mem;
     const puff = (n = 2) => A.burst("dust", -5, -1, n, DUST);
-    // 착지할 때까지 기다리며 공중 자세 유지
     function* land() {
       yield 0.06;
       for (let t = 0; !A.ground && t < 2; t += DT) yield 0;
       puff(3);
       A.sound("land", 0.3);
     }
+    // 한 번 베기: 동작 재생 + 앞으로 내딛기 + 판정 (휘두르는 동안 버팀)
+    function* strike(anim, fps, dash, fw, fh, mult, knock, fx) {
+      A.once(anim, fps);
+      armor(e, 0.26);
+      e.body.vx = e.facing * dash;
+      puff(3);
+      A.sound("swing", 0.6);
+      let hit = !1;
+      for (let t = 0; t < 0.18; t += DT) {
+        !hit && A.melee(fw, fh, mult, { knock }) && ((hit = !0), A.burst("spark", 15, -12, 6, 0xfff0c0));
+        yield 0;
+      }
+      fx === "slash" ? A.fxSlash(12, -12, 0.55, 0xf0f0e0) : A.fxHeavy(12, -11, 0.5, 0xf0f0e0);
+      A.stop(0.6);
+      return hit;
+    }
+    // ── 단검 연타 (n = 1~3). fast = 발악 ──
+    function* combo(c, n, fast) {
+      const F = fast ? 1.35 : 1;
+      A.face(), A.stop(1);
+      A.tele(fast ? 0.2 : 0.3);
+      A.sound("gobGrunt", 0.35);
+      yield A.once("wind", 14 * F);
+      // 한 박자 끌기: 방금 구른 사람·미리 피하는 사람을 잡는다
+      if (!fast && (c.pDash || A.chance(0.2))) yield* delay(e, A, "wind", 0.24);
+      yield* strike("atk", 20 * F, 260, 22, 18, 0.62, 0.8, "slash");
+      if (n >= 2) {
+        A.face();
+        yield A.once("wind2", 16 * F);
+        yield* strike("atk2", 20 * F, 150, 26, 24, 0.62, 1.1, "heavy");
+      }
+      if (n >= 3) {
+        A.face();
+        fast || A.sound("bigTell", 0.45);
+        yield A.once("wind3", 12 * F);
+        yield* strike("atk3", 18 * F, 210, 30, 16, 0.8, 1.3, "slash");
+      }
+      // 빈틈: 마지막 타 뒤 그대로 서서 숨 고르기 (3타면 더 길게)
+      A.stop(0.8);
+      yield A.once("rec", 12) * (n >= 3 ? 1.7 : 1.1) + (fast ? 0 : 0.12);
+      cool(e, "combo", 0.7, 1.3);
+      if (!fast && A.chance(0.3)) yield* hopBack(!1);
+    }
+    // ── 뛰어들기 찌르기 ──
+    function* leap(c) {
+      A.face(), A.stop(1);
+      A.tele(0.5);
+      A.sound("bigTell", 0.7);
+      yield A.once("leapW", 10);
+      if (c.pDash || A.chance(0.15)) yield* delay(e, A, "leapW", 0.2);
+      if (!A.ground) return void cool(e, "leap", 1);
+      const p = A.p, tx = p.cx + (p.body.vx ?? 0) * 0.25, dx = tx - e.cx;
+      A.face(Math.sign(dx) || e.facing);
+      hop(e, e.facing, Math.min(330, Math.abs(dx) / 0.45), 300);
+      A.once("leap", 12);
+      armor(e, 0.9);
+      A.sound("jump", 0.5);
+      yield 0.06;
+      let hit = !1;
+      for (let t = 0; t < 1.4 && !(A.ground && t > 0.12); t += DT) {
+        !hit && A.melee(22, 30, 1.4, { knock: 1.3 }) && ((hit = !0), A.shake(1.5), A.burst("spark", 12, -10, 8, 0xfff0c0));
+        yield 0;
+      }
+      // 착지: 칼이 땅에 박힌다 (착지 순간에도 한 번 판정)
+      A.stop(1);
+      puff(6);
+      A.sound("thud", 0.55);
+      A.shake(1);
+      !hit && A.melee(28, 14, 1.4, { knock: 1.3 });
+      e.host.fx.burst("chunk", e.cx + e.facing * 12, e.body.y - 2, 4, 0x6a5a40);
+      yield A.once("stuck", 4.5);
+      yield A.once("rec", 12) * 0.6;
+      cool(e, "leap", 3, 4.5);
+    }
+    // ── 돌 던지기 (가끔 두 번) ──
+    function* throwS() {
+      A.face(), A.stop(1);
+      const n = A.chance(0.3) ? 2 : 1;
+      for (let k = 0; k < n; k++) {
+        k === 0 && A.tele(0.4);
+        A.once("throw");
+        yield k === 0 ? 0.36 : 3 / 15;
+        const p = A.p, ox = e.cx + e.facing * 4, oy = e.body.y - 20, g = 560;
+        const tx = p.cx + (p.body.vx ?? 0) * 0.3 + (k ? (Math.random() - 0.5) * 30 : 0);
+        const T = Math.max(0.5, Math.min(0.95, Math.abs(tx - ox) / 260));
+        A.shoot({ sprite: "p_rock", speed: 0, gravity: g, life: 2.4, radius: 5 }, ox, oy, 0, 0.75, {
+          el: "earth",
+          opts: { vx: (tx - ox) / T, vy: (p.body.y - 10 - oy - 0.5 * g * T * T) / T, scale: 1.2, onDone: (pr) => (e.host.fx.burst("chunk", pr.x, pr.y, 4, 0x8a8478), e.host.fx.burst("dust", pr.x, pr.y, 2, DUST)) },
+        });
+        A.sound("swing", 0.45);
+        yield 3 / 15 + (k < n - 1 ? 0.05 : 0.25);
+      }
+      cool(e, "throw", 2.2, 3.2);
+    }
+    // ── 뒤로 깡충 (counter = 되풀이하는 공격을 읽었다 → 깡충 뒤 바로 반격) ──
+    function* hopBack(counter) {
+      const dir = -Math.sign(A.dx) || 1;
+      A.once("hop");
+      armor(e, 0.3);
+      A.ground && hop(e, dir, 210, 250);
+      e.facing = -dir;
+      puff(2);
+      yield* land();
+      A.face();
+      cool(e, "evade", 2, 3);
+      const c = read(e, A);
+      if (counter) {
+        if (c.d > 55 && c.d < 160) return yield* leap(c);
+        if (c.d >= 160) return yield* throwS();
+        return yield* combo(c, 2, !1);
+      }
+      if (A.chance(0.35)) {
+        A.play("laugh");
+        A.sound("gobCackle", 0.4);
+        yield 0.5;
+      }
+    }
+    // ── 웅크려 간 보기: 거리를 재며 앞뒤로 조금씩 (내가 휘두르면 바로 그만둔다) ──
+    function* stalk() {
+      const T = 0.45 + Math.random() * 0.5, keep = 55 + Math.random() * 25;
+      let side = A.chance(0.5) ? 1 : -1;
+      for (let t = 0; t < T; t += DT) {
+        const c = read(e, A);
+        if (c.pAtk && c.d < 70) break;
+        A.play("stalk");
+        const toward = Math.sign(A.dx) || 1;
+        if (c.d > keep + 15) A.walk(toward, e.speed * 0.45);
+        else if (c.d < keep - 15) A.walk(-toward, e.speed * 0.45);
+        else (Math.random() < 0.03 && (side = -side), A.walk(side * toward, e.speed * 0.3));
+        A.face();
+        yield 0;
+      }
+      A.stop(1);
+      cool(e, "stalk", 1.6, 2.8);
+    }
+    // ── 하는 척하고 빠지기 ──
+    function* feint() {
+      A.face(), A.stop(1);
+      A.tele(0.3);
+      A.sound("gobGrunt", 0.35);
+      yield A.once("wind", 14);
+      yield 0.06;
+      cool(e, "feint", 5, 8);
+      yield* hopBack(!1);
+    }
+    // ── 체력 30%: 흙 뿌리기 → 달아났다가 돌아와 던지기/뛰어들기 ──
+    function* sand() {
+      A.face(), A.stop(1);
+      A.tele(0.35);
+      A.once("sand", 12);
+      yield 3 / 12;
+      const x = e.cx + e.facing * 16, y = e.body.y - 14;
+      for (let k = 0; k < 3; k++) e.host.fx.burst("dust", x + e.facing * k * 14, y + (Math.random() - 0.5) * 8, 6, 0xb89a6a);
+      A.sound("swing", 0.5);
+      const p = A.p, fx = (p.cx - e.cx) * e.facing;
+      if (fx > -6 && fx < 78 && Math.abs(p.body.y - e.body.y) < 40) A.blind(1.8), A.afflict({ type: "chill", chance: 1, dur: 0.8, power: 0.3 });
+      yield 2 / 12 + 0.15;
+      // 달아나기
+      const dir = -Math.sign(A.dx) || 1;
+      A.once("hop");
+      A.ground && hop(e, dir, 220, 240);
+      yield* land();
+      for (let t = 0; t < 0.8; t += DT) {
+        A.play("move"), A.walk(dir, e.speed * 1.3);
+        (M.dustT = (M.dustT ?? 0) - DT) <= 0 && ((M.dustT = 0.18), puff(1));
+        yield 0;
+      }
+      A.face();
+      const c = read(e, A);
+      if (c.d > 55 && c.d < 160) yield* leap(c);
+      else yield* throwS();
+    }
+    // ── 체력 30%: 이성을 잃고 몰아치기 → 지쳐 헐떡임 (큰 빈틈) ──
+    function* frenzy() {
+      A.face(), A.stop(1);
+      A.sound("gobYell", 0.6);
+      A.play("rage");
+      yield 0.65;
+      for (let k = 0; k < 2; k++) {
+        for (let t = 0; t < 1.4; t += DT) {
+          if (Math.abs(A.dx) < 44 && Math.abs(A.dy) < 26) break;
+          A.play("move"), A.walk(Math.sign(A.dx) || 1, e.speed * 1.35);
+          yield 0;
+        }
+        yield* combo(read(e, A), 3, !0);
+      }
+      A.play("tired");
+      A.stop(1);
+      yield 1.6;
+    }
+
+    cool(e, "combo", 0.3, 0.6), cool(e, "leap", 1.2, 2), cool(e, "throw", 0.4, 1), cool(e, "feint", 3, 5);
     for (;;) {
       // ── 평소: 어슬렁 걷다가 멈춰서 두리번 ──
       if (!e.aggro) {
@@ -216,111 +409,66 @@ register("gm_goblin", {
         yield 0;
         continue;
       }
-      // ── 처음 알아챔: 펄쩍 뛰며 놀라고, 가끔 낄낄 ──
+      // ── 처음 알아챔: 펄쩍 뛰며 고함, 단검을 고쳐 쥔다 ──
       if (!M.seen) {
         M.seen = 1;
         A.face(), A.stop(1);
         A.once("alert");
+        A.sound("gobYell", 0.55);
         yield 1 / 12;
         A.ground && hop(e, e.facing, 0, 210);
-        A.sound("jump", 0.4);
         yield* land();
-        yield 0.15;
-        if (Math.random() < 0.4) (A.play("laugh"), yield 0.6);
+        yield 0.1;
+        if (A.chance(0.4)) {
+          A.play("laugh");
+          A.sound("gobCackle", 0.4);
+          yield 0.5;
+        }
         continue;
       }
-      const d = Math.abs(A.dx), ay = Math.abs(A.dy);
-      // ── 체력이 바닥나면 한 번 도망 ──
-      if (!M.fled && e.hp < e.maxHp * 0.35) {
-        M.fled = 1;
-        const dir = -Math.sign(A.dx) || 1;
-        A.once("hop");
-        A.ground && hop(e, dir, 200, 230);
-        e.facing = -dir;
-        yield* land();
-        for (let t = 0; t < 0.9; t += DT) {
-          A.play("move"), A.walk(dir, e.speed * 1.25);
-          (M.dustT -= DT) <= 0 && ((M.dustT = 0.18), puff(1));
-          yield 0;
+      // 비틀거림·엉덩방아에서 일어난 직후: 대개 먼저 거리를 벌린다
+      if (M.afterBrk) {
+        M.afterBrk = 0;
+        if (A.ground && A.chance(0.6)) {
+          yield* hopBack(A.chance(0.4));
+          continue;
         }
-        M.thT = Math.min(M.thT, now() + 0.2);
+      }
+      const c = read(e, A);
+      // 체력 30% 아래로 처음 내려가면: 흙 뿌리고 달아나기 또는 발악
+      if (!M.desp && c.hp < 0.3 && A.ground) {
+        M.desp = 1;
+        if (c.d < 80 && A.chance(0.5)) yield* sand();
+        else yield* frenzy();
         continue;
       }
-      // ── 가까우면: 칼 젖혔다가 돌진 찌르기 (+ 가끔 내려베기 연타) → 뒤로 깡충 ──
-      if (d < 46 && ay < 28 && now() >= M.atkT && A.ground) {
-        A.face(), A.stop(1);
-        A.tele(0.28);
-        yield A.once("wind");
-        A.once("atk");
-        e.body.vx = e.facing * 260;
-        puff(3);
-        A.sound("swing", 0.6);
-        let hit = !1;
-        for (let t = 0; t < 0.2; t += DT) {
-          !hit && A.melee(22, 18, 1, { knock: 0.8 }) && ((hit = !0), A.burst("spark", 15, -12, 6, 0xfff0c0));
-          yield 0;
-        }
-        A.fxSlash(12, -12, 0.55, 0xf0f0e0);
-        A.stop(0.6);
-        if (Math.random() < 0.4) {
-          // 연타: 칼을 머리 위로 → 내려베기
-          A.face();
-          yield A.once("wind2");
-          A.once("atk2");
-          e.body.vx = e.facing * 150;
-          A.sound("swing", 0.7);
-          hit = !1;
-          for (let t = 0; t < 0.16; t += DT) {
-            !hit && A.melee(26, 24, 1.15, { knock: 1.1 }) && ((hit = !0), A.burst("spark", 15, -10, 8, 0xfff0c0), A.shake(1));
-            yield 0;
-          }
-          A.fxHeavy(12, -11, 0.48, 0xf0f0e0);
-          yield 0.12;
-        }
-        yield A.once("rec") * 0.6;
-        // 뒤로 깡충 (얼굴은 플레이어 쪽)
-        A.once("hop");
-        A.ground && hop(e, -e.facing, 170, 240);
-        e.facing = -e.facing;
-        puff(2);
-        yield* land();
-        e.facing = A.dx > 0 ? 1 : -1;
-        if (Math.random() < 0.35) (A.play("laugh"), yield 0.7);
-        M.atkT = now() + 0.9 + Math.random() * 0.7;
+      // 반응: 붙어서 휘두르는 중 → 뒤로 깡충 / 같은 공격만 되풀이 → 깡충 뒤 반격
+      if (A.ground && ready(e, "evade") && ((c.spam >= 3 && A.chance(0.8)) || (c.pAtk && c.d < 56 && A.chance(0.035)))) {
+        yield* hopBack(c.spam >= 3);
         continue;
       }
-      // ── 멀면: 돌팔매 (가끔 두 번) ──
-      if (d > 110 && d < 300 && ay < 120 && now() >= M.thT && A.ground) {
-        A.face(), A.stop(1);
-        const n = Math.random() < 0.3 ? 2 : 1;
-        for (let k = 0; k < n; k++) {
-          k === 0 && A.tele(0.3);
-          A.once("throw");
-          yield 3 / 15;
-          const p = A.p, ox = e.cx + e.facing * 4, oy = e.body.y - 20, g = 560;
-          const tx = p.cx + (p.body.vx ?? 0) * 0.3 + (k ? (Math.random() - 0.5) * 30 : 0);
-          const T = Math.max(0.5, Math.min(0.95, Math.abs(tx - ox) / 260));
-          A.shoot({ sprite: "p_rock", speed: 0, gravity: g, life: 2.4, radius: 5 }, ox, oy, 0, 0.7, {
-            el: "earth",
-            opts: {
-              vx: (tx - ox) / T, vy: (p.body.y - 10 - oy - 0.5 * g * T * T) / T, scale: 1.2,
-              onDone: (pr) => (e.host.fx.burst("chunk", pr.x, pr.y, 4, 0x8a8478), e.host.fx.burst("dust", pr.x, pr.y, 2, DUST)),
-            },
-          });
-          A.sound("swing", 0.45);
-          yield 3 / 15 + (k < n - 1 ? 0.05 : 0.2);
-        }
-        M.thT = now() + 2.3 + Math.random();
-        continue;
+      const close = c.d < 46 && c.ay < 26;
+      const pick = A.ground && choose(e, {
+        combo: close && ready(e, "combo") ? 4 + (c.pStun ? 3 : 0) : 0,
+        leap: c.d > 60 && c.d < 150 && c.ay < 40 && ready(e, "leap") ? 2 + (c.pBack || c.pCast || c.pStun ? 3 : 0) : 0,
+        throw: c.d > 100 && c.d < 300 && c.ay < 120 && ready(e, "throw") ? 2.2 : 0,
+        feint: c.d > 28 && c.d < 70 && ready(e, "feint") && !c.pAtk ? 0.7 : 0,
+        stalk: c.d < 120 && ready(e, "stalk") && !close ? 1.3 : 0,
+      });
+      if (pick === "combo") yield* combo(c, A.chance(0.3) ? 1 : A.chance(0.55) ? 2 : 3, !1);
+      else if (pick === "leap") yield* leap(c);
+      else if (pick === "throw") yield* throwS();
+      else if (pick === "feint") yield* feint();
+      else if (pick === "stalk") yield* stalk();
+      else {
+        // 쫓기 / 붙어 있는데 칼이 아직이면 웅크려 기다린다
+        if (c.d > 46) {
+          A.play("move"), A.walk(Math.sign(A.dx) || 1, e.speed);
+          (M.dustT = (M.dustT ?? 0) - DT) <= 0 && A.ground && ((M.dustT = 0.22), puff(1));
+        } else if (c.d < 24) A.play("stalk"), A.walk(-Math.sign(A.dx) || 1, e.speed * 0.5), A.face();
+        else A.play("stalk"), A.stop(), A.face();
+        yield 0;
       }
-      // ── 쫓기 / 너무 붙으면 살짝 물러남 ──
-      if (d > 46) {
-        A.play("move"), A.walk(Math.sign(A.dx), e.speed);
-        (M.dustT -= DT) <= 0 && A.ground && ((M.dustT = 0.22), puff(1));
-      } else if (d < 26) {
-        A.play("walk"), A.walk(-Math.sign(A.dx) || 1, e.speed * 0.5), A.face();
-      } else (A.play("idle"), A.stop(), A.face());
-      yield 0;
     }
   },
 });

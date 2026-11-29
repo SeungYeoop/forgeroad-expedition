@@ -489,6 +489,9 @@ export function think(e, dt) {
     fz.teleT = 0;
   }
   fz.last = e.life;
+  fz.armorT > 0 && (fz.armorT -= dt);
+  e._flinchT > 0 && (e._flinchT -= dt);
+  e._brk && e.stunT <= 0 && (e._brk = null);
   // 군기 근처: 행동이 30% 빨라진다
   const ts = e._rallyT > 0 ? 1.3 : 1;
   e._rallyT > 0 && (e._rallyT -= dt);
@@ -589,6 +592,11 @@ export function anim(e) {
   if (!fz || !s) return;
   const a = fz.anim;
   let f;
+  // 가볍게 맞음: 걷기·서 있기 중이면 맞는 그림을 잠깐 (공격 동작은 끊지 않는다)
+  if (e._flinchT > 0 && FLINCH_OK.has(a.name) && s._fi?.hurt) {
+    e.sprite.anims.isPlaying && e.sprite.anims.stop();
+    return void e.sprite.setFrame(s._fi.hurt[1] ?? s._fi.hurt[0]);
+  }
   if (a.name === "hold") f = a.f;
   else {
     const list = s._fi?.[a.name] ?? s.anims?.[a.name] ?? (a.name === "move" ? F.MOVE : F.IDLE);
@@ -604,6 +612,12 @@ export function blocks(e, S) {
 }
 export function damage(e, dmg, C) {
   const s = SPECS[e.def.id];
+  // 최근에 맞은 때 (같은 공격만 반복하는지 몬스터가 읽는다)
+  if (C?.source === "weapon" || C?.source === "special") {
+    const L = (e._hitLog = e._hitLog ?? []);
+    L.push(e.life);
+    L.length > 8 && L.shift();
+  }
   return s?.damage ? s.damage(e, dmg, C) : dmg;
 }
 export function onDie(e) {
@@ -614,5 +628,17 @@ export function onDie(e) {
 
 export function hurtFrame(e) {
   const s = SPECS[e.def.id];
+  // 버팀이 무너짐: 비틀거림·엉덩방아 동작을 경직 시간에 맞춰 재생
+  const B = e._brk, L = B && s?._fi?.[B.kind];
+  if (L) {
+    const k = Math.floor(Math.max(0, Math.min(0.999, (e.host.time.now - B.t0) / B.dur)) * L.length);
+    return L[k];
+  }
   return s?._fi?.hurt?.[0] ?? 8;
+}
+// 가볍게 맞음 (버팀은 남아 있음): 공격 중이 아니면 0.12초 움찔
+const FLINCH_OK = new Set(["idle", "walk", "move", "laugh", "tired", "stalk"]);
+export function flinch(e, C) {
+  if (!e.fz || e.fz.armorT > 0 || !(C?.dmg ?? 1)) return;
+  e._flinchT = 0.12;
 }

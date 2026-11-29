@@ -240,3 +240,37 @@ export function* lurk(e, A, o = {}) {
 }
 // 몸이 반짝 (회복·강화 표시)
 export const glowOn = (e, col, n = 8) => e.host.fx.burst("glow", e.cx, e.cy, n, col);
+
+// ══ 1:1 결투 도구 (2026-11-29) ══ — 몬스터가 플레이어를 "읽고" 수를 고른다
+// 공격 중 버팀: 이 시간 동안은 밀림·버팀 깎임이 줄어든다 (휘두르는 중에 툭 쳐서 끊기지 않게)
+export const armor = (e, t) => (e.fz.armorT = Math.max(e.fz.armorT ?? 0, t));
+// 지금 상황: 거리 · 플레이어가 무엇을 하는 중인지 · 내 체력
+export function read(e, A) {
+  const p = A.p, W = p.weapons, now = e.life;
+  const log = e._hitLog ?? [];
+  return {
+    d: Math.abs(A.dx), ay: Math.abs(A.dy),
+    pAtk: !!W?.attacking?.(), // 휘두르는 중 (준비 포함)
+    pAir: !p.body.onGround,
+    pDash: (p.dashFollowT ?? 9) < 0.5, // 방금 굴렀다
+    pBack: p.facing !== (Math.sign(e.cx - p.cx) || 1), // 나에게 등을 보임
+    pCast: (p.castT ?? 0) > 0,
+    pStun: (p.hurtT ?? 0) > 0 || (p.stunT ?? 0) > 0, // 맞고 휘청이는 중
+    pLow: p.hp < p.maxHp * 0.3,
+    spam: log.filter((t) => now - t < 2.2).length, // 최근 2.2초 동안 내가 맞은 수
+    hp: e.hp / e.maxHp,
+  };
+}
+// 점수로 고르기: opts = { 이름: 점수 } (0 이하 = 못 씀). 바로 전에 쓴 수는 점수를 깎아 같은 수만 되풀이하지 않는다
+export function choose(e, opts) {
+  const M = e.fz.mem, list = Object.entries(opts).filter(([, v]) => v > 0).map(([k, v]) => [k, k === M.lastPick ? v * 0.35 : k === M.lastPick2 ? v * 0.7 : v]);
+  if (!list.length) return null;
+  let t = list.reduce((a, [, v]) => a + v, 0) * Math.random();
+  for (const [k, v] of list) if ((t -= v) <= 0) return ((M.lastPick2 = M.lastPick), (M.lastPick = k), k);
+  return list[0][0];
+}
+// 준비 동작을 한 박자 끌기 (미리 구른 사람 잡기): 준비 마지막 장에서 멈춰 dt초
+export function* delay(e, A, name, dt) {
+  A.hold(name, 99);
+  yield dt;
+}

@@ -1997,6 +1997,7 @@ export function dmgTakenMult(T) {
   const cu = T.statuses.get("curse");
   cu && cu.t > 0 && (m *= 1 + Math.min(0.6, cu.power));
   T._frPetrify > 0 && (m *= 2);
+  m *= brokenMult(T);
   m *= SP.takenHook(T);
   return m;
 }
@@ -2311,6 +2312,8 @@ export function onKill(sc, T) {
   if (!fr) return;
   const p = sc.player;
   const [x, y] = tc(T);
+  // 마무리 한 방: 짧게 멈춤
+  sc.fx.stop(T.isElite ? 0.14 : 0.1);
   if (T.statuses.has("erode")) {
     sc.fx.anim("explode", x, y, { scale: 1.4, tint: 0x9050e0, blend: !0 });
     for (const t of targetsIn(sc, x, y, T._frPitch ? 70 : 46)) t !== T && sc.hitTarget(t, params(sc, null, p.stats.atk * p.atkMult() * 1.2, { el: null, element: "dark", source: "aoe", noReact: !0 }));
@@ -5458,6 +5461,38 @@ export const foeDie = (e) => FOES.onDie(e);
 const BOSS_RUN = { frb0: bossRun0, frb1: bossRun1, frb2: bossRun2, frb3: bossRun3, frb4: bossRun4, frb5: bossRun5, frb6: bossRun6 };
 export const foeBoss = (b, name) => (BOSS_RUN[b.def.id] ? BOSS_RUN[b.def.id](b, name, R) : b.wait(0.5));
 export const foeHurt = (e) => FOES.hurtFrame(e);
+export const foeFlinch = (e, C) => FOES.flinch(e, C);
+// 버팀이 무너짐: 비틀거림(stagger) 또는 강타에 엉덩방아(down). 돌려주는 값 = 경직 초 (그림이 없으면 0 → 엔진 기본)
+export function foeBreak(e, C) {
+  const s = FOES.SPECS[e.def.id];
+  if (!s?.anims?.stagger) return 0;
+  const down = !!(C.heavy || C.knockUp) && s.anims.down && !e.def.flying;
+  const dur = (down ? 1.35 : 0.95) * (e.isElite ? (e.rare ? 0.55 : 0.7) : 1);
+  e._brk = { t0: e.host.time.now, dur: dur * 1000, kind: down ? "down" : "stagger" };
+  e.fz && (e.fz.mem.afterBrk = 1);
+  const sc = e.host;
+  sc.fx.stop(0.09);
+  sc.fx.shake(down ? 3 : 2);
+  sc.fx.burst("dust", e.cx, e.body.y - 2, down ? 8 : 4, 0xc8c0a0);
+  R.j.play("breakHit", down ? 1.1 : 0.85);
+  return dur;
+}
+// 무너진 동안 받는 피해 ×1.3
+const brokenMult = (T) => (T._brk && T.stunT > 0 ? 1.3 : 1);
+// 완벽 회피: 회피(대시)를 시작하고 0.3초 안에 적 공격이 무적에 막혔다 → 잠깐 느려지고 다음 한 방 확정 치명타
+export function dodgeHit(p, S) {
+  const sc = p.host;
+  if (!sc?.fr || sc.dying || p.dashFollowT > 0.3) return;
+  const now = sc.run.time;
+  if ((p._pdLast ?? -9) > now - 0.6) return;
+  p._pdLast = now;
+  p.buff("critNext", 1.6, 1, "crit");
+  sc.timeScale = 0.3;
+  sc.time.delayedCall(260, () => !sc.dying && (sc.timeScale = 1));
+  sc.fx.anim("ring", p.cx, p.cy, { scale: 1.1, tint: 0xcfe8ff });
+  sc.fx.burst("glow", p.cx, p.cy, 10, 0xcfe8ff);
+  R.j.play("perfectDodge", 1);
+}
 export const foeFrame = (id, nm, k) => FOES.frameOf(id, nm, k);
 export const foeEnsure = (scene, id) => FOES.ensure(scene, id);
 // 지역 몬스터 그림 미리 만들기: 그 구역(엔진 지역 ri)이 쓰는 층 띠 몬스터 전부

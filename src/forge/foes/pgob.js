@@ -191,6 +191,8 @@ export function goblinFrame(p = {}) {
   const bhc = hand(B, !0);
   // 뒷손에 쥔 돌 (던지기)
   p.stone && C.part(ellR(bhc[0] + 0.4, bhc[1] - 1.6, 2, 1.8), [0x1c1a18, 0x34302c, 0x4e4a42, 0x6a655a, 0x8a8476, 0xaaa496, 0xcac4b6], { shine: 1, sep: !1 });
+  // 뒷손에 쥔 흙 한 줌 (모래 뿌리기)
+  p.dirt && C.part(U(ellR(bhc[0] + 0.6, bhc[1] - 1.2, 2.6, 1.9), ellR(bhc[0] - 1, bhc[1] - 2.2, 1.4, 1.2)), [0x1a120a, 0x2e2214, 0x46341e, 0x5e482a, 0x7a603a, 0x967a4c, 0xb0965e], { sep: !1 });
   leg(bL, !0);
   // ── 몸통: 살짝 굽은 등 + 똥배 ──
   const sa = Math.atan2(sh[1] - hip[1], sh[0] - hip[0]);
@@ -281,6 +283,9 @@ export const pxGoblin = {
   anims: {
     idle: [8, 10], walk: [8, 10], move: [8, 15], alert: [5, 12, !1], wind: [4, 14, !1], atk: [4, 20, !1],
     wind2: [3, 14, !1], atk2: [4, 20, !1], rec: [3, 12, !1], throw: [6, 15, !1], hop: [4, 12, !1], hurt: [3, 14, !1], laugh: [6, 11],
+    // 1:1 결투 (2026-11-29): 웅크려 간 보기 · 3타 낮게 휘두르기 · 뛰어들기 · 칼 박힘(빈틈) · 모래 · 발악 · 지침 · 비틀거림 · 엉덩방아
+    stalk: [6, 9], wind3: [4, 12, !1], atk3: [4, 18, !1], leapW: [5, 10, !1], leap: [3, 12, !1], stuck: [4, 4.5, !1],
+    sand: [5, 12, !1], rage: [6, 14], tired: [6, 6], stagger: [5, 6, !1], down: [6, 5, !1],
   },
   px(nm, f, n) {
     const t = f / Math.max(1, n - 1), ph = (f / n) * T2;
@@ -310,6 +315,42 @@ export const pxGoblin = {
     if (nm === "hurt") P = [
       { hurt: 1, lean: -0.55, jaw: 1, fa: [-0.3, 0.5], ba: [-0.6, 0.4], fL: [5, 0], bL: [-7, 0], ear: 1 }, { lean: -0.45, jaw: 1, blink: 1, fa: [-0.1, 0.6], ba: [-0.4, 0.4], fL: [5, 0], bL: [-7, 0], ear: 0.8 },
       { lean: -0.15, jaw: 0.5, fa: [0.3, 0.8], fL: [5, 0], bL: [-6, 0], ear: 0.3 }][f];
+    if (nm === "stalk") P = { bob: 2 + Math.abs(Math.sin(ph)) * 0.8, lean: 0.28, fa: [0.95, 0.55], blade: -0.55, ba: [0.6, 0.95], fL: [6 + Math.sin(ph) * 2, Math.max(0, Math.cos(ph)) * 1.4], bL: [-6 - Math.sin(ph) * 2, Math.max(0, -Math.cos(ph)) * 1.4], jaw: 0.6, ear: 0.15 + Math.sin(ph * 2) * 0.1, blink: f === 4 };
+    if (nm === "wind3") P = { lean: L(0, -0.45, t), bob: L(0, 2, t), fa: [L(0.5, -1.3, t), L(0.9, 0.25, t)], blade: L(-0.35, 3.0, t), ba: [L(0.35, 1.2, t), 0.6], fL: [L(5, 8, t), 0], bL: [-7, 0], jaw: t > 0.5 ? 2 : 1, ear: t * 0.6 };
+    if (nm === "atk3") P = [
+      { lean: 0.1, bob: 2, fa: [-0.2, 0.4], blade: 2.1, fL: [9, 0], bL: [-7, 0], jaw: 2 }, { lean: 0.6, bob: 2.5, fa: [1.2, 0.3], blade: 0.6, fL: [11, 0], bL: [-8, 0], jaw: 2, ear: -0.3 },
+      { lean: 0.72, bob: 2, fa: [1.9, 0.1], blade: -0.3, fL: [12, 0], bL: [-9, 0], jaw: 2, ear: -0.4 }, { lean: 0.55, bob: 1.5, fa: [1.6, 0.4], blade: -0.8, fL: [11, 0], bL: [-8, 0], jaw: 1 }][f];
+    if (nm === "leapW") P = { bob: L(1, 4.2, t), lean: L(0.2, 0.55, t), fa: [L(-0.6, -2.6, t), L(0, -0.4, t)], blade: L(-1.2, -1.9, t), ba: [L(0.4, -0.3, t), 0.8], fL: [6, 0], bL: [-7, 0], jaw: t > 0.4 ? 2 : 1, ear: L(0.4, 1, t) };
+    if (nm === "leap") P = [
+      { bob: -1, lean: 0.3, fL: [4, 4], bL: [-3, 5], fa: [-2.4, -0.3], blade: -1.6, ba: [-0.6, 0.6], jaw: 2, ear: 1 },
+      { bob: -0.5, lean: 0.55, fL: [6, 3], bL: [-4, 4], fa: [0.4, 0.6], blade: 1.2, ba: [-0.4, 0.6], jaw: 2, ear: 0.6 },
+      { bob: 0, lean: 0.65, fL: [7, 2], bL: [-5, 3], fa: [1.0, 0.5], blade: 1.4, ba: [-0.2, 0.6], jaw: 2, ear: 0.3 }][f];
+    if (nm === "stuck") P = [
+      { bob: 5, lean: 0.85, fa: [1.3, 0.9], blade: 1.5, fL: [9, 0], bL: [-6, 0], jaw: 2, ear: -0.3, ba: [0.8, 0.6] },
+      { bob: 4.5, lean: 0.75, fa: [1.25, 0.95], blade: 1.5, fL: [9, 0], bL: [-6, 0], jaw: 1, ear: 0, ba: [0.9, 0.7], blink: 1 },
+      { bob: 3, lean: 0.3, fa: [1.0, 1.15], blade: 1.42, fL: [8, 0], bL: [-8, 0], jaw: 2, ear: 0.7, ba: [-0.2, 0.8] },
+      { bob: 3.5, lean: 0.4, fa: [1.05, 1.1], blade: 1.46, fL: [8, 0], bL: [-8, 0], jaw: 2, ear: 0.9, ba: [-0.4, 0.8] }][f];
+    if (nm === "sand") P = [
+      { bob: 3, lean: 0.6, ba: [1.4, 0.2], fa: [0.3, 1.0], blade: -0.8, fL: [7, 0], bL: [-6, 0], jaw: 1 },
+      { bob: 4, lean: 0.72, ba: [1.6, 0.1], dirt: 1, fa: [0.3, 1.0], blade: -0.8, fL: [7, 0], bL: [-6, 0], jaw: 1, ear: 0.3 },
+      { bob: 0.5, lean: -0.25, ba: [-1.8, -0.5], dirt: 1, fa: [0.6, 0.9], blade: -0.5, fL: [7, 0], bL: [-7, 0], jaw: 2, ear: 0.6 },
+      { bob: 0, lean: 0.45, ba: [1.6, 0.0], fa: [0.5, 0.9], blade: -0.4, fL: [9, 0], bL: [-7, 0], jaw: 2, ear: -0.2 },
+      { bob: 0, lean: 0.3, ba: [1.1, 0.3], fa: [0.5, 0.9], blade: -0.4, fL: [8, 0], bL: [-6, 0], jaw: 1 }][f];
+    if (nm === "rage") P = { lean: 0.15 + (f % 2 ? 0.08 : -0.05), bob: f % 2, jaw: 2, ear: -0.45, fa: [0.9 + ((f % 3) - 1) * 0.12, 0.5], blade: -0.9 + ((f % 3) - 1) * 0.1, ba: [0.9, 1.3 - (f % 2) * 0.2], fL: [6 + (f % 2), 0], bL: [-6, 0] };
+    if (nm === "tired") P = { lean: 0.55, bob: 2.5 + Math.sin(ph) * 0.6, jaw: f % 3 === 0 ? 2 : 1, fa: [0.15, 0.15], blade: 1.2, ba: [0.3, 0.1], fL: [6, 0], bL: [-6, 0], ear: -0.5, blink: f === 4 };
+    if (nm === "stagger") P = [
+      { lean: -0.75, jaw: 2, blink: 1, fa: [-1.4, 0.4], blade: -2.9, ba: [-0.9, 0.4], fL: [6, 0], bL: [-9, 0], ear: 1 },
+      { lean: -0.9, bob: 1, jaw: 2, fa: [-1.2, 0.6], blade: -2.6, ba: [-0.8, 0.5], fL: [4, 2], bL: [-10, 0], ear: 1, blink: 1 },
+      { lean: -0.7, bob: 1.5, jaw: 1, fa: [-0.6, 0.8], blade: -1.8, ba: [-0.4, 0.5], fL: [3, 0], bL: [-8, 0], ear: 0.8, blink: 1 },
+      { lean: -0.4, bob: 1, jaw: 1, fa: [0, 0.9], blade: -1.0, ba: [0, 0.5], fL: [4, 0], bL: [-7, 0], ear: 0.5 },
+      { lean: -0.15, jaw: 0.5, fa: [0.4, 0.9], blade: -0.5, fL: [5, 0], bL: [-6, 0], ear: 0.2 }][f];
+    if (nm === "down") P = [
+      { lean: -0.9, bob: 2, jaw: 2, blink: 1, fa: [-1.6, 0.3], blade: -2.6, ba: [-1, 0.4], fL: [8, 4], bL: [-4, 2], ear: 1 },
+      { lean: -0.7, bob: 8, jaw: 1, fa: [-0.4, 0.9], blade: 0.8, ba: [-0.8, 0.9], fL: [11, 2], bL: [8, 0], ear: 1, blink: 1 },
+      { lean: -0.8, bob: 8.5, jaw: 1, fa: [-0.3, 0.9], blade: 0.9, ba: [-0.9, 0.9], fL: [12, 1], bL: [9, 0], ear: 1.1, blink: 1 },
+      { lean: -0.6, bob: 8, jaw: 1, fa: [-0.1, 0.9], blade: 0.9, ba: [-0.6, 0.9], fL: [11, 1], bL: [8, 0], ear: 0.6 },
+      { lean: 0.5, bob: 5, jaw: 1, fa: [0.8, 0.6], blade: 0.9, ba: [1.2, 0.3], fL: [6, 0], bL: [-3, 0], ear: 0.3 },
+      { lean: 0.3, bob: 2, jaw: 0.5, fa: [0.5, 0.9], blade: -0.35, fL: [5, 0], bL: [-5, 0], ear: 0.1 }][f];
     if (nm === "laugh") P = { lean: -0.3 + (f % 2) * 0.12, bob: (f % 2) * 1, jaw: f % 2 ? 1 : 2, ear: 0.4 + (f % 2) * 0.4, fa: [0.2 + (f % 2) * 0.15, 1.3], ba: [0.6, 1.2], blink: f % 3 === 1 };
     return goblinFrame(P);
   },

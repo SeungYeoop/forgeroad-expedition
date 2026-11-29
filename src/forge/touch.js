@@ -60,7 +60,7 @@ const BTN = [
   { id: "spc", label: "특수", r: 21, b: 27, s: 13, pad: 3, cls: "play" },
   { id: "grd", label: "막기", r: 50, b: 4, s: 13, key: "DOWN", cls: "play runonly" },
   { id: "q", label: "Q", r: 39, b: 25, s: 13, key: "Q", cls: "play" },
-  { id: "e", label: "E", sub: "상호작용", r: 31, b: 42, s: 13, key: "E", cls: "play" },
+  { id: "e", label: "F", sub: "상호작용", r: 31, b: 42, s: 13, key: "F", cls: "play" },
   { id: "r", label: "R", r: 15, b: 50, s: 13, key: "R", cls: "play" },
   { id: "bag", label: "가방", t: 3, r: 16, s: 11, key: "TAB", cls: "play runonly sq" },
   { id: "pause", label: "Ⅱ", t: 3, r: 3, s: 11, key: "ESC", cls: "play sq" },

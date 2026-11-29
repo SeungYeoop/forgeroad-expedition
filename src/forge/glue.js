@@ -4120,7 +4120,7 @@ export function pauseUI(h, view, L) {
   });
 }
 // 설정 창 (거점·타이틀의 Ne 창 P): 왼쪽 설정 줄 · 오른쪽 조작표
-const KEYS = [["이동", "A · D"], ["점프 (2단)", "Space · W"], ["대시", "Shift"], ["막기", "S · ↓"], ["발판 내려가기", "S + Space"], ["공격 (누르면 모으기)", "좌클릭"], ["특수 동작", "우클릭"], ["기술 · 마법", "Q · E · R"], ["상호작용 (거점)", "E"], ["가방", "Tab"], ["지도", "M"], ["운명 보드", "V"], ["귀환", "B"], ["메뉴", "Esc"]];
+const KEYS = [["이동", "A · D"], ["점프 (2단)", "Space · W"], ["대시", "Shift"], ["막기", "S · ↓"], ["발판 내려가기", "S + Space"], ["공격 (누르면 모으기)", "좌클릭"], ["특수 동작", "우클릭"], ["기술 · 마법", "Q · E · R"], ["상호작용 · 줍기", "F"], ["가방", "Tab"], ["지도", "M"], ["운명 보드", "V"], ["귀환", "B"], ["메뉴", "Esc"]];
 export function settingsBuild(P) {
   const h = P.scene, add = (o) => (o.setScrollFactor(0), P.objs.push(o), o);
   const W = R.ot, Hh = R.xt, PW = 420, PH = 280, px = Math.round((W - PW) / 2), py = Math.round((Hh - PH) / 2);

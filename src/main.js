@@ -7178,13 +7178,7 @@ const Bs = (A) => A.theme ?? A.id,
       gold: 800,
       check: (A) => Object.values(A.skills).some((S) => S >= 5),
     },
-    {
-      id: "train100",
-      name: "단련의 끝",
-      desc: "훈련소 능력치 합계 Lv100을 달성한다",
-      gold: 4e3,
-      check: (A) => us(A.training) >= 100,
-    },
+    // 훈련소는 없앴다 (2026-11-29) — "단련의 끝" 업적도 뺐다
   ],
   zi = Object.fromEntries(We.map((A) => [A.id, A]));
 function Is(A) {
@@ -15069,7 +15063,6 @@ class pr extends zt.Scene {
       OPEN = {
         forge: () => new (P().FrShop)(this, cl, ["weapon"], "대장간 · 무기"),
         armory: () => new (P().FrShop)(this, cl, ["armor"], "방어구 상점 · 방어구"),
-        training: () => new (P().Training)(this, cl),
         destiny: () => (FG.toggleDestiny(this), null),
         dojo: () => new (P().FrShop)(this, cl, ["skill"], "기술 도장 · 스킬"),
         lab: () => new (P().FrShop)(this, cl, ["magic"], "마법 연구소 · 마법"),
@@ -15279,8 +15272,8 @@ class pr extends zt.Scene {
       (t.special = !a && !bg && h.rightButtonDown() && !this.rmbHeld),
       (this.rmbHeld = h.rightButtonDown()),
       (t.swap = m(R.ONE) ? 0 : m(R.TWO) ? 1 : -1),
-      (t.skills = [!a && !bg && m(R.Q), !1, !a && !bg && m(R.R), !a && !bg && m(R.F)]));
-    let o = !bg && m(R.E);
+      (t.skills = [!a && !bg && m(R.Q), !1, !a && !bg && m(R.R), !1]));
+    let o = !bg && m(R.F); // 상호작용 키 F (2026-11-29)
     let n = m(R.ESC);
     bg && n && (FG.closeBagHub(this), (n = !1));
     const
@@ -15336,7 +15329,7 @@ class pr extends zt.Scene {
       this.fx.hitstop > 0 && (this.fx.hitstop -= E),
       this.near && !a)
     ) {
-      const l = this.near.id === "exit" ? "[E] 탐험 시작 (0m부터)" : this.near.exit ? `[E] ${this.near.name} 으로 출발` : `[E] ${this.near.name}`;
+      const l = this.near.id === "exit" ? "[F] 탐험 시작 (0m부터)" : this.near.exit ? `[F] ${this.near.name} 으로 출발` : `[F] ${this.near.name}`;
       (this.prompt
         .setText(l)
         .setPosition(this.near.x, bt - 64)
@@ -19019,8 +19012,9 @@ class Er extends zt.Scene {
       (h.swap = R(T.ONE) ? 0 : R(T.TWO) ? 1 : -1));
     const G = FG.guard(this, T.DOWN.isDown || (T.S.isDown && !T.SPACE.isDown), R(T.DOWN));
     G && ((h.attackHeld = !1), (h.special = !1), (h.dash = !1));
-    let v = R(T.E);
-    ((h.interact = !1), (h.skills = [R(T.Q), !1, R(T.R), R(T.F)]));
+    // 상호작용 키 F (2026-11-29): 건물 · 포탈 · 상자 · 줍기. E는 늘 기술
+    let v = R(T.F);
+    ((h.interact = !1), (h.skills = [R(T.Q), R(T.E), R(T.R), !1]));
     // 가방이 열려 있으면 걷기·점프만 (알비온식: 게임은 멈추지 않는다)
     FG.bagBlocks(this) && ((h.attackHeld = !1), (h.special = !1), (h.skills = [!1, !1, !1, !1]), (v = !1));
     const o = this.pad;
@@ -19052,7 +19046,7 @@ class Er extends zt.Scene {
         ((h.aimX = n.cx + e * 120), (h.aimY = i));
       }
     }
-    v && (this.evm.nearest ? (h.interact = !0) : (h.skills[1] = !0));
+    v && this.evm.nearest && (h.interact = !0);
   }
   update(T, C) {
     var a, v, o;
@@ -19127,7 +19121,7 @@ class Er extends zt.Scene {
         this.promptKey.setPosition(this.prompt.x - 9, t.y - 46).setVisible(!0),
         this.promptKeyText ||
           (this.promptKeyText = this.add
-            .text(0, 0, "E", { fontFamily: ii, fontSize: "10px", color: "#302830" })
+            .text(0, 0, "F", { fontFamily: ii, fontSize: "10px", color: "#302830" })
             .setOrigin(0.5)
             .setDepth(71)),
         this.promptKeyText.setPosition(this.promptKey.x, this.promptKey.y - 1).setVisible(!0))

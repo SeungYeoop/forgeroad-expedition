@@ -57,6 +57,7 @@ import { paintDeco } from "./natdeco.js";
 import * as FZ2 from "./furnace.js";
 import * as SHOP from "./shopart.js";
 import * as LT from "./loot.js";
+import * as CHA from "./chestart.js";
 
 let R = null; // 엔진 참조 (main.js가 bind로 넘김)
 const ORIG_W = {};
@@ -2450,8 +2451,10 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
   tier = Math.max(0, Math.min(3, tier | 0));
   const col = CHS.TIER_COLOR[tier], name = CHS.TIER_NAME[tier];
   const ADD = R.zt.BlendModes.ADD;
-  const glow = sc.add.image(x, y - 12, "vx_glow").setTint(col).setBlendMode(ADD).setDepth(5).setAlpha(0).setScale(0.7 + tier * 0.18);
-  const spr = sc.add.sprite(x, y + 1, `fr_chest${tier}`, st.opened ? 3 : 0).setOrigin(0.5, 1).setDepth(6);
+  // 상자 크기 1.5배 (2026-11-30)
+  const CS = 1.5;
+  const glow = sc.add.image(x, y - 18, "vx_glow").setTint(col).setBlendMode(ADD).setDepth(5).setAlpha(0).setScale((0.7 + tier * 0.18) * CS);
+  const spr = sc.add.sprite(x, y + 1, `fr_chest${tier}`, st.opened ? 3 : 0).setOrigin(0.5, 1).setScale(CS).setDepth(6);
   const bar = sc.add.graphics().setDepth(40);
   const v = { chunk: null, x, y, sprites: [spr, glow, bar], alive: !0 };
   const guards = () => (o.camp ? (sc.enemies ?? []).filter((e) => !e.dead && !e.removed && e.opts?.camp === o.camp && Math.hypot(e.cx - x, e.body.y - y) < 420).length : 0);
@@ -2480,9 +2483,9 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
       ch.t += dt;
       const f = Math.min(1, ch.t / ch.dur), W = 34;
       bar.clear();
-      bar.fillStyle(0x0a0808, 0.85).fillRect(x - W / 2 - 1, y - 40, W + 2, 5);
-      bar.fillStyle(col, 1).fillRect(x - W / 2, y - 39, W * f, 3);
-      bar.fillStyle(0xffffff, 0.4).fillRect(x - W / 2, y - 39, W * f, 1);
+      bar.fillStyle(0x0a0808, 0.85).fillRect(x - W / 2 - 1, y - 52, W + 2, 5);
+      bar.fillStyle(col, 1).fillRect(x - W / 2, y - 51, W * f, 3);
+      bar.fillStyle(0xffffff, 0.4).fillRect(x - W / 2, y - 51, W * f, 1);
       // 상자가 덜컹거리고 빛이 점점 세진다
       spr.setPosition(x + (Math.random() - 0.5) * (1 + f * 2), y + 1);
       glow.setAlpha(0.2 + f * 0.6);
@@ -2577,25 +2580,24 @@ function openChestWin(sc, st, tier) {
   sc.fr.__chest = st;
   openBagOn(h, sc, { free: !1, legend: !1, chest: st, chestTier: tier });
 }
-// ── 상자 창 (왼쪽): 상자 이름 · 내용물 6×4 · 모두 가져가기 ──
+// ── 상자 창 (왼쪽, 2026-11-30 진짜 상자): 젖힌 뚜껑 이름판 · 천 깐 안쪽에 내용물 6×4 · 앞판 아래 모두 가져가기 ──
 function albChestWin(h, B, add, slotBox) {
-  const sc = B.sc, fr = sc.fr, { ct } = R, st = B.opts.chest, tier = B.opts.chestTier ?? 0;
-  const AX = 4, AY = 8, AW = FZW, CH = 214;
-  add(h.add.image(AX, AY, ALB.darkPanelKey(h, AW, CH, 19)).setOrigin(0).setDepth(90.5));
-  add(h.add.zone(AX, AY, AW, CH).setOrigin(0).setInteractive().setDepth(90.6));
-  add(h.add.image(AX + 4, AY + 4, ALB.ironKey(h, AW - 8, 16)).setOrigin(0).setDepth(91));
-  add(ct(h, AX + 12, AY + 7, CHS.TIER_NAME[tier], "tiny", CHS.TIER_CSS[tier], { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 1 }).setDepth(95));
+  const sc = B.sc, fr = sc.fr, { ct } = R, st = B.opts.chest, tier = B.opts.chestTier ?? 0, ADD = R.zt.BlendModes.ADD;
+  const AX = 4, AY = 8, L = CHA.CL;
+  add(h.add.image(AX, AY, CHA.chestWinKey(h, tier)).setOrigin(0).setDepth(91));
+  add(h.add.zone(AX, AY, CHA.CW, CHA.CH).setOrigin(0).setInteractive().setDepth(90.6));
   const items = st.contents ?? [];
-  add(ct(h, AX + AW - 12, AY + 7, `${items.filter(Boolean).length}`, "tiny", "#c8b49a", { ...ALB.darkStyle }).setOrigin(1, 0).setDepth(95));
-  const PX = AX + 4, PY = AY + 24, PW = AW - 8, PH = CH - 28;
-  add(h.add.image(PX, PY, ALB.parchKey(h, PW, PH, { seed: 51, tone: -0.04 })).setOrigin(0).setDepth(92));
-  // 등급 빛 (뒤에 은은히)
-  const gl = add(h.add.image(AX + AW / 2, PY + 70, "vx_glow").setTint(CHS.TIER_COLOR[tier]).setBlendMode(R.zt.BlendModes.ADD).setDepth(92.1).setScale(6, 3).setAlpha(0.12 + tier * 0.04));
-  h.tweens.add({ targets: gl, alpha: gl.alpha * 0.5, duration: 900, yoyo: !0, repeat: -1 });
-  const COLS = 6, GAP = 39, GX = PX + Math.round((PW - (COLS - 1) * GAP) / 2), GY = PY + 24;
-  const N = Math.max(24, items.length);
-  for (let i = 0; i < Math.min(24, N); i++) slotBox(GX + (i % COLS) * GAP, GY + Math.floor(i / COLS) * GAP, { where: "chest", key: i }, { type: "chest", key: i }, "alb");
-  albBtn(h, add, PX + 10, PY + PH - 22, PW - 20, "모두 가져가기", () => {
+  // 이름판
+  add(ct(h, AX + L.plate[0], AY + L.plate[1] - 5, CHS.TIER_NAME[tier], "small", CHS.TIER_CSS[tier], { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(0.5, 0).setDepth(95));
+  // 안쪽에서 새어 나오는 등급 빛 (황금 · 전설은 더 밝게)
+  const [cx0, cy0, cx1, cy1] = L.cav;
+  const gl = add(h.add.image(AX + (cx0 + cx1) / 2, AY + cy0 + 10, "vx_glow").setTint(CHS.TIER_COLOR[tier]).setBlendMode(ADD).setDepth(92).setScale(8, 2).setAlpha(0.1 + tier * 0.07));
+  h.tweens.add({ targets: gl, alpha: gl.alpha * 0.45, duration: 1100, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
+  tier >= 2 && add(h.add.particles(AX + (cx0 + cx1) / 2, AY + cy0 + 6, "vx_px", { x: { min: -100, max: 100 }, speedY: { min: -26, max: -8 }, lifespan: 1400, frequency: tier === 3 ? 70 : 160, tint: tier === 3 ? [0xd8a0ff, 0xfff0b0] : [0xfff0a0, 0xffd060], alpha: { start: 0.9, end: 0 }, blendMode: ADD }).setDepth(92.2));
+  // 내용물 칸 (천 위)
+  const COLS = 6, GAP = 39, GX = AX + Math.round((cx0 + cx1 - (COLS - 1) * GAP) / 2), GY = AY + cy0 + 22;
+  for (let i = 0; i < 24; i++) slotBox(GX + (i % COLS) * GAP, GY + Math.floor(i / COLS) * GAP, { where: "chest", key: i }, { type: "chest", key: i }, "alb");
+  albBtn(h, add, AX + 70, AY + L.btnY, CHA.CW - 140, "모두 가져가기", () => {
     let n = 0, full = !1;
     for (let i = 0; i < items.length; i++) if (items[i]) backToBag(fr, items[i]) ? ((items[i] = null), n++) : (full = !0);
     n && R.j.play("coin", 0.8);

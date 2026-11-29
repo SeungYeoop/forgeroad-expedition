@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>포지로드 맵 갤러리</title>
+<style>
+  :root {
+    --bg: #110e0c; --panel: #1c1714; --panel2: #241d18; --line: #3d3331; --line2: #5a4a3e;
+    --ink: #f4e6d0; --dim: #a89a8a; --gold: #e8c890; --gold2: #ffe0a0;
+    --blue: #6aa8ff; --yellow: #ffd060;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; }
+  body { background: radial-gradient(1200px 600px at 50% -200px, #2a1e14 0%, var(--bg) 70%) fixed; }
+  header { max-width: 1280px; margin: 0 auto; padding: 36px 16px 8px; }
+  h1 { margin: 0; font-size: 30px; letter-spacing: 0.04em; color: var(--gold2); text-shadow: 0 2px 0 #000, 0 0 24px rgba(255,160,64,.25); }
+  .rule { height: 1px; margin: 14px 0 18px; background: linear-gradient(90deg, transparent, #d8a860 20%, #d8a860 80%, transparent); opacity: .6; }
+  .meta { color: var(--dim); font-size: 13px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .tab { appearance: none; border: 1px solid var(--line2); background: linear-gradient(#2c241e, #1a1512); color: var(--gold); font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 3px; cursor: pointer; clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px); }
+  .tab:hover { color: var(--gold2); border-color: #8a6a44; }
+  .tab[aria-pressed="true"] { background: linear-gradient(#a8202e, #520812); color: #ffe6a8; border-color: #d8a050; }
+  main { max-width: 1280px; margin: 0 auto; padding: 8px 16px 64px; }
+  h2 { font-size: 15px; color: var(--dim); font-weight: 600; margin: 30px 0 10px; display: flex; align-items: center; gap: 8px; }
+  h2 .dot { width: 10px; height: 10px; border-radius: 2px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; cursor: zoom-in; transition: border-color .15s, transform .15s; }
+  .card:hover { border-color: #8a6a44; transform: translateY(-2px); }
+  .thumb { aspect-ratio: 1 / 1; background: #0a0807; overflow: hidden; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; image-rendering: auto; }
+  .info { padding: 10px 12px 12px; border-top: 1px solid var(--line); background: linear-gradient(var(--panel2), var(--panel)); }
+  .name { font-size: 17px; font-weight: 700; color: var(--ink); display: flex; align-items: baseline; gap: 8px; }
+  .id { font-size: 11px; color: #7a6a5a; font-family: ui-monospace, Consolas, monospace; font-weight: 400; }
+  .desc { font-size: 13px; color: var(--dim); margin-top: 3px; }
+  .chips { display: flex; gap: 6px; margin-top: 8px; }
+  .chip { font-size: 11px; padding: 2px 7px; border-radius: 2px; background: #0e0b09; border: 1px solid var(--line); color: var(--dim); }
+  .chip.blue { color: var(--blue); border-color: #2a4a7a; }
+  .chip.yellow { color: var(--yellow); border-color: #6a5420; }
+  .missing { display: grid; place-items: center; height: 100%; color: #5a4a3e; font-size: 13px; }
+  /* 크게 보기 */
+  .lb { position: fixed; inset: 0; background: rgba(6,5,4,.94); display: none; flex-direction: column; z-index: 10; }
+  .lb.on { display: flex; }
+  .lbbar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: #15110e; }
+  .lbbar .t { font-weight: 700; color: var(--gold2); }
+  .lbbar .s { color: var(--dim); font-size: 13px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lbbar button { appearance: none; background: #241d18; color: var(--gold); border: 1px solid var(--line2); font: inherit; font-size: 13px; padding: 5px 10px; cursor: pointer; border-radius: 3px; }
+  .lbbar button:hover { color: var(--gold2); }
+  .lbview { flex: 1; overflow: auto; cursor: grab; }
+  .lbview.drag { cursor: grabbing; }
+  .lbview img { display: block; margin: 0 auto; image-rendering: pixelated; }
+  @media (max-width: 520px) { h1 { font-size: 24px; } .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>포지로드 맵 갤러리</h1>
+  <div class="rule"></div>
+  <div class="meta" id="meta"></div>
+  <div class="tabs" id="tabs"></div>
+</header>
+<main id="main"></main>
+<div class="lb" id="lb" role="dialog" aria-modal="true">
+  <div class="lbbar"><span class="t" id="lbT"></span><span class="s" id="lbS"></span>
+    <button id="lbFit">화면에 맞춤</button><button id="lbFull">원래 크기</button><button id="lbX">닫기 ✕</button></div>
+  <div class="lbview" id="lbV"><img id="lbI" alt="" draggable="false"></div>
+</div>
+<script>
+// 구역 목록: 이름 · 설명 · 층(지상·하늘·동굴) · 위험(파랑·노랑). 그림 = maps/<id>.webp (보기) · maps/<id>_big.webp (크게)
+const Z = [
+  ["g1_0", "그래스메어", "거점 동쪽 초원 들판"],
+  ["gm1_0", "모스바크", "이끼 거목 숲"],
+  ["g0_m1", "그린스텝", "하늘 입문 · 계단식 풀섬"],
+  ["g1_m1", "스톤브리지", "큰 섬과 돌다리 · 섬 속 유적"],
+  ["gm1_m1", "리프크라운", "나무 수관과 새 둥지 섬"],
+  ["g0_1", "아이언베인", "쇠맥 광산 도시"],
+  ["g1_1", "드립스톤", "물에 잠긴 석회 동굴"],
+  ["gm1_1", "루트홀로우", "고목 뿌리 밑 세상"],
+  ["g0_m2", "글래스블룸", "수정 온실 군도"],
+  ["g1_m2", "애쉬펠", "사슬에 묶인 폐허 군도"],
+  ["gm1_m2", "모스스파이어", "하늘 수도원 군도"],
+  ["gm2_m2", "스포어캡", "떠다니는 버섯 갓 군도"],
+  ["g2_m2", "앰버홀드", "기사단 공중 성채"],
+  ["g2_m1", "듄미스트", "신기루 오아시스 군도"],
+  ["gm2_m1", "보그플로트", "떠오른 늪 덩어리"],
+  ["g2_0", "글리머샌즈", "유리 첨탑 숲 · 모래 벌레 굴"],
+  ["gm2_0", "블랙펜", "까마귀 첨탑 · 진흙 속 마을"],
+  ["g2_1", "샌드글래스", "모래시계 동굴"],
+  ["gm2_1", "마이어루트", "지하 맹그로브 수상 마을"],
+  ["g0_2", "섀도웰", "심연 벼랑 도시"],
+  ["g1_2", "본디프", "거대 짐승 화석 무덤"],
+  ["gm1_2", "웹크로프트", "거미 여왕의 둥지"],
+  ["g2_2", "미러딥", "거울 미궁"],
+  ["gm2_2", "미스트혼", "안개 사슴의 성역"],
+].map(([id, name, desc]) => {
+  const m = id.match(/^g(m?)(\d)_(m?)(\d)$/), x = (m[1] ? -1 : 1) * +m[2], y = (m[3] ? -1 : 1) * +m[4];
+  return { id, name, desc, layer: y === 0 ? "지상" : y < 0 ? "하늘" : "동굴", ring: Math.max(Math.abs(x), Math.abs(y)) };
+});
+const RING = { 1: ["파랑", "위험 낮음", "blue", "#6aa8ff"], 2: ["노랑", "위험", "yellow", "#ffd060"] };
+const TABS = [["전체", () => !0], ["파랑", (z) => z.ring === 1], ["노랑", (z) => z.ring === 2], ["지상", (z) => z.layer === "지상"], ["하늘", (z) => z.layer === "하늘"], ["동굴", (z) => z.layer === "동굴"]];
+let tab = 0;
+try { tab = +(localStorage.getItem("mg_tab") ?? 0) || 0; } catch (e) {}
+document.getElementById("meta").textContent = `구역 ${Z.length}곳 · 시드 1 · 탐험마다 지형은 새로 만들어진다`;
+const tabsEl = document.getElementById("tabs"), main = document.getElementById("main");
+TABS.forEach(([label], i) => {
+  const b = document.createElement("button");
+  b.className = "tab"; b.textContent = label;
+  b.onclick = () => { tab = i; try { localStorage.setItem("mg_tab", i); } catch (e) {} render(); };
+  tabsEl.appendChild(b);
+});
+function render() {
+  [...tabsEl.children].forEach((b, i) => b.setAttribute("aria-pressed", i === tab));
+  main.innerHTML = "";
+  const list = Z.filter(TABS[tab][1]);
+  for (const r of [1, 2]) {
+    const L = list.filter((z) => z.ring === r);
+    if (!L.length) continue;
+    const [nm, lab, cls, col] = RING[r];
+    const h = document.createElement("h2");
+    h.innerHTML = `<span class="dot" style="background:${col}"></span>${nm} · ${lab} <span style="color:#5a4a3e">${L.length}</span>`;
+    main.appendChild(h);
+    const g = document.createElement("div");
+    g.className = "grid";
+    for (const z of L) {
+      const c = document.createElement("div");
+      c.className = "card";
+      c.innerHTML = `<div class="thumb"><img loading="lazy" alt="${z.name} 지도" src="maps/${z.id}.webp"></div>
+        <div class="info"><div class="name">${z.name}<span class="id">${z.id}</span></div><div class="desc">${z.desc}</div>
+        <div class="chips"><span class="chip ${cls}">${nm}</span><span class="chip">${z.layer}</span></div></div>`;
+      c.querySelector("img").onerror = (ev) => (ev.target.parentNode.innerHTML = '<div class="missing">그림 준비 중</div>');
+      c.onclick = () => open(z);
+      g.appendChild(c);
+    }
+    main.appendChild(g);
+  }
+}
+// ── 크게 보기: 끌어서 이동 · 맞춤/원래 크기 ──
+const lb = document.getElementById("lb"), V = document.getElementById("lbV"), I = document.getElementById("lbI");
+let fit = !0;
+function size() {
+  if (!I.naturalWidth) return;
+  if (fit) { const k = Math.min(V.clientWidth / I.naturalWidth, V.clientHeight / I.naturalHeight); I.style.width = Math.floor(I.naturalWidth * k) + "px"; }
+  else I.style.width = I.naturalWidth + "px";
+}
+function open(z) {
+  document.getElementById("lbT").textContent = z.name;
+  document.getElementById("lbS").textContent = `${z.desc} · ${RING[z.ring][0]} · ${z.layer}`;
+  fit = !0;
+  I.onload = size;
+  I.onerror = () => (I.src = `maps/${z.id}.webp`);
+  I.src = `maps/${z.id}_big.webp`;
+  lb.classList.add("on");
+  document.body.style.overflow = "hidden";
+}
+const close = () => (lb.classList.remove("on"), (document.body.style.overflow = ""), (I.src = ""));
+document.getElementById("lbX").onclick = close;
+document.getElementById("lbFit").onclick = () => ((fit = !0), size());
+document.getElementById("lbFull").onclick = () => ((fit = !1), size());
+addEventListener("keydown", (e) => e.key === "Escape" && close());
+addEventListener("resize", size);
+// 이미지를 누르면 그 자리를 중심으로 원래 크기 ↔ 맞춤
+I.addEventListener("click", (e) => {
+  if (moved) return;
+  const rx = e.offsetX / I.clientWidth, ry = e.offsetY / I.clientHeight;
+  fit = !fit; size();
+  if (!fit) V.scrollTo(rx * I.clientWidth - V.clientWidth / 2, ry * I.clientHeight - V.clientHeight / 2);
+});
+let drag = null, moved = !1;
+V.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, sl: V.scrollLeft, st: V.scrollTop }; moved = !1; V.classList.add("drag"); });
+addEventListener("pointermove", (e) => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; Math.abs(dx) + Math.abs(dy) > 4 && (moved = !0); V.scrollLeft = drag.sl - dx; V.scrollTop = drag.st - dy; });
+addEventListener("pointerup", () => { drag = null; V.classList.remove("drag"); });
+render();
+</script>
+</body>
+</html>

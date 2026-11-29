@@ -8677,11 +8677,11 @@ class Bn extends zt.Scene {
       { label: this.recovered ? "지난 탐험 이어보기" : "모험 시작", sub: "", primary: true, act: () => this.go() },
       { label: "기록 게시판", sub: "", col: 0, act: () => this.openPanel(() => new (FG.panels().Board)(this, () => this.closePanel())) },
       { label: "설정", sub: "", col: 1, act: () => this.openPanel(() => new dr(this, () => this.closePanel(), () => {})) },
-      { label: "데이터 초기화", sub: "", small: true,
+      { label: "초기화", sub: "", small: true, half: 1,
         act: () => {
           if (!this.wipeArmed) {
             this.wipeArmed = true;
-            this.menu[3].P.set("한 번 더 눌러 초기화");
+            this.menu[3].P.set("한 번 더");
             this.wipeTimer = this.time.delayedCall(4000, () => this.cancelWipe());
             j.play("error");
             return;
@@ -8689,6 +8689,8 @@ class Bn extends zt.Scene {
           it.reset();
           this.scene.restart({ recovered: null });
         } },
+      // 맵 갤러리: 모든 구역 지도 그림 (새 탭, map-gallery.html)
+      { label: "맵 갤러리", sub: "", small: true, half: 0, act: () => window.open("map-gallery.html", "_blank") },
     ];
     const T2 = FG.buildTitle(this, {
       ground: bt,

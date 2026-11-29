@@ -2452,7 +2452,7 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
   const col = CHS.TIER_COLOR[tier], name = CHS.TIER_NAME[tier];
   const ADD = R.zt.BlendModes.ADD;
   // 상자 크기 1.5배 (2026-11-30)
-  const CS = 1.5;
+  const CS = 1.25; // 상자 크기 (2026-11-30: 1.5 → 1.25)
   const glow = sc.add.image(x, y - 18, "vx_glow").setTint(col).setBlendMode(ADD).setDepth(5).setAlpha(0).setScale((0.7 + tier * 0.18) * CS);
   const spr = sc.add.sprite(x, y + 1, `fr_chest${tier}`, st.opened ? 3 : 0).setOrigin(0.5, 1).setScale(CS).setDepth(6);
   const bar = sc.add.graphics().setDepth(40);
@@ -2484,9 +2484,9 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
       ch.t += dt;
       const f = Math.min(1, ch.t / ch.dur), W = 34;
       bar.clear();
-      bar.fillStyle(0x0a0808, 0.85).fillRect(x - W / 2 - 1, y - 52, W + 2, 5);
-      bar.fillStyle(col, 1).fillRect(x - W / 2, y - 51, W * f, 3);
-      bar.fillStyle(0xffffff, 0.4).fillRect(x - W / 2, y - 51, W * f, 1);
+      bar.fillStyle(0x0a0808, 0.85).fillRect(x - W / 2 - 1, y - 46, W + 2, 5);
+      bar.fillStyle(col, 1).fillRect(x - W / 2, y - 45, W * f, 3);
+      bar.fillStyle(0xffffff, 0.4).fillRect(x - W / 2, y - 45, W * f, 1);
       // 상자가 덜컹거리고 빛이 점점 세진다
       spr.setPosition(x + (Math.random() - 0.5) * (1 + f * 2), y + 1);
       glow.setAlpha(0.2 + f * 0.6);

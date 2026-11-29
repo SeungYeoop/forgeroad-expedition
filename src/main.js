@@ -11653,7 +11653,7 @@ class qn {
     const s = S.body.x + T * 2,
       u = S.body.y - 15;
     (E.behind && !this.cur && !this.sp && ((v = S.body.x - T * 3 + T * (E.dx ?? 0)), (o = S.body.y - 16 + (E.dy ?? 0))),
-      C === "gauntlet" && !this.cur && !this.sp && ((v = m), (o = t), (a = 0)));
+      C === "gauntlet" && !this.cur && !this.sp && ((v = m), (o = t), (a = 0), this.def?.name === "맨주먹" && ((o -= 3), (r -= 3)))); // 맨주먹은 평소 주먹을 3칸 위로 (2026-11-29)
     const d = this.cur;
     if (d) {
       const c = d.step,

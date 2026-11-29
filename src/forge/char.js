@@ -74,7 +74,7 @@ function leg(b, hx, hy, fx, fy, P, back) {
 // ── 팔: 어깨 쪽 굵은 소매(위가 밝다) + 가죽 팔 보호대와 끈 + 손(엄지) ──
 function arm(b, sx, sy, pose, P, back) {
   const [dx, dy] = HAND[pose] ?? HAND.down, hx = sx + dx, hy = sy + dy, ex = sx + dx * 0.5, ey = sy + dy * 0.5;
-  const s = R5(sh(P.sleeve, back ? -0.32 : 0.06)), br = R5(sh(LEATHER[1], back ? -0.32 : 0));
+  const s = R5(sh(P.sleeve, back ? -0.32 : 0.06)), br = P.bare ? s : R5(sh(LEATHER[1], back ? -0.32 : 0));
   // 앞팔은 몸 위에 짙은 안쪽 테두리를 먼저 깔아 몸통과 분리한다
   if (!back) { const dk = mix(sh(P.sleeve, -0.62), OUT, 0.45); b.thickLine(sx, sy + 0.5, ex, ey, 4.4, dk); b.thickLine(ex, ey, hx, hy, 3.5, dk); b.rect(hx - 2, hy - 2, 4, 4, dk); }
   b.thickLine(sx, sy, ex, ey, 3.3, s[2]);
@@ -89,7 +89,27 @@ function arm(b, sx, sy, pose, P, back) {
 }
 // ── 몸통: 넓은 어깨 → 잘록한 허리 → 엉덩이, 앞이 밝은 원통 음영 + 사선 주름 + 목 트임 + 갑옷 무늬 + 띠·주머니·칼집 ──
 const SHAPE = [[1, 8], [0, 9], [0, 9.6], [0.4, 9.6], [1, 9.2], [1.4, 8.6], [1.4, 8.6], [1, 9], [1, 9]];
+// 맨몸 몸통: 맨살 가슴(가슴 · 배 근육 음영 · 쇄골) + 가죽 띠
+function bareTorso(b, tx, ty, h, P) {
+  const pal = R5(SKIN), row = (r) => SHAPE[Math.min(8, Math.round((r * 8) / Math.max(1, h - 1)))];
+  for (let r = 0; r < h; r++) {
+    const [l, rr] = row(r);
+    for (let x = Math.ceil(tx + l); x <= Math.floor(tx + rr); x++) {
+      const u = (x - (tx + (l + rr) / 2)) / ((rr - l) / 2);
+      let v = u * 0.55 + (1 - r / 8) * 0.25 - 0.1 + nz(x, ty + r, 5) * 0.06;
+      Math.abs(u) > 0.86 && (v -= 0.4);
+      r === 3 && u > -0.6 && u < 0.7 && (v -= 0.35); // 가슴 아래 그늘
+      r >= 5 && (x - tx) % 3 === 1 && u > -0.5 && u < 0.6 && (v -= 0.25); // 배 근육
+      b.px(x, ty + r, T5(pal, v));
+    }
+  }
+  b.px(tx + 3, ty + 1, pal[3]), b.px(tx + 4, ty + 1, pal[3]), b.px(tx + 7, ty + 1, pal[3]); // 쇄골
+  const by = ty + h - 2;
+  for (let x = tx + 1; x <= tx + 9; x++) b.px(x, by, LEATHER[0]), b.px(x, by + 1, LEATHER[2]);
+  b.px(tx + 7, by, IRON[0]), b.px(tx + 7, by + 1, IRON[2]);
+}
 function torso(b, tx, ty, h, P, L, id) {
+  if (id === "bare") return bareTorso(b, tx, ty, h, P);
   const pal = R5(P.tunic), row = (r) => SHAPE[Math.min(8, Math.round((r * 8) / Math.max(1, h - 1)))];
   const each = (fn) => { for (let r = 0; r < h; r++) { const [l, rr] = row(r); for (let x = Math.ceil(tx + l); x <= Math.floor(tx + rr); x++) fn(x, ty + r, r, (x - (tx + (l + rr) / 2)) / ((rr - l) / 2)); } };
   each((x, y, r, u) => { let v = u * 0.5 + (1 - r / 8) * 0.3 - 0.12 + nz(x, y, 5) * 0.1; Math.abs(u) > 0.86 && (v -= 0.35); b.px(x, y, T5(pal, v)); });
@@ -232,7 +252,7 @@ function paint(L, id) {
   const fur = L.shoulder === "fur" ? 0x6a4a30 : L.fur ?? 0x948468;
   return {
     tunic,
-    sleeve: metalBody ? mute(L.dark ?? 0x4a4038, 0.2) : sh(tunic, -0.08),
+    sleeve: id === "bare" ? SKIN_M : metalBody ? mute(L.dark ?? 0x4a4038, 0.2) : sh(tunic, -0.08),
     pants: mix(mute(sh(L.dark ?? 0x3a3428, -0.1), 0.3), 0x3c4450, 0.35),
     wrap: 0xa89474,
     trim: mute(L.trim ?? 0x8a6a40, 0.25),
@@ -242,6 +262,7 @@ function paint(L, id) {
     hair: HAIRS[L.hair ?? "brown"],
     beard: L.beard ?? 1,
     braid: L.braid ?? !0,
+    bare: id === "bare",
   };
 }
 
@@ -267,13 +288,14 @@ function frame(b, A, L, id) {
     return;
   }
   const dy = A.dy, sq = A.squash ?? 0, tx = 12 + A.lean, hipY = 23 + dy, ty = 15 + dy + sq;
-  cloak(b, tx + 1, ty, A.cape ?? 0, P);
+  const bare = id === "bare";
+  bare || cloak(b, tx + 1, ty, A.cape ?? 0, P);
   arm(b, tx + 1, 16 + dy, A.barm, P, !0);
   leg(b, tx + 2, hipY, 13 + A.bl[0], 31 - A.bl[1], P, !0);
   torso(b, tx, ty, 9 - sq, P, L, id);
   leg(b, tx + 6, hipY, 17 + A.fl[0], 31 - A.fl[1], P, !1);
-  skirt(b, tx, hipY, P, L, id);
-  mantle(b, tx, ty - 1, P, L);
+  bare || skirt(b, tx, hipY, P, L, id);
+  bare || mantle(b, tx, ty - 1, P, L);
   head(b, tx - 1, 4 + dy + sq, P, L, id);
   arm(b, tx + 7, 16 + dy, A.arm, P, !1);
 }

@@ -70,6 +70,13 @@ export function bind(refs) {
   DEV.bindDevices(R);
   DEPTH.bindDepth(R);
   FOES.bindFoes(R);
+  // 맨몸 (갑옷 칸이 비었을 때 · 2026-11-29): 천 갑옷을 바탕으로 방어 0, 그림은 맨살 (char.js bare)
+  if (!R.le.some((a) => a.id === "bare")) {
+    const c = R.le.find((a) => a.id === "cloth");
+    const bare = { ...structuredClone(c), id: "bare", name: "맨몸", desc: "갑옷을 입지 않았다.", cons: "", def: 0, defPerLevel: 0, resist: 0, resistPerLevel: 0, moveMult: 1.12, dashCdMult: 0.9, passive: { base: 0, perLevel: 0 }, passiveDesc: "", perks: [], look: { body: 0xe0b08a, trim: 0x8a6a40, dark: 0x4a3a2a, shoulder: "none", helm: "none" } };
+    R.le.push(bare);
+    R.He && (R.He.bare = bare);
+  }
   for (const w of R.ce) ORIG_W[w.id] = structuredClone(w);
   for (const a of R.le) ORIG_A[a.id] = structuredClone(a);
 }
@@ -195,18 +202,50 @@ function armorDefense(item) {
   return Math.round(d * (item.tier ? 0.85 + 0.15 * item.power : 1) * IT.gradeMult(item));
 }
 function overlay(equip, scene) {
-  const w = equip.weapon ?? IT.makeBase("W01");
-  const wd = buildWeaponDef(w);
-  const arch = IT.weaponArch(weaponPrimary(w))[0];
-  Object.assign(R.ae[arch], wd);
-  try {
-    scene?.textures && redrawTex(scene, `w_${arch}`, HUBART.polishWeapon(R.fn(R.ae[arch])));
-  } catch (e) {}
-  const a = equip.armor ?? IT.makeBase("A01");
+  const w = equip.weapon;
+  let arch;
+  if (w) {
+    const wd = buildWeaponDef(w);
+    arch = IT.weaponArch(weaponPrimary(w))[0];
+    Object.assign(R.ae[arch], wd);
+    try {
+      scene?.textures && redrawTex(scene, `w_${arch}`, HUBART.polishWeapon(R.fn(R.ae[arch])));
+    } catch (e) {}
+  } else {
+    // 맨주먹 (무기 칸이 비었을 때 · 2026-11-29): 건틀릿 동작(두 손 주먹질)을 약하게, 그림은 맨 주먹
+    arch = "gauntlet";
+    const o = structuredClone(ORIG_W.gauntlet);
+    o.name = "맨주먹";
+    o.combo = o.combo.map((s) => ({ ...s, power: s.power * 0.6 }));
+    o.special = { ...o.special, power: o.special.power * 0.6 };
+    Object.assign(R.ae.gauntlet, o);
+    try {
+      scene?.textures && redrawTex(scene, "w_gauntlet", fistBuf());
+    } catch (e) {}
+  }
+  const a = equip.armor;
+  if (!a) {
+    Object.assign(R.He.bare, structuredClone(ORIG_A.bare));
+    return { weapons: [arch, null], armor: "bare" };
+  }
   const aarch = IT.armorArch(armorPrimary(a))[0];
   const ao = ORIG_A[aarch];
   Object.assign(R.He[aarch], { ...structuredClone(ao), name: a.name, def: armorDefense(a), defPerLevel: 0, passive: { ...ao.passive, base: 0, perLevel: 0 }, hpMult: 1, moveMult: 1, atkSpeedMult: 1, dashCdMult: 1, resist: 0, resistPerLevel: 0 });
   return { weapons: [arch, null], armor: aarch };
+}
+// 맨 주먹 그림 (무기 자리에 그리는 쥔 주먹: 살색 + 손가락 마디 + 손목 감개)
+function fistBuf() {
+  // 건틀릿 그림과 같은 10×9 (손목은 왼쪽, 주먹은 오른쪽) — 크기가 같아야 다시 그릴 수 있다
+  const b = new R.ht(10, 9);
+  const S = [0xf0c8a0, 0xe0b08a, 0xbc8462, 0x8a563e], O = 0x1c120c;
+  for (let y = 1; y < 8; y++) for (let x = 4; x < 9; x++) b.px(x, y, y === 7 || x === 4 ? S[3] : y === 1 ? S[0] : x > 6 ? S[2] : S[1]);
+  for (const x of [5, 7]) b.px(x, 2, S[2]), b.px(x, 4, S[2]);
+  for (let y = 2; y < 7; y++) b.px(1, y, 0xa89474), b.px(2, y, 0x847058), b.px(3, y, 0xa89474);
+  for (let y = 1; y < 8; y++) b.px(9, y, O);
+  for (let x = 4; x < 9; x++) b.px(x, 0, O), b.px(x, 8, O);
+  for (let y = 2; y < 7; y++) b.px(0, y, O);
+  b.px(1, 1, O), b.px(2, 1, O), b.px(3, 1, O), b.px(1, 7, O), b.px(2, 7, O), b.px(3, 7, O);
+  return b;
 }
 
 // 이미 쓰이고 있는 텍스처는 지우지 않고 캔버스를 다시 그린다
@@ -271,7 +310,7 @@ export function hubStats(scene) {
   const d = sd();
   const mk = (id) => (id ? mkItem(id) : null);
   const fake = {
-    fr: { equip: { weapon: mk(d.equip.weapon) ?? IT.makeBase("W01"), s1: mk(d.equip.s1), s2: mk(d.equip.s2), magic: mk(d.equip.magic), armor: mk(d.equip.armor) ?? IT.makeBase("A01") } },
+    fr: { equip: { weapon: d.equip.weapon === null ? null : mk(d.equip.weapon) ?? IT.makeBase("W01"), s1: mk(d.equip.s1), s2: mk(d.equip.s2), magic: mk(d.equip.magic), armor: d.equip.armor === null ? null : mk(d.equip.armor) ?? IT.makeBase("A01") } },
     textures: scene.textures,
   };
   return stats(fake);
@@ -613,7 +652,7 @@ export function startRun(scene) {
   const d = sd();
   const mk = (id) => (id ? mkItem(id) : null);
   scene.fr = {
-    equip: { weapon: mk(d.equip.weapon) ?? IT.makeBase("W01"), s1: mk(d.equip.s1), s2: mk(d.equip.s2), magic: mk(d.equip.magic), armor: mk(d.equip.armor) ?? IT.makeBase("A01") },
+    equip: { weapon: d.equip.weapon === null ? null : mk(d.equip.weapon) ?? IT.makeBase("W01"), s1: mk(d.equip.s1), s2: mk(d.equip.s2), magic: mk(d.equip.magic), armor: d.equip.armor === null ? null : mk(d.equip.armor) ?? IT.makeBase("A01") },
     // 저장된 가방을 들고 나간다 (쓰러지면 잃는다 · 살아 돌아오면 그대로)
     bag: (consumeLoadout(d), (() => {
       const b = (d.bag ?? []).map((k) => mkItem(k)).filter(Boolean);
@@ -3676,7 +3715,7 @@ function dropOn(h, src, tgt) {
       B.msg = `장착: ${there.name}`;
       return changed();
     }
-    if (k === "weapon" || k === "armor") return fail(`${SLOT_KO[k]} 칸은 비울 수 없습니다`);
+    // 무기·갑옷 칸도 비울 수 있다 (맨주먹 · 맨몸, 2026-11-29)
     if (fr.bag.length >= fr.bagMax) return fail("가방이 가득 찼습니다");
     fr.equip[k] = null;
     fr.bag.push(it);
@@ -3777,7 +3816,7 @@ function canDrop(B, it, srcEnt, tgt) {
   if (tgt.type === "forge") return !!B.opts.fuse && (tgt.key === 3) === isStone(it) && (tgt.key !== 2 || B.opts.legend);
   if (tgt.type === "bag" && srcEnt.where === "eq") {
     const there = bagSlots(B.sc.fr)[tgt.key];
-    return there ? slotFits(srcEnt.key, there) : srcEnt.key !== "weapon" && srcEnt.key !== "armor";
+    return there ? slotFits(srcEnt.key, there) : !0; // 무기·갑옷도 뺄 수 있다
   }
   return !0;
 }
@@ -4840,8 +4879,7 @@ function doFuse(h, result, st) {
     const auto = SLOT_KEYS.find((k) => !fr.equip[k] && slotFits(k, result));
     auto ? (fr.equip[auto] = result) : fr.bag.push(result);
   }
-  fr.equip.weapon || (fr.equip.weapon = fr.bag.find((x) => x.kind === "weapon") ?? IT.makeBase("W01"));
-  fr.equip.armor || (fr.equip.armor = fr.bag.find((x) => x.kind === "armor") ?? IT.makeBase("A01"));
+  // 무기·갑옷 칸이 비어도 그대로 (맨주먹 · 맨몸)
   fr.bag = fr.bag.filter((x) => x !== fr.equip.weapon && x !== fr.equip.armor);
   firstSlot >= 0 && fr.bag.includes(result) && !P.includes(result) && (P[firstSlot] = result);
   fr.fused++;

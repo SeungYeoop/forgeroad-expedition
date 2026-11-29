@@ -4093,7 +4093,10 @@ function albAltar(h, B, add, slotBox, res, WX, bottom) {
   const lit = ok && isStone(stIt) && !outHere;
   const mats = [0, 1, 2].filter((i) => B.forge[i]).length;
   const legend = ok && mats === 3;
-  const state = B.fzFlare ? (legend ? "flareL" : "flare") : res?.err ? "bad" : lit ? (legend ? "legend" : "lit") : ok ? (legend ? "legend" : "warm") : mats ? "low" : "idle";
+  // 망치질 횟수: 올린 재료·융합석이 바뀌면 처음부터 (세 번째에 완성)
+  const fzKey = (ok ? B.resKey : "") + "|" + (lit ? 1 : 0);
+  B.fzKey !== fzKey && ((B.fzKey = fzKey), (B.fzHits = 0));
+  const state = B.fzFlare || (lit && B.fzHits > 0) ? (legend ? "flareL" : "flare") : res?.err ? "bad" : lit ? (legend ? "legend" : "lit") : ok ? (legend ? "legend" : "warm") : mats ? "low" : "idle";
   // ── 철 갓: 이름 · 융합석 보유 ──
   add(h.add.image(AX + 4, AY + 4, ALB.ironKey(h, AW - 8, 16)).setOrigin(0).setDepth(91));
   dark(AX + 12, AY + 7, "융합로", "#f0d8a8", { stroke: "#140e18", strokeThickness: 1 });
@@ -4158,33 +4161,92 @@ function albAltar(h, B, add, slotBox, res, WX, bottom) {
   const bel = add(h.add.sprite(bx, by, FZ2.bellowsKey(h), 0).setOrigin(0).setDepth(92.2).setInteractive({ useHandCursor: !0 }));
   B.fzBellows = bel;
   bel.on("pointerdown", () => !B.fzBusy && pumpBellows(h, B, 1));
-  // 모루 + 망치
+  // 모루 + 망치: 준비되면 망치가 들썩이고, 모루를 누르면 내리친다 (세 번째에 완성 · 2026-11-29 단추 대신)
   const [ax, ay] = P(FZ2.G.anvil);
   add(h.add.image(ax, ay, FZ2.anvilKey(h)).setOrigin(0).setDepth(92.2));
-  const ham = add(h.add.image(ax + 30, ay + 2, FZ2.hammerKey(h)).setOrigin(0, 0.5).setDepth(92.4).setAngle(-8));
+  const ham = add(h.add.image(ax + 30, ay + 2, FZ2.hammerKey(h)).setOrigin(0, 0.5).setDepth(92.4).setAngle(B.fzHits ? -14 : -8));
   B.fzHammer = ham;
-  // ── 결과 정보판 ──
+  if (lit) {
+    h.tweens.add({ targets: ham, angle: -22, duration: 420, yoyo: !0, repeat: -1, repeatDelay: 700, ease: "Sine.easeInOut" });
+    const sh = add(h.add.image(ax + 50, ay + 4, "vx_glow").setTint(legend ? 0x9ac8ff : 0xffc060).setBlendMode(ADD).setDepth(92.3).setScale(1.2, 0.6).setAlpha(0));
+    h.tweens.add({ targets: sh, alpha: 0.5, duration: 420, yoyo: !0, repeat: -1, repeatDelay: 700, ease: "Sine.easeInOut" });
+  }
+  const hz = add(h.add.zone(ax - 4, ay - 14, FZ2.ANV_W + 8, FZ2.ANV_H + 14).setOrigin(0).setDepth(93.5).setInteractive({ useHandCursor: lit }));
+  hz.on("pointerdown", () => (lit && !B.fzBusy ? strikeAnvil(h, B, res, stIt, legend) : !B.fzBusy && tapAnvil(h, B)));
+  // ── 결과 정보판 (칸 테두리 없이 아이콘만) ──
   const IX = AX + 4, IY = WLY + FZ2.FH + 4, IW = AW - 8, IH = AY + AH - 4 - IY;
   add(h.add.image(IX, IY, ALB.parchKey(h, IW, IH, { seed: 41, tone: -0.04 })).setOrigin(0).setDepth(92));
   const ink = (x, y, s, col = ALB.C.ink, st = "tiny", o = {}) => add(ct(h, x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(95));
-  const SX = IX + 22, SY = IY + 24;
+  const SX = IX + 22, SY = IY + 22;
   // 정보판: 새 조합 미리보기, 없으면 결과 자리에 놓인 다 된 물건
   const shown = ok && !outHere ? res.item : outHere ? fr.fzOut : null, full = outHere || lit;
-  add(h.add.image(SX, SY, ALB.slotKey("alb", !1, shown)).setDepth(93));
   if (shown) {
     add(h.add.image(SX, SY, albIcon(sc, shown)).setDepth(94).setAlpha(full ? 1 : 0.55));
     for (const o of albBadges(h, SX, SY, shown)) add(o.setAlpha(full ? 1 : 0.55));
     ink(IX + 42, IY + 9, cut(shown.name, 16), rarCss(shown), "small");
     const info = itemInfo(sc, shown);
     const t = (x, y, s, col, o = {}) => ink(x, y, s, col, "tiny", o);
-    drawInfoRows(t, info.rows.slice(0, 4), IX + 42, IY + 25, IW - 50, ALB.C.label, ALB.C.ink, 34);
-  } else if (res?.err && !outHere) ink(IX + 42, IY + 18, cut(res.err, 22), ALB.C.inkRed ?? "#a02a1a", "tiny", { wordWrap: { width: IW - 50, useAdvancedWrap: !0 } });
-  // 융합 단추 (준비되면 붉게)
-  const bw = 96;
-  albBtn(h, add, IX + IW - bw - 8, IY + IH - 21, bw, "융합", () => {
-    if (!lit || B.fzBusy) return void R.j.play("error");
-    fuseSequence(h, B, res, stIt);
-  }, { style: lit ? "red" : "off", h: 15 });
+    drawInfoRows(t, info.rows.slice(0, 5), IX + 42, IY + 25, IW - 50, ALB.C.label, ALB.C.ink, 34);
+  } else if (res?.err && !outHere) ink(IX + 12, IY + 12, res.err, ALB.C.inkRed ?? "#a02a1a", "tiny", { wordWrap: { width: IW - 24, useAdvancedWrap: !0 } });
+}
+// 준비 안 됐을 때 모루를 치면: 둔한 쇳소리만
+function tapAnvil(h, B) {
+  const ham = B.fzHammer;
+  if (!ham?.active) return;
+  h.tweens.killTweensOf(ham);
+  h.tweens.add({ targets: ham, angle: -30, duration: 90, yoyo: !0, onComplete: () => R.j.play("thud", 0.3) });
+}
+// 망치질 한 번: 내리쳐 불티 · 쇠 울림 · 불이 더 달아오름. 세 번째에 재료가 불 속으로 → 완성
+function strikeAnvil(h, B, res, st, legend) {
+  B.fzBusy = 1;
+  const ADD = R.zt.BlendModes.ADD, sc = B.sc, fr = sc.fr, ham = B.fzHammer, n = (B.fzHits ?? 0) + 1;
+  h.tweens.killTweensOf(ham);
+  h.tweens.add({ targets: ham, angle: -72, duration: 110, ease: "Cubic.easeOut", onComplete: () => {
+    h.tweens.add({ targets: ham, angle: 4, duration: 65, ease: "Cubic.easeIn", onComplete: () => {
+      if (!h.frBag) return;
+      const hx = ham.x + 30, hy = ham.y + 4, tx = B.altar.x, ty = B.altar.y;
+      R.j.play("block", 0.7 + n * 0.15), R.j.play("thud", 0.5 + n * 0.1);
+      h.add.particles(hx, hy, "vx_px", { speed: { min: 60, max: 150 + n * 50 }, angle: { min: 190, max: 350 }, gravityY: 400, lifespan: 420, quantity: 8 + n * 6, emitting: !1, tint: legend ? [0xe8f8ff, 0x9ac8ff] : [0xfff0a0, 0xffa040], blendMode: ADD }).setDepth(131).explode(8 + n * 6);
+      h.cameras.main.shake(60 + n * 30, 0.002 + n * 0.0012);
+      // 불이 한 번 확
+      const fl = h.add.image(tx, ty, "vx_glow").setTint(legend ? 0x9ac8ff : 0xffa040).setBlendMode(ADD).setDepth(131).setScale(1.5 + n).setAlpha(0.75);
+      h.tweens.add({ targets: fl, scale: 3 + n * 1.6, alpha: 0, duration: 420, onComplete: () => fl.destroy() });
+      pumpBellows(h, B, 1);
+      if (n < 3) {
+        B.fzHits = n;
+        h.time.delayedCall(140, () => ((B.fzBusy = 0), h.frBag && renderBag(h)));
+        return;
+      }
+      // 세 번째: 재료 · 융합석이 불 속으로 빨려 들어가고 → 완성
+      const block = h.add.zone(0, 0, R.ot, R.xt).setOrigin(0).setInteractive().setDepth(130), temp = [block];
+      R.j.play("explosion", 0.4), R.j.play("magic", 0.6);
+      for (const s of B.slots) {
+        if (s.e.where !== "forge" || !s.it || (s.e.key === 3 && (s.it.count ?? 1) > 1)) continue;
+        const ic = h.add.image(s.bg.x, s.bg.y, albIcon(sc, s.it)).setDepth(131);
+        temp.push(ic);
+        s.bg.setAlpha(0.3);
+        h.tweens.add({ targets: ic, x: tx, y: ty + 6, scale: 0.35, alpha: 0.2, duration: 320, ease: "Cubic.easeIn" });
+      }
+      // 남는 융합석은 도가니에 두고 한 알만 불 속으로
+      const sl = B.slots.find((s) => s.e.where === "forge" && s.e.key === 3);
+      if (sl?.it && (sl.it.count ?? 1) > 1) {
+        const ic = h.add.image(sl.bg.x, sl.bg.y, albIcon(sc, sl.it)).setDepth(131).setScale(0.6);
+        temp.push(ic);
+        h.tweens.add({ targets: ic, x: tx, y: ty + 6, scale: 0.25, alpha: 0.2, duration: 320, ease: "Cubic.easeIn" });
+      }
+      h.time.delayedCall(380, () => {
+        for (const o of temp) o.active && o.destroy();
+        B.fzBusy = 0;
+        B.fzHits = 0;
+        if (!h.frBag) return;
+        const live = entItem(fr, B.forge[3]), keep = (live?.count ?? 1) > 1 ? B.forge[3] : null;
+        B.sel = B.forge.slice(0, 3).filter(Boolean).map((e) => ({ ...e, item: entItem(fr, e) }));
+        B.forge = [null, null, null, keep];
+        B.hover = null;
+        doFuse(h, res.item, live ?? st);
+      });
+    } });
+  } });
 }
 // 풀무질: 4장을 오가며 바람 → 불이 잠깐 커진다
 function pumpBellows(h, B, n = 1) {
@@ -4204,61 +4266,6 @@ function pumpBellows(h, B, n = 1) {
     if (++k < seq.length * n) h.time.delayedCall(45, step);
   };
   step();
-}
-// 융합 연출 (약 1.4초) → 실제 융합(doFuse)
-function fuseSequence(h, B, res, st) {
-  B.fzBusy = 1;
-  const ADD = R.zt.BlendModes.ADD, sc = B.sc, fr = sc.fr;
-  const tx = B.altar.x, ty = B.altar.y;
-  // 입력 막기
-  const block = h.add.zone(0, 0, R.ot, R.xt).setOrigin(0).setInteractive().setDepth(130);
-  const temp = [block];
-  R.j.play("magic", 0.6);
-  // 1) 재료 · 융합석이 불 속으로
-  for (const s of B.slots) {
-    if (s.e.where !== "forge" || !s.it) continue;
-    const ic = h.add.image(s.bg.x, s.bg.y, albIcon(sc, s.it)).setDepth(131);
-    temp.push(ic);
-    h.tweens.add({ targets: ic, x: tx, y: ty + 6, scale: 0.35, alpha: 0.2, duration: 340, ease: "Cubic.easeIn" });
-  }
-  // 2) 불이 확 (풀무 두 번)
-  h.time.delayedCall(340, () => {
-    if (!h.frBag) return;
-    const legend = B.forge.slice(0, 3).filter(Boolean).length === 3;
-    B.fzFire?.active && B.fzFire.setTexture(FZ2.fireKey(h, legend ? "flareL" : "flare"), 0).play(FZ2.fireAnim(h, legend ? "flareL" : "flare"));
-    const fl = h.add.image(tx, ty, "vx_glow").setTint(legend ? 0x9ac8ff : 0xffa040).setBlendMode(ADD).setDepth(131).setScale(2).setAlpha(0.9);
-    temp.push(fl);
-    h.tweens.add({ targets: fl, scale: 7, alpha: 0, duration: 500 });
-    h.cameras.main.shake(140, 0.004);
-    R.j.play("explosion", 0.35);
-    pumpBellows(h, B, 2);
-  });
-  // 3) 망치질 세 번 (불티 · 쇠 울림)
-  const ham = B.fzHammer;
-  [560, 820, 1080].forEach((t, i) =>
-    h.time.delayedCall(t, () => {
-      if (!h.frBag || !ham?.active) return;
-      h.tweens.add({ targets: ham, angle: -70, duration: 110, ease: "Cubic.easeOut", yoyo: !1, onComplete: () => {
-        h.tweens.add({ targets: ham, angle: 4, duration: 70, ease: "Cubic.easeIn", onComplete: () => {
-          const hx = ham.x + 30, hy = ham.y + 4;
-          R.j.play("block", 0.7 + i * 0.15), R.j.play("thud", 0.5);
-          h.add.particles(hx, hy, "vx_px", { speed: { min: 60, max: 180 }, angle: { min: 190, max: 350 }, gravityY: 400, lifespan: 420, quantity: 12, emitting: !1, tint: [0xfff0a0, 0xffa040], blendMode: ADD }).setDepth(131).explode(12);
-          h.cameras.main.shake(60, 0.003);
-        } });
-      } });
-    }),
-  );
-  // 4) 결과물이 솟는다 → 실제 융합
-  h.time.delayedCall(1360, () => {
-    for (const o of temp) o.active && o.destroy();
-    B.fzBusy = 0;
-    if (!h.frBag) return;
-    const live = entItem(fr, B.forge[3]), keep = (live?.count ?? 1) > 1 ? B.forge[3] : null;
-    B.sel = B.forge.slice(0, 3).filter(Boolean).map((e) => ({ ...e, item: entItem(fr, e) }));
-    B.forge = [null, null, null, keep];
-    B.hover = null;
-    doFuse(h, res.item, live ?? st);
-  });
 }
 // ── 아이템 정보 (2026-11-29): 설명 글 + 이름표/값 줄. 피해는 % 대신 실제 데미지(지금 공격력 기준), 가운데 점 없이 ──
 const noDot = (s) => String(s ?? "").replace(/\s*·\s*/g, ", ");

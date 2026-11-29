@@ -170,27 +170,16 @@ function plate(sc, o, put, x, y, w, h, label, st0, font, i) {
   x = Math.round(x), y = Math.round(y);
   let st = st0, sel = !1, hov = !1;
   const P = {};
-  if (st0 === "red") {
-    const g = put(sc.add.graphics()), cy = y + h / 2;
-    for (const s of [-1, 1]) {
-      const ex = s < 0 ? x + 2 : x + w - 2;
-      g.fillStyle(0x08080a).fillTriangle(ex, cy - 8, ex, cy + 8, ex + s * 13, cy);
-      g.fillStyle(0x9a9aa2).fillTriangle(ex, cy - 6, ex, cy + 1, ex + s * 10, cy);
-      g.fillStyle(0x4a4a52).fillTriangle(ex, cy + 1, ex, cy + 6, ex + s * 10, cy);
-    }
-  }
+  // 시작 단추 양옆 쇠 삼각형은 뺐다 (2026-11-29)
   const bg = put(sc.add.image(x, y, ALB.pillKey(sc, w, h, st)).setOrigin(0).setInteractive({ useHandCursor: !0 }));
   const col = () => (st === "red" ? "#ffe27a" : st === "steel" ? "#f0ece4" : ALB.C.gold);
   const dy = font === "big" ? 9 : font === "small" ? 6 : 4;
   const t = put(R.ct(sc, x + w / 2, y + Math.floor(h / 2) - dy, label, font, col(), ALB.darkStyle).setOrigin(0.5, 0));
-  // 고르면 단추 아래 금색 쐐기
-  const mark = put(sc.add.graphics()).setVisible(!1);
-  mark.fillStyle(0xf0c860).fillTriangle(x + w / 2 - 4, y + h + 6, x + w / 2 + 4, y + h + 6, x + w / 2, y + h + 2);
   const upd = () => (bg.setTexture(ALB.pillKey(sc, w, h, st, sel || hov ? 1 : 0)), t.setColor(col()));
   bg.on("pointerover", () => ((hov = !0), upd(), o.onPick?.(i, !1)));
   bg.on("pointerout", () => ((hov = !1), upd()));
   bg.on("pointerdown", () => o.onPick?.(i, !0));
-  P.select = (v) => ((sel = v), mark.setVisible(v), upd(), P.onSel?.(v));
+  P.select = (v) => ((sel = v), upd(), P.onSel?.(v)); // 고른 단추 아래 금색 쐐기는 뺐다 (2026-11-29)
   // 글이 바뀌면 (초기화 확인) 진홍으로 · 단추 폭을 넘으면 글을 줄인다
   P.set = (s) => {
     t.setText(s).setScale(1);

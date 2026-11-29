@@ -92,7 +92,8 @@ export const STARTER = {
   magic: [["M01", 50], ["M05", 140], ["M09", 140], ["M13", 140], ["M17", 140], ["M21", 140], ["M25", 160], ["M29", 160]],
 };
 export function saveDefaults() {
-  return { owned: ["W01", "A01", "S01", "M01"], equip: { weapon: "W01", s1: "S01", s2: null, magic: "M01", armor: "A01" } };
+  // 맨몸으로 시작 (2026-11-30): 무기·갑옷·기술·마법 없이 (맨주먹 · 맨몸)
+  return { owned: [], equip: { weapon: null, s1: null, s2: null, magic: null, armor: null } };
 }
 const sd = () => {
   const d = R.it.data;
@@ -313,7 +314,7 @@ export function hubStats(scene) {
   const d = sd();
   const mk = (id) => (id ? mkItem(id) : null);
   const fake = {
-    fr: { equip: { weapon: d.equip.weapon === null ? null : mk(d.equip.weapon) ?? IT.makeBase("W01"), s1: mk(d.equip.s1), s2: mk(d.equip.s2), magic: mk(d.equip.magic), armor: d.equip.armor === null ? null : mk(d.equip.armor) ?? IT.makeBase("A01") } },
+    fr: { equip: { weapon: mk(d.equip.weapon), s1: mk(d.equip.s1), s2: mk(d.equip.s2), magic: mk(d.equip.magic), armor: mk(d.equip.armor) } },
     textures: scene.textures,
   };
   return stats(fake);
@@ -643,7 +644,7 @@ export function bootTextures(scene) {
 // 상점에서 산 장비는 1회용: 탐험을 시작하면 장착한 것 하나씩 소모된다
 function consumeLoadout(d) {
   const FREE = new Set(Object.values(STARTER).flat().filter((x) => x[1] === 0).map((x) => x[0]));
-  const DEF = { weapon: "W01", armor: "A01", s1: "S01", s2: null, magic: "M01" };
+  const DEF = {}; // 기본템 채워 주기 없음 (2026-11-30)
   for (const k of Object.keys(d.equip)) {
     const id = d.equip[k];
     if (!id || FREE.has(id)) continue;
@@ -661,7 +662,7 @@ export function startRun(scene) {
   const d = sd();
   const mk = (id) => (id ? mkItem(id) : null);
   scene.fr = {
-    equip: { weapon: d.equip.weapon === null ? null : mk(d.equip.weapon) ?? IT.makeBase("W01"), s1: mk(d.equip.s1), s2: mk(d.equip.s2), magic: mk(d.equip.magic), armor: d.equip.armor === null ? null : mk(d.equip.armor) ?? IT.makeBase("A01") },
+    equip: { weapon: mk(d.equip.weapon), s1: mk(d.equip.s1), s2: mk(d.equip.s2), magic: mk(d.equip.magic), armor: mk(d.equip.armor) },
     // 저장된 가방을 들고 나간다 (쓰러지면 잃는다 · 살아 돌아오면 그대로)
     bag: (consumeLoadout(d), (() => {
       const b = (d.bag ?? []).map((k) => mkItem(k)).filter(Boolean);
@@ -2460,7 +2461,8 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
   const guards = () => (o.camp ? (sc.enemies ?? []).filter((e) => !e.dead && !e.removed && e.opts?.camp === o.camp && Math.hypot(e.cx - x, e.body.y - y) < 420).length : 0);
   let sealed = !st.opened && guards() > 0, chk = 0, fxT = 0, t = 0, openT = -1, ch = null;
   const left = () => (st.contents ?? []).filter(Boolean).length;
-  const setPrompt = () => (v.prompt = st.opened ? (left() ? `${name} (남은 ${left()})` : void 0) : sealed ? `잠김 · ${name}` : name);
+  // 다 턴 상자는 상호작용 표시를 띄우지 않는다 (남은 개수 글도 없다)
+  const setPrompt = () => (v.prompt = st.opened ? (left() ? name : void 0) : sealed ? `잠김 · ${name}` : name);
   !st.opened && spr.setFrame(sealed ? 4 : 0);
   setPrompt();
   const stop = () => {
@@ -2475,6 +2477,7 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
       openT += dt;
       spr.setFrame(openT < 0.12 ? 1 : openT < 2.4 ? 2 : 3);
       glow.setAlpha(Math.max(0, 0.9 - openT * 0.35));
+      setPrompt(); // 다 털면 상호작용 표시가 사라진다
       return;
     }
     // 여는 중: F를 쥐고 · 가까이 · 안 맞고 · 안 움직여야
@@ -2484,9 +2487,9 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
       ch.t += dt;
       const f = Math.min(1, ch.t / ch.dur), W = 34;
       bar.clear();
-      bar.fillStyle(0x0a0808, 0.85).fillRect(x - W / 2 - 1, y - 46, W + 2, 5);
-      bar.fillStyle(col, 1).fillRect(x - W / 2, y - 45, W * f, 3);
-      bar.fillStyle(0xffffff, 0.4).fillRect(x - W / 2, y - 45, W * f, 1);
+      bar.fillStyle(0x0a0808, 0.85).fillRect(x - W / 2 - 1, y - 40, W + 2, 5);
+      bar.fillStyle(col, 1).fillRect(x - W / 2, y - 39, W * f, 3);
+      bar.fillStyle(0xffffff, 0.4).fillRect(x - W / 2, y - 39, W * f, 1);
       // 상자가 덜컹거리고 빛이 점점 세진다
       spr.setPosition(x + (Math.random() - 0.5) * (1 + f * 2), y + 1);
       glow.setAlpha(0.2 + f * 0.6);
@@ -2494,7 +2497,7 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
       if (ch.t >= ch.dur) (stop(), openNow());
       return;
     }
-    if (st.opened) return;
+    if (st.opened) return void setPrompt(); // 상자 창에서 꺼내 가면 바로 반영
     if ((chk -= dt) <= 0) {
       chk = 0.25;
       const s2 = guards() > 0;
@@ -2582,10 +2585,11 @@ function openChestWin(sc, st, tier) {
   sc.fr.__chest = st;
   openBagOn(h, sc, { free: !1, legend: !1, chest: st, chestTier: tier });
 }
+const CHEST_AX = () => Math.round((R.ot - CHA.CW) / 2); // 화면 가운데
 // ── 상자 전리품 창 (2026-11-30 알비온식 작은 창 · 상자 모양): 아치 뚜껑 이름판 · 천 깐 칸 3열(휠로 넘김) · 예상 값 · 모두 가져가기 ──
 function albChestWin(h, B, add, slotBox) {
   const sc = B.sc, fr = sc.fr, { ct } = R, st = B.opts.chest, tier = B.opts.chestTier ?? 0, ADD = R.zt.BlendModes.ADD, L = CHA.CL;
-  const AX = 152, AY = Math.round((R.xt - CHA.CH) / 2);
+  const AX = CHEST_AX(), AY = Math.round((R.xt - CHA.CH) / 2);
   add(h.add.image(AX + 3, AY + 4, CHA.chestWinKey(h, tier)).setOrigin(0).setTint(0x000000).setAlpha(0.35).setDepth(90.8)); // 그림자
   add(h.add.image(AX, AY, CHA.chestWinKey(h, tier)).setOrigin(0).setDepth(91));
   add(h.add.zone(AX, AY, CHA.CW, CHA.CH).setOrigin(0).setInteractive().setDepth(90.6));
@@ -2752,7 +2756,7 @@ export function pickNear(sc) {
 function pickUp(sc, k) {
   const fr = sc.fr, p = sc.player, i = fr.pickups.indexOf(k);
   if (i < 0) return;
-  const fits = k.stone ? stoneFits(fr) : LT.isLoot(k.item) ? !!stackIn(fr.bag, k.item) || fr.bag.length < fr.bagMax : fr.bag.length < fr.bagMax || !!autoSlot(fr, k.item);
+  const fits = k.stone ? stoneFits(fr) : LT.isLoot(k.item) ? !!stackIn(fr.bag, k.item) || fr.bag.length < fr.bagMax : fr.bag.length < fr.bagMax;
   if (!fits) {
     (fr.fullWarn ?? 0) < Date.now() && ((fr.fullWarn = Date.now() + 1500), sc.fx.text(p.cx, p.body.y - 36, "가방이 가득 찼습니다", "#ffb0a0"), R.j.play("error", 0.5));
     return;
@@ -2799,14 +2803,7 @@ export function gain(sc, item) {
   }
   fr.found++;
   noteFound(fr, item);
-  // 비어 있는 장비 칸이면 바로 장착
-  const slot = IT.canEquip(item) ? autoSlot(fr, item) : null;
-  if (slot) {
-    fr.equip[slot] = item;
-    applyLoadout(sc);
-    R.j.play("buff");
-    return;
-  }
+  // 주운 물건은 늘 가방으로 (자동 장착 없음 · 2026-11-30)
   if (fr.bag.length < fr.bagMax) {
     fr.bag.push(item);
     R.j.play("buy");
@@ -4922,7 +4919,7 @@ function albDetail(h) {
   if (!it && !(fr.sp > 0) && !B.showStats) return;
   const add = (o) => (B.det.push(o), o);
   const { WX, WY } = B.albWin;
-  const DW = 172, DX = WX - 4 - DW, DY = WY + 4;
+  const DW = 172, DX = B.opts.chest ? CHEST_AX() - 4 - DW : WX - 4 - DW, DY = WY + 4; // 상자 창이 가운데 있으면 그 왼쪽
   const t = (x, y, s, st, col, o = {}) => add(ct(h, x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(95));
   const maxBottom = (B.albAltarTop ?? R.xt) - 4;
   if (!it) {
@@ -5625,16 +5622,13 @@ export function settleLoot(sc, safe) {
         out.newShop.push(it.id);
       }
     }
-    d.equip.weapon = d.equip.weapon ?? "W01";
-    d.equip.armor = d.equip.armor ?? "A01";
+    // 귀환해도 기본템을 채워 주지 않는다 (2026-11-30)
     d.mats = d.mats ?? {};
     for (const [m, n] of Object.entries(out.mats)) d.mats[m] = (d.mats[m] ?? 0) + n;
     sc.run.gold += out.runeGold;
   } else {
     for (const [, it] of items) FREE_KEYS.has(itemKey(it)) || out.items.push({ key: itemKey(it), item: snapItem(it) });
     for (const k of SLOT_KEYS) d.equip[k] && !FREE_KEYS.has(d.equip[k]) && !d.owned.includes(d.equip[k]) && (d.equip[k] = null);
-    d.equip.weapon = d.equip.weapon ?? "W01";
-    d.equip.armor = d.equip.armor ?? "A01";
   }
   sc.run.frLoot = out;
   sc.run.frZoneName = zoneOfPlayer(sc)?.name;

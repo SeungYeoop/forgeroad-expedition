@@ -208,18 +208,18 @@ export function showLoad(sc, z, R, o = {}) {
   const shade = add(sc.add.graphics());
   for (let i = 0; i < 10; i++) shade.fillStyle(0x05040a, 0.05 * i).fillRect(0, H - 80 + i * 5, W, 5);
   // 한 줄로 얇게 (2026-11-30): 마름모 · 이름 · 소개 · 퍼센트 — 층·위험 알약은 없앴다
-  const BY = H - 34, BH = 34;
+  const BY = H - 46, BH = 46; // 위아래 여백 (2026-11-30)
   add(sc.add.image(-4, BY, ALB.darkPanelKey(sc, W + 8, BH + 6, 21)).setOrigin(0));
   add(sc.add.graphics()).fillStyle(0x050406, 0.8).fillRect(0, BY - 2, W, 1).fillStyle(0xd8a860, 0.6).fillRect(0, BY - 1, W, 1);
-  const dc = D0?.color ?? 0xc8bca0, ring = add(sc.add.graphics()), rx = 18, ry = BY + 13;
+  const dc = D0?.color ?? 0xc8bca0, ring = add(sc.add.graphics()), rx = 18, ry = BY + 18;
   ring.fillStyle(0x08080a).fillTriangle(rx - 7, ry, rx, ry - 7, rx + 7, ry).fillTriangle(rx - 7, ry, rx, ry + 7, rx + 7, ry);
   ring.fillStyle(0x9a9aa2).fillTriangle(rx - 5, ry, rx, ry - 5, rx + 5, ry).fillTriangle(rx - 5, ry, rx, ry + 5, rx + 5, ry);
   ring.fillStyle(dc).fillTriangle(rx - 3, ry, rx, ry - 3, rx + 3, ry).fillTriangle(rx - 3, ry, rx, ry + 3, rx + 3, ry);
-  const name = add(R.ct(sc, 30, BY + 4, z.name ?? "", "big", "#e8c8a0", ALB.darkStyle));
-  const pct = add(R.ct(sc, W - 12, BY + 8, "0%", "small", "#f4e6d0", ALB.darkStyle).setOrigin(1, 0));
+  const name = add(R.ct(sc, 30, BY + 9, z.name ?? "", "big", "#e8c8a0", ALB.darkStyle));
+  const pct = add(R.ct(sc, W - 12, BY + 13, "0%", "small", "#f4e6d0", ALB.darkStyle).setOrigin(1, 0));
   // 소개: 이름 오른쪽 같은 줄, 넘치면 줄임표
   const dx0 = 30 + name.width + 12, room = W - 60 - dx0;
-  const desc = add(R.ct(sc, dx0, BY + 8, DESC[z.id] ?? "", "small", "#c8b8a0", ALB.darkStyle));
+  const desc = add(R.ct(sc, dx0, BY + 13, DESC[z.id] ?? "", "small", "#c8b8a0", ALB.darkStyle));
   for (let t0 = DESC[z.id] ?? ""; desc.width > room && t0.length > 2; ) (t0 = t0.slice(0, -2)), desc.setText(t0 + "…");
   const bar = add(sc.add.graphics());
   const L = {

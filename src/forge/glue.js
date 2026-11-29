@@ -4464,7 +4464,13 @@ function strikeAnvil(h, B, res, st, legend) {
 }
 // ── 판매소 창 (2026-11-29 고급판): 가게 장면 — 상인 뒤 선반 · 펠트 계산대 위 판매대 12칸 · 저울 · 손종 · 장부 ──
 //   물건을 올리면 저울이 기울고 동전이 쌓인다. 손종을 울리면 상인이 물건을 받아 가고 동전이 가방으로 날아간다
-const SELL_N = 12;
+const SELL_N = 15;
+// 오늘의 수요 (날마다 바뀜): 이 종류는 +30%로 판다
+const DEMAND_KINDS = ["weapon", "armor", "skill", "magic", "rune"], DEMAND_BONUS = 0.3;
+const demandKind = () => DEMAND_KINDS[Math.floor(Date.now() / 86400000) % DEMAND_KINDS.length];
+const sellValue = (it) => Math.round(hubSellPrice(itemKey(it)) * (it.kind === demandKind() ? 1 + DEMAND_BONUS : 1));
+// 흥정: 손종을 울릴 때 저울 막대가 수평에 가까울수록 더 받는다 (최대 +20%)
+const HAGGLE_MAX = 0.2, BEAM_SWING = 0.34;
 const yt = (n) => (R.yt ? R.yt(n) : Math.round(n).toLocaleString());
 function albSellWin(h, B, add, slotBox) {
   const sc = B.sc, fr = sc.fr, { ct } = R, ADD = R.zt.BlendModes.ADD;
@@ -4480,7 +4486,7 @@ function albSellWin(h, B, add, slotBox) {
   dark(AX + AW - 52, AY + 7, yt(Math.floor(R.it.data.gold ?? 0)), "#ffe08a");
   const q = (fr.sellQ = fr.sellQ ?? []);
   const items = q.map((e) => entItem(fr, e));
-  const n = items.filter(Boolean).length, total = items.reduce((s2, it) => s2 + (it ? hubSellPrice(itemKey(it)) : 0), 0);
+  const n = items.filter(Boolean).length, total = items.reduce((s2, it) => s2 + (it ? sellValue(it) : 0), 0), dem = demandKind();
   // ── 가게 장면 ──
   add(h.add.image(WX0, WY0, SHOP.wallKey(h)).setOrigin(0).setDepth(91));
   const [lx, ly] = P(SHOP.S.lantern);
@@ -4499,21 +4505,40 @@ function albSellWin(h, B, add, slotBox) {
   for (let i = 0; i < SELL_N; i++) {
     const [x, y] = slotXY(i);
     slotBox(x, y, { where: "sellq", key: i }, { type: "sellq", key: i }, "alb");
-    items[i] && add(ct(h, x, y + 15, yt(hubSellPrice(itemKey(items[i]))), "tiny", "#ffe08a", { ...ALB.darkStyle }).setOrigin(0.5, 0).setDepth(95));
+    // 값은 칸 아래쪽 안에 (줄 사이가 좁다)
+    items[i] && add(ct(h, x + 13, y + 3, yt(sellValue(items[i])), "tiny", items[i].kind === dem ? "#9cff8a" : "#ffe08a", { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(1, 0).setDepth(95.5));
   }
   B.shSlotXY = slotXY;
-  // 저울: 물건이 오르면 왼쪽(물건) 접시가 내려가고 오른쪽 접시에 동전이 쌓인다
-  const [sx, sy] = P(SHOP.S.scale);
-  add(h.add.image(sx, sy, SHOP.scaleBaseKey(h)).setOrigin(0.5, 0).setDepth(92));
-  const tilt = n ? -Math.min(0.32, 0.08 + n * 0.02) : 0;
-  const by = sy + 3;
-  add(h.add.image(sx, by, SHOP.scaleBeamKey(h)).setOrigin(0.5, 0.5).setRotation(tilt).setDepth(92.2));
-  const ends = [-21, 21].map((d) => [sx + Math.cos(tilt) * d, by + Math.sin(tilt) * d]);
-  for (const [ex, ey] of ends) add(h.add.image(ex, ey, SHOP.scalePanKey(h)).setOrigin(0.5, 0).setDepth(92.1));
+  // 저울 (1.5배): 물건이 오르면 막대가 좌우로 흔들린다 — 수평일 때 손종을 울리면 흥정에 이긴다
+  const [sx, sy] = P(SHOP.S.scale), K = 1.5;
+  add(h.add.image(sx, sy, SHOP.scaleBaseKey(h)).setOrigin(0.5, 0).setScale(K).setDepth(92));
+  const by = sy + 3 * K;
+  // 가운데 수평 눈금 (초록) — 바늘이 여기 오면 좋다
+  n && add(h.add.rectangle(sx - 1, by - 10, 2, 5, 0x6adf5a).setOrigin(0).setDepth(92.25));
+  const beam = add(h.add.image(sx, by, SHOP.scaleBeamKey(h)).setOrigin(0.5, 0.5).setScale(K).setDepth(92.2));
+  const needle = add(h.add.rectangle(sx, by, 2, 9, 0xd83a2a).setOrigin(0.5, 1).setDepth(92.3));
+  const pans = [-21, 21].map(() => add(h.add.image(0, 0, SHOP.scalePanKey(h)).setOrigin(0.5, 0).setScale(K).setDepth(92.1)));
   const firstIt = items.find(Boolean);
-  firstIt && add(h.add.image(ends[0][0], ends[0][1] + 6, albIcon(sc, firstIt)).setScale(0.45).setDepth(92.3));
-  const coins = Math.min(7, Math.ceil(total / 60));
-  for (let k = 0; k < coins; k++) add(h.add.rectangle(ends[1][0] - 3 + (k % 2), ends[1][1] + 8 - k * 1.5, 6, 2, k % 2 ? 0xe8b840 : 0xffe08a).setOrigin(0).setDepth(92.3));
+  const goods = firstIt ? add(h.add.image(0, 0, albIcon(sc, firstIt)).setScale(0.55).setDepth(92.35)) : null;
+  const coinN = Math.min(7, Math.ceil(total / 60));
+  const coins = Array.from({ length: coinN }, (_, k) => add(h.add.rectangle(0, 0, 8, 2, k % 2 ? 0xe8b840 : 0xffe08a).setOrigin(0.5, 0).setDepth(92.35)));
+  const place = (r) => {
+    beam.setRotation(r), needle.setRotation(r);
+    const ends = [-21, 21].map((d) => [sx + Math.cos(r) * d * K, by + Math.sin(r) * d * K]);
+    pans.forEach((pn, i) => pn.setPosition(ends[i][0], ends[i][1]));
+    goods?.setPosition(ends[0][0], ends[0][1] + 9 * K);
+    coins.forEach((c, k) => c.setPosition(ends[1][0], ends[1][1] + 12 * K - k * 2));
+  };
+  const st = { r: n ? -BEAM_SWING : 0 };
+  place(st.r);
+  B.shBeam = st;
+  n && h.tweens.add({ targets: st, r: BEAM_SWING, duration: 650, yoyo: !0, repeat: -1, ease: "Sine.easeInOut", onUpdate: () => beam.active && place(st.r) });
+  // 오늘의 수요판: 그 종류 그림 + 이름 + 덧붙는 값 (분필 글씨)
+  const [b0x, b0y, b1x, b1y] = SHOP.S.board, [bxA, byA] = P([b0x, b0y]), bh = b1y - b0y;
+  const bid = Object.keys(IT.BASE).find((k) => IT.BASE[k].kind === dem && !/^STONE/.test(k));
+  bid && add(h.add.image(bxA + 20, byA + bh / 2, albIcon(sc, IT.makeBase(bid))).setScale(0.9).setDepth(92));
+  add(ct(h, bxA + 38, byA + 7, IT.KIND_KO?.[dem] ?? dem, "tiny", "#e8eadc", { ...ALB.darkStyle }).setDepth(92.5));
+  add(ct(h, bxA + 38, byA + 20, `+${Math.round(DEMAND_BONUS * 100)}%`, "small", "#f4e070", { ...ALB.darkStyle }).setDepth(92.5));
   // 손종: 물건이 오르면 살짝 흔들리며 부른다 · 누르면 판다
   const [bx, byy] = P(SHOP.S.bell);
   const bell = add(h.add.image(bx, byy + 10, SHOP.bellKey(h)).setOrigin(0.5, 1).setDepth(92.4).setInteractive({ useHandCursor: n > 0 }));
@@ -4522,7 +4547,17 @@ function albSellWin(h, B, add, slotBox) {
     const gl = add(h.add.image(bx, byy + 2, "vx_glow").setTint(0xffe08a).setBlendMode(ADD).setDepth(92.3).setScale(1.2).setAlpha(0.25));
     h.tweens.add({ targets: gl, alpha: 0.5, duration: 600, yoyo: !0, repeat: -1 });
   }
-  bell.on("pointerdown", () => (n && !B.shBusy ? ringSell(h, B, bell) : (R.j.play("block", 0.3), h.tweens.add({ targets: bell, angle: 8, duration: 70, yoyo: !0 }))));
+  bell.on("pointerdown", () => {
+    if (!n || B.shBusy) return void (R.j.play("block", 0.3), h.tweens.add({ targets: bell, angle: 8, duration: 70, yoyo: !0 }));
+    // 흥정: 지금 막대 기울기로 덤 결정 (수평 = +20%, 끝 = 0%) — 막대는 그 자리에 멈춘다
+    h.tweens.killTweensOf(st);
+    const acc = Math.max(0, 1 - Math.abs(st.r) / BEAM_SWING);
+    const bonus = Math.round(HAGGLE_MAX * acc * acc * 100) / 100;
+    const pct = Math.round(bonus * 100);
+    const t = h.add.text ? R.ct(h, sx, by - 18, pct ? `+${pct}%` : "0%", "small", pct >= 15 ? "#9cff8a" : pct >= 5 ? "#ffe08a" : "#c8b49a", { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(0.5, 1).setDepth(132) : null;
+    t && h.tweens.add({ targets: t, y: t.y - 14, alpha: 0, duration: 1100, delay: 300, onComplete: () => t.destroy() });
+    ringSell(h, B, bell, bonus);
+  });
   // ── 장부 (아래 양피지): 상인 한마디 · 판매대 수 · 합계 ──
   const IX = AX + 4, IY = WY0 + SHOP.SH + 4, IW = AW - 8, IH = AY + AH - 4 - IY;
   add(h.add.image(IX, IY, ALB.parchKey(h, IW, IH, { seed: 47, tone: -0.04 })).setOrigin(0).setDepth(92));
@@ -4536,7 +4571,7 @@ function albSellWin(h, B, add, slotBox) {
   ink(IX + 74, IY + 56, yt(total), total ? ALB.C.ink : ALB.C.label, "body");
 }
 // 손종을 울려 판다: 딸랑 → 상인이 물건을 받아 가고 → 동전이 가방으로
-function ringSell(h, B, bell) {
+function ringSell(h, B, bell, bonus = 0) {
   const sc = B.sc, fr = sc.fr, q = fr.sellQ ?? [], ADD = R.zt.BlendModes.ADD;
   const its = q.map((e) => entItem(fr, e));
   if (!its.some(Boolean)) return void R.j.play("error");
@@ -4574,20 +4609,22 @@ function ringSell(h, B, bell) {
   h.time.delayedCall(1250, () => {
     for (const o of temp) o.active && o.destroy();
     B.shBusy = 0;
-    h.frBag && sellQueued(h);
+    h.frBag && sellQueued(h, bonus);
   });
 }
-function sellQueued(h) {
+function sellQueued(h, bonus = 0) {
   const B = h.frBag, sc = B.sc, fr = sc.fr, q = fr.sellQ ?? [];
   const items = q.map((e) => entItem(fr, e)).filter(Boolean);
   if (!items.length) return void R.j.play("error");
   let gold = 0;
-  for (const it of items) gold += hubSellPrice(itemKey(it));
+  for (const it of items) gold += sellValue(it);
+  gold = Math.round(gold * (1 + bonus));
   fr.sellQ = [];
   R.it.data.gold = (R.it.data.gold ?? 0) + gold;
   hubSync(sc);
   R.j.play("coin");
-  B.sellSay = `“${items.length > 1 ? `${items.length}개` : items[0].name}, ${yt(gold)} 골드에 사지.”`;
+  const pct = Math.round(bonus * 100);
+  B.sellSay = pct >= 15 ? `“허허, 흥정 솜씨가 좋군. ${yt(gold)} 골드 쳐주지.”` : pct >= 5 ? `“좋아, ${yt(gold)} 골드에 사지.”` : `“${items.length > 1 ? `${items.length}개` : items[0].name}, ${yt(gold)} 골드일세.”`;
   renderBag(h);
 }
 // 풀무질: 4장을 오가며 바람 → 불이 잠깐 커진다

@@ -2,12 +2,12 @@
 //   널벽(세로 판자 · 못 · 그을린 결) + 선반 둘(항아리 · 물약 병 · 천 두루마리 · 두루마리 · 상자) + 말린 약초 다발 · 걸어 둔 방패와 칼 · 등불 고리
 //   + 넓은 계산대(초록 펠트 깐 윗면 · 앞판) — 상인은 벽과 계산대 사이에 선다
 //   저울(받침 · 기울어지는 막대 · 접시 둘) · 손종 · 동전 더미
-export const SW = 268, SH = 212;
+export const SW = 268, SH = 228;
 export const S = {
   merchant: [134, 116], // 상인 발밑 (계산대에 가려진다)
-  counterY: 104, felt: [8, 112, 196, 188], // 펠트 x0 y0 x1 y1
-  slots: { x0: 24, y0: 132, gap: 32, cols: 6, rows: 2, rowGap: 36 },
-  scale: [242, 118], bell: [214, 176], lantern: [134, 2],
+  counterY: 104, felt: [8, 112, 172, 204], // 펠트 x0 y0 x1 y1
+  slots: { x0: 30, y0: 127, gap: 30, cols: 5, rows: 3, rowGap: 30 },
+  scale: [220, 98], bell: [246, 214], lantern: [134, 2], board: [10, 6, 96, 44],
 };
 const mixN = (a, b, t) => {
   t = Math.max(0, Math.min(1, t));
@@ -88,17 +88,20 @@ export function wallKey(h) {
   const scroll = (x, y) => { for (let i = 0; i < 12; i++) for (let j = 0; j < 4; j++) P.put(x + i, y - j, j === 0 ? 0xb8a070 : j === 3 ? 0xf4e8c8 : 0xe6d4a8); P.put(x + 5, y - 2, 0xa02a1a), P.put(x + 6, y - 2, 0xa02a1a); };
   const crate = (x, y, s) => box(P, x, y - s, x + s, y, (xx, yy) => (xx === x || yy === y - s || xx === x + s || yy === y || xx - x === yy - (y - s) ? WOOD[3] : mixN(WOOD[0], WOOD[2], (xx - x) / s)));
   const s1 = 36, s2 = 72;
-  shelf(4, 100, s1), shelf(168, 264, s1), shelf(4, 100, s2), shelf(168, 264, s2);
-  jar(14, s1 - 1, 12, 14, 0x9a5a3a), jar(30, s1 - 1, 10, 11, 0x6a7a8a), bottle(44, s1 - 1, 0xd83a3a), bottle(53, s1 - 1, 0x3a7ad8), bottle(62, s1 - 1, 0x4ab84a), scroll(72, s1 - 1), scroll(74, s1 - 5);
+  // 왼쪽 위 선반 자리에는 오늘의 수요판을 건다
+  shelf(168, 264, s1), shelf(4, 100, s2), shelf(168, 264, s2);
   crate(178, s1 - 1, 13), jar(204, s1 - 1, 12, 15, 0x7a5a8a), bottle(220, s1 - 1, 0xe0b030), bottle(229, s1 - 1, 0x9a4ad8), jar(248, s1 - 1, 11, 12, 0x5a7a4a);
   bolt(10, s2 - 1, 0xb03a3a), bolt(10, s2 - 8, 0x3a6aa8), bolt(32, s2 - 1, 0xd8c890), crate(58, s2 - 1, 12), jar(84, s2 - 1, 12, 14, 0x8a6a4a);
   crate(172, s2 - 1, 11), bolt(188, s2 - 1, 0x4a8a5a), scroll(214, s2 - 1), scroll(214, s2 - 5), scroll(228, s2 - 1), jar(252, s2 - 1, 11, 13, 0x6a4a3a);
-  // 말린 약초 다발 (왼쪽 위 줄)
-  for (let x = 6; x <= 96; x++) P.put(x, 8, 0x8a7a5a);
-  for (const hx of [16, 34, 52, 70, 88]) {
-    for (let j = 0; j < 4; j++) P.put(hx, 9 + j, 0x6a5a3a);
-    for (let j = 0; j < 12; j++) for (let i = -2 - (j >> 2); i <= 2 + (j >> 2); i++) hs(hx + i, j, 9) > 0.3 && P.put(hx + i, 13 + j, mixN(0x6a8a3a, 0x3a4a1a, j / 12 + (hs(hx + i, j) - 0.5) * 0.4));
-    P.put(hx, 13, 0xa02a1a), P.put(hx + 1, 13, 0xa02a1a);
+  // 오늘의 수요판 (왼쪽 위): 나무 테 + 짙은 칠판 + 분필 자국 · 걸이 끈 (내용은 glue가 얹는다)
+  { const [bx0, by0, bx1, by1] = S.board;
+    for (let k = 0; k < 6; k++) P.put((bx0 + bx1) / 2 - k, 1 + k, 0x8a7a5a), P.put((bx0 + bx1) / 2 + k, 1 + k, 0x8a7a5a);
+    box(P, bx0, by0, bx1, by1, (x, y) => {
+      const e = Math.min(x - bx0, bx1 - x, y - by0, by1 - y);
+      if (e < 3) return e === 0 ? 0x1e120a : y === by0 + e && e < 3 ? 0xc8945a : WOOD[e === 1 ? 1 : 2];
+      return mixN(0x26302a, 0x1a221e, vn(x * 0.3, y * 0.3, 7) * 0.6) + (hs(x, y, 3) > 0.97 ? 0x080808 : 0);
+    });
+    for (let i = 0; i < 9; i++) P.put(bx0 + 6 + i, by1 - 4 + (i % 3 === 0 ? 1 : 0), 0x8a9a8e); // 분필 지운 자국
   }
   // 걸어 둔 방패와 칼 (오른쪽 위)
   const [qx, qy] = [214, 16];

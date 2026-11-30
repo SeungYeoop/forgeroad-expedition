@@ -140,14 +140,13 @@ function drawBoard(W) {
   // 가죽 걸이: 맡은 의뢰
   const n = GU.slotsOf(g), rx0 = OX + B.W / 2 - ((n - 1) * 78) / 2;
   for (let i = 0; i < n; i++) {
-    const q = g.mine[i], x = rx0 + i * 78, y = OY + 290;
+    const q = g.mine[i], x = rx0 + i * 78, y = OY + 283;
     if (q) {
       const r = W.add(h.add.image(x, y, GA.rollKey(h, q.id)).setDepth(92).setInteractive({ useHandCursor: !0 }));
       GU.isReady(q) && W.glow(x, y, 0xffe08a, 1.6, 0.4, 92.3, 600);
       r.on("pointerover", () => r.setY(y - 2)), r.on("pointerout", () => r.setY(y));
       r.on("pointerdown", () => W.busy || ((W.sel = { id: q.id, mine: 1 }), W.play("click"), W.render()));
-      const tt = W.t(x, y + 13, GU.title(q), "tiny", "#e8c890", { dark: 1 });
-      tt.setOrigin(0.5, 0), fit(tt, 76);
+      W.t(x, y + 11, GU.title(q), "tiny", "#e8c890", { dark: 1, align: "center", lineSpacing: -1, wordWrap: { width: 76 } }).setOrigin(0.5, 0);
     }
     W.add(h.add.image(x, y - 4, GA.loopKey(h)).setDepth(92.5).setAlpha(q ? 1 : 0.75));
   }
@@ -158,16 +157,32 @@ const fit = (t, w) => {
   while (t.width > w && s.length > 2) (s = s.slice(0, -1)), t.setText(s + "…");
   return t;
 };
+const WC = new Map();
+function wrapCount(h, str, width, font) {
+  const k = `${font}|${Math.round(width)}|${str}`;
+  if (WC.has(k)) return WC.get(k);
+  const t = R.ct(h, -999, -999, str, font, "#000", { wordWrap: { width } }), n = t.getWrappedText(str).length;
+  t.destroy(), WC.set(k, n);
+  return n;
+}
 // 배치가 쓰는 붓: 컨테이너(또는 창)에 글 · 그림 · 값 · 인장을 놓는다
 function brush(W, put, w, h) {
   const H = W.h;
   return {
     s: H, w, h,
     text(x, y, str, o = {}) {
-      const t = R.ct(H, x, y, String(str), o.font ?? "tiny", o.col, { ...(o.col === "#f4dcb0" || o.col === "#d8a868" ? ALB.darkStyle : ALB.inkStyle), align: o.align ?? "left", ...(o.bold ? { fontStyle: "bold" } : {}), ...(o.lines > 1 ? { wordWrap: { width: o.width, useAdvancedWrap: !0 }, lineSpacing: 0, maxLines: o.lines } : {}) }).setOrigin(o.o ?? 0, 0);
+      const t = R.ct(H, x, y, String(str), o.font ?? "tiny", o.col, { ...(o.col === "#f4dcb0" || o.col === "#d8a868" ? ALB.darkStyle : ALB.inkStyle), align: o.align ?? "left", ...(o.bold ? { fontStyle: "bold" } : {}), ...(o.wrap ? { wordWrap: { width: o.width }, lineSpacing: -1 } : {}) }).setOrigin(o.o ?? 0, 0);
       put(t);
-      o.lines === 1 && fit(t, o.width);
       return t.height;
+    },
+    // 낱말 단위로 나눈 줄 수
+    lines(str, width, font = "tiny") {
+      return wrapCount(H, str, width, font);
+    },
+    widest(str) {
+      const w0 = str.split(" ").reduce((a, b) => (b.length > a.length ? b : a), ""), k = `w|${w0}`;
+      if (!WC.has(k)) { const t = R.ct(H, -999, -999, w0, "tiny", "#000"); WC.set(k, t.width), t.destroy(); }
+      return WC.get(k);
     },
     img: (x, y, key) => put(H.add.image(x, y, key).setOrigin(0)),
     gold(x, y, col, font = "tiny") {
@@ -183,6 +198,7 @@ function brush(W, put, w, h) {
     },
   };
 }
+export { brush as _brush };
 function boardSheet(W, q, x, y, w, hh) {
   const h = W.h, d = 92.5, C = W.add(h.add.container(x, y).setDepth(d)), st = GS.STYLE[q.client] ?? 0;
   const put = (o) => (C.add(o), o); // 낱개 정리는 컨테이너가 맡는다
@@ -209,9 +225,9 @@ function bigSheet(W, OX, OY) {
   const cl = GU.CLIENTS[q.client], ox = sty === 3 ? 8 : 0;
   // 머리: 이름 · 의뢰인 (등급은 의뢰인마다 다른 자리)
   const tt = T(w / 2 + ox, 22, GU.title(q), "body", I1, { stroke: I1, strokeThickness: 0.6 }).setOrigin(0.5, 0);
-  tt.width > w - 100 && tt.setFontSize(10).setY(y + 25);
-  fit(tt, w - 98);
-  T(w / 2 + ox, 39, cl?.name ?? "", "tiny", I2).setOrigin(0.5, 0);
+  let cy0 = 39;
+  if (tt.width > w - 104) (tt.setFontSize(10).setAlign("center").setWordWrapWidth(w - 100).setY(y + 17), (cy0 = Math.max(39, 17 + tt.height)));
+  T(w / 2 + ox, cy0, cl?.name ?? "", "tiny", I2).setOrigin(0.5, 0);
   W.add(h.add.image(x + (sty % 2 ? w - 30 : 30), y + 34, GA.stampKey(h, parseInt(I2.slice(1), 16), 31)).setDepth(D + 1).setAlpha(0.9));
   T(sty % 2 ? w - 29.5 : 30.5, 25, GU.RANKS[q.rank], "big", I2, { fontStyle: "bold" }).setOrigin(0.5, 0);
   const [px, py, pw, ph] = L.pic;
@@ -248,7 +264,7 @@ function tear(W, objs, x, y, w, hh, q, OX, OY) {
   W.play("dash", 0.6), W.play("click", 1);
   const px = x + w / 2, py = y + 8;
   h.add.particles(px, py, "vx_px", { speed: { min: 30, max: 90 }, angle: { min: 200, max: 340 }, gravityY: 240, lifespan: 700, quantity: 12, emitting: !1, scale: { min: 1, max: 2 }, tint: [0xf2e4bf, 0xd6bf8c, 0xe8d6ac] }).setDepth(120).explode(12);
-  const n = GU.slotsOf(g), i = g.mine.indexOf(q), tx = OX + GA.BD.W / 2 - ((n - 1) * 78) / 2 + i * 78, ty = OY + 290;
+  const n = GU.slotsOf(g), i = g.mine.indexOf(q), tx = OX + GA.BD.W / 2 - ((n - 1) * 78) / 2 + i * 78, ty = OY + 283;
   const cx = x + w / 2, cy = y + hh / 2;
   h.tweens.add({ targets: objs, y: "+=10", duration: 110, ease: "Back.easeOut" });
   h.time.delayedCall(130, () => {
@@ -404,17 +420,15 @@ function drawPapers(W, OX, OY, ready) {
   const h = W.h, g = st(), [sx, sy] = [OX + GA.DK.stamp[0], OY + GA.DK.stamp[1]];
   const stamp = W.add(h.add.image(sx, sy, GA.handStampKey(h)).setOrigin(0.5, 1).setDepth(92.6));
   ready.length && h.tweens.add({ targets: stamp, y: sy - 5, duration: 420, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
+  const two = g.mine.length > 3, PW = 76, PH = two ? 54 : 102;
   g.mine.slice(0, 6).forEach((q, i) => {
-    const two = g.mine.length > 3, x = OX + 264 - (Math.min(3, g.mine.length) * 79 - 5) / 2 + (i % 3) * 79, y = OY + (two ? 158 : 178) + Math.floor(i / 3) * 53, w = 74, hh = 50, rd = GU.isReady(q);
-    const sty = GS.STYLE[q.client] ?? 0, [I1, I2] = GS.inkOf(q), col = parseInt(I2.slice(1), 16);
-    const im = W.img(x - GS.PADX, y - GS.PADY, GS.paperKey(h, sty, w, hh, q.id % 6), 92.2).setInteractive({ useHandCursor: !0 });
-    W.add(h.add.image(x + 12, y + 12, GA.stampKey(h, col, 15)).setDepth(92.3));
-    W.t(x + 12.5, y + 8, GU.RANKS[q.rank], "tiny", I2, {}, 92.4).setOrigin(0.5, 0);
-    smallPic(W, q, x + w - 24, y + 14, 38, 24, 92.3);
-    fit(W.t(x + 7, y + 25, q.kind === "deliver" ? LT.LOOT[q.lid]?.name ?? "" : q.mon, "tiny", I1, {}, 92.4), w - 14);
-    W.t(x + 7, y + 36, `${q.have} / ${q.n}`, "tiny", rd ? (sty === 2 ? "#9cff8a" : "#2a6a2a") : I2, {}, 92.4);
-    q.due != null && !rd && W.t(x + w - 8, y + 36, `${q.due}번`, "tiny", q.due <= 1 ? (sty === 2 ? "#ff9a7a" : RED) : I2, {}, 92.4).setOrigin(1, 0);
-    rd && q.kind === "hunt" && W.glow(x + w / 2, y + hh / 2, 0xffe08a, 2, 0.3, 92.25, 600);
+    const x = OX + 264 - (Math.min(3, g.mine.length) * 78 - 2) / 2 + (i % 3) * 78, y = OY + 157 + Math.floor(i / 3) * 55, w = PW, hh = PH, rd = GU.isReady(q), sty = GS.STYLE[q.client] ?? 0;
+    const im = W.img(x - GS.PADX, y - GS.PADY, GS.paperKey(h, sty, w, hh, sty === 4 ? 1 : q.id % 6), 92.2).setInteractive({ useHandCursor: !0 });
+    rd && q.kind === "hunt" && W.glow(x + w / 2, y + hh / 2, 0xffe08a, 2.6, 0.3, 92.25, 600);
+    const A = brush(W, (o) => W.add(o.setDepth(92.4)), w, hh), ab = {};
+    for (const k of Object.keys(A)) ab[k] = A[k];
+    ab.text = (tx, ty, st, o) => A.text(x + tx, y + ty, st, o), ab.img = (ix, iy, key) => A.img(x + ix, y + iy, key);
+    GS.deskLayout(ab, q, { prog: `${q.have} / ${q.n}`, done: rd, due: q.due != null && !rd ? `${q.due}번` : "", late: q.due <= 1 });
     im.on("pointerover", () => im.setTint(0xfff4d8)), im.on("pointerout", () => im.clearTint());
     im.on("pointerdown", () => {
       if (W.busy) return;
@@ -475,13 +489,18 @@ function drawBook(W) {
   for (const o of ALB.groove(h, x + 24, y + 172, 176, D + 1)) W.add(o);
   T(26, 180, "맡은 의뢰", "tiny", INK2);
   T(198, 180, `${g.mine.length} / ${GU.slotsOf(g)}`, "tiny", INK2).setOrigin(1, 0);
-  g.mine.slice(0, 4).forEach((q, i) => (fit(T(26, 194 + i * 15, GU.title(q), "small"), 132), T(198, 194 + i * 15, `${q.have}/${q.n}`, "small", GU.isReady(q) ? "#2a6a2a" : INK2).setOrigin(1, 0)));
+  g.mine.slice(0, 4).forEach((q, i) => ((() => { const t = T(26, 194 + i * 15, GU.title(q), "small"); t.width > 138 && t.setFontSize(8).setY(y + 196 + i * 15); })(), T(198, 194 + i * 15, `${q.have}/${q.n}`, "small", GU.isReady(q) ? "#2a6a2a" : INK2).setOrigin(1, 0)));
   // 오른쪽: 기록 (줄 친 종이에 손글씨)
   const gl = W.add(h.add.graphics().setDepth(D + 0.5));
   gl.lineStyle(1, 0x9a7a48, 0.35);
   for (let i = 0; i < 13; i++) gl.lineBetween(x + 238, y + 44 + i * 17, x + 406, y + 44 + i * 17);
-  g.log.slice(0, 13).forEach((l, i) => {
-    T(238, 32 + i * 17, `${l.n}`, "tiny", "#9a6a4a");
-    fit(T(256, 31 + i * 17, l.s, "tiny", INK), 150);
-  });
+  let row = 0;
+  for (const l of g.log) {
+    const n = wrapCount(h, l.s, 150, "tiny");
+    if (row + n > 13) break;
+    T(238, 32 + row * 17, `${l.n}`, "tiny", "#9a6a4a");
+    const words = W.t(x + 256, y + 31 + row * 17, l.s, "tiny", INK, { wordWrap: { width: 150 }, lineSpacing: 7 }, D + 1);
+    void words;
+    row += n;
+  }
 }

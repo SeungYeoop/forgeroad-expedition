@@ -63,6 +63,7 @@ import * as GA from "./guildart.js";
 import * as GUI from "./guildui.js";
 import * as GH from "./guildhall.js";
 import * as GF from "./guildface.js";
+import * as GS from "./guildsheet.js";
 
 let R = null; // 엔진 참조 (main.js가 bind로 넘김)
 const ORIG_W = {};
@@ -3592,7 +3593,13 @@ export function openSellHub(sc) {
 // ── 모험가 길드 (2026-11-30) ──
 export const HALL_W = GH.HALL_W;
 export const guildDoorX = 1826;
-export const buildHall = (sc, gy) => GH.buildHall(sc, R, gy);
+export const buildHall = (sc, gy) => {
+  // 게시판 · 맡은 의뢰의 몬스터 그림을 미리 (게시판을 열 때 비어 보이지 않게)
+  const g = GU.state(sd());
+  g.board.length || (GU.refreshBoard(g), R.it.touch());
+  FOES.preloadRegion(sc, -1, [...new Set([...g.mine, ...g.board].filter((q) => q.kind === "hunt").map((q) => q.mid))]);
+  return GH.buildHall(sc, R, gy);
+};
 export const openGuildBoard = (sc, cl) => (closeBagHub(sc), GUI.openBoard(sc, cl));
 export const openGuildDesk = (sc, cl) => (closeBagHub(sc), GUI.openDesk(sc, cl));
 // 받은 물건: 가방에, 가득 차면 창고에
@@ -4871,20 +4878,21 @@ function albAppraiseWin(h, B, add) {
   list.forEach((q, i) => {
     const x = WX0 + S.x0 + (i % S.cols) * S.gx, y = WY0 + S.y0 + 8 + Math.floor(i / S.cols) * S.gy, full = GU.isReady(q);
     const tray = add(h.add.image(x, y, GA.trayKey(h)).setDepth(92).setInteractive({ useHandCursor: full }));
-    B.hits.push({ x: x - 39, y: y - 23, w: 78, h: 46, type: "gdel", key: q.id });
+    B.hits.push({ x: x - 41, y: y - 25, w: 82, h: 50, type: "gdel", key: q.id });
     const key = LT.lootIcon(h, q.lid);
-    const ic = add(h.add.image(x - 18, y - 4, key).setDepth(92.4).setScale(1.15));
+    const ic = add(h.add.image(x - 20, y - 9, key).setDepth(92.4));
     q.have || ic.setTint(0x1a1010).setAlpha(0.6);
-    for (let k = 1; k < Math.min(4, q.have); k++) add(h.add.image(x - 18 + k * 5, y - 4 + (k % 2) * 3, key).setDepth(92.4 - k * 0.01));
-    const nm = dark(x, y + 10, LT.LOOT[q.lid]?.name ?? "", "#f0d8a8");
-    nm.setOrigin(0.5, 0);
-    let s = nm.text;
-    while (nm.width > 72 && s.length > 2) (s = s.slice(0, -1)), nm.setText(s + "…");
-    dark(x + 32, y - 14, `${q.have}/${q.n}`, full ? "#9cff8a" : "#ffe08a").setOrigin(1, 0);
+    for (let k = 1; k < Math.min(4, q.have); k++) add(h.add.image(x - 20 + k * 5, y - 9 + (k % 2) * 2, key).setDepth(92.4 - k * 0.01));
+    const nt = dark(x, y + 12, GS.nm(q), "#f0d8a8", { align: "center", lineSpacing: -1, wordWrap: { width: 74 } }).setOrigin(0.5, 0.5);
+    void nt;
+    // 쟁반에 올려 보면 아래 장부에 온 이름과 나온 곳
+    tray.on("pointerover", () => B.apSayT?.active && B.apSayT.setText(`${LT.LOOT[q.lid]?.name ?? ""}, ${q.zname}`));
+    tray.on("pointerout", () => B.apSayT?.active && B.apSayT.setText(B.apSay0 ?? ""));
+    dark(x + 35, y - 20, `${q.have}/${q.n}`, full ? "#9cff8a" : "#ffe08a").setOrigin(1, 0);
     if (full) {
       const gl = add(h.add.image(x, y, "vx_glow").setTint(0xffe08a).setBlendMode(ADD).setDepth(91.95).setScale(2.4, 1.6).setAlpha(0.45));
       h.tweens.add({ targets: gl, alpha: 0.2, duration: 600, yoyo: !0, repeat: -1 });
-      const st = add(h.add.image(x + 18, y - 2, GA.handStampKey(h)).setDepth(93).setScale(0.7));
+      const st = add(h.add.image(x + 18, y - 2, GA.handStampKey(h)).setDepth(93).setScale(0.6));
       h.tweens.add({ targets: st, y: y - 6, duration: 380, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
       tray.on("pointerdown", () => B.apBusy || stampTray(h, B, q, x, y, st));
     }
@@ -4893,7 +4901,8 @@ function albAppraiseWin(h, B, add) {
   const IX = AX + 4, IY = WY0 + A.H + 4, IW = AW - 8, IH = AY + AH - 4 - IY;
   add(h.add.image(IX, IY, ALB.parchKey(h, IW, IH, { seed: 47, tone: -0.04 })).setOrigin(0).setDepth(92));
   const ink = (x, y, s, col = ALB.C.ink, st = "tiny", o = {}) => add(ct(h, x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(95));
-  ink(IX + 10, IY + 8, B.apSay ?? (list.length ? "“물건부터 보여 주게.”" : "“맡은 납품 의뢰가 없군. 게시판을 보고 오게.”"), ALB.C.ink2, "tiny", { wordWrap: { width: IW - 20, useAdvancedWrap: !0 } });
+  const sayT = ink(IX + 10, IY + 8, B.apSay ?? (list.length ? "“물건부터 보여 주게.”" : "“맡은 납품 의뢰가 없군. 게시판을 보고 오게.”"), ALB.C.ink2, "tiny", { wordWrap: { width: IW - 20, useAdvancedWrap: !0 } });
+  (B.apSayT = sayT), (B.apSay0 = sayT.text);
   for (const o of ALB.groove(h, IX + 8, IY + 26, IW - 16, 93)) add(o);
   ink(IX + 12, IY + 36, "납품 의뢰", ALB.C.label), ink(IX + 70, IY + 36, `${list.length}`, ALB.C.ink);
   ink(IX + 12, IY + 54, "보상", ALB.C.label);

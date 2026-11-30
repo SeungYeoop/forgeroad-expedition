@@ -42,6 +42,21 @@ try {
     await sleep(700);
     await shot(`s${k}`);
   }
+  // 접수대 3장 · 6장, 장부, 감정대 (긴 이름)
+  for (const n of [3, 6]) {
+    await ev(`(async () => { const m = await import("/src/forge/glue.js"); const g = m._guild(), C = Object.keys(m._GU.CLIENTS), hb = window.__hub; hb.panelOpen?.close?.(); g.rank = 6; g.mine = []; g.board = []; g.log = []; for (let t = 0; g.mine.length < ${n} && t < 9000; t++) { const q = m._GU.makeQuest(g, { rank: 4, kind: g.mine.length % 2 ? "deliver" : "hunt" }); if (q && q.client === C[(g.mine.length + ${n}) % 7]) { q.have = g.mine.length === 0 ? q.n : 1; g.mine.push(q); m._GU.log(g, m._GU.title(q) + ", " + m._GU.CLIENTS[q.client].name); } } hb.panelOpen = m.openGuildDesk(hb, () => (hb.panelOpen = null)); })()`);
+    await sleep(6000);
+    await shot(`desk${n}`);
+  }
+  await ev('(() => { const W = window.__hub.panelOpen; W.sel = { book: 1 }; W.render(); })()');
+  await sleep(700);
+  await shot("book6");
+  await ev(`(async () => { const m = await import("/src/forge/glue.js"); const hb = window.__hub; hb.panelOpen.close(); m.openGuildBoard && 0; hb.panelOpen = m.openGuildBoard(hb, () => (hb.panelOpen = null)); })()`);
+  await sleep(2500);
+  await shot("rail6");
+  await ev(`(async () => { const m = await import("/src/forge/glue.js"); const hb = window.__hub, g = m._guild(); hb.panelOpen.close(); const LT = await import("/src/forge/loot.js"); const L = Object.values(LT.LOOT).filter(x => x.mid).sort((a, b) => b.name.length - a.name.length).slice(0, 6); g.mine = L.map((x, i) => ({ id: 900 + i, kind: "deliver", lid: x.lid, mid: x.mid, mon: x.monster, n: 5, have: i, gold: 50, fame: 9, due: null, rank: 0, client: "monk", text: "{l}", zid: x.zid, zname: x.zname })); m.openAppraiseHub(hb); })()`);
+  await sleep(2500);
+  await shot("trays");
 } finally {
   console.log(JSON.stringify({ errors }));
   ws.close();

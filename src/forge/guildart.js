@@ -198,7 +198,7 @@ export function loopKey(h) {
 }
 
 // ══ 접수대 (480 × 324) ══
-export const DK = { W: 480, H: 324, clerk: [240, 138], counterY: 134, ledger: [22, 176], bell: [432, 172], stamp: [396, 188], papers: { x0: 150, y0: 166, w: 74, gap: 79 }, lamps: [[96, 14], [384, 14]], candle: [452, 118] };
+export const DK = { W: 480, H: 324, clerk: [240, 138], counterY: 134, ledger: [22, 176], bell: [450, 172], stamp: [410, 188], papers: { x0: 150, y0: 166, w: 74, gap: 79 }, lamps: [[96, 14], [384, 14]], candle: [452, 118] };
 export function deskWallKey(h) {
   const key = "gd_deskwall";
   if (h.textures.exists(key)) return key;
@@ -362,7 +362,7 @@ export function bookKey(h) {
 }
 
 // ══ 감정대 (268 × 228 · 판매소와 같은 크기) ══
-export const AP = { W: 268, H: 228, man: [134, 118], counterY: 104, slots: { x0: 48, y0: 132, gx: 86, gy: 50, cols: 3 }, lantern: [134, 2] };
+export const AP = { W: 268, H: 228, man: [134, 118], counterY: 104, slots: { x0: 49, y0: 130, gx: 85, gy: 53, cols: 3 }, lantern: [134, 2] };
 export function appraiseWallKey(h) {
   const key = "gd_apwall";
   if (h.textures.exists(key)) return key;
@@ -415,7 +415,7 @@ export function appraiseCounterKey(h) {
 export function trayKey(h) {
   const key = "gd_tray";
   if (h.textures.exists(key)) return key;
-  const W = 78, H = 46, P = cvs(h, key, W, H);
+  const W = 82, H = 50, P = cvs(h, key, W, H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const ex = Math.min(x, W - 1 - x), ey = Math.min(y, H - 1 - y);
     if (ex + ey < 5) continue;

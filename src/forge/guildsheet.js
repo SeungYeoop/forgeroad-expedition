@@ -9,7 +9,7 @@ import { frameOf, isBuilt } from "./foes/core.js";
 
 const BRASS = [0xffe8a0, 0xe8b840, 0xb08020, 0x6a4a10, 0x3e2a08], IRON = [0xd8d4cc, 0x9a968c, 0x5a5650, 0x3a3834, 0x1e1c1a];
 // 게시판 자리 열 칸 (460×190): 크기가 모두 다르다. 출정마다 좌우·위아래를 뒤집는다
-const CELLS = [[0, 0, 82, 112], [0, 116, 84, 74], [88, 0, 116, 70], [86, 74, 120, 116], [210, 0, 72, 116], [210, 120, 76, 70], [286, 2, 104, 66], [290, 72, 98, 118], [394, 0, 66, 98], [392, 102, 68, 88]];
+const CELLS = [[0, 0, 80, 96], [0, 99, 82, 91], [84, 0, 120, 72], [86, 75, 116, 115], [207, 0, 74, 97], [206, 100, 76, 90], [285, 0, 108, 74], [286, 77, 104, 113], [396, 0, 64, 100], [393, 103, 67, 87]];
 export const IW = 460, IH = 190;
 export function cellOf(slot, n, id) {
   const [x, y, w, h] = CELLS[slot % 10], fx = n & 1, fy = (n >> 1) & 1;
@@ -138,6 +138,25 @@ function boundsOf(h, key, fr) {
   BOUNDS.set(k, r);
   return r;
 }
+// 넓이 평균 축소: 칸마다 원래 점들의 평균색, 반 넘게 찬 칸만 남겨 또렷하게
+function shrink(b, dw, dh) {
+  const src = b.c.getContext("2d").getImageData(b.x0, b.y0, b.w, b.h).data, c = document.createElement("canvas");
+  (c.width = dw), (c.height = dh);
+  const x = c.getContext("2d"), im = x.createImageData(dw, dh);
+  for (let j = 0; j < dh; j++) for (let i = 0; i < dw; i++) {
+    const x0 = (i * b.w) / dw, x1 = ((i + 1) * b.w) / dw, y0 = (j * b.h) / dh, y1 = ((j + 1) * b.h) / dh;
+    let r = 0, g = 0, bl = 0, al = 0, n = 0;
+    for (let v = Math.floor(y0); v < y1; v++) for (let u = Math.floor(x0); u < x1; u++) {
+      const k = (Math.min(x1, u + 1) - Math.max(x0, u)) * (Math.min(y1, v + 1) - Math.max(y0, v)), o = (v * b.w + u) * 4, a = (src[o + 3] / 255) * k;
+      (r += src[o] * a), (g += src[o + 1] * a), (bl += src[o + 2] * a), (al += a), (n += k);
+    }
+    const o = (j * dw + i) * 4;
+    if (al / n < 0.42) continue;
+    (im.data[o] = r / al), (im.data[o + 1] = g / al), (im.data[o + 2] = bl / al), (im.data[o + 3] = 255);
+  }
+  x.putImageData(im, 0, 0);
+  return c;
+}
 let PEND = 0;
 export function picKey(h, q, style, w, hh) {
   const hunt = q.kind !== "deliver", ready = !hunt || isBuilt(h, q.mid);
@@ -169,9 +188,9 @@ export function picKey(h, q, style, w, hh) {
   if (hunt && ready) {
     const b = boundsOf(h, `e_${q.mid}`, frameOf(q.mid, "idle", 0));
     if (b) {
-      const bw = w - pad * 2, bh = hh - pad * 2 - 2, s = Math.max(1, Math.min(3, Math.floor(Math.min(bw / b.w, bh / b.h))));
-      const dw = b.w * s, dh = b.h * s, dx = Math.round(cx - dw / 2), dy = dh > bh ? pad + 2 : hh - pad - 2 - dh - (framed ? 2 : 1);
-      c.drawImage(b.c, b.x0, b.y0, b.w, b.h, dx, dy, dw, dh);
+      const bw = w - pad * 2 - 2, bh = hh - pad * 2 - 4, f = Math.min(bw / b.w, bh / b.h), big = f >= 1, sc = big ? Math.min(3, Math.floor(f)) : f;
+      const dw = Math.max(1, Math.round(b.w * sc)), dh = Math.max(1, Math.round(b.h * sc)), dx = Math.round(cx - dw / 2), dy = hh - pad - 2 - dh - (framed ? 1 : 0);
+      c.drawImage(big ? b.c : shrink(b, dw, dh), big ? b.x0 : 0, big ? b.y0 : 0, big ? b.w : dw, big ? b.h : dh, dx, dy, dw, dh);
     }
   } else if (!hunt) {
     const im = h.textures.get(LT.lootIcon(h, q.lid)).getSourceImage(), s = Math.max(1, Math.min(3, Math.floor(Math.min((w - pad * 2) / 22, (hh - pad * 2) / 22))));
@@ -186,7 +205,12 @@ export function picKey(h, q, style, w, hh) {
 }
 
 // ── 배치 ── A: { text(x,y,s,o), img(x,y,key,o), gold(x,y,o), w,h }  종이 왼쪽 위 기준 좌표
-const nm = (q) => (q.kind === "deliver" ? LT.LOOT[q.lid]?.name ?? "" : q.mon);
+// 작은 종이의 이름: 아주 긴 이름은 앞 꾸밈말을 덜어 낸다 (온 이름은 큰 의뢰서에)
+export const nm = (q) => {
+  const ws = (q.kind === "deliver" ? LT.LOOT[q.lid]?.name ?? "" : q.mon).split(" ");
+  while (ws.length > 2 && ws.join(" ").length > 11) ws.shift();
+  return ws.join(" ");
+};
 const unit = (q) => `${q.n}${q.kind === "deliver" ? "개" : "마리"}`;
 const ROMAN = ["", "Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ", "Ⅴ", "Ⅵ", "Ⅶ", "Ⅷ", "Ⅸ", "Ⅹ", "Ⅺ", "Ⅻ"];
 export function tallyKey(h, n, col) {
@@ -198,51 +222,56 @@ export function tallyKey(h, n, col) {
   return key;
 }
 export function layout(A, q) {
-  const st = STYLE[q.client] ?? 0, { w, h } = A, [I1, I2] = INKS[st], hunt = q.kind !== "deliver", wide = w > h * 1.06, tall = h > w * 1.2, rank = GU.RANKS[q.rank];
-  const pic = (x, y, pw, ph) => A.img(x, y, picKey(A.s, q, st, pw, ph), {});
+  const st = STYLE[q.client] ?? 0, { w, h } = A, [I1, I2] = INKS[st], hunt = q.kind !== "deliver", wide = w > h * 1.25, rank = GU.RANKS[q.rank], tight = w < 96 && (st === 1 || st === 2 || st === 3 || st === 6), name = tight || (wide && st === 4) ? `${nm(q)} ×${q.n}` : nm(q), LH = 10;
+  const pic = (x, y, pw, ph) => pw > 8 && ph > 8 && A.img(x, y, picKey(A.s, q, st, pw, ph), {});
   const T = (x, y, s, o = {}) => A.text(x, y, s, { col: I1, ...o });
+  const N = (width, font) => A.lines(name, width, font); // 이름 줄 수
+  const nameAt = (x, y, width, o = {}) => T(x, y, name, { width, wrap: 1, align: o.o ? "center" : "left", ...o });
   if (st === 0) {
-    // 농부: 큰 이름을 맨 위에, 셈 막대로 수를 긋고 아래 구석에 값
-    const n2 = T(w / 2, 10, nm(q), { o: 0.5, font: wide || w > 90 ? "small" : "tiny", width: w - 14, align: "center", lines: wide && h < 80 ? 1 : 2 });
-    const top = 12 + n2;
-    if (wide) { pic(w * 0.52, top, w * 0.43, h - top - 8); T(10, top + 4, rank + "급", { col: I2 }); A.img(10, top + 16, tallyKey(A.s, q.n, 0x3e2410), {}); A.gold(14, h - 14, I1); }
-    else { pic(6, top, w - 12, h - top - 32); A.img(w / 2 - (Math.ceil(q.n / 5) * 18) / 2, h - 31, tallyKey(A.s, q.n, 0x3e2410), {}); A.gold(w * 0.36, h - 14, I1), T(w - 9, h - 18, rank, { col: I2, o: 1 }); }
+    // 농부: 큰 이름을 맨 위에, 셈 막대로 수를 긋고 아래에 값
+    const fw = w - 18, font = w > 90 && N(fw, "small") < 2 ? "small" : "tiny", nh = N(fw, font) * (font === "small" ? 13 : LH), top = 13 + nh, tw = Math.ceil(q.n / 5) * 18;
+    nameAt(w / 2, 12, fw, { o: 0.5, font });
+    if (wide) { pic(w * 0.56, top, w * 0.38, h - top - 9); A.img(13, top + 4, tallyKey(A.s, q.n, 0x3e2410), {}); A.gold(17, h - 15, I1), T(48, h - 20, rank, { col: I2 }); }
+    else { pic(6, top, w - 12, h - top - 34); A.img(w / 2 - tw / 2, h - 33, tallyKey(A.s, q.n, 0x3e2410), {}); A.gold(16, h - 14, I1), T(w - 14, h - 19, rank, { col: I2, o: 1 }); }
   } else if (st === 1) {
-    // 약제사: 둥근 도감 그림, 아래 이름표, 옆에 재는 글
-    if (wide) { const r = Math.min(h - 18, w * (w < 95 ? 0.44 : 0.5)); pic(w - r - 9, (h - r) / 2, r, r); T(11, 11, `${rank}  ${unit(q)}`, { col: I2 }); T(11, h * 0.36, nm(q), { width: w - r - 24, lines: 2 }); A.gold(15, h - 13, I1); }
-    else { const ph = h - 54; pic(16, 10, w - 26, ph); A.line(14, 11 + ph, w - 14, 0x4a6a30); T(w / 2, 13 + ph, nm(q), { o: 0.5, width: w - 18, lines: 1 }); T(w / 2, 23 + ph, unit(q), { o: 0.5, col: I2 }); A.gold(w / 2 - 10, h - 13, I1); T(w - 11, 9, rank, { col: I2, o: 1 }); }
+    // 약제사: 둥근 도감 그림과 이름표
+    if (wide) { const r = Math.min(h - 18, w * 0.44); pic(w - r - 9, (h - r) / 2, r, r); T(11, 11, `${rank}  ${unit(q)}`, { col: I2 }); nameAt(11, 25, w - r - 24); A.gold(15, h - 14, I1); }
+    else { const nl = N(w - 20), y = h - 24 - nl * LH; pic(18, 10, w - 28, y - 15); A.line(12, y - 3, w - 12, 0x4a6a30); nameAt(w / 2, y, w - 20, { o: 0.5 }); A.gold(14, h - 13, I1); tight || T(w - 10, h - 18, unit(q), { o: 1, col: I2 }); T(w - 10, 9, rank, { col: I2, o: 1 }); }
   } else if (st === 2) {
     // 대장장이: 가죽 한가운데 크게, 아래 낙인 띠에 이름
-    const bh = 15;
-    pic(8, 8, w - 16, h - bh - 22);
-    A.bar(7, h - bh - 15, w - 14, bh, 0x1c0c06, 0.72);
-    T(w / 2, h - bh - 12, nm(q), { o: 0.5, width: w - 20, lines: 1 });
-    A.gold(16, h - 9, I1), T(w - 14, h - 13, unit(q), { o: 1, col: I2 });
-    T(w / 2, 5, rank, { o: 0.5, col: "#f0c070" });
+    const nl = N(w - 22), bh = nl * LH + 5, by = h - bh - 19;
+    pic(8, 15, w - 16, by - 17);
+    A.bar(7, by, w - 14, bh, 0x1c0c06, 0.72);
+    nameAt(w / 2, by + 2, w - 22, { o: 0.5 });
+    A.gold(18, h - 12, I1), tight || T(w - 14, h - 17, unit(q), { o: 1, col: I2 });
+    T(w / 2, 6, rank, { o: 0.5, col: "#f0c070" });
   } else if (st === 3) {
-    // 수도사: 머리글자 네모 + 글, 아치 속 그림
-    const pw = wide ? Math.round(w * 0.4) : w - 24;
+    // 수도사: 등급 머리글자 + 이름, 아치 속 그림
     A.bar(12, 12, 16, 16, 0x2c3c74, 1), A.frame(12, 12, 16, 16, 0xe0b040), T(20, 13, rank, { o: 0.5, font: "small", col: "#f8e090" });
-    if (wide) { pic(w - pw - 6, 12, pw, h - 18); T(32, 15, unit(q), { col: I2 }); T(13, 31, nm(q), { width: w - pw - 22, lines: 2 }); A.gold(16, h - 11, I1); }
-    else { T(32, 11, nm(q), { width: w - 38, lines: 2 }); pic(14, 34, pw, h - 54); A.gold(18, h - 11, I1), T(w - 8, h - 15, ROMAN[q.n] ?? q.n, { o: 1, col: I2, font: "tiny" }); }
+    if (wide) { const pw = Math.round(w * 0.38); pic(w - pw - 6, 13, pw, h - 19); T(32, 15, unit(q), { col: I2 }); nameAt(13, 31, w - pw - 22); A.gold(17, h - 12, I1); }
+    else { const beside = N(w - 40) <= 2 && A.widest(name) <= w - 40, nl = beside ? 2 : N(w - 22), ny = beside ? 11 : 30, py = beside ? 33 : 32 + nl * LH; nameAt(beside ? 32 : 10, ny, beside ? w - 40 : w - 22); beside || tight || T(32, 15, unit(q), { col: I2 }); pic(14, py, w - 22, h - py - (beside ? 21 : 8)); beside ? A.gold(18, h - 11, I1) : A.gold(tight ? 33 : w - 40, 20, I1), beside && !tight && T(w - 9, h - 16, unit(q), { o: 1, col: I2 }); }
   } else if (st === 4) {
     // 과부: 사연이 먼저, 작은 초상은 구석에
-    const ps = wide ? Math.min(h - 24, w * 0.48) : Math.min(w * 0.47, h * 0.42), say = tall ? GU.fillText(q).split(/[.…]/)[0] + "." : hunt ? `${nm(q)}…` : nm(q);
-    if (wide) { pic(8, 13, ps, ps); T(ps + 13, 14, say, { width: w - ps - 20, lines: w < 95 ? 2 : 3 }); A.gold(ps + 17, h - 13, I1), w < 95 ? T(ps + 13, h - 29, unit(q), { col: I2 }) : T(w - 9, h - 17, unit(q), { o: 1, col: I2 }); }
-    else { const ln = tall ? 4 : 2; T(8, 19, say, { width: w - 16, lines: ln }); const y = 21 + ln * 11; pic((seedOf(q) ? 7 : w - ps - 7), y, ps, h - y - 18); T(seedOf(q) ? w - 8 : 8, y + 4, unit(q), { o: seedOf(q) ? 1 : 0, col: I2 }), y + 34 < h && T(seedOf(q) ? w - 8 : 8, y + 15, rank, { o: seedOf(q) ? 1 : 0, col: I2 }); A.gold(w / 2 - 12, h - 11, I1); }
+    if (wide) { const ps = Math.min(h - 26, w * 0.38); pic(8, 16, ps, ps); nameAt(ps + 14, 17, w - ps - 30); A.gold(ps + 18, h - 13, I1); }
+    else {
+      const one = GU.fillText(q).split(/[.…]/)[0] + ".", full = h > 92 && A.lines(one, w - 22) <= 5 && A.widest(one) <= w - 22, str = full ? one : name, ln = A.lines(str, w - 22), sd = seedOf(q), y = 21 + ln * LH, ph = h - y - 20, pw = Math.min(w * 0.5, w - 44);
+      T(9, 18, str, { width: w - 22, wrap: 1 });
+      pic(sd ? 8 : w - pw - 8, y, pw, ph); T(sd ? w - 9 : 9, y + 2, unit(q), { o: sd ? 1 : 0, col: I2 }), ph > 26 && T(sd ? w - 9 : 9, y + 13, rank, { o: sd ? 1 : 0, col: I2 });
+      A.gold(w / 2 - 12, h - 11, I1);
+    }
   } else if (st === 5) {
-    // 행상인: 값이 주인공인 짐표, 품목 줄과 수량 줄
+    // 행상인: 값이 주인공인 짐표
     const top = 17;
-    if (wide) { const pw = Math.round(w * 0.4); const pmh = Math.min(h - top - 8, pw * 1.15); pic(w - pw - 7, top + (h - top - 8 - pmh) / 2, pw, pmh); A.gold(17, top + 5, I1, w > 95 ? "body" : "small"); T(13, top + 14, nm(q), { width: w - pw - 22, lines: 2 }); T(13, h - 15, `× ${q.n}`, { col: I2 }), w > 95 && T(w - pw - 11, h - 15, rank, { o: 1, col: I2 }); }
-    else { A.gold(w / 2 - 14, top + 7, I1, w > 70 ? "body" : "small"); const two = nm(q).length > (w - 18) / 8; pic(13, top + 15, w - 20, h - top - (two ? 54 : 44)); T(13, h - (two ? 37 : 26), nm(q), { width: w - 16, lines: 2 }); T(13, h - 15, `× ${q.n}`, { col: I2 }), T(w - 7, h - 15, rank, { o: 1, col: I2 }); }
+    if (wide) { const pw = Math.round(w * 0.36), ph = Math.min(h - top - 8, pw * 1.15); pic(w - pw - 7, top + (h - top - 8 - ph) / 2, pw, ph); A.gold(18, top + 4, I1, "small"); nameAt(13, top + 12, w - pw - 24); T(13, h - 14, `× ${q.n}`, { col: I2 }), T(w - pw - 11, h - 14, rank, { o: 1, col: I2 }); }
+    else { const nl = N(w - 20), ny = h - 16 - nl * LH; A.gold(w / 2 - 14, top + 7, I1, w > 78 ? "body" : "small"); pic(13, top + 15, w - 20, ny - top - 18); nameAt(12, ny, w - 18); T(13, h - 15, `× ${q.n}`, { col: I2 }), T(w - 8, h - 15, rank, { o: 1, col: I2 }); }
   } else {
     // 영주: 머리 글 · 금테 초상 · 이름 · 늘어진 인장
-    T(w / 2, 11, hunt ? "토벌령" : "조달령", { o: 0.5, font: w > 90 ? "small" : "tiny", bold: 1 });
-    const t2 = w > 90 ? 25 : 22;
-    if (wide) { const pw = Math.round(w * 0.42); pic(9, t2, pw, h - t2 - 10); T(pw + 14, t2, nm(q), { width: w - pw - 22, lines: 2 }); A.bar(10, h - 23, pw - 2, 11, 0x140806, 0.6), T(9 + pw / 2, h - 22, unit(q), { o: 0.5, col: "#f4dcb0" }); A.gold(pw + 18, h - 15, I1); }
-    else { pic(10, t2, w - 20, h - t2 - 44); T(w / 2, h - 42, nm(q), { o: 0.5, width: w - 18, lines: 1 }); T(w / 2, h - 31, unit(q), { o: 0.5, col: I2 }); A.gold(w / 2 - 12, h - 16, I1); }
+    T(w / 2 - 4, 10, hunt ? "토벌령" : "조달령", { o: 0.5, font: w > 90 ? "small" : "tiny", bold: 1 });
+    const t2 = w > 90 ? 25 : 21;
+    if (wide) { const pw = Math.round(w * 0.36); pic(9, t2, pw, h - t2 - 10); nameAt(pw + 14, t2 - 1, w - pw - 23); A.bar(10, h - 23, pw - 2, 11, 0x140806, 0.6), T(9 + pw / 2, h - 22, unit(q), { o: 0.5, col: "#f4dcb0" }); A.gold(pw + 18, h - 14, I1); }
+    else { const nl = N(w - 20), ny = h - 23 - nl * LH; pic(10, t2, w - 20, ny - t2 - 2); nameAt(w / 2, ny, w - 20, { o: 0.5 }); A.gold(14, h - 15, I1), tight || T(w - 10, h - 20, unit(q), { o: 1, col: I2 }); }
     A.seal(w / 2, h + 7, 7);
-    T(w - 12, 11, rank, { o: 1, col: I2 });
+    T(w - 10, 10, rank, { o: 1, col: I2 });
   }
 }
 const seedOf = (q) => q.id % 2;
@@ -256,3 +285,24 @@ export const BIGL = [
   { pic: [26, 62, 84, 84], say: [118, 64, 82], narrow: 1 },
   { pic: [39, 56, 140, 78], say: [26, 141, 170] },
 ];
+
+// 접수대 위 의뢰서: 등급 · 그림 · 이름 · 진행 (o: 진행 글, 기한 글)
+const INSET = [9, 9, 10, 13, 9, 13, 10];
+export function deskLayout(A, q, o) {
+  const st = STYLE[q.client] ?? 0, { w, h } = A, [I1, I2] = INKS[st], m = INSET[st], LH = 10, name = nm(q), nl = A.lines(name, w - m * 2), T = (x, y, s, p = {}) => A.text(x, y, s, { col: I1, ...p });
+  if (h > 80) {
+    const ny = h - m - LH * (nl + 1) - 4;
+    T(m + 1, st === 5 ? 18 : m, GU.RANKS[q.rank], { font: "small", col: I2 });
+    A.img(m + (st === 5 ? 0 : 8), st === 5 ? 17 : m, picKey(A.s, q, st, w - m * 2 - (st === 5 ? 0 : 8), ny - (st === 5 ? 17 : m) - 2));
+    T(m, ny, name, { width: w - m * 2, wrap: 1 });
+    T(m, h - m - LH - 2, o.prog, { col: o.done ? (st === 2 ? "#9cff8a" : "#2a6a2a") : I2 });
+    o.due && T(w - m, h - m - LH - 2, o.due, { o: 1, col: o.late ? (st === 2 ? "#ff9a7a" : "#8a1a0e") : I2 });
+  } else {
+    // 두 줄로 놓일 때: 왼쪽 이름 · 오른쪽 그림
+    const pw = 34, ty = st === 5 ? 13 : st === 0 ? 11 : st === 3 ? 9 : 8, ny = ty + nl * LH;
+    A.img(w - pw - 8, ny, picKey(A.s, q, st, pw, h - ny - 7));
+    T(m, ty, name, { width: w - m * 2, wrap: 1 });
+    T(m, nl > 1 ? h - 24 : h - 28, o.prog, { col: o.done ? (st === 2 ? "#9cff8a" : "#2a6a2a") : I2 });
+    o.due && T(m, nl > 1 ? h - 15 : h - 17, o.due, { col: o.late ? (st === 2 ? "#ff9a7a" : "#8a1a0e") : I2 });
+  }
+}

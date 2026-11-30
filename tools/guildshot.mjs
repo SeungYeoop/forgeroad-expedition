@@ -51,7 +51,7 @@ try {
   await at(680); await sleep(800); await F(); await sleep(5000); await shot("4_board");
   const G = (e) => ev(`(() => { const g = JSON.parse(localStorage.forgeroad_save).fr.guild; return ${e}; })()`);
   const slots = JSON.parse(await G("JSON.stringify(g.board.map(q => [q.slot, q.kind]))"));
-  const CELLS = [[0, 0, 82, 112], [0, 116, 84, 74], [88, 0, 116, 70], [86, 74, 120, 116], [210, 0, 72, 116], [210, 120, 76, 70], [286, 2, 104, 66], [290, 72, 98, 118], [394, 0, 66, 98], [392, 102, 68, 88]];
+  const CELLS = [[0, 0, 80, 96], [0, 99, 82, 91], [84, 0, 120, 72], [86, 75, 116, 115], [207, 0, 74, 97], [206, 100, 76, 90], [285, 0, 108, 74], [286, 77, 104, 113], [396, 0, 64, 100], [393, 103, 67, 87]];
   const pos = (s) => [90 + CELLS[s][0] + CELLS[s][2] / 2, 72 + CELLS[s][1] + CELLS[s][3] / 2];
   const d = slots.find((s) => s[1] === "deliver"), h = slots.find((s) => s[1] === "hunt");
   await click(...pos(h[0])); await sleep(2500); await shot("5_sheet_hunt");

@@ -14966,8 +14966,8 @@ class dr extends Ne {
 }
 // 설정 창: 알비온식 어두운 대화창 (2026-11-28)
 dr.prototype.alb = 1;
-const bt = 252,
-  be = 2960; // 거점 너비 (hub4 HUB_W와 같게)
+const bt = 252;
+let be = 3260; // 거점 너비 (hub4 HUB_W와 같게 · 길드 홀 안에서는 홀 너비)
 class cr {
   move(S, T) {
     ((S.x += S.vx * T),
@@ -15044,8 +15044,11 @@ class pr extends zt.Scene {
   get ph() {
     return this;
   }
-  create() {
+  // DATA.hall: 길드 홀 실내 · DATA.from: 길드 문으로 나옴
+  create(DATA) {
     var n;
+    const HALL = !!DATA?.hall; this.sys.settings.data = {};
+    be = HALL ? FG.HALL_W : 3260;
     ((this.leaving = !1),
       (this.panelOpen = null),
       (this.bg = []),
@@ -15054,10 +15057,10 @@ class pr extends zt.Scene {
       (this.pad = new ri(this)),
       (this.mouseT = Xs(this)));
     // 새 거점: 불씨 마을
-    const H2 = FG.buildHub(this, bt);
+    const H2 = HALL ? FG.buildHall(this, bt) : FG.buildHub(this, bt);
     ((this.h2 = H2), (this.fx = new Hs(this)), (this.projectiles = new ks(this)));
     const dz = H2.facilities.find((f) => f.dummyX);
-    this.dummy = new vr(this, dz ? dz.dummyX : 760);
+    this.dummy = new vr(this, dz ? dz.dummyX : HALL ? -400 : 760);
     const P = () => FG.panels(),
       cl = () => this.onPanelClose(),
       OPEN = {
@@ -15073,6 +15076,12 @@ class pr extends zt.Scene {
         // 판매소: 파는 곳은 여기뿐 (2026-11-29)
         market: () => (FG.openSellHub(this), null),
         board: () => new (P().Board)(this, cl),
+        // 모험가 길드 (2026-11-30)
+        guild: () => (this.goHall({ hall: 1 }), null),
+        hallExit: () => (this.goHall({ from: "G" }), null),
+        guildBoard: () => FG.openGuildBoard(this, cl),
+        guildDesk: () => FG.openGuildDesk(this, cl),
+        guildAppraise: () => (FG.openAppraiseHub(this), null),
         exit: () => (this.startRun(), null),
         // 갈림길 요새: 네 갈래 출구 (그 방향 이웃 구역에서 탐험 시작)
         exitL: () => (FG.setHubDest("L"), this.startRun(), null),
@@ -15082,15 +15091,15 @@ class pr extends zt.Scene {
       };
     this.facilities = H2.facilities.map((f) => ({ ...f, open: OPEN[f.id] }));
     // 귀환으로 왔으면 빛기둥 도착 연출
-    this.time.delayedCall(80, () => FG.hubArrivalFx(this));
+    HALL || this.time.delayedCall(80, () => FG.hubArrivalFx(this));
     this.input.keyboard.on("keydown-V", () => this.panelOpen || FG.toggleDestiny(this));
     // 거점에서도 가방 (2026-11-28)
     this.input.keyboard.addCapture("TAB");
     this.input.keyboard.on("keydown-TAB", () => FG.toggleBagHub(this));
     const t = (i, e, r) => null;
     const a = FG.hubStats(this);
-    ((this.player = new Ws(this, a, FG.hubArrivalX(1500), bt)),
-      (this.player.facing = -1),
+    ((this.player = new Ws(this, a, HALL ? 130 : DATA?.from === "G" ? FG.guildDoorX : FG.hubArrivalX(1500), bt)),
+      (this.player.facing = HALL ? 1 : -1),
       // 왼쪽 위 돈·기록 라벨은 쓰지 않는다 (2026-11-28 · 돈은 가방[Tab]에서)
       Ce(this, 4, 4, 150, 34, "ui_hud_gold").setScrollFactor(0).setDepth(100).setVisible(!1),
       this.add.image(16, 15, "icon_gold").setScrollFactor(0).setDepth(101).setVisible(!1),
@@ -15243,6 +15252,14 @@ class pr extends zt.Scene {
       this.checkAchievements(),
       this.player.applyStats(FG.hubStats(this)),
       (this.player.hp = this.player.maxHp));
+  }
+  // 길드 문: 짧게 어두워졌다가 홀 / 거점으로
+  goHall(d) {
+    this.leaving ||
+      ((this.leaving = !0),
+      j.play("thud", 0.5),
+      this.cameras.main.fadeOut(260, 0, 0, 0),
+      this.time.delayedCall(280, () => this.scene.restart(d)));
   }
   startRun() {
     this.leaving ||

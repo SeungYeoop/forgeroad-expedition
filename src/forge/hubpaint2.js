@@ -20,7 +20,7 @@ const RST = [0xb0a48c, 0x8a7e6a, 0x6a604e, 0x4a4236, 0x2c2822];
 
 // ── 붓 ──
 // 둥근 통나무 (어느 방향이든): 원통 음영 + 길이 방향 나무결, 그늘 쪽 짙은 테
-function log(B, x0, y0, x1, y1, r, seed = 1, pal = PAL.bark) {
+export function log(B, x0, y0, x1, y1, r, seed = 1, pal = PAL.bark) {
   const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux, lit = -(nx * 0.6 + ny * 0.8);
   for (let s = 0; s <= L; s += 0.5) for (let q = -r; q <= r; q += 0.5) {
     const X = Math.round(x0 + ux * s + nx * q), Y = Math.round(y0 + uy * s + ny * q), u = q / r, lam = lit * u;
@@ -29,12 +29,12 @@ function log(B, x0, y0, x1, y1, r, seed = 1, pal = PAL.bark) {
     B.put(X, Y, T5(pal, v));
   }
 }
-function rope(B, x0, y0, x1, y1, sag = 0, col = 0x5a4830) {
+export function rope(B, x0, y0, x1, y1, sag = 0, col = 0x5a4830) {
   const n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
   for (let k = 0; k <= n; k++) { const t = k / n; B.put(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + sag * 4 * t * (1 - t), col); }
 }
 // 막돌 쌓기: 줄마다 높이가 다르고 돌마다 폭이 다르다, 돌마다 둥근 음영 · 사이 짙은 틈
-function fieldstone(B, x0, y0, x1, y1, seed = 1, inside = () => !0, shade = () => 0) {
+export function fieldstone(B, x0, y0, x1, y1, seed = 1, inside = () => !0, shade = () => 0) {
   let y = y1, row = 0;
   while (y > y0) {
     const rh = Math.min(y - y0, 5 + Math.floor(hash(row, seed) * 4));
@@ -63,7 +63,7 @@ function drum(B, cx, y0, y1, half, seed = 1, pal = PAL.plank) {
   }
 }
 // 빛나는 창 (아치형 가능, 십자 창살)
-function glowWin(B, L, x, y, w, h, col, arch = 1) {
+export function glowWin(B, L, x, y, w, h, col, arch = 1) {
   for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) {
     if (arch && j < w / 2 && Math.hypot(i - (w - 1) / 2, j - w / 2) > w / 2 + 0.6) continue;
     const fr = i < 0 || i >= w || j < 0 || j >= h;
@@ -71,12 +71,12 @@ function glowWin(B, L, x, y, w, h, col, arch = 1) {
   }
   L.push([x + w / 2, y + h / 2, Math.max(w, h) + 4, col]);
 }
-function fire(B, L, x, y, s = 1) {
+export function fire(B, L, x, y, s = 1) {
   const H = 10 * s;
   for (let j = 0; j < H; j++) { const half = 4 * s * (1 - j / H) + Math.sin(j * 1.3 + x) * 0.8; for (let i = -Math.ceil(half); i <= half; i++) B.put(x + i, y - j, FIRE[Math.min(4, Math.floor((Math.abs(i) / Math.max(1, half)) * 2.2 + (j / H) * 2.2))]); }
   L.push([x, y - 5 * s, 16 * s, 0xff9a30]);
 }
-function lanternB(B, L, x, y) {
+export function lanternB(B, L, x, y) {
   for (let j = 0; j < 8; j++) for (let i = -3; i <= 3; i++) B.put(x + i, y + j, Math.abs(i) === 3 || j === 0 || j === 7 ? IRON[3] : j < 3 ? 0xfff0b0 : 0xffc060);
   B.put(x, y - 1, IRON[2]), L.push([x, y + 4, 12, 0xffb050]);
 }

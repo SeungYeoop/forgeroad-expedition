@@ -58,6 +58,10 @@ import * as FZ2 from "./furnace.js";
 import * as SHOP from "./shopart.js";
 import * as LT from "./loot.js";
 import * as CHA from "./chestart.js";
+import * as GU from "./guild.js";
+import * as GA from "./guildart.js";
+import * as GUI from "./guildui.js";
+import * as GH from "./guildhall.js";
 
 let R = null; // 엔진 참조 (main.js가 bind로 넘김)
 const ORIG_W = {};
@@ -73,6 +77,7 @@ export function bind(refs) {
   DEV.bindDevices(R);
   DEPTH.bindDepth(R);
   FOES.bindFoes(R);
+  GUI.bindGuild(R, { sd, withBagUI, mkItem, albIcon, bellKey: SHOP.bellKey, giveItem: guildGive, gold: (n) => (R.it.data.gold = (R.it.data.gold ?? 0) + n), notice: (sc, s) => sc.hubToast?.(s) });
   // 맨몸 (갑옷 칸이 비었을 때 · 2026-11-29): 천 갑옷을 바탕으로 방어 0, 그림은 맨살 (char.js bare)
   if (!R.le.some((a) => a.id === "bare")) {
     const c = R.le.find((a) => a.id === "cloth");
@@ -2379,6 +2384,7 @@ export function onKill(sc, T) {
   // 드롭
   const def = T.def ?? {};
   if (T.opts?.summoned) return;
+  guildKill(sc, T);
   // 몬스터 전리품 (2026-11-29): 종마다 희귀도 확률로 (정예 · 엔진 정예 3배)
   {
     const lids = LT.lootOf(def.id), k = T.isElite || LT.LOOT[lids[0]]?.elite ? 3 : 1;
@@ -3582,6 +3588,42 @@ export function openSellHub(sc) {
     sc.events.once("shutdown", () => ui.frBag && closeBag(ui));
   });
 }
+// ── 모험가 길드 (2026-11-30) ──
+export const HALL_W = GH.HALL_W;
+export const guildDoorX = 1772;
+export const buildHall = (sc, gy) => GH.buildHall(sc, R, gy);
+export const openGuildBoard = (sc, cl) => (closeBagHub(sc), GUI.openBoard(sc, cl));
+export const openGuildDesk = (sc, cl) => (closeBagHub(sc), GUI.openDesk(sc, cl));
+// 받은 물건: 가방에, 가득 차면 창고에
+function guildGive(it) {
+  const d = sd(), k = bagKeyOf(d, it);
+  (d.bag ??= []).length < BAG_MAX ? d.bag.push(k) : d.owned.push(k);
+}
+// 감정대 (납품): 왼쪽 감정대 장면 · 오른쪽 내 가방
+export function openAppraiseHub(sc) {
+  const cur = sc.scene.get("FrBagUI");
+  if (cur?.frBag) closeBag(cur);
+  if (sc.leaving) return;
+  sc.fr = hubFrOf();
+  sc.frHubEq = { ...sd().equip };
+  withBagUI(sc, (ui) => {
+    openBagOn(ui, sc, { free: !1, legend: !1, hub: !0, appraise: !0 });
+    sc.events.once("shutdown", () => ui.frBag && closeBag(ui));
+  });
+}
+// 토벌 수: 잡을 때마다 센다 (맡은 의뢰에 해당하면 머리 위에 한 줄)
+function guildKill(sc, T) {
+  const g = sd().guild;
+  if (!g?.mine?.length) return;
+  for (const q of GU.noteKill(g, T.def?.id)) {
+    const p = sc.player;
+    p && sc.fx?.text?.(p.cx, p.body.y - 40, `${q.mon} ${q.have}/${q.n}`, q.have >= q.n ? "#9cff8a" : "#ffe8b0");
+    q.have >= q.n && R.j.play("levelup", 0.5);
+    R.it.touch();
+  }
+}
+export const _guild = () => GU.state(sd());
+export const _GU = GU;
 export function toggleBagHub(sc) {
   const cur = sc.scene.get("FrBagUI");
   if (cur?.frBag) return void closeBag(cur);
@@ -3809,6 +3851,8 @@ function dropOn(h, src, tgt) {
     return void R.j.play("coin", 0.6);
   }
   if (tgt?.type === "chest") return;
+  // 감정대: 의뢰 쟁반에 그 전리품만
+  if (tgt?.type === "gdel") return void guildDeliver(h, src, tgt.key);
   // 판매대 (2026-11-29): 가방 물건만 올린다. 판매대 칸을 밖으로 끌면 내려놓는다
   if (src.where === "sellq") {
     const q = fr.sellQ ?? [], e = q[src.key];
@@ -3988,6 +4032,10 @@ function quickAction(h, e, toForge) {
       return void renderBag(h);
     }
   }
+  if (B.opts.appraise && e.where === "bag") {
+    const it0 = entItem(fr, e), q = LT.isLoot(it0) && GU.state(sd()).mine.find((z) => z.kind === "deliver" && z.lid === it0.lid && z.have < z.n);
+    if (q) return void (dropOn(h, e, { type: "gdel", key: q.id }), renderBag(h));
+  }
   if (B.opts.sell && (e.where === "bag" || e.where === "sellq")) {
     if (!entItem(fr, e)) return;
     const q = (fr.sellQ = fr.sellQ ?? []);
@@ -4047,6 +4095,7 @@ function canDrop(B, it, srcEnt, tgt) {
   if (!it) return !1;
   if (tgt.type === "out" || tgt.type === "chest") return !1;
   if (srcEnt.where === "chest") return tgt.type === "bag";
+  if (tgt.type === "gdel") return srcEnt.where === "bag" && LT.isLoot(it) && GU.state(sd()).mine.some((q) => q.id === tgt.key && q.lid === it.lid && q.have < q.n);
   if (tgt.type === "sellq") return !!B.opts.sell && srcEnt.where === "bag";
   if (srcEnt.where === "sellq") return tgt.type === "bag" || tgt.type === "sellq";
   if (srcEnt.where === "out") return tgt.type === "bag" ? B.sc.fr.bag.length < B.sc.fr.bagMax : tgt.type === "eq" ? slotFits(tgt.key, it) : tgt.type === "forge" && !!B.opts.fuse && (tgt.key === 3) === isStone(it) && (tgt.key !== 2 || B.opts.legend);
@@ -4471,11 +4520,12 @@ function albBag(h, B, add, slotBox, res, D) {
   B.albStashX = null;
   if (B.opts.fuse) albAltar(h, B, add, slotBox, res, WX, WY + WH);
   if (B.opts.sell) albSellWin(h, B, add, slotBox);
+  if (B.opts.appraise) albAppraiseWin(h, B, add);
   if (B.opts.chest) albChestWin(h, B, add, slotBox);
   if (B.opts.stash) albStash(h, B, add, slotBox, WX, D);
   // ── 알림 (아래 가운데 짙은 작은 판) ──
   if (B.msg) {
-    const mx = Math.round(B.albStashX ? (B.albStashX + WX) / 2 : B.opts.fuse || B.opts.sell ? (4 + FZW + WX) / 2 : (WX - 8) / 2); // 융합로가 열려 있으면 융합로와 가방 사이
+    const mx = Math.round(B.albStashX ? (B.albStashX + WX) / 2 : B.opts.fuse || B.opts.sell || B.opts.appraise ? (4 + FZW + WX) / 2 : (WX - 8) / 2); // 융합로가 열려 있으면 융합로와 가방 사이
     const t = ct(h, mx, Hh - 22, B.msg, "tiny", "#e8d0b0", ALB.darkStyle).setOrigin(0.5, 0).setDepth(97);
     const pw = Math.ceil(t.width) + 14;
     add(h.add.rectangle(Math.round(mx - pw / 2), Hh - 26, pw, 16, 0x141318, 0.86).setOrigin(0).setStrokeStyle(1, 0x3d3331).setDepth(96.5));
@@ -4780,6 +4830,109 @@ function albSellWin(h, B, add, slotBox) {
   ink(IX + 12, IY + 60, "합계", ALB.C.label);
   add(h.add.image(IX + 66, IY + 66, "icon_gold").setDepth(95));
   ink(IX + 74, IY + 56, yt(total), total ? ALB.C.ink : ALB.C.label, "body");
+}
+// ── 감정대 창 (2026-11-30): 감정사 앞 벨벳 계산대 — 맡은 납품 의뢰마다 놋쇠 쟁반 하나 ──
+//   가방에서 그 전리품을 쟁반에 올리면 감정사가 세어 담는다(의뢰에 쌓인다). 다 차면 쟁반에 밀랍 도장 → 동전
+function guildDeliver(h, src, id) {
+  const B = h.frBag, fr = B.sc.fr, q = GU.state(sd()).mine.find((z) => z.id === id), it = entItem(fr, src);
+  const no = (m) => ((B.apSay = m), R.j.play("error"));
+  if (!q || src.where !== "bag" || !it) return;
+  if (!LT.isLoot(it) || it.lid !== q.lid) return no("“이건 의뢰서에 적힌 물건이 아니군.”");
+  if (q.have >= q.n) return no("“이 쟁반은 다 찼네. 도장만 찍으면 돼.”");
+  const n = Math.min(it.count ?? 1, q.n - q.have);
+  (it.count ?? 1) > n ? (it.count -= n) : takeOut(fr, src);
+  q.have += n;
+  B.apSay = q.have >= q.n ? "“수량도 상태도 좋아. 틀림없군.”" : `“${n}개 확인했네. ${q.n - q.have}개 더.”`;
+  R.j.play("buy"), hubSync(B.sc);
+}
+function albAppraiseWin(h, B, add) {
+  const { ct } = R, ADD = R.zt.BlendModes.ADD, g = GU.state(sd()), A = GA.AP;
+  const AX = 4, AY = 8, AW = FZW, AH = R.xt - 16, WX0 = AX + 4, WY0 = AY + 22, P = (p) => [WX0 + p[0], WY0 + p[1]];
+  add(h.add.image(AX, AY, ALB.darkPanelKey(h, AW, AH, 17)).setOrigin(0).setDepth(90.5));
+  add(h.add.zone(AX, AY, AW, AH).setOrigin(0).setInteractive().setDepth(90.6));
+  const dark = (x, y, s, col = "#e8c890", o = {}, st = "tiny") => add(ct(h, x, y, s, st, col, { ...ALB.darkStyle, ...o }).setDepth(95));
+  add(h.add.image(AX + 4, AY + 4, ALB.ironKey(h, AW - 8, 16)).setOrigin(0).setDepth(91));
+  dark(AX + 12, AY + 7, "감정대", "#f0d8a8", { stroke: "#140e18", strokeThickness: 1 });
+  add(h.add.image(AX + AW - 60, AY + 12, "icon_gold").setDepth(92));
+  dark(AX + AW - 52, AY + 7, yt(Math.floor(R.it.data.gold ?? 0)), "#ffe08a");
+  add(h.add.image(WX0, WY0, GA.appraiseWallKey(h)).setOrigin(0).setDepth(91));
+  const [lx, ly] = P(A.lantern);
+  add(h.add.image(lx, ly + 5, SHOP.lanternKey(h)).setOrigin(0.5, 0).setDepth(91.3));
+  const lg = add(h.add.image(lx, ly + 14, "vx_glow").setTint(0xffb050).setBlendMode(ADD).setDepth(91.2).setScale(2.6).setAlpha(0.35));
+  h.tweens.add({ targets: lg, alpha: 0.22, scale: 2.4, duration: 520, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
+  const [mx, my] = P(A.man);
+  const man = add(h.add.sprite(mx, my, "npc_apprais", 0).setOrigin(0.5, 1).setScale(2.4).setDepth(91.4));
+  h.anims.exists("npc_apprais_idle") && man.play("npc_apprais_idle");
+  B.apMan = man;
+  add(h.add.image(WX0, WY0 + A.counterY, GA.appraiseCounterKey(h)).setOrigin(0).setDepth(91.6));
+  add(h.add.image(WX0 + 246, WY0 + A.counterY + 3, GA.lensKey(h)).setOrigin(0.5, 0.9).setDepth(91.9));
+  // 납품 쟁반들
+  const list = g.mine.filter((q) => q.kind === "deliver"), S = A.slots;
+  list.forEach((q, i) => {
+    const x = WX0 + S.x0 + (i % S.cols) * S.gx, y = WY0 + S.y0 + 8 + Math.floor(i / S.cols) * S.gy, full = GU.isReady(q);
+    const tray = add(h.add.image(x, y, GA.trayKey(h)).setDepth(92).setInteractive({ useHandCursor: full }));
+    B.hits.push({ x: x - 39, y: y - 23, w: 78, h: 46, type: "gdel", key: q.id });
+    const key = LT.lootIcon(h, q.lid);
+    const ic = add(h.add.image(x - 18, y - 4, key).setDepth(92.4).setScale(1.15));
+    q.have || ic.setTint(0x1a1010).setAlpha(0.6);
+    for (let k = 1; k < Math.min(4, q.have); k++) add(h.add.image(x - 18 + k * 5, y - 4 + (k % 2) * 3, key).setDepth(92.4 - k * 0.01));
+    const nm = dark(x, y + 10, LT.LOOT[q.lid]?.name ?? "", "#f0d8a8");
+    nm.setOrigin(0.5, 0);
+    let s = nm.text;
+    while (nm.width > 72 && s.length > 2) (s = s.slice(0, -1)), nm.setText(s + "…");
+    dark(x + 32, y - 14, `${q.have}/${q.n}`, full ? "#9cff8a" : "#ffe08a").setOrigin(1, 0);
+    if (full) {
+      const gl = add(h.add.image(x, y, "vx_glow").setTint(0xffe08a).setBlendMode(ADD).setDepth(91.95).setScale(2.4, 1.6).setAlpha(0.45));
+      h.tweens.add({ targets: gl, alpha: 0.2, duration: 600, yoyo: !0, repeat: -1 });
+      const st = add(h.add.image(x + 18, y - 2, GA.handStampKey(h)).setDepth(93).setScale(0.7));
+      h.tweens.add({ targets: st, y: y - 6, duration: 380, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
+      tray.on("pointerdown", () => B.apBusy || stampTray(h, B, q, x, y, st));
+    }
+  });
+  // 장부 (아래 양피지)
+  const IX = AX + 4, IY = WY0 + A.H + 4, IW = AW - 8, IH = AY + AH - 4 - IY;
+  add(h.add.image(IX, IY, ALB.parchKey(h, IW, IH, { seed: 47, tone: -0.04 })).setOrigin(0).setDepth(92));
+  const ink = (x, y, s, col = ALB.C.ink, st = "tiny", o = {}) => add(ct(h, x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(95));
+  ink(IX + 10, IY + 8, B.apSay ?? (list.length ? "“물건부터 보여 주게.”" : "“맡은 납품 의뢰가 없군. 게시판을 보고 오게.”"), ALB.C.ink2, "tiny", { wordWrap: { width: IW - 20, useAdvancedWrap: !0 } });
+  for (const o of ALB.groove(h, IX + 8, IY + 26, IW - 16, 93)) add(o);
+  ink(IX + 12, IY + 36, "납품 의뢰", ALB.C.label), ink(IX + 70, IY + 36, `${list.length}`, ALB.C.ink);
+  ink(IX + 12, IY + 54, "보상", ALB.C.label);
+  add(h.add.image(IX + 76, IY + 59, "icon_gold").setDepth(95));
+  ink(IX + 84, IY + 54, yt(list.reduce((a, q) => a + q.gold, 0)), ALB.C.ink);
+  ink(IX + 140, IY + 54, "명성", ALB.C.label), ink(IX + 172, IY + 54, `+${list.reduce((a, q) => a + q.fame, 0)}`, ALB.C.ink);
+}
+// 쟁반에 도장: 쾅 → 밀랍 → 물건은 감정사에게, 동전은 이쪽으로
+function stampTray(h, B, q, x, y, st) {
+  B.apBusy = 1;
+  const temp = [h.add.zone(0, 0, R.ot, R.xt).setOrigin(0).setInteractive().setDepth(130)];
+  h.tweens.killTweensOf(st);
+  st.setDepth(131);
+  h.tweens.add({ targets: st, x, y: y - 34, scale: 1.15, duration: 200, ease: "Cubic.easeOut", onComplete: () => h.tweens.add({ targets: st, y: y - 12, scale: 0.9, duration: 75, ease: "Cubic.easeIn" }) });
+  h.time.delayedCall(285, () => {
+    R.j.play("thud", 1), R.j.play("block", 0.4), h.cameras.main.shake(80, 0.0025);
+    temp.push(h.add.image(x, y, GA.sealKey(h, 0xa02a1a, 11)).setDepth(130.5));
+    for (let k = 0; k < 4; k++) {
+      const ic = h.add.image(x - 12 + k * 6, y - 4, LT.lootIcon(h, q.lid)).setDepth(130.8);
+      temp.push(ic);
+      h.tweens.add({ targets: ic, x: B.apMan?.x ?? x, y: (B.apMan?.y ?? y) - 34, scale: 0.4, alpha: 0.2, duration: 320, delay: 180 + k * 50, ease: "Cubic.easeIn" });
+    }
+  });
+  h.time.delayedCall(760, () => {
+    R.j.play("coinBig");
+    GUI.coins({ h }, B.apMan?.x ?? x, (B.apMan?.y ?? y) - 20, x, y, q.gold);
+  });
+  h.time.delayedCall(1650, () => {
+    for (const o of temp) o.active && o.destroy();
+    B.apBusy = 0;
+    const g = GU.state(sd()), r = GU.complete(g, q.id);
+    if (r) {
+      R.it.data.gold = (R.it.data.gold ?? 0) + r.gold;
+      B.apSay = g.pick ? "“첫 의뢰를 마쳤군. 접수대에 들러 보게.”" : `“${yt(r.gold)} 골드일세. 명성도 ${r.fame} 올랐네.”`;
+      B.sc.fr && hubSync(B.sc);
+      R.it.write();
+    }
+    h.frBag && renderBag(h);
+  });
 }
 // 손종을 울려 판다: 딸랑 → 상인이 물건을 받아 가고 → 동전이 가방으로
 function ringSell(h, B, bell, bonus = 0) {
@@ -5509,7 +5662,7 @@ export function bootLate(scene) {
     // 판매소 상인 (2026-11-29): 짙은 포도주색 겉옷 · 금테 · 모피 어깨 · 회색 수염
     npc_trader: { body: 0x6a2a3a, trim: 0xd8b040, dark: 0x3a1a22, helm: "none", cape: 0x4a2a1a, hair: "grey", beard: 2, shoulder: "fur" },
   };
-  for (const [k, look] of Object.entries(NPC)) makeNpc(scene, R.ht, R.Et, R.As, k, look);
+  for (const [k, look] of Object.entries({ ...NPC, ...GH.LOOKS })) makeNpc(scene, R.ht, R.Et, R.As, k, look);
 }
 export function titleFx(scene) {
   HUBART.titleFx(scene, R);
@@ -5596,6 +5749,7 @@ export function settleLoot(sc, safe) {
   if (!fr || fr.settled || !sc.run) return;
   fr.settled = 1;
   const d = sd();
+  GU.endSortie(GU.state(d));
   const items = [...SLOT_KEYS.map((k) => [k, fr.equip[k]]), ...fr.bag.map((it) => [null, it])].filter(([, it]) => it);
   const out = { safe: !!safe, items: [], mats: { ...(fr.mats ?? {}) }, runeGold: 0, newShop: [] };
   if (safe) {

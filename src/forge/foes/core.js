@@ -240,6 +240,8 @@ export function preloadRegion(scene, ri, list = null) {
     w.postMessage({ id });
   }
 }
+// 진짜 그림이 다 만들어졌는지 (임시 그림과 구별)
+export const isBuilt = (scene, id) => !(SPECS[id]?.model || SPECS[id]?.px) || (BUILT.has(id) && scene.textures.exists(keyOf(id)));
 export const frameOf = (id, name, k = 0) => {
   const L = SPECS[id]?._fi?.[name];
   return L ? L[Math.min(L.length - 1, k)] : 0;

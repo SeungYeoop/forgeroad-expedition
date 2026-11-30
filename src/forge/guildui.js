@@ -1,0 +1,487 @@
+// 길드 창 (2026-11-30): 의뢰 게시판 · 접수대 · 장부 — 자리마다 진짜 장면
+//   게시판: 종이를 눌러 떼어 들고, 맡으면 뜯겨 아래 가죽 걸이에 말려 꽂힌다
+//   접수대: 등록부에 깃펜으로 이름 → 나무 명패. 끝난 의뢰서에 도장을 찍으면 동전이 나온다. 장부를 누르면 내 쪽이 펼쳐진다
+//   감정대(납품)는 가방과 함께 쓰므로 glue.js albAppraiseWin이 그린다 (그림은 guildart.js)
+import * as GU from "./guild.js";
+import * as GA from "./guildart.js";
+import * as ALB from "./albkit.js";
+import * as LT from "./loot.js";
+import { preloadRegion, frameOf, isBuilt } from "./foes/core.js";
+
+let R = null, K = null;
+export function bindGuild(r, k) {
+  (R = r), (K = k);
+}
+const INK = "#4a2b16", INK2 = "#6a4a2c", RED = "#8a1a0e", INKN = 0x4a2b16;
+const ADD = () => R.zt.BlendModes.ADD;
+const yt = (n) => Math.round(n).toLocaleString();
+const st = () => GU.state(K.sd());
+const save = () => R.it.write();
+const hsh = (a, b = 0) => { let x = (a * 374761393 + b * 668265263) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
+
+// ── 창 틀: 가방 UI 장면 위에 그린다. 뒤는 어둡게 덮어 클릭을 막는다 ──
+class Win {
+  constructor(sc, draw, onClose) {
+    (this.sc = sc), (this.draw = draw), (this.onClose = onClose), (this.objs = []), (this.closed = !1), (this.sel = null), (this.busy = 0);
+    this.esc = () => (this.busy ? 0 : this.sel ? ((this.sel = null), this.play("click"), this.render()) : this.close());
+    sc.input.keyboard.on("keydown-ESC", this.esc);
+    this.kill = () => this.close();
+    sc.events.once("shutdown", this.kill);
+    K.withBagUI(sc, (ui) => this.closed || ((this.h = ui), ui.input.mouse?.disableContextMenu(), ALB.makeArt(ui), this.play("open"), this.render()));
+  }
+  play(k, v) {
+    R.j.play(k, v);
+  }
+  add(o) {
+    this.objs.push(o);
+    return o;
+  }
+  img(x, y, key, d = 91) {
+    return this.add(this.h.add.image(x, y, key).setOrigin(0).setDepth(d));
+  }
+  t(x, y, s, style = "tiny", col = INK, o = {}, d = 95) {
+    return this.add(R.ct(this.h, x, y, s, style, col, { ...(o.dark ? ALB.darkStyle : ALB.inkStyle), ...o }).setDepth(d));
+  }
+  glow(x, y, col, s, a, d = 92, pulse = 0) {
+    const g = this.add(this.h.add.image(x, y, "vx_glow").setTint(col).setBlendMode(ADD()).setDepth(d).setScale(s).setAlpha(a));
+    pulse && this.h.tweens.add({ targets: g, alpha: a * 0.55, scale: s * 0.93, duration: pulse, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
+    return g;
+  }
+  flame(x, y, d = 93) {
+    this.glow(x, y, 0xffa040, 2.2, 0.34, d - 0.2, 480);
+    const f = this.add(this.h.add.particles(x, y, "vx_px", { speedY: { min: -26, max: -12 }, speedX: { min: -3, max: 3 }, x: { min: -1.5, max: 1.5 }, lifespan: 380, frequency: 45, scale: { start: 1.7, end: 0.2 }, tint: [0xfff0b0, 0xffc050, 0xff8020], blendMode: ADD() }).setDepth(d));
+    return f;
+  }
+  pill(x, y, w, label, fn, style = "navy", d = 112) {
+    const b = this.img(x, y, ALB.pillKey(this.h, w, 17, style), d).setInteractive({ useHandCursor: !0 });
+    this.t(x + w / 2, y + 4, label, "tiny", style === "red" ? "#ffe27a" : ALB.C.gold, { dark: 1 }, d + 0.5).setOrigin(0.5, 0);
+    b.on("pointerover", () => b.setTexture(ALB.pillKey(this.h, w, 17, style, 1)));
+    b.on("pointerout", () => b.setTexture(ALB.pillKey(this.h, w, 17, style, 0)));
+    b.on("pointerdown", () => this.busy || fn());
+    return b;
+  }
+  closeBtn(x, y, d = 96) {
+    const c = this.img(x, y, "alb_close", d).setInteractive({ useHandCursor: !0 });
+    c.on("pointerover", () => c.setTexture("alb_close_hov")), c.on("pointerout", () => c.setTexture("alb_close")), c.on("pointerdown", () => this.busy || this.close());
+  }
+  clear() {
+    for (const o of this.objs) (this.h.tweens.killTweensOf(o), o.active && o.destroy());
+    this.objs = [];
+  }
+  render() {
+    if (this.closed || !this.h) return;
+    this.clear();
+    const dim = this.add(this.h.add.rectangle(0, 0, R.ot, R.xt, 0x0a0604, 0.6).setOrigin(0).setDepth(90).setInteractive());
+    void dim;
+    this.draw(this);
+  }
+  close() {
+    if (this.closed) return;
+    this.closed = !0;
+    this.sc.input?.keyboard?.off("keydown-ESC", this.esc);
+    this.sc.events.off("shutdown", this.kill);
+    clearInterval(this.poll);
+    if (this.h) this.clear();
+    this.play("close");
+    this.onClose?.();
+  }
+  nav() {}
+  confirm() {}
+  secondary() {}
+}
+const frame = (W, x, y, w, h) => {
+  const g = W.add(W.h.add.graphics().setDepth(95.8));
+  g.lineStyle(1, 0x0a0604).strokeRect(x - 1.5, y - 1.5, w + 3, h + 3).lineStyle(1, 0x8a6a3a).strokeRect(x - 0.5, y - 0.5, w + 1, h + 1);
+};
+// 몬스터 먹그림 (그림이 아직 없으면 뒤에서 만들어지는 대로 다시 그린다)
+function inkFoe(W, mid, x, y, boxW, boxH, d, alpha = 0.8) {
+  const key = `e_${mid}`;
+  if (!isBuilt(W.h, mid) || !W.h.textures.exists(key)) return null;
+  const s = W.add(W.h.add.image(x, y, key, frameOf(mid, "idle", 0)).setDepth(d));
+  const k = Math.min(boxW / s.width, boxH / s.height);
+  s.setScale(k).setTint(0x8a6038).setAlpha(alpha);
+  const ink = W.add(W.h.add.image(x, y, key, frameOf(mid, "idle", 0)).setDepth(d + 0.01).setScale(k).setTintFill(INKN).setAlpha(0.34));
+  return [s, ink];
+}
+function wantFoes(W, ids) {
+  const need = [...new Set(ids)].filter((id) => !isBuilt(W.h, id));
+  if (!need.length) return;
+  preloadRegion(W.h, -1, need);
+  clearInterval(W.poll);
+  let n = 0;
+  W.poll = setInterval(() => {
+    if (W.closed || ++n > 40) return clearInterval(W.poll);
+    const left = need.filter((id) => !isBuilt(W.h, id));
+    if (left.length < need.length && !W.busy && !W.sel) (need.splice(0, need.length, ...left), W.render());
+    left.length || clearInterval(W.poll);
+  }, 350);
+}
+const lootIcon = (W, lid) => LT.lootIcon(W.h, lid);
+const due = (q) => (q.due == null ? "없음" : `출정 ${q.due}번`);
+
+// ══ 의뢰 게시판 ══
+export function openBoard(sc, onClose) {
+  const g = st();
+  g.board.length || (GU.refreshBoard(g), save());
+  return new Win(sc, drawBoard, onClose);
+}
+function drawBoard(W) {
+  const h = W.h, g = st(), B = GA.BD, OX = Math.round((R.ot - B.W) / 2), OY = Math.round((R.xt - B.H) / 2);
+  W.img(OX, OY, GA.boardKey(h), 91);
+  frame(W, OX, OY, B.W, B.H);
+  W.closeBtn(OX + B.W - 16, OY + 4);
+  for (const [x, y] of B.lamps) {
+    W.add(h.add.image(OX + x, OY + y - 10, GA.wallLampKey(h)).setOrigin(0.5, 0).setDepth(92));
+    W.glow(OX + x, OY + y + 10, 0xffb050, 3, 0.4, 92.2, 620);
+  }
+  wantFoes(W, g.board.filter((q) => q.kind === "hunt").map((q) => q.mid));
+  // 종이들: 자리마다 조금씩 어긋나게, 크기도 다르다
+  const S = B.sheet;
+  for (const q of g.board) {
+    const sl = q.slot ?? 0, w = S.w - Math.floor(hsh(q.id, 1) * 8), hh = S.h - Math.floor(hsh(q.id, 2) * 9);
+    const x = OX + S.x0 + (sl % 5) * S.gx + Math.floor((S.w - w) / 2 + (hsh(q.id, 3) - 0.5) * 5), y = OY + S.y0 + Math.floor(sl / 5) * S.gy + Math.floor(hsh(q.id, 4) * 5);
+    boardSheet(W, q, x, y, w, hh, W.sel?.id === q.id);
+  }
+  // 가죽 걸이: 맡은 의뢰
+  const n = GU.slotsOf(g), rx0 = OX + B.W / 2 - ((n - 1) * 78) / 2;
+  for (let i = 0; i < n; i++) {
+    const q = g.mine[i], x = rx0 + i * 78, y = OY + 290;
+    if (q) {
+      const r = W.add(h.add.image(x, y, GA.rollKey(h, q.id)).setDepth(92).setInteractive({ useHandCursor: !0 }));
+      GU.isReady(q) && W.glow(x, y, 0xffe08a, 1.6, 0.4, 92.3, 600);
+      r.on("pointerover", () => r.setY(y - 2)), r.on("pointerout", () => r.setY(y));
+      r.on("pointerdown", () => W.busy || ((W.sel = { id: q.id, mine: 1 }), W.play("click"), W.render()));
+      const tt = W.t(x, y + 13, GU.title(q), "tiny", "#e8c890", { dark: 1 });
+      tt.setOrigin(0.5, 0), fit(tt, 76);
+    }
+    W.add(h.add.image(x, y - 4, GA.loopKey(h)).setDepth(92.5).setAlpha(q ? 1 : 0.75));
+  }
+  if (W.sel) bigSheet(W, OX, OY);
+}
+const fit = (t, w) => {
+  let s = t.text;
+  while (t.width > w && s.length > 2) (s = s.slice(0, -1)), t.setText(s + "…");
+  return t;
+};
+function boardSheet(W, q, x, y, w, hh, gone) {
+  if (gone) return;
+  const h = W.h, d = 92.5, C = W.add(h.add.container(x, y).setDepth(d));
+  const put = (o) => (W.objs.pop(), C.add(o), o); // 낱개 정리는 컨테이너가 맡는다
+  const im = put(W.add(h.add.image(0, 0, GA.sheetKey(h, w, hh, q.id % 12)).setOrigin(0).setInteractive({ useHandCursor: !0 })));
+  const cx = w / 2;
+  // 위: 등급 도장 · 종류
+  const col = [0x6a4a2a, 0x8a4a22, 0x3a4a5a, 0x2a5a4a, 0x2a4a8a, 0x8a6a10, 0x8a1a2a][q.rank];
+  put(W.add(h.add.image(14, 16, GA.stampKey(h, col)).setAlpha(0.9)));
+  put(W.add(R.ct(h, 14.5, 12, GU.RANKS[q.rank], "tiny", "#" + col.toString(16).padStart(6, "0"), { fontStyle: "bold" }).setOrigin(0.5, 0)));
+  put(W.add(R.ct(h, w - 9, 12, GU.KIND_KO[q.kind], "tiny", INK2, ALB.inkStyle).setOrigin(1, 0)));
+  // 그림
+  if (q.kind === "deliver") {
+    put(W.add(h.add.image(cx, 34, lootIcon(W, q.lid)).setScale(1.25)));
+  } else {
+    for (const o of inkFoe(W, q.mid, cx, 34, 44, 28, 0) ?? []) ((W.objs = W.objs.filter((z) => z !== o)), C.add(o));
+  }
+  // 이름 두 줄 · 수
+  const nm = q.kind === "deliver" ? LT.LOOT[q.lid]?.name ?? "" : q.mon;
+  const t1 = put(W.add(R.ct(h, cx, 48, nm, "tiny", INK, ALB.inkStyle).setOrigin(0.5, 0)));
+  fit(t1, w - 14);
+  put(W.add(R.ct(h, cx, 57, q.kind === "deliver" ? `${q.n}개` : `${q.n}마리`, "tiny", INK2, ALB.inkStyle).setOrigin(0.5, 0)));
+  // 아래: 골드 · 밀랍
+  put(W.add(h.add.image(15, hh - 13, "icon_gold").setScale(0.8)));
+  put(W.add(R.ct(h, 22, hh - 18, yt(q.gold), "tiny", INK, ALB.inkStyle)));
+  put(W.add(h.add.image(w - 18, hh - 15, GA.sealKey(h, GU.CLIENTS[q.client]?.seal ?? 0xa02a1a, 7))));
+  put(W.add(h.add.image(cx, 4, GA.nailKey(h))));
+  im.on("pointerover", () => W.busy || (h.tweens.killTweensOf(C), h.tweens.add({ targets: C, y: y - 3, duration: 90 }), C.setDepth(d + 1)));
+  im.on("pointerout", () => (h.tweens.killTweensOf(C), h.tweens.add({ targets: C, y, duration: 120 }), C.setDepth(d)));
+  im.on("pointerdown", () => W.busy || ((W.sel = { id: q.id }), W.play("click"), W.render()));
+}
+// 떼어 든 큰 의뢰서
+function bigSheet(W, OX, OY) {
+  const h = W.h, g = st(), mine = !!W.sel.mine, q = (mine ? g.mine : g.board).find((z) => z.id === W.sel.id);
+  if (!q) return void (W.sel = null);
+  const w = 218, hh = 286, x = Math.round(R.ot / 2 - w / 2), y = Math.round(R.xt / 2 - hh / 2) - 6, D = 108;
+  const veil = W.add(h.add.rectangle(0, 0, R.ot, R.xt, 0x080402, 0.5).setOrigin(0).setDepth(D - 1).setInteractive());
+  veil.on("pointerdown", () => W.busy || ((W.sel = null), W.play("click"), W.render()));
+  const n0 = W.objs.length;
+  const im = W.img(x, y, GA.sheetKey(h, w, hh, q.id % 12), D).setInteractive();
+  void im;
+  W.glow(x + w / 2, y + 60, 0xffc070, 7, 0.07, D + 0.1);
+  const T = (a, b, s, sty, col, o) => W.t(x + a, y + b, s, sty, col, o, D + 1);
+  const cl = GU.CLIENTS[q.client], col = [0x6a4a2a, 0x8a4a22, 0x3a4a5a, 0x2a5a4a, 0x2a4a8a, 0x8a6a10, 0x8a1a2a][q.rank];
+  W.add(h.add.image(x + 29, y + 33, GA.stampKey(h, col, 33)).setDepth(D + 1).setAlpha(0.9).setAngle(0));
+  T(29.5, 24, GU.RANKS[q.rank], "big", "#" + col.toString(16).padStart(6, "0"), { fontStyle: "bold" }).setOrigin(0.5, 0);
+  const tt = T(w / 2 + 14, 20, GU.title(q), "body", INK, { stroke: INK, strokeThickness: 0.6 }).setOrigin(0.5, 0);
+  fit(tt, w - 74);
+  T(w / 2 + 14, 37, cl?.name ?? "", "tiny", INK2).setOrigin(0.5, 0);
+  for (const o of ALB.groove(h, x + 16, y + 54, w - 32, D + 1)) W.add(o);
+  // 삽화
+  if (q.kind === "deliver") W.add(h.add.image(x + w / 2, y + 88, lootIcon(W, q.lid)).setScale(2.2).setDepth(D + 1));
+  else if (!inkFoe(W, q.mid, x + w / 2, y + 88, 110, 58, D + 1, 0.9)) wantFoes(W, [q.mid]);
+  // 사연
+  T(22, 124, GU.fillText(q), "small", INK, { wordWrap: { width: w - 44, useAdvancedWrap: !0 }, lineSpacing: 3 });
+  for (const o of ALB.groove(h, x + 16, y + 172, w - 32, D + 1)) W.add(o);
+  const rows = [["구역", q.zname], [mine ? "진행" : "수량", mine ? `${q.have} / ${q.n}` : `${q.n}${q.kind === "deliver" ? "개" : "마리"}`], ["기한", due(q)], ["명성", `+${q.fame}`]];
+  rows.forEach(([a, b], i) => (T(22, 180 + i * 14, a, "tiny", INK2), T(62, 180 + i * 14, b, "tiny", INK)));
+  W.add(h.add.image(x + 134, y + 201, "icon_gold").setScale(1.3).setDepth(D + 1));
+  T(144, 194, yt(q.gold), "body", INK);
+  W.add(h.add.image(x + w - 34, y + hh - 40, GA.sealKey(h, cl?.seal ?? 0xa02a1a, 14)).setDepth(D + 1));
+  W.add(h.add.image(x + w / 2, y + 7, GA.nailKey(h)).setScale(1.5).setDepth(D + 2));
+  W.msg && T(22, 238, W.msg, "tiny", RED, { wordWrap: { width: w - 90, useAdvancedWrap: !0 } });
+  W.msg = null;
+  const parts = () => W.objs.slice(n0);
+  if (mine)
+    W.pill(x + 22, y + hh - 32, 66, "포기", () => {
+      const loss = GU.giveUp(g, q.id);
+      save(), W.play("error", 0.5);
+      flyAway(W, parts(), () => ((W.sel = null), loss && K.notice?.(W.sc, `명성 -${loss}`), W.render()));
+    }, "red");
+  else
+    W.pill(x + 22, y + hh - 32, 78, "맡는다", () => {
+      const r = GU.accept(g, q.id);
+      if (!r.q) return void ((W.msg = r.err), W.play("error"), W.render());
+      save();
+      tear(W, parts(), x, y, w, hh, q, OX, OY);
+    });
+}
+// 뜯기: 못에서 홱 당겨지고(종이 조각이 튄다) → 작아지며 가죽 걸이로
+function tear(W, objs, x, y, w, hh, q, OX, OY) {
+  const h = W.h, g = st();
+  W.busy = 1;
+  W.play("dash", 0.6), W.play("click", 1);
+  const px = x + w / 2, py = y + 8;
+  h.add.particles(px, py, "vx_px", { speed: { min: 30, max: 90 }, angle: { min: 200, max: 340 }, gravityY: 240, lifespan: 700, quantity: 12, emitting: !1, scale: { min: 1, max: 2 }, tint: [0xf2e4bf, 0xd6bf8c, 0xe8d6ac] }).setDepth(120).explode(12);
+  const n = GU.slotsOf(g), i = g.mine.indexOf(q), tx = OX + GA.BD.W / 2 - ((n - 1) * 78) / 2 + i * 78, ty = OY + 290;
+  const cx = x + w / 2, cy = y + hh / 2;
+  h.tweens.add({ targets: objs, y: "+=10", duration: 110, ease: "Back.easeOut" });
+  h.time.delayedCall(130, () => {
+    const roll = h.add.image(cx, cy, GA.rollKey(h, q.id)).setDepth(121).setScale(3, 0.2).setAlpha(0);
+    for (const o of objs) o.active && h.tweens.add({ targets: o, alpha: 0, y: cy, duration: 170, ease: "Cubic.easeIn" });
+    h.tweens.add({ targets: roll, alpha: 1, scaleX: 2, scaleY: 2, duration: 190, delay: 60, onComplete: () => {
+      W.play("thud", 0.3);
+      h.tweens.add({ targets: roll, x: tx, y: ty, scaleX: 1, scaleY: 1, duration: 300, ease: "Cubic.easeInOut", onComplete: () => (roll.destroy(), W.play("buy"), (W.busy = 0), (W.sel = null), W.render()) });
+    } });
+  });
+}
+function flyAway(W, objs, done) {
+  W.busy = 1;
+  W.h.tweens.add({ targets: objs, y: "+=60", alpha: 0, duration: 260, ease: "Cubic.easeIn" });
+  W.h.time.delayedCall(280, () => ((W.busy = 0), done()));
+}
+
+// ══ 접수대 ══
+export function openDesk(sc, onClose) {
+  return new Win(sc, drawDesk, onClose);
+}
+const SAY0 = ["“오늘도 무사히 다녀오셨군요.”", "“새 의뢰는 게시판에 붙여 두었어요.”", "“명패는 잃어버리지 마세요. 다시 새기려면 사흘은 걸려요.”"];
+function drawDesk(W) {
+  const h = W.h, g = st(), D = GA.DK, OX = Math.round((R.ot - D.W) / 2), OY = Math.round((R.xt - D.H) / 2), P = ([x, y]) => [OX + x, OY + y];
+  W.book && !g.reg && (W.book = 0);
+  W.img(OX, OY, GA.deskWallKey(h), 91);
+  for (const p of D.lamps) {
+    const [x, y] = P(p);
+    W.add(h.add.image(x, y - 4, GA.wallLampKey(h)).setOrigin(0.5, 0).setDepth(91.3));
+    W.glow(x, y + 16, 0xffb050, 3, 0.4, 91.35, 560 + p[0]);
+  }
+  // 접수원 (계산대 뒤)
+  const [cx, cy] = P(D.clerk);
+  const clerk = W.add(h.add.sprite(cx, cy, "npc_clerk", 0).setOrigin(0.5, 1).setScale(3).setDepth(91.5));
+  h.anims.exists("npc_clerk_idle") && clerk.play("npc_clerk_idle");
+  W.clerk = clerk;
+  W.img(OX, OY + D.counterY, GA.deskCounterKey(h), 91.7);
+  frame(W, OX, OY, D.W, D.H);
+  W.closeBtn(OX + D.W - 16, OY + 4);
+  // 초 두 자루
+  for (const x of [128, 366]) {
+    W.add(h.add.image(OX + x - 10, OY + D.counterY - 32, GA.candleKey(h)).setOrigin(0).setDepth(91.9));
+    W.flame(OX + x, OY + D.counterY - 25, 92.1);
+  }
+  // 장부 (누르면 펼쳐진다)
+  const [lx, ly] = P(D.ledger);
+  const led = W.img(lx, ly, GA.ledgerKey(h), 92).setInteractive({ useHandCursor: !!g.reg });
+  W.add(h.add.ellipse(lx + 58, ly + 80, 118, 9, 0x0a0604, 0.35).setDepth(91.8));
+  led.on("pointerover", () => g.reg && led.setY(ly - 2)), led.on("pointerout", () => led.setY(ly));
+  led.on("pointerdown", () => !W.busy && g.reg && ((W.sel = { book: 1 }), W.play("click"), W.render()));
+  // 깃펜
+  const qx = lx + 98, qy = ly + 40;
+  const quill = W.add(h.add.image(qx + 6, qy + 10, GA.quillKey(h)).setOrigin(0.3, 1).setDepth(92.6));
+  // 손종 · 도장 · 명패
+  const [bx, by] = P(D.bell);
+  const bell = W.add(h.add.image(bx, by + 16, K.bellKey(h)).setOrigin(0.5, 1).setScale(1.3).setDepth(92.4).setInteractive({ useHandCursor: !0 }));
+  bell.on("pointerdown", () => {
+    if (W.busy) return;
+    W.play("block", 1.2);
+    h.tweens.add({ targets: bell, angle: { from: -16, to: 16 }, duration: 80, yoyo: !0, repeat: 2, onComplete: () => bell.active && bell.setAngle(0) });
+    h.tweens.add({ targets: clerk, y: cy - 4, duration: 110, yoyo: !0 });
+    W.say = SAY0[Math.floor(Math.random() * SAY0.length)], sayText.active && sayText.setText(W.say);
+  });
+  if (g.reg) {
+    W.add(h.add.image(OX + 424, OY + 226, GA.plateKey(h, GU.PLATE_COL[g.rank], g.rank)).setDepth(92.3));
+    W.t(OX + 424, OY + 228, GU.RANKS[g.rank], "body", g.rank >= 6 ? "#ffd0d8" : "#2a1a10", { fontStyle: "bold" }, 92.5).setOrigin(0.5, 0.5);
+  }
+  // 말 (앞판에 놓인 종이)
+  const ready = g.mine.filter((q) => GU.isReady(q) && q.kind === "hunt");
+  const say = W.say ?? (!g.reg ? "“처음 뵙는 분이네요. 등록부에 이름을 적어 주세요.”" : g.pick ? "“첫 의뢰를 마치셨네요. 길드 창고에서 하나 골라 가세요.”" : ready.length ? "“확인했습니다. 도장을 찍어 드릴게요.”" : g.mine.length ? "“기한을 잊지 마세요.”" : "“의뢰는 저쪽 게시판에서 골라 오세요.”");
+  W.img(OX + 70, OY + 280, ALB.parchKey(h, D.W - 140, 34, { seed: 53, tone: -0.03 }), 93);
+  const sayText = W.t(OX + D.W / 2, OY + 291, say, "small", ALB.C.ink).setOrigin(0.5, 0);
+  // ── 깔개 위 ──
+  if (!g.reg) drawRegister(W, OX, OY, quill);
+  else if (g.pick) drawPick(W, OX, OY);
+  else drawPapers(W, OX, OY, ready);
+  W.sel?.book && drawBook(W);
+}
+// 등록: 빈 등록 서류 → 깃펜을 누르면(서류를 눌러도) 이름을 적고 나무 명패를 받는다
+function drawRegister(W, OX, OY, quill) {
+  const h = W.h, x = OX + 178, y = OY + 162, w = 172, hh = 98;
+  const im = W.img(x, y, GA.sheetKey(h, w, hh, 2), 92.2).setInteractive({ useHandCursor: !0 });
+  W.t(x + w / 2, y + 14, "모험가 등록부", "body", INK, {}, 92.4).setOrigin(0.5, 0);
+  for (const o of ALB.groove(h, x + 18, y + 32, w - 36, 92.4)) W.add(o);
+  [["이름", 42], ["등급", 60]].forEach(([s, yy]) => W.t(x + 20, y + yy, s, "tiny", INK2, {}, 92.4));
+  const ln = W.add(h.add.graphics().setDepth(92.4));
+  ln.lineStyle(1, 0x8a6a3a, 0.8).lineBetween(x + 50, y + 53, x + w - 22, y + 53).lineBetween(x + 50, y + 71, x + w - 22, y + 71);
+  W.add(h.add.image(x + w - 30, y + hh - 18, GA.sealKey(h, 0x2c4058, 9)).setDepth(92.4).setAlpha(0.25));
+  h.tweens.add({ targets: quill, y: quill.y - 5, duration: 420, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
+  W.glow(quill.x + 4, quill.y - 18, 0xfff0c0, 1.4, 0.35, 92.5, 500);
+  quill.setInteractive({ useHandCursor: !0 });
+  const go = () => {
+    if (W.busy) return;
+    W.busy = 1;
+    h.tweens.killTweensOf(quill);
+    quill.setDepth(96);
+    const name = W.t(x + 54, y + 41, "", "small", "#2a1a3a", {}, 92.6), rk = W.t(x + 54, y + 59, "", "small", "#2a1a3a", {}, 92.6);
+    const A = "방랑 대장장이", Bt = "F급", seq = [];
+    for (let i = 1; i <= A.length; i++) seq.push(() => name.setText(A.slice(0, i)));
+    for (let i = 1; i <= Bt.length; i++) seq.push(() => rk.setText(Bt.slice(0, i)));
+    h.tweens.add({ targets: quill, x: x + 52, y: y + 52, duration: 260, ease: "Cubic.easeOut" });
+    seq.forEach((f, i) => h.time.delayedCall(300 + i * 75, () => {
+      if (W.closed) return;
+      f(), W.play("click", 0.35);
+      const tt = i < A.length ? name : rk;
+      quill.setPosition(tt.x + tt.width + 2, tt.y + 12 + (i % 2) * 2);
+    }));
+    h.time.delayedCall(300 + seq.length * 75 + 150, () => {
+      if (W.closed) return;
+      W.play("thud", 0.8), h.cameras.main.shake(70, 0.002);
+      W.add(h.add.image(x + w - 30, y + hh - 18, GA.sealKey(h, 0x2c4058, 12)).setDepth(92.7));
+      // 명패가 깔개 위로 미끄러져 온다
+      const pl = W.add(h.add.image(W.clerk.x, W.clerk.y - 30, GA.plateKey(h, GU.PLATE_COL[0], 0)).setDepth(97).setScale(0.6));
+      h.tweens.add({ targets: pl, x: OX + 424, y: OY + 226, scale: 1, angle: { from: -50, to: 0 }, duration: 620, delay: 250, ease: "Cubic.easeOut", onComplete: () => {
+        W.play("block", 0.9);
+        const g = st();
+        (g.reg = 1), g.board.length || GU.refreshBoard(g), GU.log(g, "길드에 이름을 올림"), save();
+        (W.busy = 0), (W.say = "“F급 나무 명패예요. 의뢰는 저쪽 게시판에서 골라 오세요.”"), W.render();
+      } });
+    });
+  };
+  im.on("pointerdown", go), quill.on("pointerdown", go);
+}
+// 첫 무기: 벨벳 위 셋 중 하나
+function drawPick(W, OX, OY) {
+  const h = W.h;
+  GU.FIRST_WEAPONS.forEach((id, i) => {
+    const it = K.mkItem(id), x = OX + 190 + i * 74, y = OY + 208;
+    W.add(h.add.ellipse(x, y + 24, 52, 12, 0x0a0604, 0.45).setDepth(92.1));
+    const g = W.glow(x, y, 0xffd890, 1.9, 0.16, 92.2);
+    const s = W.add(h.add.image(x, y, ALB.slotKey("alb", !1, it)).setScale(1.5).setDepth(92.3).setInteractive({ useHandCursor: !0 }));
+    const ic = W.add(h.add.image(x, y, K.albIcon(W.sc, it)).setScale(1.5).setDepth(92.5));
+    W.t(x, y + 26, it.name, "small", "#f0d8a8", { dark: 1 }).setOrigin(0.5, 0);
+    s.on("pointerover", () => (g.setAlpha(0.45), ic.setY(y - 2))), s.on("pointerout", () => (g.setAlpha(0.16), ic.setY(y)));
+    s.on("pointerdown", () => {
+      if (W.busy) return;
+      W.busy = 1;
+      W.play("buy"), W.play("block", 0.6);
+      const fl = W.glow(x, y, 0xfff0c0, 2, 0.8, 97);
+      h.tweens.add({ targets: fl, scale: 5, alpha: 0, duration: 420 });
+      h.tweens.add({ targets: ic, y: y - 26, scale: 2.1, duration: 320, ease: "Back.easeOut" });
+      h.time.delayedCall(620, () => {
+        const g2 = st();
+        (g2.pick = 0), K.giveItem(it), save();
+        (W.busy = 0), (W.say = `“${it.name}. 날은 무뎌도 쓸 만할 거예요.”`), W.render();
+      });
+    });
+  });
+}
+// 맡은 의뢰서 (깔개 위 3×2)
+function drawPapers(W, OX, OY, ready) {
+  const h = W.h, g = st(), [sx, sy] = [OX + GA.DK.stamp[0], OY + GA.DK.stamp[1]];
+  const stamp = W.add(h.add.image(sx, sy, GA.handStampKey(h)).setOrigin(0.5, 1).setDepth(92.6));
+  ready.length && h.tweens.add({ targets: stamp, y: sy - 5, duration: 420, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
+  g.mine.slice(0, 6).forEach((q, i) => {
+    const two = g.mine.length > 3, x = OX + 264 - (Math.min(3, g.mine.length) * 79 - 5) / 2 + (i % 3) * 79, y = OY + (two ? 158 : 178) + Math.floor(i / 3) * 53, w = 74, hh = 50, rd = GU.isReady(q);
+    const im = W.img(x, y, GA.sheetKey(h, w, hh, (q.id * 5) % 12), 92.2).setInteractive({ useHandCursor: !0 });
+    const col = [0x6a4a2a, 0x8a4a22, 0x3a4a5a, 0x2a5a4a, 0x2a4a8a, 0x8a6a10, 0x8a1a2a][q.rank];
+    W.add(h.add.image(x + 12, y + 12, GA.stampKey(h, col, 15)).setDepth(92.3));
+    W.t(x + 12.5, y + 8, GU.RANKS[q.rank], "tiny", "#" + col.toString(16).padStart(6, "0"), {}, 92.4).setOrigin(0.5, 0);
+    q.kind === "deliver" ? W.add(h.add.image(x + w - 16, y + 14, lootIcon(W, q.lid)).setScale(0.8).setDepth(92.3)) : inkFoe(W, q.mid, x + w - 18, y + 15, 26, 22, 92.3);
+    fit(W.t(x + 7, y + 25, q.kind === "deliver" ? LT.LOOT[q.lid]?.name ?? "" : q.mon, "tiny", INK, {}, 92.4), w - 14);
+    W.t(x + 7, y + 36, `${q.have} / ${q.n}`, "tiny", rd ? "#2a6a2a" : INK2, {}, 92.4);
+    q.due != null && !rd && W.t(x + w - 8, y + 36, `${q.due}번`, "tiny", q.due <= 1 ? RED : INK2, {}, 92.4).setOrigin(1, 0);
+    rd && q.kind === "hunt" && W.glow(x + w / 2, y + hh / 2, 0xffe08a, 2, 0.3, 92.25, 600);
+    im.on("pointerover", () => im.setTint(0xfff4d8)), im.on("pointerout", () => im.clearTint());
+    im.on("pointerdown", () => {
+      if (W.busy) return;
+      if (rd && q.kind === "hunt") return void stampPaper(W, stamp, q, x + w / 2, y + hh / 2);
+      W.say = q.kind === "deliver" ? "“납품은 저쪽 감정대에서 받아요.”" : `“${q.n - q.have}마리 남았네요. ${q.zname} 쪽이에요.”`;
+      W.play("click"), W.render();
+    });
+  });
+  wantFoes(W, g.mine.filter((q) => q.kind === "hunt").map((q) => q.mid));
+}
+// 도장: 들어 올렸다 쾅 → 밀랍 자국 → 접수원이 동전을 밀어 준다
+function stampPaper(W, stamp, q, x, y) {
+  const h = W.h;
+  W.busy = 1;
+  h.tweens.killTweensOf(stamp);
+  stamp.setDepth(120);
+  h.tweens.add({ targets: stamp, x, y: y - 26, scale: 1.4, duration: 230, ease: "Cubic.easeOut", onComplete: () => h.tweens.add({ targets: stamp, y: y + 12, scale: 1.05, duration: 80, ease: "Cubic.easeIn", onComplete: () => {
+    W.play("thud", 1), W.play("block", 0.4), h.cameras.main.shake(90, 0.003);
+    const seal = W.add(h.add.image(x, y, GA.sealKey(h, 0xa02a1a, 12)).setDepth(93));
+    h.add.particles(x, y, "vx_px", { speed: { min: 20, max: 70 }, lifespan: 320, quantity: 10, emitting: !1, tint: [0xc84a3a, 0x8a1a10] }).setDepth(119).explode(10);
+    h.tweens.add({ targets: stamp, y: y - 20, duration: 160 });
+    const r = GU.complete(st(), q.id);
+    h.time.delayedCall(260, () => {
+      W.play("coinBig");
+      coins(W, W.clerk.x, W.clerk.y - 20, seal.x, seal.y, r.gold);
+      K.gold(r.gold), save();
+    });
+    h.time.delayedCall(1150, () => ((W.busy = 0), (W.say = `“${yt(r.gold)} 골드와 명성 ${r.fame}. 수고하셨어요.”`), W.render()));
+  } }) });
+}
+export function coins(W, x0, y0, x1, y1, gold) {
+  const h = W.h, n = Math.min(16, 4 + Math.floor(gold / 25));
+  for (let i = 0; i < n; i++) {
+    const c = h.add.image(x0 + (Math.random() - 0.5) * 16, y0, "icon_gold").setDepth(122);
+    h.tweens.add({ targets: c, x: x1 + (Math.random() - 0.5) * 40, duration: 320 + i * 20, ease: "Linear" });
+    h.tweens.add({ targets: c, y: y0 - 18 - Math.random() * 14, duration: 150, ease: "Cubic.easeOut", onComplete: () => h.tweens.add({ targets: c, y: y1 + 14 + Math.random() * 14, duration: 170 + i * 20, ease: "Bounce.easeOut" }) });
+    h.time.delayedCall(760 + i * 14, () => h.tweens.add({ targets: c, alpha: 0, y: "+=8", duration: 160, onComplete: () => c.destroy() }));
+  }
+}
+// ── 장부 (내 쪽): 왼쪽 명패와 이력, 오른쪽 손글씨 기록 ──
+function drawBook(W) {
+  const h = W.h, g = st(), B = GA.LG, x = Math.round((R.ot - B.W) / 2), y = Math.round((R.xt - B.H) / 2), D = 108;
+  const veil = W.add(h.add.rectangle(0, 0, R.ot, R.xt, 0x080402, 0.55).setOrigin(0).setDepth(D - 1).setInteractive());
+  veil.on("pointerdown", () => ((W.sel = null), W.play("click"), W.render()));
+  W.img(x, y, GA.bookKey(h), D).setInteractive();
+  const T = (a, b, s, sty = "small", col = INK, o = {}) => W.t(x + a, y + b, s, sty, col, o, D + 1);
+  W.add(h.add.image(x + 62, y + 78, GA.plateKey(h, GU.PLATE_COL[g.rank], g.rank, 2)).setDepth(D + 1));
+  T(62, 88, GU.RANKS[g.rank], "title", g.rank >= 6 ? "#ffd0d8" : "#2a1a10", { fontStyle: "bold" }).setOrigin(0.5, 0.5);
+  T(108, 36, "방랑 대장장이", "body");
+  T(108, 54, `${GU.PLATE[g.rank]} 명패`, "small", INK2);
+  for (const o of ALB.groove(h, x + 106, y + 72, 92, D + 1)) W.add(o);
+  [["명성", yt(g.fame)], ["마친 의뢰", `${g.done}건`], ["출정", `${g.sorties}번`]].forEach(([a, b], i) => (T(108, 80 + i * 15, a, "tiny", INK2), T(198, 79 + i * 15, b, "small").setOrigin(1, 0)));
+  const need = GU.nextNeed(g);
+  if (need) {
+    W.img(x + 26, y + 142, ALB.gaugeKey(h, 172, Math.min(1, g.fame / need)), D + 1);
+    T(26, 152, `${GU.RANKS[g.rank + 1]}급`, "tiny", INK2), T(198, 152, `${yt(g.fame)} / ${yt(need)}`, "tiny", INK2).setOrigin(1, 0);
+  }
+  for (const o of ALB.groove(h, x + 24, y + 172, 176, D + 1)) W.add(o);
+  T(26, 180, "맡은 의뢰", "tiny", INK2);
+  T(198, 180, `${g.mine.length} / ${GU.slotsOf(g)}`, "tiny", INK2).setOrigin(1, 0);
+  g.mine.slice(0, 4).forEach((q, i) => (fit(T(26, 194 + i * 15, GU.title(q), "small"), 132), T(198, 194 + i * 15, `${q.have}/${q.n}`, "small", GU.isReady(q) ? "#2a6a2a" : INK2).setOrigin(1, 0)));
+  // 오른쪽: 기록 (줄 친 종이에 손글씨)
+  const gl = W.add(h.add.graphics().setDepth(D + 0.5));
+  gl.lineStyle(1, 0x9a7a48, 0.35);
+  for (let i = 0; i < 13; i++) gl.lineBetween(x + 238, y + 44 + i * 17, x + 406, y + 44 + i * 17);
+  g.log.slice(0, 13).forEach((l, i) => {
+    T(238, 32 + i * 17, `${l.n}`, "tiny", "#9a6a4a");
+    fit(T(256, 31 + i * 17, l.s, "tiny", INK), 150);
+  });
+}

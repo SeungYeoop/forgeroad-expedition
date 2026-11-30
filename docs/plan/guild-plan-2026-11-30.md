@@ -144,3 +144,7 @@ F~S는 명패에 새긴 **길드 각인**이다.
 3. 죽은 자리 짐: 30% 되찾기
 4. 패시브 스킬 다시 배우기: 골드를 많이 내고 가능
 5. 7장의 ★★★ 4가지와 ★★ 4가지를 모두 넣음
+
+## 진행 기록
+- 11/30 1~4단계: 의뢰 뼈대(guild.js, 납품 · 토벌, 기한 = 출정, 전수 검사 tools/guildcheck.mjs) · 길드 건물과 걸어 다니는 홀(guildpaint.js, guildhall.js) · 게시판 · 접수대 · 장부(guildui.js, guildart.js) · 감정대 납품(glue.js albAppraiseWin) · 첫 무기(장검 · 창 · 쌍단검). 흐름 검사 tools/guildshot.mjs, tools/guildrun.mjs
+- UI 원칙: 자리마다 진짜 장면(융합로 · 판매소처럼), 알비온식 고품질

@@ -9,22 +9,22 @@ export const S = {
   slots: { x0: 30, y0: 127, gap: 30, cols: 5, rows: 3, rowGap: 30 },
   scale: [220, 98], bell: [246, 214], lantern: [134, 2], board: [10, 6, 96, 44],
 };
-const mixN = (a, b, t) => {
+export const mixN = (a, b, t) => {
   t = Math.max(0, Math.min(1, t));
   const f = (s) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t);
   return (f(16) << 16) | (f(8) << 8) | f(0);
 };
-const hs = (x, y, k = 0) => {
+export const hs = (x, y, k = 0) => {
   let n = (x * 374761393 + y * 668265263 + k * 1442695041) | 0;
   n = Math.imul(n ^ (n >>> 13), 1274126177);
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 };
-const vn = (x, y, k = 0) => {
+export const vn = (x, y, k = 0) => {
   const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
   const a = hs(ix, iy, k), b = hs(ix + 1, iy, k), c = hs(ix, iy + 1, k), d = hs(ix + 1, iy + 1, k);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 };
-function cvs(h, key, w, hh) {
+export function cvs(h, key, w, hh) {
   const cv = h.textures.createCanvas(key, w, hh), c = cv.getContext(), img = c.createImageData(w, hh), d = new Uint32Array(img.data.buffer);
   return {
     w, h: hh,
@@ -39,8 +39,8 @@ function cvs(h, key, w, hh) {
     },
   };
 }
-const WOOD = [0x9a6c44, 0x7a5232, 0x5e3e24, 0x442c18, 0x2a1a0e];
-const box = (P, x0, y0, x1, y1, f) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) P.put(x, y, f(x, y)); };
+export const WOOD = [0x9a6c44, 0x7a5232, 0x5e3e24, 0x442c18, 0x2a1a0e];
+export const box = (P, x0, y0, x1, y1, f) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) P.put(x, y, f(x, y)); };
 
 // ── 가게 벽 + 선반 + 물건 ──
 export function wallKey(h) {

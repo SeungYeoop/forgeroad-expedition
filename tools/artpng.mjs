@@ -10,7 +10,7 @@ globalThis.document = { createElement: mkCv };
 const [mod, fn, out, sc = "2", bg = ""] = process.argv.slice(2);
 const M = await import(new URL("../" + mod, import.meta.url));
 let cv;
-const scene = { textures: { exists: () => false, createCanvas: (k, w, h) => { cv = mkCv(); cv.width = w; cv.height = h; cv.refresh = () => {}; return cv; } } };
+const scene = { textures: { exists: () => false, get: () => ({ add() {} }), createCanvas: (k, w, h) => { cv = mkCv(); cv.width = w; cv.height = h; cv.refresh = () => {}; return cv; } } };
 const r = M[fn](scene);
 if (r?.c) cv = r.c;
 const { width: w, height: h, data: d } = cv.img, S = Number(sc), W = w * S, H = h * S, b = bg ? parseInt(bg, 16) : 0x9ab0b8;

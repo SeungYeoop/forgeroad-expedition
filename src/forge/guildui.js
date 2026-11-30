@@ -5,6 +5,8 @@
 import * as GU from "./guild.js";
 import * as GA from "./guildart.js";
 import * as ALB from "./albkit.js";
+import * as GF from "./guildface.js";
+import * as GS from "./guildsheet.js";
 import * as LT from "./loot.js";
 import { preloadRegion, frameOf, isBuilt } from "./foes/core.js";
 
@@ -89,20 +91,14 @@ class Win {
   confirm() {}
   secondary() {}
 }
+// 장면 둘레: 비네트 · 조각 장식틀 · 떠도는 먼지
 const frame = (W, x, y, w, h) => {
-  const g = W.add(W.h.add.graphics().setDepth(95.8));
-  g.lineStyle(1, 0x0a0604).strokeRect(x - 1.5, y - 1.5, w + 3, h + 3).lineStyle(1, 0x8a6a3a).strokeRect(x - 0.5, y - 0.5, w + 1, h + 1);
+  W.img(x, y, GA.vigKey(W.h, w, h), 92.05);
+  W.img(x - GA.FRM, y - GA.FRM, GA.ornateKey(W.h, w, h), 95.8);
+  W.add(W.h.add.particles(0, 0, "vx_soft", { x: { min: x + 20, max: x + w - 20 }, y: { min: y + 20, max: y + h * 0.7 }, speedX: { min: -4, max: 4 }, speedY: { min: -4, max: 3 }, lifespan: 4200, frequency: 260, alpha: { start: 0, end: 0.22 }, scale: { min: 0.12, max: 0.3 }, tint: [0xffe8b8], blendMode: ADD() }).setDepth(95.5));
 };
-// 몬스터 먹그림 (그림이 아직 없으면 뒤에서 만들어지는 대로 다시 그린다)
-function inkFoe(W, mid, x, y, boxW, boxH, d, alpha = 0.8) {
-  const key = `e_${mid}`;
-  if (!isBuilt(W.h, mid) || !W.h.textures.exists(key)) return null;
-  const s = W.add(W.h.add.image(x, y, key, frameOf(mid, "idle", 0)).setDepth(d));
-  const k = Math.min(boxW / s.width, boxH / s.height);
-  s.setScale(k).setTint(0x8a6038).setAlpha(alpha);
-  const ink = W.add(W.h.add.image(x, y, key, frameOf(mid, "idle", 0)).setDepth(d + 0.01).setScale(k).setTintFill(INKN).setAlpha(0.34));
-  return [s, ink];
-}
+// 작은 그림 (실제 게임 그림 그대로): 접수대 위 의뢰서
+const smallPic = (W, q, x, y, w, hh, d) => W.add(W.h.add.image(x, y, GS.picKey(W.h, q, 0, w, hh)).setDepth(d));
 function wantFoes(W, ids) {
   const need = [...new Set(ids)].filter((id) => !isBuilt(W.h, id));
   if (!need.length) return;
@@ -112,7 +108,7 @@ function wantFoes(W, ids) {
   W.poll = setInterval(() => {
     if (W.closed || ++n > 40) return clearInterval(W.poll);
     const left = need.filter((id) => !isBuilt(W.h, id));
-    if (left.length < need.length && !W.busy && !W.sel) (need.splice(0, need.length, ...left), W.render());
+    if (left.length < need.length && !W.busy) (need.splice(0, need.length, ...left), W.render());
     left.length || clearInterval(W.poll);
   }, 350);
 }
@@ -135,12 +131,11 @@ function drawBoard(W) {
     W.glow(OX + x, OY + y + 10, 0xffb050, 3, 0.4, 92.2, 620);
   }
   wantFoes(W, g.board.filter((q) => q.kind === "hunt").map((q) => q.mid));
-  // 종이들: 자리마다 조금씩 어긋나게, 크기도 다르다
-  const S = B.sheet;
+  // 종이들: 자리마다 크기가 다르고, 의뢰인마다 종이와 배치가 다르다
+  const BX = OX + 30, BY = OY + 54;
   for (const q of g.board) {
-    const sl = q.slot ?? 0, w = S.w - Math.floor(hsh(q.id, 1) * 8), hh = S.h - Math.floor(hsh(q.id, 2) * 9);
-    const x = OX + S.x0 + (sl % 5) * S.gx + Math.floor((S.w - w) / 2 + (hsh(q.id, 3) - 0.5) * 5), y = OY + S.y0 + Math.floor(sl / 5) * S.gy + Math.floor(hsh(q.id, 4) * 5);
-    boardSheet(W, q, x, y, w, hh, W.sel?.id === q.id);
+    const [cx, cy, w, hh] = GS.cellOf(q.slot ?? 0, g.sorties, q.id);
+    W.sel?.id === q.id || boardSheet(W, q, BX + cx, BY + cy, w, hh);
   }
   // 가죽 걸이: 맡은 의뢰
   const n = GU.slotsOf(g), rx0 = OX + B.W / 2 - ((n - 1) * 78) / 2;
@@ -163,36 +158,42 @@ const fit = (t, w) => {
   while (t.width > w && s.length > 2) (s = s.slice(0, -1)), t.setText(s + "…");
   return t;
 };
-function boardSheet(W, q, x, y, w, hh, gone) {
-  if (gone) return;
-  const h = W.h, d = 92.5, C = W.add(h.add.container(x, y).setDepth(d));
-  const put = (o) => (W.objs.pop(), C.add(o), o); // 낱개 정리는 컨테이너가 맡는다
-  const im = put(W.add(h.add.image(0, 0, GA.sheetKey(h, w, hh, q.id % 12)).setOrigin(0).setInteractive({ useHandCursor: !0 })));
-  const cx = w / 2;
-  // 위: 등급 도장 · 종류
-  const col = [0x6a4a2a, 0x8a4a22, 0x3a4a5a, 0x2a5a4a, 0x2a4a8a, 0x8a6a10, 0x8a1a2a][q.rank];
-  put(W.add(h.add.image(14, 16, GA.stampKey(h, col)).setAlpha(0.9)));
-  put(W.add(R.ct(h, 14.5, 12, GU.RANKS[q.rank], "tiny", "#" + col.toString(16).padStart(6, "0"), { fontStyle: "bold" }).setOrigin(0.5, 0)));
-  put(W.add(R.ct(h, w - 9, 12, GU.KIND_KO[q.kind], "tiny", INK2, ALB.inkStyle).setOrigin(1, 0)));
-  // 그림
-  if (q.kind === "deliver") {
-    put(W.add(h.add.image(cx, 34, lootIcon(W, q.lid)).setScale(1.25)));
-  } else {
-    for (const o of inkFoe(W, q.mid, cx, 34, 44, 28, 0) ?? []) ((W.objs = W.objs.filter((z) => z !== o)), C.add(o));
-  }
-  // 이름 두 줄 · 수
-  const nm = q.kind === "deliver" ? LT.LOOT[q.lid]?.name ?? "" : q.mon;
-  const t1 = put(W.add(R.ct(h, cx, 48, nm, "tiny", INK, ALB.inkStyle).setOrigin(0.5, 0)));
-  fit(t1, w - 14);
-  put(W.add(R.ct(h, cx, 57, q.kind === "deliver" ? `${q.n}개` : `${q.n}마리`, "tiny", INK2, ALB.inkStyle).setOrigin(0.5, 0)));
-  // 아래: 골드 · 밀랍
-  put(W.add(h.add.image(15, hh - 13, "icon_gold").setScale(0.8)));
-  put(W.add(R.ct(h, 22, hh - 18, yt(q.gold), "tiny", INK, ALB.inkStyle)));
-  put(W.add(h.add.image(w - 18, hh - 15, GA.sealKey(h, GU.CLIENTS[q.client]?.seal ?? 0xa02a1a, 7))));
-  put(W.add(h.add.image(cx, 4, GA.nailKey(h))));
-  im.on("pointerover", () => W.busy || (h.tweens.killTweensOf(C), h.tweens.add({ targets: C, y: y - 3, duration: 90 }), C.setDepth(d + 1)));
-  im.on("pointerout", () => (h.tweens.killTweensOf(C), h.tweens.add({ targets: C, y, duration: 120 }), C.setDepth(d)));
-  im.on("pointerdown", () => W.busy || ((W.sel = { id: q.id }), W.play("click"), W.render()));
+// 배치가 쓰는 붓: 컨테이너(또는 창)에 글 · 그림 · 값 · 인장을 놓는다
+function brush(W, put, w, h) {
+  const H = W.h;
+  return {
+    s: H, w, h,
+    text(x, y, str, o = {}) {
+      const t = R.ct(H, x, y, String(str), o.font ?? "tiny", o.col, { ...(o.col === "#f4dcb0" || o.col === "#d8a868" ? ALB.darkStyle : ALB.inkStyle), align: o.align ?? "left", ...(o.bold ? { fontStyle: "bold" } : {}), ...(o.lines > 1 ? { wordWrap: { width: o.width, useAdvancedWrap: !0 }, lineSpacing: 0, maxLines: o.lines } : {}) }).setOrigin(o.o ?? 0, 0);
+      put(t);
+      o.lines === 1 && fit(t, o.width);
+      return t.height;
+    },
+    img: (x, y, key) => put(H.add.image(x, y, key).setOrigin(0)),
+    gold(x, y, col, font = "tiny") {
+      put(H.add.image(x, y, "icon_gold").setScale(font === "body" ? 1.2 : 0.8));
+      const t = R.ct(H, x + (font === "body" ? 9 : 7), y, yt(this.q.gold), font, col, col === "#f4dcb0" ? ALB.darkStyle : ALB.inkStyle).setOrigin(0, 0.5);
+      put(t);
+    },
+    line: (x0, y, x1, col) => put(H.add.rectangle(x0, y, x1 - x0, 1, col, 0.7).setOrigin(0)),
+    bar: (x, y, bw, bh, col, al) => put(H.add.rectangle(x, y, bw, bh, col, al).setOrigin(0)),
+    frame: (x, y, bw, bh, col) => put(H.add.rectangle(x, y, bw, bh).setOrigin(0).setStrokeStyle(1, col)),
+    seal(x, y, r) {
+      put(H.add.image(x, y, GA.sealKey(H, GU.CLIENTS[this.q.client]?.seal ?? 0xa02a1a, r)));
+    },
+  };
+}
+function boardSheet(W, q, x, y, w, hh) {
+  const h = W.h, d = 92.5, C = W.add(h.add.container(x, y).setDepth(d)), st = GS.STYLE[q.client] ?? 0;
+  const put = (o) => (C.add(o), o); // 낱개 정리는 컨테이너가 맡는다
+  put(h.add.image(-GS.PADX, -GS.PADY, GS.paperKey(h, st, w, hh, q.id % 6)).setOrigin(0));
+  const A = brush(W, put, w, hh);
+  A.q = q;
+  GS.layout(A, q);
+  const z = put(h.add.zone(0, 0, w, hh).setOrigin(0).setInteractive({ useHandCursor: !0 }));
+  z.on("pointerover", () => W.busy || (h.tweens.killTweensOf(C), h.tweens.add({ targets: C, y: y - 3, duration: 90 }), C.setDepth(d + 1)));
+  z.on("pointerout", () => (h.tweens.killTweensOf(C), h.tweens.add({ targets: C, y, duration: 120 }), C.setDepth(d)));
+  z.on("pointerdown", () => W.busy || ((W.sel = { id: q.id }), W.play("click"), W.render()));
 }
 // 떼어 든 큰 의뢰서
 function bigSheet(W, OX, OY) {
@@ -201,31 +202,29 @@ function bigSheet(W, OX, OY) {
   const w = 218, hh = 286, x = Math.round(R.ot / 2 - w / 2), y = Math.round(R.xt / 2 - hh / 2) - 6, D = 108;
   const veil = W.add(h.add.rectangle(0, 0, R.ot, R.xt, 0x080402, 0.5).setOrigin(0).setDepth(D - 1).setInteractive());
   veil.on("pointerdown", () => W.busy || ((W.sel = null), W.play("click"), W.render()));
-  const n0 = W.objs.length;
-  const im = W.img(x, y, GA.sheetKey(h, w, hh, q.id % 12), D).setInteractive();
-  void im;
-  W.glow(x + w / 2, y + 60, 0xffc070, 7, 0.07, D + 0.1);
-  const T = (a, b, s, sty, col, o) => W.t(x + a, y + b, s, sty, col, o, D + 1);
-  const cl = GU.CLIENTS[q.client], col = [0x6a4a2a, 0x8a4a22, 0x3a4a5a, 0x2a5a4a, 0x2a4a8a, 0x8a6a10, 0x8a1a2a][q.rank];
-  W.add(h.add.image(x + 29, y + 33, GA.stampKey(h, col, 33)).setDepth(D + 1).setAlpha(0.9).setAngle(0));
-  T(29.5, 24, GU.RANKS[q.rank], "big", "#" + col.toString(16).padStart(6, "0"), { fontStyle: "bold" }).setOrigin(0.5, 0);
-  const tt = T(w / 2 + 14, 20, GU.title(q), "body", INK, { stroke: INK, strokeThickness: 0.6 }).setOrigin(0.5, 0);
-  fit(tt, w - 74);
-  T(w / 2 + 14, 37, cl?.name ?? "", "tiny", INK2).setOrigin(0.5, 0);
-  for (const o of ALB.groove(h, x + 16, y + 54, w - 32, D + 1)) W.add(o);
-  // 삽화
-  if (q.kind === "deliver") W.add(h.add.image(x + w / 2, y + 88, lootIcon(W, q.lid)).setScale(2.2).setDepth(D + 1));
-  else if (!inkFoe(W, q.mid, x + w / 2, y + 88, 110, 58, D + 1, 0.9)) wantFoes(W, [q.mid]);
-  // 사연
-  T(22, 124, GU.fillText(q), "small", INK, { wordWrap: { width: w - 44, useAdvancedWrap: !0 }, lineSpacing: 3 });
-  for (const o of ALB.groove(h, x + 16, y + 172, w - 32, D + 1)) W.add(o);
+  const n0 = W.objs.length, sty = GS.STYLE[q.client] ?? 0, [I1, I2] = GS.inkOf(q), L = GS.BIGL[sty], dk = sty === 2;
+  W.img(x - GS.PADX, y - GS.PADY, GS.paperKey(h, sty, w, hh, q.id % 6), D);
+  W.add(h.add.zone(x, y, w, hh).setOrigin(0).setDepth(D + 0.1).setInteractive());
+  const T = (a, b, str, ft, col = I1, o = {}) => W.t(x + a, y + b, str, ft, col, { ...(dk ? { dark: 1 } : {}), ...o }, D + 1);
+  const cl = GU.CLIENTS[q.client], ox = sty === 3 ? 8 : 0;
+  // 머리: 이름 · 의뢰인 (등급은 의뢰인마다 다른 자리)
+  const tt = T(w / 2 + ox, 22, GU.title(q), "body", I1, { stroke: I1, strokeThickness: 0.6 }).setOrigin(0.5, 0);
+  tt.width > w - 100 && tt.setFontSize(10).setY(y + 25);
+  fit(tt, w - 98);
+  T(w / 2 + ox, 39, cl?.name ?? "", "tiny", I2).setOrigin(0.5, 0);
+  W.add(h.add.image(x + (sty % 2 ? w - 30 : 30), y + 34, GA.stampKey(h, parseInt(I2.slice(1), 16), 31)).setDepth(D + 1).setAlpha(0.9));
+  T(sty % 2 ? w - 29.5 : 30.5, 25, GU.RANKS[q.rank], "big", I2, { fontStyle: "bold" }).setOrigin(0.5, 0);
+  const [px, py, pw, ph] = L.pic;
+  W.img(x + px, y + py, GS.picKey(h, q, sty, pw, ph), D + 1);
+  q.kind === "hunt" && wantFoes(W, [q.mid]);
+  T(L.say[0], L.say[1], GU.fillText(q), L.narrow ? "tiny" : "small", I1, { wordWrap: { width: L.say[2], useAdvancedWrap: !0 }, lineSpacing: 3 });
   const rows = [["구역", q.zname], [mine ? "진행" : "수량", mine ? `${q.have} / ${q.n}` : `${q.n}${q.kind === "deliver" ? "개" : "마리"}`], ["기한", due(q)], ["명성", `+${q.fame}`]];
-  rows.forEach(([a, b], i) => (T(22, 180 + i * 14, a, "tiny", INK2), T(62, 180 + i * 14, b, "tiny", INK)));
-  W.add(h.add.image(x + 134, y + 201, "icon_gold").setScale(1.3).setDepth(D + 1));
-  T(144, 194, yt(q.gold), "body", INK);
-  W.add(h.add.image(x + w - 34, y + hh - 40, GA.sealKey(h, cl?.seal ?? 0xa02a1a, 14)).setDepth(D + 1));
-  W.add(h.add.image(x + w / 2, y + 7, GA.nailKey(h)).setScale(1.5).setDepth(D + 2));
-  W.msg && T(22, 238, W.msg, "tiny", RED, { wordWrap: { width: w - 90, useAdvancedWrap: !0 } });
+  const ry = 194, rx = sty === 4 ? 108 : 26 + ox / 2;
+  rows.forEach(([a, b], i) => (T(rx, ry + i * 13 - (L.low ? 66 : 0), a, "tiny", I2), T(rx + 36, ry + i * 13 - (L.low ? 66 : 0), b, "tiny", I1)));
+  W.add(h.add.image(x + 138, y + 213, "icon_gold").setScale(1.3).setDepth(D + 1));
+  T(148, 206, yt(q.gold), "body", I1);
+  W.add(h.add.image(x + (sty === 6 ? w / 2 : sty === 1 ? w - 76 : w - 38), y + (sty === 6 ? hh + 10 : hh - 38), GA.sealKey(h, cl?.seal ?? 0xa02a1a, 13)).setDepth(D + 1));
+  W.msg && T(26, 244, W.msg, "tiny", dk ? "#ffb090" : RED, { wordWrap: { width: w - 86, useAdvancedWrap: !0 } });
   W.msg = null;
   const parts = () => W.objs.slice(n0);
   if (mine)
@@ -283,8 +282,9 @@ function drawDesk(W) {
   }
   // 접수원 (계산대 뒤)
   const [cx, cy] = P(D.clerk);
-  const clerk = W.add(h.add.sprite(cx, cy, "npc_clerk", 0).setOrigin(0.5, 1).setScale(3).setDepth(91.5));
-  h.anims.exists("npc_clerk_idle") && clerk.play("npc_clerk_idle");
+  W.glow(cx, cy - 50, 0xffc880, 5, 0.22, 91.4, 1400);
+  const clerk = W.add(GF.place(h, GF.clerkKey(h), cx, cy, 91.5));
+  for (const fl of [0, 1]) W.img(fl ? OX + D.W - 46 : OX, OY, GA.drapeKey(h, 118, fl), 91.6);
   W.clerk = clerk;
   W.img(OX, OY + D.counterY, GA.deskCounterKey(h), 91.7);
   frame(W, OX, OY, D.W, D.H);
@@ -310,7 +310,7 @@ function drawDesk(W) {
     if (W.busy) return;
     W.play("block", 1.2);
     h.tweens.add({ targets: bell, angle: { from: -16, to: 16 }, duration: 80, yoyo: !0, repeat: 2, onComplete: () => bell.active && bell.setAngle(0) });
-    h.tweens.add({ targets: clerk, y: cy - 4, duration: 110, yoyo: !0 });
+    h.tweens.add({ targets: clerk, scaleY: 1.03, duration: 110, yoyo: !0 });
     W.say = SAY0[Math.floor(Math.random() * SAY0.length)], sayText.active && sayText.setText(W.say);
   });
   if (g.reg) {
@@ -406,14 +406,14 @@ function drawPapers(W, OX, OY, ready) {
   ready.length && h.tweens.add({ targets: stamp, y: sy - 5, duration: 420, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
   g.mine.slice(0, 6).forEach((q, i) => {
     const two = g.mine.length > 3, x = OX + 264 - (Math.min(3, g.mine.length) * 79 - 5) / 2 + (i % 3) * 79, y = OY + (two ? 158 : 178) + Math.floor(i / 3) * 53, w = 74, hh = 50, rd = GU.isReady(q);
-    const im = W.img(x, y, GA.sheetKey(h, w, hh, (q.id * 5) % 12), 92.2).setInteractive({ useHandCursor: !0 });
-    const col = [0x6a4a2a, 0x8a4a22, 0x3a4a5a, 0x2a5a4a, 0x2a4a8a, 0x8a6a10, 0x8a1a2a][q.rank];
+    const sty = GS.STYLE[q.client] ?? 0, [I1, I2] = GS.inkOf(q), col = parseInt(I2.slice(1), 16);
+    const im = W.img(x - GS.PADX, y - GS.PADY, GS.paperKey(h, sty, w, hh, q.id % 6), 92.2).setInteractive({ useHandCursor: !0 });
     W.add(h.add.image(x + 12, y + 12, GA.stampKey(h, col, 15)).setDepth(92.3));
-    W.t(x + 12.5, y + 8, GU.RANKS[q.rank], "tiny", "#" + col.toString(16).padStart(6, "0"), {}, 92.4).setOrigin(0.5, 0);
-    q.kind === "deliver" ? W.add(h.add.image(x + w - 16, y + 14, lootIcon(W, q.lid)).setScale(0.8).setDepth(92.3)) : inkFoe(W, q.mid, x + w - 18, y + 15, 26, 22, 92.3);
-    fit(W.t(x + 7, y + 25, q.kind === "deliver" ? LT.LOOT[q.lid]?.name ?? "" : q.mon, "tiny", INK, {}, 92.4), w - 14);
-    W.t(x + 7, y + 36, `${q.have} / ${q.n}`, "tiny", rd ? "#2a6a2a" : INK2, {}, 92.4);
-    q.due != null && !rd && W.t(x + w - 8, y + 36, `${q.due}번`, "tiny", q.due <= 1 ? RED : INK2, {}, 92.4).setOrigin(1, 0);
+    W.t(x + 12.5, y + 8, GU.RANKS[q.rank], "tiny", I2, {}, 92.4).setOrigin(0.5, 0);
+    smallPic(W, q, x + w - 24, y + 14, 38, 24, 92.3);
+    fit(W.t(x + 7, y + 25, q.kind === "deliver" ? LT.LOOT[q.lid]?.name ?? "" : q.mon, "tiny", I1, {}, 92.4), w - 14);
+    W.t(x + 7, y + 36, `${q.have} / ${q.n}`, "tiny", rd ? (sty === 2 ? "#9cff8a" : "#2a6a2a") : I2, {}, 92.4);
+    q.due != null && !rd && W.t(x + w - 8, y + 36, `${q.due}번`, "tiny", q.due <= 1 ? (sty === 2 ? "#ff9a7a" : RED) : I2, {}, 92.4).setOrigin(1, 0);
     rd && q.kind === "hunt" && W.glow(x + w / 2, y + hh / 2, 0xffe08a, 2, 0.3, 92.25, 600);
     im.on("pointerover", () => im.setTint(0xfff4d8)), im.on("pointerout", () => im.clearTint());
     im.on("pointerdown", () => {

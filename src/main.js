@@ -14967,7 +14967,7 @@ class dr extends Ne {
 // 설정 창: 알비온식 어두운 대화창 (2026-11-28)
 dr.prototype.alb = 1;
 const bt = 252;
-let be = 3260; // 거점 너비 (hub4 HUB_W와 같게 · 길드 홀 안에서는 홀 너비)
+let be = 3370; // 거점 너비 (hub4 HUB_W와 같게 · 길드 홀 안에서는 홀 너비)
 class cr {
   move(S, T) {
     ((S.x += S.vx * T),
@@ -15048,7 +15048,7 @@ class pr extends zt.Scene {
   create(DATA) {
     var n;
     const HALL = !!DATA?.hall; this.sys.settings.data = {};
-    be = HALL ? FG.HALL_W : 3260;
+    be = HALL ? FG.HALL_W : 3370;
     ((this.leaving = !1),
       (this.panelOpen = null),
       (this.bg = []),

@@ -148,3 +148,4 @@ F~S는 명패에 새긴 **길드 각인**이다.
 ## 진행 기록
 - 11/30 1~4단계: 의뢰 뼈대(guild.js, 납품 · 토벌, 기한 = 출정, 전수 검사 tools/guildcheck.mjs) · 길드 건물과 걸어 다니는 홀(guildpaint.js, guildhall.js) · 게시판 · 접수대 · 장부(guildui.js, guildart.js) · 감정대 납품(glue.js albAppraiseWin) · 첫 무기(장검 · 창 · 쌍단검). 흐름 검사 tools/guildshot.mjs, tools/guildrun.mjs
 - UI 원칙: 자리마다 진짜 장면(융합로 · 판매소처럼), 알비온식 고품질
+- 11/30 길드 그림 2판: 의뢰서를 의뢰인 7명마다 다른 종이 · 배치로(guildsheet.js, 그림은 게임 속 그림 그대로 1·2·3배), 건물 바깥(종탑 · 장미창 · 발코니 · 날개채 · 움직이는 종/깃발/연기/횃불), 홀(색유리 · 태피스트리 · 회랑 · 돌 홍예 · 전경 시차), 접수원 · 감정사 초상(guildface.js), 창 장식틀 · 휘장

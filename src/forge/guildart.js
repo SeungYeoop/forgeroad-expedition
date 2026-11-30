@@ -123,7 +123,7 @@ export function sheetKey(h, w, hh, seed, o = {}) {
   for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) {
     if (!inside(x, y)) continue;
     let c = mix(A, Bc, vn(x * 0.06, y * 0.06, seed) * 0.9 + (y / hh) * 0.25);
-    c = mix(c, 0x9a7a4a, Math.max(0, vn(x * 0.07, y * 0.07, seed + 3) - 0.62) * 0.7); // 얼룩
+    c = mix(c, 0x9a7a4a, 0); // 얼룩
     Math.abs(y - hh * 0.5) < 0.6 && (c = mix(c, 0x8a6a3a, 0.22)), Math.abs(y - hh * 0.5 - 1) < 0.6 && (c = mix(c, 0xffffff, 0.22));
     const rim = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1), rim2 = !inside(x - 2, y) || !inside(x + 2, y) || !inside(x, y + 2);
     rim ? (c = mix(c, 0x7a5628, 0.55)) : rim2 && (c = mix(c, 0x9a7440, 0.25));
@@ -198,7 +198,7 @@ export function loopKey(h) {
 }
 
 // ══ 접수대 (480 × 324) ══
-export const DK = { W: 480, H: 324, clerk: [240, 152], counterY: 134, ledger: [22, 176], bell: [432, 172], stamp: [396, 188], papers: { x0: 150, y0: 166, w: 74, gap: 79 }, lamps: [[96, 14], [384, 14]], candle: [452, 118] };
+export const DK = { W: 480, H: 324, clerk: [240, 138], counterY: 134, ledger: [22, 176], bell: [432, 172], stamp: [396, 188], papers: { x0: 150, y0: 166, w: 74, gap: 79 }, lamps: [[96, 14], [384, 14]], candle: [452, 118] };
 export function deskWallKey(h) {
   const key = "gd_deskwall";
   if (h.textures.exists(key)) return key;
@@ -223,7 +223,7 @@ export function deskWallKey(h) {
     const br = Math.floor(y / 9), off = (br % 2) * 10, e = y % 9 === 0 || (x + off) % 20 === 0;
     P.put(x, y, lamp(x, y, e ? 0x2a2018 : mix(0x6e5e4a, 0x463a2c, hs(Math.floor((x + off) / 20), br, 4) * 0.8 + (vn(x * 0.4, y * 0.4, 6) - 0.5) * 0.4), L, 0.45));
   }
-  crest(P, 240, 44, 1.7);
+  crest(P, 240, 19, 0.95);
   P.done();
   return key;
 }
@@ -351,7 +351,7 @@ export function bookKey(h) {
     const i = Math.abs(x - mid), t = i / (mid - 11), curve = Math.round(Math.sin(t * Math.PI) * 4), yy = y + 5 - curve;
     if (yy < 3 || yy > H - 10) continue;
     let c = mix(0xf2e4c0, 0xdcc898, vn(x * 0.035, y * 0.035, 3) * 0.9);
-    c = mix(c, 0x7a5a30, Math.max(0, 1 - i / 26) * 0.45 + Math.max(0, t - 0.94) * 2 + Math.max(0, vn(x * 0.045, y * 0.045, 8) - 0.6) * 0.5);
+    c = mix(c, 0x7a5a30, Math.max(0, 1 - i / 26) * 0.45 + Math.max(0, t - 0.94) * 2);
     i < 1.5 && (c = 0x6a4a24);
     P.put(x, yy, c);
   }
@@ -432,6 +432,60 @@ export function lensKey(h) {
   const P = cvs(h, key, 30, 40);
   for (let j = -11; j <= 11; j++) for (let i = -11; i <= 11; i++) { const d = Math.hypot(i, j); d <= 11.4 && P.put(14 + i, 13 + j, d > 9 ? BRASS[i + j < -4 ? 0 : i + j < 5 ? 1 : 3] : mix(0xd8f0f8, 0x6a94a8, (i + j + 14) / 30 + (Math.abs(i + j + 6) < 2 ? -0.5 : 0))); }
   for (let k = 0; k < 16; k++) for (let q = 0; q < 4; q++) P.put(17 + k * 0.45 + q, 24 + k, k < 3 ? BRASS[q < 2 ? 1 : 3] : mix(0x9a5a30, 0x3a1c0c, q / 4));
+  P.done();
+  return key;
+}
+
+// ══ 장면 둘레 장식틀: 짙은 호두나무 + 금 선 + 조각 매듭 + 모서리 놋쇠 별 (가운데는 빈다) ══
+export const FRM = 9;
+export function ornateKey(h, w, hh) {
+  const key = `gd_ornate_${w}x${hh}`;
+  if (h.textures.exists(key)) return key;
+  const W = w + FRM * 2, H = hh + FRM * 2, P = cvs(h, key, W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const ex = Math.min(x, W - 1 - x), ey = Math.min(y, H - 1 - y), e = Math.min(ex, ey);
+    if (e >= FRM) continue;
+    const top = ey <= ex, t = top ? x : y, lit = top ? (y < H / 2 ? 1 : -1) : x < W / 2 ? 1 : -1;
+    let c = mix(0x5a3820, 0x2e1a0e, vn(x * 0.08, y * 0.08, 3) * 0.8 + (lit < 0 ? 0.25 : 0));
+    e === 0 ? (c = 0x0c0604) : e === 1 ? (c = BRASS[lit > 0 ? 0 : 2]) : e === 2 ? (c = BRASS[lit > 0 ? 2 : 3]) : e === FRM - 1 ? (c = 0x0a0503) : e === FRM - 2 && (c = BRASS[lit > 0 ? 3 : 1]);
+    if (e > 2 && e < FRM - 2) { const k = Math.sin(t * 0.42) * 1.5 + 4.5, k2 = -Math.sin(t * 0.42) * 1.5 + 4.5; Math.abs(e - k) < 0.7 && (c = mix(c, 0xd89a58, 0.5)), Math.abs(e - k2) < 0.6 && (c = mix(c, 0xb87840, 0.35)); }
+    P.put(x, y, c);
+  }
+  // 변 가운데 장식 · 모서리 별판
+  const boss = (cx, cy, r) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const d = Math.hypot(i, j); if (d > r + 0.3) continue; const star = Math.abs(i) * Math.abs(j) < r * 0.5 && d < r * 0.72; P.put(cx + i, cy + j, d > r - 0.9 ? 0x1a0e04 : d > r - 2.2 ? BRASS[i + j < 0 ? 0 : 2] : star ? BRASS[i + j < 0 ? 0 : 1] : mix(0x2c4468, 0x16243c, (i + j + r) / (2 * r))); } };
+  for (const x of [8, W - 9]) for (const y of [8, H - 9]) boss(x, y, 8);
+  for (const [x, y] of [[W >> 1, 4], [W >> 1, H - 5]]) boss(x, y, 4);
+  P.done();
+  return key;
+}
+// 장면 가장자리 어둠 (부드러운 비네트)
+export function vigKey(h, w, hh) {
+  const key = `gd_vig_${w}x${hh}`;
+  if (h.textures.exists(key)) return key;
+  const cv = h.textures.createCanvas(key, w, hh), c = cv.getContext(), g = c.createRadialGradient(w / 2, hh * 0.46, hh * 0.34, w / 2, hh * 0.5, w * 0.62);
+  g.addColorStop(0, "rgba(8,4,2,0)"), g.addColorStop(1, "rgba(8,4,2,0.6)");
+  (c.fillStyle = g), c.fillRect(0, 0, w, hh), cv.refresh();
+  return key;
+}
+// 늘어진 벨벳 휘장 (장면 양옆): 주름 · 금술
+export function drapeKey(h, hh, flip, col = 0x34507a) {
+  const key = `gd_drape_${hh}_${flip ? 1 : 0}_${col}`;
+  if (h.textures.exists(key)) return key;
+  const W = 46, P = cvs(h, key, W, hh + 8);
+  for (let y = 0; y < hh; y++) {
+    const t = y / hh, w = t < 0.62 ? 44 - Math.sin((t / 0.62) * Math.PI / 2) * 26 : 18 + (t - 0.62) * 12;
+    for (let x = 0; x < w; x++) {
+      const f = Math.sin((x / w) * 17 + t * 1.6) * 0.5 + Math.sin((x / w) * 7) * 0.25, v = f - t * 0.1 - (x / w) * 0.2;
+      let c = mix(col, v > 0 ? 0xffffff : 0x000000, v > 0 ? v * 0.28 : -v * 0.75);
+      x > w - 3 && (c = BRASS[y % 4 < 2 ? 1 : 2]);
+      P.put(flip ? W - 1 - x : x, y, c);
+    }
+  }
+  // 묶은 끈
+  const ty = Math.round(hh * 0.62);
+  for (let x = 0; x < 20; x++) for (let j = -3; j <= 3; j++) P.put(flip ? W - 1 - x : x, ty + j, BRASS[j < -1 ? 0 : j < 2 ? ((x + j) % 4 < 2 ? 1 : 2) : 3]);
+  for (let j = 0; j < 18; j++) for (let i = -2; i <= 2; i++) (j < 4 || (i + j) % 2) && P.put(flip ? W - 18 + i : 17 + i, ty + 3 + j, BRASS[j < 4 ? 0 : i < 0 ? 1 : 2]);
+  for (let x = 0; x < 22; x++) for (let j = 0; j < 5; j++) (x + j) % 2 && P.put(flip ? W - 1 - x : x, hh + j, BRASS[1 + (j > 2 ? 1 : 0)]);
   P.done();
   return key;
 }

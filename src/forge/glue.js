@@ -62,6 +62,7 @@ import * as GU from "./guild.js";
 import * as GA from "./guildart.js";
 import * as GUI from "./guildui.js";
 import * as GH from "./guildhall.js";
+import * as GF from "./guildface.js";
 
 let R = null; // 엔진 참조 (main.js가 bind로 넘김)
 const ORIG_W = {};
@@ -3590,7 +3591,7 @@ export function openSellHub(sc) {
 }
 // ── 모험가 길드 (2026-11-30) ──
 export const HALL_W = GH.HALL_W;
-export const guildDoorX = 1772;
+export const guildDoorX = 1826;
 export const buildHall = (sc, gy) => GH.buildHall(sc, R, gy);
 export const openGuildBoard = (sc, cl) => (closeBagHub(sc), GUI.openBoard(sc, cl));
 export const openGuildDesk = (sc, cl) => (closeBagHub(sc), GUI.openDesk(sc, cl));
@@ -4861,8 +4862,7 @@ function albAppraiseWin(h, B, add) {
   const lg = add(h.add.image(lx, ly + 14, "vx_glow").setTint(0xffb050).setBlendMode(ADD).setDepth(91.2).setScale(2.6).setAlpha(0.35));
   h.tweens.add({ targets: lg, alpha: 0.22, scale: 2.4, duration: 520, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
   const [mx, my] = P(A.man);
-  const man = add(h.add.sprite(mx, my, "npc_apprais", 0).setOrigin(0.5, 1).setScale(2.4).setDepth(91.4));
-  h.anims.exists("npc_apprais_idle") && man.play("npc_apprais_idle");
+  const man = add(GF.place(h, GF.appraiserKey(h), mx, my, 91.4));
   B.apMan = man;
   add(h.add.image(WX0, WY0 + A.counterY, GA.appraiseCounterKey(h)).setOrigin(0).setDepth(91.6));
   add(h.add.image(WX0 + 246, WY0 + A.counterY + 3, GA.lensKey(h)).setOrigin(0.5, 0.9).setDepth(91.9));

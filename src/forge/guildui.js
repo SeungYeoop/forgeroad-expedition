@@ -326,7 +326,7 @@ function drawDesk(W) {
     if (W.busy) return;
     W.play("block", 1.2);
     h.tweens.add({ targets: bell, angle: { from: -16, to: 16 }, duration: 80, yoyo: !0, repeat: 2, onComplete: () => bell.active && bell.setAngle(0) });
-    h.tweens.add({ targets: clerk, scaleY: 1.03, duration: 110, yoyo: !0 });
+    h.tweens.add({ targets: clerk, y: cy - 4, duration: 110, yoyo: !0 });
     W.say = SAY0[Math.floor(Math.random() * SAY0.length)], sayText.active && sayText.setText(W.say);
   });
   if (g.reg) {

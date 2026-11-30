@@ -12,6 +12,7 @@
 //  끝으로 길찾기 검사: 입구에서 모든 출구에 닿고, 빠져나올 수 없는 구덩이가 없을 때까지
 //        자연스러운 바위 턱·굴을 덧붙여 고친다 (사각형·45° 경사로 단순화하지 않는다)
 import { ARCHI, kit } from "./archi.js";
+import { dungeonArchi } from "./archi_dungeon.js";
 import { decoKinds, decoKey, decoHeight, decoWidth } from "./natdeco.js";
 import { makeNoise, rng, strHash, clamp, lerp, smooth } from "./noise.js";
 import { propSize, propHangs } from "./natprops.js";
@@ -194,7 +195,9 @@ export function makePlan(z, o, attempt) {
   P.kind === "ground" && P.h && clipWalls(P);
   patchWalls(P);
   placeDeco(P);
-  P.bp && placeProps(P);
+  (P.bp || P.z.kind === "dungeon") && placeProps(P);
+  // 결투장: 사람이 놓은 것만 (바위 · 종유석 · 이끼 없음)
+  if (P.z.duel) P.props = (P.props ?? []).filter((p) => /brazier|rack|banner|torch/.test(p.k));
   propSupport(P);
   // 무너지는 판·도개교 위 소품은 판이 움직이면 허공에 남는다 → 놓지 않는다 (2026-11-28)
   P.props &&= P.props.filter((p) => p.bg || p.hang || !P.spec.some((r) => (r.t === 13 || r.t === 21) && p.x >= r.x0 - 2 && p.x < r.x1 + 2 && p.y + 1 >= r.y0 - 4 && p.y + 1 < r.y1 + 4));
@@ -3155,7 +3158,7 @@ function buildCave(P) {
   const ST = CAVE_STYLE[P.bp?.cave?.style] ?? null;
   // 손 설계 동굴 구역: 방·입구·▲▼ 방을 설계도대로, 위아래는 비탈 굴과 떨어지는 구멍만 (세로 갱도·오르는 방 없음)
   const DS = P.bp?.caves ? P.bp : null;
-  const AR = ARCHI[P.z.id];
+  const AR = ARCHI[P.z.id] ?? dungeonArchi(P.z);
   if (AR) AR(kit(P, C));
   else if (DS) {
     const dg = DS.dungeon ? dungeonWorld(P, C, DS.dungeon) : null;
@@ -6018,7 +6021,7 @@ function planEnc(P, z, rs) {
   const tagOf = (p) => tags.find((t) => p.x >= t.x0 && p.x < t.x1 && p.y >= t.y0 && p.y <= t.y1);
   const safe = dg ? 360 : 760, end = Math.min(P.WP - safe, P.arenaFrom - 260);
   const doors = [P.peak, P.deep].filter(Boolean);
-  const BANDS = Object.keys(L), cand = Object.fromEntries(BANDS.map((b) => [b, []]));
+  const BANDS = Object.keys(L), LAY = (x, y) => (dg ? BANDS[["top", "mid", "bot"].indexOf(layerAt(P, x, y)) % BANDS.length] : layerAt(P, x, y)), cand = Object.fromEntries(BANDS.map((b) => [b, []]));
   // 정말 설 수 있는 자리만 (발밑 바로 아래 땅, 발목 위 공기)
   const stand = (p) => P.F.solid(p.x, p.y + 3) && !P.F.solid(p.x, p.y - 6);
   for (const p of P.spots) {
@@ -6027,7 +6030,7 @@ function planEnc(P, z, rs) {
     const role = tagOf(p)?.role;
     // 쉼터·성소·시련(장치를 다루는 길)엔 무리를 세우지 않는다
     if (role === "rest" || role === "sanctum" || role === "trial") continue;
-    cand[layerAt(P, p.x, p.y)]?.push({ x: p.x, y: p.y, role });
+    cand[LAY(p.x, p.y)]?.push({ x: p.x, y: p.y, role });
   }
   // 언덕진 지표는 "평평한 자리"가 드물다: 완만한 주 지면 칸도 지표 후보로 (머리 위 40px 트임)
   if (P.kind === "ground" && P.gy)

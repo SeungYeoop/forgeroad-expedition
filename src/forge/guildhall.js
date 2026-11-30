@@ -2,12 +2,13 @@
 import * as GP from "./guildpaint.js";
 
 let CACHE = null;
+export const hallX = (k) => (GP.HALL_AT[k] ?? 130) - 40;
 export const HALL_W = GP.HALL_W;
 // 사람 자리: [그림, x, 발 높이(땅 위), 뒤집기, 깊이]
 const A0 = GP.HALL_AT;
 const PEOPLE = [
   ["npc_clerk", A0.desk - 8, 16, !1, 1.4], ["npc_clerk2", A0.desk + 70, 16, !0, 1.4], ["npc_apprais", A0.appraise + 6, 16, !0, 1.4], ["npc_barkeep", A0.tavern + 64, 0, !0, 7.4],
-  ["adv_0", A0.board + 46, 0, !0, 7.4], ["adv_1", A0.board - 62, 0, !1, 7.4], ["adv_2", A0.tavern - 92, 0, !1, 7.4], ["adv_3", A0.tavern - 52, 0, !0, 7.4], ["adv_4", A0.tavern + 120, 0, !0, 7.4], ["adv_5", 1466, 0, !1, 7.4],
+  ["adv_0", A0.board + 46, 0, !0, 7.4], ["adv_1", A0.board - 62, 0, !1, 7.4], ["adv_2", A0.tavern - 92, 0, !1, 7.4], ["adv_3", A0.tavern - 52, 0, !0, 7.4], ["adv_4", A0.tavern + 120, 0, !0, 7.4], ["adv_5", A0.map - 70, 0, !1, 7.4], ["adv_0", A0.yard - 60, 0, !1, 7.4],
   // 2층 회랑
   ["adv_4", 250, 100, !1, 0.9], ["adv_1", 640, 100, !0, 0.9], ["adv_3", 1110, 100, !1, 0.9], ["adv_0", 1240, 100, !0, 0.9],
 ];
@@ -91,7 +92,7 @@ export function buildHall(sc, R, gy) {
     s.play({ key: k + "_idle", startFrame: Math.floor(Math.random() * 4) });
   }
   const A = GP.HALL_AT;
-  const list = [["hallExit", "거점", A.door, 112], ["guildDesk", "접수대", A.desk, 112], ["guildBoard", "의뢰 게시판", A.board, 112], ["guildAppraise", "감정대", A.appraise, 112]];
+  const list = [["hallExit", "거점", A.door, 112], ["guildTavern", "술집", A.tavern + 60, 112], ["guildMap", "지도 탁자", A.map, 112], ["guildYard", "결투장", A.yard, 112], ["guildPlates", "명패 벽", A.wall, 112], ["guildDesk", "접수대", A.desk, 112], ["guildBoard", "의뢰 게시판", A.board, 112], ["guildAppraise", "감정대", A.appraise, 112]];
   for (const [, name, x, y] of list) R.ct(sc, x, y, name, "small", "#ffe8c0", { stroke: "#1a0e06", strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(9);
   // 화면 가장자리 어둡게 (비네트)
   if (!sc.textures.exists("gh_vig")) {

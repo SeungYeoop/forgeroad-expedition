@@ -270,16 +270,16 @@ export const guildHouse = () => art(GH_W, GH_H, (B, L) => {
 });
 
 // ══ 홀 실내 (1600 × 360) ══
-export const HALL_W = 1600, HALL_GY = 252, COUNTER_H = 24;
-export const HALL_AT = { door: 96, desk: 360, board: 680, appraise: 1000, tavern: 1320, wall: 1545 };
+export const HALL_W = 2270, HALL_GY = 252, COUNTER_H = 24;
+export const HALL_AT = { door: 96, desk: 360, board: 680, appraise: 1000, tavern: 1320, map: 1640, yard: 1960, wall: 2200 };
 const WOODW = [0xa07048, 0x7c5434, 0x5e3e26, 0x422b1a, 0x281a10];
 export function hallCanvas() {
-  const W = HALL_W, H = 360, g = HALL_GY, lights = [], P = [200, 520, 840, 1160, 1480], AT = HALL_AT;
+  const W = HALL_W, H = 360, g = HALL_GY, lights = [], P = [200, 520, 840, 1160, 1480, 1800, 2120], AT = HALL_AT;
   const B = G3.buffer(W, H, !1);
   // 빛: [x, y, 반지름, 세기, 색]
   const LT = [];
   for (const px of P) LT.push([px, 186, 130, 0.75, 0xff9a40]);
-  for (const x of [360, 680, 1000, 1320]) LT.push([x, 74, 170, 0.75, 0xffb860]);
+  for (const x of [360, 680, 1000, 1320, 1640, 1960]) LT.push([x, 74, 170, 0.75, 0xffb860]);
   LT.push([AT.tavern, g - 26, 190, 1.1, 0xff8a30], [AT.door, 120, 120, 0.35, 0xffb860], [AT.desk, g - 60, 130, 0.5, 0xffc070], [AT.appraise, g - 60, 120, 0.45, 0xffc070], [AT.wall, g - 30, 90, 0.6, 0xffa850]);
   const gw = Math.ceil(W / 4), gh = Math.ceil(H / 4), LG = new Float32Array(gw * gh), LC = new Float32Array(gw * gh * 3);
   for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
@@ -326,7 +326,7 @@ export function hallCanvas() {
     // 빛줄기 (색이 섞여 비스듬히)
     for (let k = 0; k < 160; k++) for (let q = 0; q < w; q++) { const x = wx + q + k * 0.5, y = wy + h * 0.6 + k * 1.0; y < g && blend(x, y, q < w * 0.33 ? pal[0] : q < w * 0.66 ? mix(pal[0], pal[1], 0.5) : mix(pal[0], pal[2], 0.35), 0.11 * (1 - k / 160) * Math.sin(((q + 1) / (w + 1)) * Math.PI)); }
   };
-  [[360, 0], [680, 1], [1000, 2], [1320, 3]].forEach(([c, k]) => { win(c - 108, 40, 30, 54, glass[k]); win(c + 78, 40, 30, 54, glass[k]); });
+  [[360, 0], [680, 1], [1000, 2], [1320, 3], [1640, 1], [1960, 0]].forEach(([c, k]) => { win(c - 108, 40, 30, 54, glass[k]); win(c + 78, 40, 30, 54, glass[k]); });
   win(AT.door - 15, 44, 30, 50, glass[0]);
   // ── 회랑: 바닥보 · 난간(선반으로 깎은 살) · 걸린 방패 · 까치발 ──
   R(0, 152, W - 1, 162, (x, y) => T5(OAK, y === 152 ? 0.9 : y === 153 ? 0.3 : y > 160 ? -0.9 : y === 157 ? -0.6 : -0.1 + ((x >> 1) % 13 === 0 && y > 157 ? -0.3 : 0) + tx(x >> 1, y, 0.3, 5)));
@@ -338,7 +338,7 @@ export function hallCanvas() {
   for (let x0 = 40; x0 < W; x0 += 40) for (let j = 0; j < 13; j++) for (let i = -5; i <= 5; i++) Math.abs(i) <= 5 - j * 0.35 && put(x0 + i, 163 + j, T5(OAK, 0.25 - i * 0.12 - j * 0.07));
   // 난간에 걸린 방패들
   const shieldAt = (x, y, r, pal, kind) => D(x, y, r, (i, j, d) => (d > r - 1.4 ? IRON[i + j < 0 ? 0 : 2] : d < 2 ? IRON[i + j < 0 ? 0 : 1] : kind === 0 ? T5(pal, 0.35 - (i + j) / (r * 2) + ((i > 0) !== (j > 0) ? 0.35 : -0.25)) : kind === 1 ? T5(Math.abs(i) < r * 0.3 ? pal : PLASTER, 0.2 - (i + j) / (r * 2)) : T5(pal, 0.2 - (i + j) / (r * 2) + (Math.abs(Math.abs(i) - Math.abs(j)) < 1.3 ? 0.5 : 0))));
-  [[280, RED, 1], [440, BLUE, 2], [600, GREEN, 0], [760, BLUE, 1], [920, RED, 2], [1080, BLUE, 0], [1240, GREEN, 1], [1400, RED, 0], [1560, BLUE, 2]].forEach(([x, p, k]) => shieldAt(x, 137, 11, p, k));
+  [[280, RED, 1], [440, BLUE, 2], [600, GREEN, 0], [760, BLUE, 1], [920, RED, 2], [1080, BLUE, 0], [1240, GREEN, 1], [1400, RED, 0], [1560, BLUE, 2], [1720, GREEN, 0], [1880, RED, 1], [2040, BLUE, 2], [2200, RED, 0]].forEach(([x, p, k]) => shieldAt(x, 137, 11, p, k));
   // ── 큰 태피스트리 (창 사이) ──
   const tap = (cx, pal, motif) => {
     const w = 62, h = 70, x0 = cx - w / 2, y0 = 36;
@@ -373,6 +373,12 @@ export function hallCanvas() {
   arch(AT.board, 132, 172, (x, y, inn) => (inn ? plankB(x, y, 9) : sh(plankB(x, y, 9), -0.5)));
   arch(AT.appraise, 132, 172, (x, y, inn) => (inn ? plankB(x, y, 11) : sh(plankB(x, y, 11), -0.5)));
   arch(AT.tavern, 132, 172, (x, y, inn) => (inn ? plankB(x, y, 13) : sh(plankB(x, y, 13), -0.5)));
+  // 지도 방 태피스트리(나침반) · 결투장 태피스트리(주먹 방패)
+  tap(1640, BLUE, (x, y) => { for (let a = 0; a < 90; a++) { const t = (a / 90) * Math.PI * 2; put(x + Math.cos(t) * 20, y + Math.sin(t) * 20, GOLD[a % 9 ? 1 : 0]), put(x + Math.cos(t) * 18, y + Math.sin(t) * 18, GOLD[3]); } for (let k = -18; k <= 18; k++) { const w = 4 - Math.abs(k) * 0.2; for (let q = -w; q <= w; q++) (put(x + q, y + k, q < 0 ? GOLD[0] : GOLD[2]), put(x + k, y + q, q < 0 ? GOLD[0] : GOLD[2])); } });
+  tap(1960, RED, (x, y) => { for (let j = -18; j <= 18; j++) for (let i = -15; i <= 15; i++) { const hw = j < 0 ? 15 : 15 * Math.sqrt(Math.max(0, 1 - (j / 18) ** 2)); Math.abs(i) <= hw && put(x + i, y + j, hw - Math.abs(i) < 2.2 || j < -16 ? GOLD[i < 0 ? 0 : 2] : T5(LIME, 0.3 - i / 24)); } for (const sg of [-1, 1]) for (let k = -13; k <= 13; k += 0.6) (put(x + sg * k * 0.8, y + k * 0.9, 0x3a2418), put(x + sg * k * 0.8 + 1, y + k * 0.9, k > 5 ? GOLD[1] : 0xf0ece2)); });
+  arch(AT.map, 132, 172, (x, y, inn) => (inn ? plankB(x, y, 15) : sh(plankB(x, y, 15), -0.5)));
+  // 결투장 문: 열린 홍예 너머 모래 마당과 목책 · 새벽 하늘
+  arch(AT.yard, 96, 172, (x, y) => { const px = x % 12, top = 196 + (Math.floor(x / 12) % 3) * 2 + Math.abs(px - 6) * 0.8; return y < top ? mix(0x4a5a7c, 0xe8b888, (y - 172) / 30) : y < 236 ? (px === 0 ? 0x2a1a0e : T5(OAK, 0.3 - (px - 6) / 8 + tx(x, y >> 2, 0.3, 4))) : mix(0xc0a476, 0x8a6e48, hash(x >> 1, y, 3)); });
   // ── 바닥: 판석 원근 + 융단 + 불빛 반사 ──
   R(0, g, W - 1, H - 1, (x, y) => {
     const d = y - g;
@@ -382,7 +388,7 @@ export function hallCanvas() {
     return e ? mix(LIME[4], 0x120c0a, Math.min(0.7, d / 130)) : mix(T5([0xb0a088, 0x8e8070, 0x6e6254, 0x50473c, 0x322c26], 0.4 + (hash(id, row, 8) - 0.5) * 0.7 + tx(x >> 1, y, 0.35, 6) - d / 200 + (rowF - row < 0.3 ? 0.25 : 0)), 0x120c0a, Math.max(0, (d - 30) / 150));
   });
   const rug = (x0, x1, d0, d1, pal) => { for (let y = g + d0; y <= g + d1; y++) { const t = (y - g - d0) / (d1 - d0), ex = t * 10; for (let x = Math.round(x0 - ex); x <= x1 + ex; x++) { const e = Math.min(x - x0 + ex, x1 + ex - x, (y - g - d0) * 2, (g + d1 - y) * 2); let c = e < 2 ? T5(GOLD, -0.2) : e < 5 ? T5(pal, -0.7) : e < 8 ? T5(GOLD, 0.1 + ((x + y) % 5 < 2 ? -0.5 : 0)) : T5(pal, 0.15 + tx(x, y, 0.35, 9) + (((x >> 2) % 11 === Math.abs(((y - g) >> 1) % 11 - 5)) ? 0.5 : 0)); put(x, y, c); } x0; for (const fx of [x0 - ex - 3, x1 + ex + 1]) y % 2 && [0, 1, 2].forEach((q) => put(fx + q, y, GOLD[2])); } };
-  rug(66, 480, 5, 20, RED), rug(600, 760, 5, 18, BLUE), rug(1236, 1404, 5, 19, GREEN);
+  rug(66, 480, 5, 20, RED), rug(600, 760, 5, 18, BLUE), rug(1236, 1404, 5, 19, GREEN), rug(1540, 1740, 5, 20, BLUE), rug(1890, 2030, 5, 16, RED);
   // 불빛 반사 (바닥)
   for (const [x, col, k, rw] of [[AT.tavern, 0xff8a30, 0.3, 120], ...P.map((p) => [p, 0xffa850, 0.13, 46]), [360, 0xffc070, 0.1, 120], [680, 0xffc070, 0.1, 120], [1000, 0xffc070, 0.1, 110]]) for (let y = g + 1; y < g + 70; y++) for (let i = -rw; i <= rw; i++) { const a = (1 - Math.abs(i) / rw) ** 1.4 * (1 - (y - g) / 70) * k; a > 0.01 && blend(x + i, y, col, a * (0.7 + hash(x + i >> 1, y, 3) * 0.3)); }
   // ── 문 (안쪽에서 본 쌍문) ──
@@ -462,9 +468,27 @@ export function hallCanvas() {
     for (const sy of [200, 220]) { R(fx - 128, sy, fx - 74, sy + 2, (x, y) => T5(OAK, y === sy ? 0.9 : -0.5)); for (let k = 0; k < 6; k++) { const bx = fx - 122 + k * 9, c = [0x3a7a4a, 0x8a3a2a, 0xd8b040, 0x6a4a8a, 0xb0aca0, 0xa8703a][(k + sy) % 6]; R(bx, sy - 9, bx + 4, sy - 1, (x, y) => (y < sy - 6 && (x === bx || x === bx + 4) ? WOODW[3] : x === bx + 1 ? sh(c, 0.4) : c)); } }
     for (const [tx0, tw] of [[fx - 130, 60], [fx + 76, 62]]) { R(tx0, g - 18, tx0 + tw, g - 14, (x, y) => T5(OAK, y === g - 18 ? 1 : y === g - 14 ? -0.9 : 0.15 + tx(x >> 1, y, 0.3, 3))); for (const lx of [tx0 + 6, tx0 + tw - 10]) for (let j = 0; j < 14; j++) R(lx - j * 0.2, g - 13 + j, lx + 4 + j * 0.2, g - 13 + j, (x) => T5(OAK, 0 - (x - lx) * 0.12)); for (const mx of [10, 26, 46]) { R(tx0 + mx, g - 25, tx0 + mx + 5, g - 19, (x) => T5(OAK, 0.5 - (x - tx0 - mx) * 0.2)); R(tx0 + mx - 1, g - 27, tx0 + mx + 6, g - 25, () => 0xfaf4e0); R(tx0 + mx + 6, g - 24, tx0 + mx + 7, g - 21, () => OAK[2]); } D(tx0 + 37, g - 20, 3.4, (i, j) => T5([0xe8a868, 0xc8803e, 0xa4602a, 0x7a431c, 0x502a10], 0.4 - (i + j) / 5)); R(tx0 + 31, g - 19, tx0 + 43, g - 18, () => 0xc8c4b4); }
   }
+  // ── 지도 탁자: 벽 큰 지도 · 두꺼운 탁자 · 두루마리 통 · 지구의 ──
+  {
+    const mx = AT.map, x0 = mx - 84, x1 = mx + 84, ct = g - 22;
+    R(mx - 74, 180, mx + 74, 222, (x, y) => { const e = Math.min(x - mx + 74, mx + 74 - x, y - 180, 222 - y); return e < 3 ? T5(OAK, e === 0 ? 0.7 : -0.4) : e < 5 ? 0x8a6a3a : mix(0xe8d2a0, 0xc8a86c, vn(x * 0.05, y * 0.05, 4)); });
+    for (let k = 0; k < 46; k++) { const x = mx - 64 + hash(k, 1) * 128, y = 188 + hash(k, 2) * 28; hash(k, 3) > 0.5 ? [-2, -1, 0, 1, 2].forEach((i) => put(x + i, y - 2 + Math.abs(i), 0x7a5a34)) : [0, 1].forEach((j) => [-j, 0, j].forEach((i) => put(x + i, y + j, 0x7a8448))); }
+    for (const [dx, c] of [[-46, 0xc04030], [4, 0x4a7ac0], [38, 0x5aa05a]]) { R(mx + dx, 192, mx + dx, 204, () => 0x3a2416); R(mx + dx + 1, 192, mx + dx + 7, 197, () => c); }
+    R(x0, ct + 4, x1, g, (x, y) => ((x - x0) % 42 < 5 ? T5(OAK, (x - x0) % 42 === 0 ? 0.6 : -0.2) : y > g - 5 ? OAK[3] : T5(OAK, -0.5 + tx(x, y, 0.3, 4)))), R(x0 - 8, ct, x1 + 8, ct + 4, (x, y) => T5(OAK, y === ct ? 1 : y === ct + 4 ? -0.95 : 0.4));
+    R(mx - 54, ct - 2, mx + 40, ct - 1, (x, y) => (y === ct - 2 ? 0xf4e4bc : 0xc8ac74)); for (const dx of [-34, -8, 16]) { R(mx + dx, ct - 13, mx + dx + 1, ct - 2, () => 0x5a3a20); R(mx + dx + 2, ct - 13, mx + dx + 7, ct - 9, () => (dx < -20 ? 0xc04030 : dx < 0 ? 0x4a7ac0 : 0xd8a830)); }
+    D(mx + 62, ct - 13, 10, (i, j, d) => (d > 9 ? GOLD[i + j < 0 ? 0 : 2] : mix((vn((i + 20) * 0.3, (j + 20) * 0.3, 5) > 0.5 ? 0x7a9a5a : 0x4a7aa8), 0x1a2430, (i + j + 10) / 34))), R(mx + 56, ct - 3, mx + 68, ct - 1, (x) => GOLD[x < mx + 62 ? 1 : 3]);
+    for (let j = 0; j < 26; j++) for (let i = -8; i <= 8; i++) put(x0 - 24 + i, g - j, j === 4 || j === 21 ? IRON[1] : T5(OAK, 0.4 - i * 0.08 - (i % 5 === 0 ? 0.5 : 0))); for (const [dx, hh] of [[-5, 16], [0, 22], [5, 13]]) R(x0 - 26 + dx, g - 26 - hh, x0 - 23 + dx, g - 26, (x, y) => (y < g - 25 - hh + 2 ? 0xa88a54 : x === x0 - 26 + dx ? 0xfaf0d0 : 0xdcc48c));
+    R(x0 + 12, ct - 17, x0 + 14, ct - 1, (x) => (x < x0 + 13 ? 0xfff6de : 0xd8c498)); lights.push([x0 + 13, ct - 20, 18, 0xffc060, "candle"]);
+  }
+  // ── 결투장 문가: 무기 걸이 · 과녁 ──
+  {
+    const yx = AT.yard;
+    for (const px of [yx - 122, yx + 112]) { for (let j = -13; j <= 13; j++) for (let i = -13; i <= 13; i++) { const d = Math.hypot(i, j); d <= 13 && put(px + i, 206 + j, d > 11.6 ? OAK[3] : Math.floor(d / 3) % 2 ? 0xe8dcc0 : 0xb04030); } R(px - 1, 219, px + 1, g, () => OAK[2]); }
+    for (const [dx, hh] of [[-104, 40], [-99, 48], [-94, 36]]) for (let j = 0; j < hh; j++) (put(yx + dx, g - j, j > hh - 12 ? 0xe0dcd4 : OAK[1]), put(yx + dx + 1, g - j, j > hh - 12 ? 0x8a867e : OAK[3]));
+  }
   // ── 명패 벽 ──
   {
-    const x0 = 1500, x1 = 1590, y0 = 172, y1 = 232;
+    const x0 = 2155, x1 = 2245, y0 = 172, y1 = 232;
     R(x0 - 5, y0 - 5, x1 + 5, y1 + 5, (x, y) => { const e = Math.min(x - x0 + 5, x1 + 5 - x, y - y0 + 5, y1 + 5 - y); return T5(GOLD, e === 0 ? -0.9 : e === 1 ? 0.6 : e > 3 ? -0.8 : -0.1); });
     R(x0, y0, x1, y1, (x, y) => T5(RED.map((c) => sh(c, -0.3)), 0.1 + tx(x, y, 0.4, 4) + (((x + y) % 10 === 0 || (x - y + 900) % 10 === 0) ? 0.2 : 0)));
     for (let r = 0; r < 5; r++) for (let c = 0; c < 6; c++) { const px = x0 + 3 + c * 15, py = y0 + 3 + r * 11.4, dead = hash(r, c, 8) > 0.8, p = dead ? [0x4a4644, 0x3a3634, 0x2a2624, 0x1e1a18, 0x120e0c] : [GOLD, LIME, SLATE, CLOTH.ochre, PAL.plank][r]; R(px, py, px + 12, py + 8, (x, y) => (y < py + 1 ? p[0] : y > py + 7 || x > px + 11.4 ? p[4] : (Math.round(y - py) === 3 || Math.round(y - py) === 5) && x > px + 2 && x < px + 10 ? p[3] : p[1])); }
@@ -481,7 +505,7 @@ export function hallCanvas() {
     bannerV(PB, px - 8, 48, 17, 62, px % 640 === 200 ? BLUE : RED, px);
   }
   // ── 샹들리에: 두 겹 쇠 고리 + 초 ──
-  for (const c of [360, 680, 1000, 1320]) for (const x of [c - 54, c + 54]) {
+  for (const c of [360, 680, 1000, 1320, 1640, 1960]) for (const x of [c - 54, c + 54]) {
     for (let y = 16; y < 46; y++) for (const q of [0, 1]) put(x + q, y, y % 5 < 3 ? IRON[q ? 2 : 0] : IRON[4], 0.4);
     for (const [ry, rw, n] of [[60, 21, 4]]) {
       for (let i = -rw; i <= rw; i++) { const yy = ry + Math.round((1 - (i / rw) ** 2) * 5); for (let q = 0; q < 4; q++) put(x + i, yy + q, q === 0 ? IRON[0] : q === 1 ? GOLD[i % 9 === 0 ? 0 : 2] : IRON[3], 0.4); const yb = ry - Math.round((1 - (i / rw) ** 2) * 4); put(x + i, yb, IRON[3], 0.6); }
@@ -492,7 +516,7 @@ export function hallCanvas() {
   return { c: B.toCanvas(), w: W, h: H, lights };
 }
 // 홀 앞쪽(카메라 가까이) 어두운 물건들: 술통 · 탁자와 촛불 · 난간 · 매달린 사슬 (시차 1.25배)
-export const FG_W = 2100;
+export const FG_W = 2900;
 export function hallFront() {
   const W = FG_W, H = 120, B = G3.buffer(W, H, !1), lights = [], g = H - 1;
   const C = [0x3a281a, 0x2a1c12, 0x1e140c, 0x140d08, 0x0c0705];

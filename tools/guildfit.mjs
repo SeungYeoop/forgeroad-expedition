@@ -23,8 +23,11 @@ try {
     const zoneOf = {};
     const mons = Object.entries(BE.BESTIARY).flatMap(([zid, Z]) => Object.values(Z.bands).flat().map((x) => ({ kind: "hunt", mid: x.id, mon: x.name, zid, zname: Z.name })));
     const loots = Object.values(LT.LOOT).filter((L) => L.mid).map((L) => ({ kind: "deliver", lid: L.lid, mid: L.mid, mon: L.monster, zid: L.zid, zname: L.zname }));
-    const ln = (q) => (q.kind === "hunt" ? q.mon : LT.LOOT[q.lid].name);
+    const ln = (q) => (q.kind === "deliver" ? LT.LOOT[q.lid].name : q.mon || q.zname);
     const top = (a) => { a.sort((x, y) => ln(y).length - ln(x).length); const step = Math.max(1, Math.floor(a.length / (${N} / 2))); return [...a.slice(0, ${N}), ...a.filter((_, i) => i % step === 0)]; };
+    const zl = Object.entries(BE.BESTIARY).map(([zid, Z]) => [zid, Z.name]).sort((x, y) => y[1].length - x[1].length).slice(0, 5);
+    const extra = zl.flatMap(([zid, zname]) => [{ kind: "retrieve", who: "토르스텐", mon: "" }, { kind: "survey", mon: "" }, { kind: "urgent", mon: "", n: 18 }, { kind: "outlaw", mid: "hm_o3", mon: "외눈 토르비", who: "외눈 토르비" }].map((q) => ({ ...q, zid, zname })));
+    const bt = top(mons).slice(0, 12).map((q) => ({ ...q, kind: "bounty", who: "잠들지 않는 " + q.mon }));
     const qs = [...top(mons), ...top(loots)];
     const bad = {}; let total = 0, nbad = 0;
     const W = { h };
@@ -42,8 +45,8 @@ try {
       for (const o of objs) o.destroy();
     };
     const orig = {};
-    for (const base of qs) for (const c of C) {
-      const kind = base.kind, n = kind === "hunt" ? 12 : 13, q = { ...base, id: 3 + (ln(base).length % 2), client: c, text: G.CLIENTS[c][kind][0], rank: 4, n, have: 0, gold: 3126, fame: 60, due: 5 };
+    for (const base of [...qs, ...extra, ...bt]) for (const c of C) {
+      const kind = base.kind, n = base.n ?? (kind === "hunt" ? 12 : kind === "deliver" ? 13 : 1), q = { ...base, id: 3 + (ln(base).length % 2), client: c, text: (G.CLIENTS[c][kind] ?? ["{w}. 길드를 등지고 동료를 찌른 자다. {z}에 숨어 있다."])[0], rank: 4, spot: 0.5, n, have: 0, gold: 3126, fame: 60, due: 5 };
       for (let s = 0; s < 10; s++) { const [, , w, hh] = GS.cellOf(s, 0, 1); check(q, w, hh, (A) => GS.layout(A, q), c + " " + w + "x" + hh); }
       check(q, 76, 102, (A) => GS.deskLayout(A, q, { prog: "12 / 13", due: "5번" }), c + " 접수대큰");
       check(q, 76, 54, (A) => GS.deskLayout(A, q, { prog: "12 / 13", due: "5번" }), c + " 접수대작은");

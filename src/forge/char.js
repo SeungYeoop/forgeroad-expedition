@@ -266,6 +266,7 @@ function paint(L, id) {
   };
 }
 
+export { frame as charFrame, selOut as charOutline };
 function frame(b, A, L, id) {
   const P = paint(L, id);
   if (A.lying) {

@@ -5,7 +5,7 @@
 import { mixN as mix, hs, vn } from "./shopart.js";
 import * as GU from "./guild.js";
 import * as LT from "./loot.js";
-import { frameOf, isBuilt } from "./foes/core.js";
+import { frameOf, isBuilt, ensure } from "./foes/core.js";
 
 const BRASS = [0xffe8a0, 0xe8b840, 0xb08020, 0x6a4a10, 0x3e2a08], IRON = [0xd8d4cc, 0x9a968c, 0x5a5650, 0x3a3834, 0x1e1c1a];
 // 게시판 자리 열 칸 (460×190): 크기가 모두 다르다. 출정마다 좌우·위아래를 뒤집는다
@@ -157,11 +157,14 @@ function shrink(b, dw, dh) {
   x.putImageData(im, 0, 0);
   return c;
 }
+export const PICS = { corpse: null, stele: null, fire: null };
 let PEND = 0;
 export function picKey(h, q, style, w, hh) {
-  const hunt = q.kind !== "deliver", ready = !hunt || isBuilt(h, q.mid);
+  const kd = GU.kindOf(q), hunt = kd !== "deliver" && !!q.mid, thing = kd === "retrieve" ? PICS.corpse : kd === "survey" ? PICS.stele : kd === "urgent" ? PICS.fire : null;
+  hunt && /^hm_/.test(q.mid) && ensure(h, q.mid);
+  const ready = !hunt || isBuilt(h, q.mid);
   w = Math.round(w), hh = Math.round(hh);
-  const key = `gs_pic_${hunt ? q.mid : q.lid}_${style}_${w}x${hh}${ready ? "" : "_w" + ++PEND}`;
+  const key = `gs_pic_${hunt ? q.mid : thing ? kd : q.lid}_${style}_${w}x${hh}${ready ? "" : "_w" + ++PEND}`;
   if (h.textures.exists(key)) return key;
   const P = cva(h, key, w, hh), cx = w / 2, cy = hh / 2;
   const inA = (x, y) => (style === 1 ? Math.hypot((x + 0.5 - cx) / cx, (y + 0.5 - cy) / cy) <= 1 : style === 3 ? y > cx * 0.8 || Math.hypot(x + 0.5 - cx, (y - cx * 0.8) * 1.25) <= cx : style === 4 ? Math.min(x, w - 1 - x) + Math.min(y, hh - 1 - y) >= 4 : !0);
@@ -192,6 +195,9 @@ export function picKey(h, q, style, w, hh) {
       const dw = Math.max(1, Math.round(b.w * sc)), dh = Math.max(1, Math.round(b.h * sc)), dx = Math.round(cx - dw / 2), dy = hh - pad - 2 - dh - (framed ? 1 : 0);
       c.drawImage(big ? b.c : shrink(b, dw, dh), big ? b.x0 : 0, big ? b.y0 : 0, big ? b.w : dw, big ? b.h : dh, dx, dy, dw, dh);
     }
+  } else if (thing) {
+    const im = h.textures.get(thing(h)).getSourceImage(), sc = Math.max(1, Math.min(3, Math.floor(Math.min((w - 6) / im.width, (hh - 6) / im.height)))), f = Math.min(1, (w - 6) / im.width, (hh - 6) / im.height), k = f < 1 ? f : sc;
+    c.drawImage(im, 0, 0, im.width, im.height, Math.round(cx - (im.width * k) / 2), Math.round(hh - pad - 2 - im.height * k), Math.round(im.width * k), Math.round(im.height * k));
   } else if (!hunt) {
     const im = h.textures.get(LT.lootIcon(h, q.lid)).getSourceImage(), s = Math.max(1, Math.min(3, Math.floor(Math.min((w - pad * 2) / 22, (hh - pad * 2) / 22))));
     // 수량만큼 쌓는다 (자리가 되면 셋까지)
@@ -207,11 +213,11 @@ export function picKey(h, q, style, w, hh) {
 // ── 배치 ── A: { text(x,y,s,o), img(x,y,key,o), gold(x,y,o), w,h }  종이 왼쪽 위 기준 좌표
 // 작은 종이의 이름: 아주 긴 이름은 앞 꾸밈말을 덜어 낸다 (온 이름은 큰 의뢰서에)
 export const nm = (q) => {
-  const ws = (q.kind === "deliver" ? LT.LOOT[q.lid]?.name ?? "" : q.mon).split(" ");
+  const k = GU.kindOf(q), ws = (k === "deliver" ? LT.LOOT[q.lid]?.name ?? "" : k === "bounty" || k === "outlaw" ? q.who : k === "retrieve" ? `${q.who}의 짐` : k === "survey" ? `${q.zname} 비석` : k === "urgent" ? `${q.zname} 범람` : q.mon).split(" ");
   while (ws.length > 2 && ws.join(" ").length > 11) ws.shift();
   return ws.join(" ");
 };
-const unit = (q) => `${q.n}${q.kind === "deliver" ? "개" : "마리"}`;
+const unit = (q) => { const k = GU.kindOf(q); return k === "deliver" ? `${q.n}개` : k === "hunt" || k === "urgent" ? `${q.n}마리` : { retrieve: "회수", survey: "탁본", bounty: "수배", outlaw: "수배" }[k]; };
 const ROMAN = ["", "Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ", "Ⅴ", "Ⅵ", "Ⅶ", "Ⅷ", "Ⅸ", "Ⅹ", "Ⅺ", "Ⅻ"];
 export function tallyKey(h, n, col) {
   const key = `gs_tally_${n}_${col}`;
@@ -222,7 +228,7 @@ export function tallyKey(h, n, col) {
   return key;
 }
 export function layout(A, q) {
-  const st = STYLE[q.client] ?? 0, { w, h } = A, [I1, I2] = INKS[st], hunt = q.kind !== "deliver", wide = w > h * 1.25, rank = GU.RANKS[q.rank], tight = w < 96 && (st === 1 || st === 2 || st === 3 || st === 6), name = tight || (wide && st === 4) ? `${nm(q)} ×${q.n}` : nm(q), LH = 10;
+  const st = STYLE[q.client] ?? 0, { w, h } = A, [I1, I2] = INKS[st], kd = GU.kindOf(q), hunt = kd !== "deliver", one = q.n === 1 && kd !== "hunt" && kd !== "deliver", wide = w > h * 1.25, rank = GU.RANKS[q.rank], tight = w < 96 && (st === 1 || st === 2 || st === 3 || st === 6), name = !one && (tight || (wide && st === 4)) ? `${nm(q)} ×${q.n}` : nm(q), LH = 10;
   const pic = (x, y, pw, ph) => pw > 8 && ph > 8 && A.img(x, y, picKey(A.s, q, st, pw, ph), {});
   const T = (x, y, s, o = {}) => A.text(x, y, s, { col: I1, ...o });
   const N = (width, font) => A.lines(name, width, font); // 이름 줄 수
@@ -262,11 +268,11 @@ export function layout(A, q) {
   } else if (st === 5) {
     // 행상인: 값이 주인공인 짐표
     const top = 17;
-    if (wide) { const pw = Math.round(w * 0.36), ph = Math.min(h - top - 8, pw * 1.15); pic(w - pw - 7, top + (h - top - 8 - ph) / 2, pw, ph); A.gold(18, top + 4, I1, "small"); nameAt(13, top + 12, w - pw - 24); T(13, h - 14, `× ${q.n}`, { col: I2 }), T(w - pw - 11, h - 14, rank, { o: 1, col: I2 }); }
-    else { const nl = N(w - 20), ny = h - 16 - nl * LH; A.gold(w / 2 - 14, top + 7, I1, w > 78 ? "body" : "small"); pic(13, top + 15, w - 20, ny - top - 18); nameAt(12, ny, w - 18); T(13, h - 15, `× ${q.n}`, { col: I2 }), T(w - 8, h - 15, rank, { o: 1, col: I2 }); }
+    if (wide) { const pw = Math.round(w * 0.36), ph = Math.min(h - top - 8, pw * 1.15); pic(w - pw - 7, top + (h - top - 8 - ph) / 2, pw, ph); A.gold(18, top + 4, I1, "small"); nameAt(13, top + 12, w - pw - 24); T(13, h - 14, (one ? unit(q) : `× ${q.n}`), { col: I2 }), T(w - pw - 11, h - 14, rank, { o: 1, col: I2 }); }
+    else { const nl = N(w - 20), ny = h - 16 - nl * LH; A.gold(w / 2 - 14, top + 7, I1, w > 78 ? "body" : "small"); pic(13, top + 15, w - 20, ny - top - 18); nameAt(12, ny, w - 18); T(13, h - 15, (one ? unit(q) : `× ${q.n}`), { col: I2 }), T(w - 8, h - 15, rank, { o: 1, col: I2 }); }
   } else {
     // 영주: 머리 글 · 금테 초상 · 이름 · 늘어진 인장
-    T(w / 2 - 4, 10, hunt ? "토벌령" : "조달령", { o: 0.5, font: w > 90 ? "small" : "tiny", bold: 1 });
+    T(w / 2 - 4, 10, { deliver: "조달령", hunt: "토벌령", retrieve: "수색령", survey: "조사령", bounty: "현상수배", outlaw: "수배령", urgent: "긴급" }[kd], { o: 0.5, font: w > 90 ? "small" : "tiny", bold: 1 });
     const t2 = w > 90 ? 25 : 21;
     if (wide) { const pw = Math.round(w * 0.36); pic(9, t2, pw, h - t2 - 10); nameAt(pw + 14, t2 - 1, w - pw - 23); A.bar(10, h - 23, pw - 2, 11, 0x140806, 0.6), T(9 + pw / 2, h - 22, unit(q), { o: 0.5, col: "#f4dcb0" }); A.gold(pw + 18, h - 14, I1); }
     else { const nl = N(w - 20), ny = h - 23 - nl * LH; pic(10, t2, w - 20, ny - t2 - 2); nameAt(w / 2, ny, w - 20, { o: 0.5 }); A.gold(14, h - 15, I1), tight || T(w - 10, h - 20, unit(q), { o: 1, col: I2 }); }
@@ -289,7 +295,7 @@ export const BIGL = [
 // 접수대 위 의뢰서: 등급 · 그림 · 이름 · 진행 (o: 진행 글, 기한 글)
 const INSET = [9, 9, 10, 13, 9, 13, 10];
 export function deskLayout(A, q, o) {
-  const st = STYLE[q.client] ?? 0, { w, h } = A, [I1, I2] = INKS[st], m = INSET[st], LH = 10, name = nm(q), nl = A.lines(name, w - m * 2), T = (x, y, s, p = {}) => A.text(x, y, s, { col: I1, ...p });
+  const st = STYLE[q.client] ?? 0, { w, h } = A, [I1, I2] = INKS[st], m = INSET[st], LH = 10, name = ((s0) => { const ws = s0.split(" "); while (h < 80 && ws.length > 1 && A.lines(ws.join(" "), w - m * 2) > 2) ws.shift(); return ws.join(" "); })(nm(q)), nl = A.lines(name, w - m * 2), T = (x, y, s, p = {}) => A.text(x, y, s, { col: I1, ...p });
   if (h > 80) {
     const ny = h - m - LH * (nl + 1) - 4;
     T(m + 1, st === 5 ? 18 : m, GU.RANKS[q.rank], { font: "small", col: I2 });

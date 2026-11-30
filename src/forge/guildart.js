@@ -2,17 +2,17 @@
 //   판매소(shopart.js)와 같은 화법: 픽셀 캔버스, 등불 번짐, 나뭇결, 쇠 · 놋쇠 · 양피지
 import { cvs, mixN as mix, hs, vn, WOOD, box } from "./shopart.js";
 
-const IRON = [0xb4b0a8, 0x86827a, 0x5a5650, 0x3a3834, 0x1e1c1a];
-const BRASS = [0xffe8a0, 0xe8b840, 0xb08020, 0x6a4a10, 0x3e2a08];
+export const IRON = [0xb4b0a8, 0x86827a, 0x5a5650, 0x3a3834, 0x1e1c1a];
+export const BRASS = [0xffe8a0, 0xe8b840, 0xb08020, 0x6a4a10, 0x3e2a08];
 const BLUE = [0x7a96b4, 0x587694, 0x405a78, 0x2c4058, 0x1c2a3c];
 const PAPER = [[0xf2e4bf, 0xe4d0a0], [0xe8d6ac, 0xd6bf8c], [0xf6ecd0, 0xe6d4aa], [0xdecaa0, 0xc8ae7c]];
-const lamp = (x, y, col, lights, dark = 0.5) => {
+export const lamp = (x, y, col, lights, dark = 0.5) => {
   let l = 0;
   for (const [a, b, r, k] of lights) { const d = Math.hypot(x - a, (y - b) * 1.15) / r; d < 1 && (l += k * (1 - d) ** 1.5); }
   l = Math.min(1, l);
   return mix(mix(col, 0x0c0705, dark * (1 - l)), 0xffac58, l * 0.2);
 };
-const plankV = (x, y, seed, w0 = 14) => { // 세로 판자 벽
+export const plankV = (x, y, seed, w0 = 14) => { // 세로 판자 벽
   const k = Math.floor(x / w0), px = x - k * w0;
   let c = mix(WOOD[1 + Math.floor(hs(k, seed) * 2)], 0x2a1a0e, 0.18 + (vn(x * 0.3, y * 0.045, k + seed) - 0.5) * 0.5);
   (px + Math.floor(y / 9)) % 5 === 0 && hs(x, y >> 1, k) > 0.5 && (c = mix(c, 0x2a1a0e, 0.22));
@@ -22,7 +22,7 @@ const plankV = (x, y, seed, w0 = 14) => { // 세로 판자 벽
   hs(k, seed + 5) > 0.4 && d < 4 && (c = mix(c, 0x1e120a, d < 2 ? 0.75 : 0.35));
   return c;
 };
-const plankH = (x, y, seed, h0 = 12) => {
+export const plankH = (x, y, seed, h0 = 12) => {
   const k = Math.floor(y / h0), py = y - k * h0;
   let c = mix(WOOD[1], WOOD[2], hs(k, seed) * 0.7 + (vn(x * 0.04, y * 0.35, k + seed) - 0.5) * 0.7);
   py === 0 && (c = 0x1c110a), py === 1 && (c = mix(c, 0xd8a46a, 0.2));

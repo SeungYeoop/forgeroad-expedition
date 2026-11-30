@@ -64,6 +64,11 @@ import * as GUI from "./guildui.js";
 import * as GH from "./guildhall.js";
 import * as GF from "./guildface.js";
 import * as GS from "./guildsheet.js";
+import * as PK from "./passives.js";
+import * as HM from "./foes/human.js";
+import * as DG from "./archi_dungeon.js";
+import * as GF2 from "./guildfield.js";
+import * as GUI2 from "./guildui2.js";
 
 let R = null; // 엔진 참조 (main.js가 bind로 넘김)
 const ORIG_W = {};
@@ -79,7 +84,10 @@ export function bind(refs) {
   DEV.bindDevices(R);
   DEPTH.bindDepth(R);
   FOES.bindFoes(R);
-  GUI.bindGuild(R, { sd, withBagUI, mkItem, albIcon, bellKey: SHOP.bellKey, giveItem: guildGive, gold: (n) => (R.it.data.gold = (R.it.data.gold ?? 0) + n), notice: (sc, s) => sc.hubToast?.(s) });
+  PK.bindPassives(R, sd), HM.bindHumans(R.ht);
+  GF2.bindField(R, { sd, mkItem, planOf: (sc, z) => ZG.planOf(z, planOpts(sc, z)), zoneOf: zoneOfPlayer, drop: (sc, x, y, it) => sc.fr && dropItem(sc, x, y, it), toBag: (sc, it) => backToBag(sc.fr, it), notice: (sc, o) => bigNotice(sc.hud?.(), o) });
+  GS.PICS.corpse = GF2.corpseKey, GS.PICS.stele = GF2.steleKey, GS.PICS.fire = GF2.fireKey;
+  GUI.bindGuild(R, { sd, withBagUI, mkItem, albIcon, bellKey: SHOP.bellKey, rewardKeys: GF2.rewardKeys, foeEnsure: (sc, id) => FOES.ensure(sc, id), foeFrame: (id, n, k) => FOES.frameOf(id, n, k), goDuel: (sc) => goDuel(sc), giveItem: guildGive, gold: (n) => (R.it.data.gold = (R.it.data.gold ?? 0) + n), notice: (sc, s) => sc.hubToast?.(s) });
   // 맨몸 (갑옷 칸이 비었을 때 · 2026-11-29): 천 갑옷을 바탕으로 방어 0, 그림은 맨살 (char.js bare)
   if (!R.le.some((a) => a.id === "bare")) {
     const c = R.le.find((a) => a.id === "cloth");
@@ -309,6 +317,7 @@ export function stats(scene) {
   fr.wmods = wm;
   s.lifesteal += wm.lifesteal ?? 0;
   s.goldGain += (wm.gold ?? 0) + (fx.gold ?? 0);
+  PK.applyStats(s, fr);
   s.critChance = Math.min(R.de.critCap, s.critChance + (wm.crit ?? 0));
   s.attackSpeed *= 1 + (wm.spd ?? 0);
   const ai = fr.attr?.int ?? 0;
@@ -664,14 +673,21 @@ function consumeLoadout(d) {
   }
   R.it.write();
 }
+let DG_NAMED = 0;
 export function startRun(scene) {
+  // 던전 이름: 구역 + 던전 종류
+  if (!DG_NAMED) { DG_NAMED = 1; for (const z of Object.values(ZN.BY_ID)) if (z.kind === "dungeon" && !z.duel) z.name = `${ZN.zoneOfPocket(z).name} ${DG.DUNGEON_KIND[DG.dungeonKind(z.id.slice(2))]}`, (z.short = "던전"); }
   scene.frv = null;
   const d = sd();
+  scene.frDuel = null;
+  const duel = GF2.duelStart(scene);
+  duel && (R.it.data.activeRun = null);
+  ZN.setOpenDungeons(GU.dgOpen(GU.state(d)).map((x) => x.zid));
   const mk = (id) => (id ? mkItem(id) : null);
   scene.fr = {
     equip: { weapon: mk(d.equip.weapon), s1: mk(d.equip.s1), s2: mk(d.equip.s2), magic: mk(d.equip.magic), armor: mk(d.equip.armor) },
     // 저장된 가방을 들고 나간다 (쓰러지면 잃는다 · 살아 돌아오면 그대로)
-    bag: (consumeLoadout(d), (() => {
+    bag: duel ? [] : (consumeLoadout(d), (() => {
       const b = (d.bag ?? []).map((k) => mkItem(k)).filter(Boolean);
       d.bag = [];
       R.it.write();
@@ -743,6 +759,8 @@ export function hurtMod(player, S, C) {
     const mid = [a.primary, a.secondary, a.third].find((x) => IT.BASE[x]?.kind === "magic");
     mid && payAt(sc, a, a.el, [VFX.payloadOf(mid)], player.cx, player.cy, 1.2, 0.9);
   }
+  C = PK.hurt(sc, player, C, S);
+  C = GF2.duelHurt(sc, player, C);
   return C;
 }
 
@@ -1885,6 +1903,8 @@ export function update(sc, dt) {
   recallTick(sc, dt);
   oxygenTick(sc, dt);
   windupTick(sc, dt);
+  PK.update(sc, dt);
+  GF2.update(sc, dt);
   FOES.updateZones(sc, dt);
   // 중간 보스 등장 알림
   for (const e of sc.enemies)
@@ -1982,9 +2002,16 @@ export function shift(sc, T) {
 }
 
 // ── 명중 시 (속성·각인) ─────────────────────────────
+export const HUMANS = HM.HUMANS;
+export const perkCrit = (sc, T, C) => PK.forceCrit(sc, T, C);
+export const perkDmg = (sc, T, C) => (sc.fr ? PK.dmgMult(sc, T, C) * GF2.dmgMult(sc, T, C) : 1);
+export const perkLs = (sc) => PK.lifesteal(sc);
+export const perkDash = (sc) => PK.onDash(sc);
+export const perkSteady = (p) => !!p.host?.run && PK.kbImmune(p);
 export function onHit(sc, T, C, dealt) {
   const fr = sc.fr;
   if (!fr || T.dead === void 0) return;
+  PK.onHit(sc, T, C, dealt);
   LOOK.onHit(sc, T, C, dealt);
   const p = sc.player;
   const weaponHit = C.source === "weapon" || C.source === "special";
@@ -2387,6 +2414,7 @@ export function onKill(sc, T) {
   const def = T.def ?? {};
   if (T.opts?.summoned) return;
   guildKill(sc, T);
+  PK.onKill(sc, T);
   // 몬스터 전리품 (2026-11-29): 종마다 희귀도 확률로 (정예 · 엔진 정예 3배)
   {
     const lids = LT.lootOf(def.id), k = T.isElite || LT.LOOT[lids[0]]?.elite ? 3 : 1;
@@ -2527,6 +2555,7 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
   };
   function openNow() {
     st.opened = !0;
+    sd().guild?.bet?.k === "chest" && sd().guild.bet.have++;
     openT = 0;
     R.j.play("chest");
     tier >= 2 && R.j.play("magic", 0.6);
@@ -2953,7 +2982,7 @@ export function waystone(evm, chunk, x, y) {
 //   B를 누르면 5초 집중 → 거점으로. 움직이거나 맞으면 끊긴다. 전투 중(가까운 적이 나를 노림·4초 안에 맞음)에는 못 쓴다
 //   비용 = (기본 + 가방 아이템 수 × 아이템당) × 늘림^(거점까지 지역 수 − 1) — 재료는 10개를 아이템 1개로 센다
 //   탐험 골드에서 먼저, 모자라면 모아 둔 골드에서 낸다
-const RECALL_T = 5, RECALL_BASE = 80, RECALL_PER_ITEM = 15, RECALL_GROW = 1.5;
+const RECALL_T = 5, RECALL_BASE = 30, RECALL_PER_ITEM = 5, RECALL_GROW = 1.4; // 처치 골드가 없어진 만큼 낮춤 (11/30)
 const HOPS = new Map();
 // 거점에서 몇 구역 떨어졌나 (출구로 이어진 길 기준, 숨은 던전은 바깥 구역 +1)
 export function hubHops(z) {
@@ -2998,6 +3027,8 @@ export function toggleRecall(sc) {
   if (!sc?.fr || !sc.player || sc.dying || sc.player.dead || sc.frLoad || sc.zoneBusy) return;
   if (sc.frRecall) return void stopRecall(sc, "귀환을 멈췄다", "#c8c8d0");
   if (sc.hud?.()?.modalOpen) return;
+  if (sc.frDuel) return;
+  if (GF2.sealedIn(sc)) return void (recallSay(sc, "돌문이 닫혀 있다"), R.j.play("error"));
   if (inCombat(sc)) return void (recallSay(sc, "전투 중에는 귀환할 수 없다"), R.j.play("error"));
   const cost = recallCost(sc);
   if (goldHave(sc) < cost) return void (recallSay(sc, `골드 부족 · 귀환 ${cost.toLocaleString()}G`), R.j.play("error"));
@@ -3597,11 +3628,16 @@ export const buildHall = (sc, gy) => {
   // 게시판 · 맡은 의뢰의 몬스터 그림을 미리 (게시판을 열 때 비어 보이지 않게)
   const g = GU.state(sd());
   g.board.length || (GU.refreshBoard(g), R.it.touch());
-  FOES.preloadRegion(sc, -1, [...new Set([...g.mine, ...g.board].filter((q) => q.kind === "hunt").map((q) => q.mid))]);
+  FOES.preloadRegion(sc, -1, [...new Set([...g.mine, ...g.board].filter((q) => GU.kindOf(q) !== "deliver" && q.mid && !/^hm_/.test(q.mid)).map((q) => q.mid))]);
   return GH.buildHall(sc, R, gy);
 };
 export const openGuildBoard = (sc, cl) => (closeBagHub(sc), GUI.openBoard(sc, cl));
 export const openGuildDesk = (sc, cl) => (closeBagHub(sc), GUI.openDesk(sc, cl));
+export const openGuildTavern = (sc, cl) => (closeBagHub(sc), GUI2.openTavern(sc, cl));
+export const openGuildMap = (sc, cl) => (closeBagHub(sc), GUI2.openMapTable(sc, cl));
+export const openGuildYard = (sc, cl) => (closeBagHub(sc), GUI2.openYard(sc, cl));
+export const openGuildPlates = (sc, cl) => (closeBagHub(sc), GUI2.openPlates(sc, cl));
+export const hallAt = (k) => GH.hallX(k);
 // 받은 물건: 가방에, 가득 차면 창고에
 function guildGive(it) {
   const d = sd(), k = bagKeyOf(d, it);
@@ -3619,17 +3655,16 @@ export function openAppraiseHub(sc) {
     sc.events.once("shutdown", () => ui.frBag && closeBag(ui));
   });
 }
-// 토벌 수: 잡을 때마다 센다 (맡은 의뢰에 해당하면 머리 위에 한 줄)
+// 처치: 토벌 수 · 현상수배 · 던전 주인 · 결투 · 내기
 function guildKill(sc, T) {
-  const g = sd().guild;
-  if (!g?.mine?.length) return;
-  for (const q of GU.noteKill(g, T.def?.id)) {
-    const p = sc.player;
-    p && sc.fx?.text?.(p.cx, p.body.y - 40, `${q.mon} ${q.have}/${q.n}`, q.have >= q.n ? "#9cff8a" : "#ffe8b0");
-    q.have >= q.n && R.j.play("levelup", 0.5);
-    R.it.touch();
-  }
+  const z = zoneOfPlayer(sc);
+  GF2.onKill(sc, T, z?.kind === "dungeon" ? ZN.zoneOfPocket(z)?.id : z?.id);
 }
+export const floodSpawn = (sc, e) => GF2.floodSpawn(sc, e);
+export const duelDeath = (sc) => !!sc.frDuel && (GF2.duelDone(sc, !1), !0);
+export const goDuel = (sc) => { GF2.setDuel(GU.state(sd()).rank); sc.startRun(); };
+export const _GF2 = GF2;
+export const _PK = PK;
 export const _guild = () => GU.state(sd());
 export const _GU = GU;
 export function toggleBagHub(sc) {
@@ -4041,7 +4076,7 @@ function quickAction(h, e, toForge) {
     }
   }
   if (B.opts.appraise && e.where === "bag") {
-    const it0 = entItem(fr, e), q = LT.isLoot(it0) && GU.state(sd()).mine.find((z) => z.kind === "deliver" && z.lid === it0.lid && z.have < z.n);
+    const it0 = entItem(fr, e), q = LT.isLoot(it0) && GU.state(sd()).mine.find((z) => GU.kindOf(z) === "deliver" && z.lid === it0.lid && z.have < z.n);
     if (q) return void (dropOn(h, e, { type: "gdel", key: q.id }), renderBag(h));
   }
   if (B.opts.sell && (e.where === "bag" || e.where === "sellq")) {
@@ -4874,7 +4909,7 @@ function albAppraiseWin(h, B, add) {
   add(h.add.image(WX0, WY0 + A.counterY, GA.appraiseCounterKey(h)).setOrigin(0).setDepth(91.6));
   add(h.add.image(WX0 + 246, WY0 + A.counterY + 3, GA.lensKey(h)).setOrigin(0.5, 0.9).setDepth(91.9));
   // 납품 쟁반들
-  const list = g.mine.filter((q) => q.kind === "deliver"), S = A.slots;
+  const list = g.mine.filter((q) => GU.kindOf(q) === "deliver"), S = A.slots;
   list.forEach((q, i) => {
     const x = WX0 + S.x0 + (i % S.cols) * S.gx, y = WY0 + S.y0 + 8 + Math.floor(i / S.cols) * S.gy, full = GU.isReady(q);
     const tray = add(h.add.image(x, y, GA.trayKey(h)).setDepth(92).setInteractive({ useHandCursor: full }));
@@ -4936,7 +4971,8 @@ function stampTray(h, B, q, x, y, st) {
     const g = GU.state(sd()), r = GU.complete(g, q.id);
     if (r) {
       R.it.data.gold = (R.it.data.gold ?? 0) + r.gold;
-      B.apSay = g.pick ? "“첫 의뢰를 마쳤군. 접수대에 들러 보게.”" : `“${yt(r.gold)} 골드일세. 명성도 ${r.fame} 올랐네.”`;
+      r.next || GF2.rewardKeys(r.q).forEach((k) => { const it = mkItem(k); it && B.sc.fr && (backToBag(B.sc.fr, it) || sd().owned.push(bagKeyOf(sd(), it))); });
+      B.apSay = r.next ? "“다음 부탁이 적혀 있군.”" : g.pick ? "“첫 의뢰를 마쳤군. 접수대에 들러 보게.”" : `“${yt(r.gold)} 골드일세. 명성도 ${r.fame} 올랐네.”`;
       B.sc.fr && hubSync(B.sc);
       R.it.write();
     }
@@ -5752,13 +5788,24 @@ function stash(d, it) {
   return key;
 }
 
+// 길드: 기한 · 던전 · 범람 · 경쟁자 · 내기 · 죽은 자리 짐
+function guildSortie(sc, d, safe, out) {
+  const g = GU.state(d), z = zoneOfPlayer(sc), b = g.bet;
+  if (b) {
+    const win = safe && b.have >= b.n;
+    win && ((R.it.data.gold = (R.it.data.gold ?? 0) + Math.round(b.stake * 2.4)), GU.addTrust(g, "barkeep", 2));
+    GU.log(g, win ? `내기에 이김, ${b.name}` : `내기에 짐, ${b.name}`);
+    g.bet = null;
+  }
+  GU.endSortie(g, { safe: !!safe, zid: z?.kind === "dungeon" ? ZN.zoneOfPocket(z)?.id : z?.id, items: out.items.map((x) => x.key).filter((k) => k && !String(k).startsWith("STONE")) });
+}
 // ── 탐험 끝: 살아서 돌아오면 전부 창고로, 쓰러지면 전부 잃는다 ─────
 export function settleLoot(sc, safe) {
   const fr = sc.fr;
   if (!fr || fr.settled || !sc.run) return;
   fr.settled = 1;
+  if (sc.frDuel) return;
   const d = sd();
-  GU.endSortie(GU.state(d));
   const items = [...SLOT_KEYS.map((k) => [k, fr.equip[k]]), ...fr.bag.map((it) => [null, it])].filter(([, it]) => it);
   const out = { safe: !!safe, items: [], mats: { ...(fr.mats ?? {}) }, runeGold: 0, newShop: [] };
   if (safe) {
@@ -5793,6 +5840,7 @@ export function settleLoot(sc, safe) {
     for (const [, it] of items) FREE_KEYS.has(itemKey(it)) || out.items.push({ key: itemKey(it), item: snapItem(it) });
     for (const k of SLOT_KEYS) d.equip[k] && !FREE_KEYS.has(d.equip[k]) && !d.owned.includes(d.equip[k]) && (d.equip[k] = null);
   }
+  guildSortie(sc, d, safe, out);
   sc.run.frLoot = out;
   sc.run.frZoneName = zoneOfPlayer(sc)?.name;
   sc.run.frDeath = safe ? null : deathSummary(sc);
@@ -6280,7 +6328,7 @@ function playerLayer(sc) {
   return v;
 }
 export function inTerritory(e, p) {
-  if (e.opts?.midBoss || e.opts?.summoned || e.def.ai === "golden" || !e.host?.world || !p || p.dead) return !0;
+  if (e.opts?.midBoss || e.opts?.exam || e.opts?.hunted || e.opts?.lair || e.opts?.summoned || e.def.ai === "golden" || !e.host?.world || !p || p.dead) return !0;
   const sc = e.host;
   if (!e._terr) {
     const L = layerOfPos(sc, e.homeX, e._hy ?? e.body.y);
@@ -6334,6 +6382,7 @@ const brokenMult = (T) => (T._brk && T.stunT > 0 ? 1.3 : 1);
 // 완벽 회피: 회피(대시)를 시작하고 0.3초 안에 적 공격이 무적에 막혔다 → 잠깐 느려지고 다음 한 방 확정 치명타
 export function dodgeHit(p, S) {
   const sc = p.host;
+  if (sc?.run && sc.fr && sd().guild?.st && p.dashFollowT <= 0.3) (sd().guild.st.dodge = (sd().guild.st.dodge ?? 0) + 0.5);
   if (!sc?.fr || sc.dying || p.dashFollowT > 0.3) return;
   const now = sc.run.time;
   if ((p._pdLast ?? -9) > now - 0.6) return;
@@ -6344,6 +6393,7 @@ export function dodgeHit(p, S) {
   sc.fx.anim("ring", p.cx, p.cy, { scale: 1.1, tint: 0xcfe8ff });
   sc.fx.burst("glow", p.cx, p.cy, 10, 0xcfe8ff);
   R.j.play("perfectDodge", 1);
+  PK.onPerfect(sc);
 }
 export const foeFrame = (id, nm, k) => FOES.frameOf(id, nm, k);
 export const foeEnsure = (scene, id) => FOES.ensure(scene, id);
@@ -6546,7 +6596,7 @@ export function zoneGen(S, r, l, s, o) {
   return out;
 }
 // 하늘 구역(던전 포함)에는 지하 동굴이 없다
-export const skyZone = (S) => (ZN.zoneAtChunk(S)?.y ?? 0) < 0;
+export const skyZone = (S) => { const z = ZN.zoneAtChunk(S); return (z?.y ?? 0) < 0 && z.kind !== "dungeon"; };
 export const shaftChunk = (S) => {
   const z = ZN.zoneAtChunk(S);
   return !!z && z.kind === "zone" && S === z.c0 + 1;
@@ -6685,7 +6735,8 @@ export function zoneBegin(sc) {
   let [dx, dy, side] = HUB_DIR[HUB_DEST] ?? HUB_DIR.R, c = ZN.cell(dx, dy);
   if (!c || c === ZN.HUB_ID || ZN.isLocked(c.id)) ([dx, dy, side] = HUB_DIR.R), (c = ZN.cell(1, 0));
   HUB_DEST = "R";
-  const z0 = c;
+  const z0 = sc.frDuel ? ZN.BY_ID.d_duel : c;
+  sc.frDuel && (side = "L");
   // 첫 화면부터 로딩 화면으로 덮는다 (설계를 기다리는 동안 빈 시작 자리가 보이거나 움직이지 않게)
   const L = startLoad(sc, z0, () => arrive(sc, z0), { instant: 1 });
   ensurePlan(sc, z0).then(() => {
@@ -6707,6 +6758,7 @@ export function zoneObjs(evm, S, T, traits) {
     if (Math.floor(tile / 32) !== S.index || row <= 0) continue;
     evm.objs.push(exitObj(sc, S.index, T + (tile - S.index * 32) * 16 + 8, py > 0 ? py : row * 16, z, e));
   }
+  GF2.onChunk(evm, S, T);
   // 떠도는 정예 무리는 지웠다 (2026-11-28 사용자 요청)
 }
 const EXIT_LOOK = {
@@ -6716,18 +6768,20 @@ const EXIT_LOOK = {
   D: { arrow: "▼", tex: "fg_gate_down", gy: 20, th: 68 },
   DG: { arrow: "▼", tex: "fg_gate_down", gy: 20, th: 68 },
 };
+const dgName = (z) => { const d = GU.dgAt(GU.state(sd()), z.id); return d ? `${d.sealed ? "봉쇄 " : ""}던전 ${GU.RANKS[d.rank]}급` : "닫힌 던전"; };
 function exitObj(sc, chunk, x, y, z, e) {
   const ADD = R.zt.BlendModes.ADD;
   const dst = e.to === ZN.HUB_ID ? null : ZN.BY_ID[e.to];
   const D = dst ? ZN.dangerOf(dst) : { color: 0xffe08a, css: "#ffe08a", name: "거점" };
   const L = EXIT_LOOK[e.at];
-  const tex = L.tex;
+  const inDg = z.kind === "dungeon", tex = e.at === "DG" ? GF2.dgateKey(sc) : inDg ? GF2.doutKey(sc) : L.tex;
   const arch = sc.add.image(x, y + 1, tex).setOrigin(0.5, 1).setDepth(5);
-  const glow = sc.add.image(x, y - L.gy, "fg_gate_glow").setTint(D.color).setBlendMode(ADD).setDepth(5.5).setAlpha(0.7);
-  const what = !dst ? "거점으로 귀환 (안전)" : e.at === "DG" ? "숨은 던전" : z.kind === "dungeon" ? "던전 밖으로" : dst.name;
+  const glow = sc.add.image(x, y - L.gy, "fg_gate_glow").setTint(e.at === "DG" ? 0xff7a30 : inDg ? 0xfff0c0 : D.color).setBlendMode(ADD).setDepth(5.5).setAlpha(0.7);
+  (e.at === "DG" || inDg) && glow.setTexture("vx_glow").setScale(2);
+  const what = !dst ? "거점으로 귀환 (안전)" : e.at === "DG" ? dgName(z) : z.kind === "dungeon" ? "던전 밖으로" : dst.name;
   const prompt = `${L.arrow} ${what}${dst && z.kind !== "dungeon" ? ` · ${D.name}` : ""}`;
   const shut = dst && ZN.isLocked(dst.id);
-  const tagTxt = (!dst ? "거점" : e.at === "DG" ? "숨은 던전" : e.at === "U" ? `▲ ${dst.short}` : e.at === "D" ? `▼ ${dst.short}` : dst.short) + (shut ? ` · ${ZN.lockTag(dst.id)}` : "");
+  const tagTxt = (!dst ? "거점" : e.at === "DG" ? dgName(z) : e.at === "U" ? `▲ ${dst.short}` : e.at === "D" ? `▼ ${dst.short}` : dst.short) + (shut ? ` · ${ZN.lockTag(dst.id)}` : "");
   shut && (glow.setTint(0x6a6a72), arch.setTint(0x8a8a90));
   const tag = R.ct(sc, x, y - L.th, tagTxt, "tiny", shut ? "#9a9aa0" : D.css, { stroke: "#140e18", strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(6);
   e.at === "DG" && sc.fr && ((sc.fr.dgSeen ??= []).includes(z.id) || sc.fr.dgSeen.push(z.id));
@@ -6736,7 +6790,8 @@ function exitObj(sc, chunk, x, y, z, e) {
   const up = e.at === "U" ? -1 : e.at === "D" || e.at === "DG" ? 1 : 0;
   o.update = (dt) => {
     t += dt;
-    glow.setAlpha(0.55 + Math.sin(t * 2.4) * 0.2).setScale(1 + Math.sin(t * 1.7) * 0.05);
+    glow.setAlpha((e.at === "DG" ? 0.15 : 0.55) + Math.sin(t * 2.4) * (e.at === "DG" ? 0.06 : 0.2)).setScale((e.at === "DG" || inDg ? 2 : 1) + Math.sin(t * 1.7) * 0.05);
+    if (e.at === "DG" && Math.random() < dt * 26) for (const dx of [-35, 35]) sc.fx.burst("rise", x + dx + rnd(-2, 2), y - 46, 1, 0xff9a40);
     fxT -= dt;
     if (fxT <= 0) {
       fxT = 0.2;
@@ -6745,6 +6800,9 @@ function exitObj(sc, chunk, x, y, z, e) {
   };
   o.interact = () => {
     if (sc.boss && !sc.boss.dead) return void sc.hud?.()?.toast("보스가 길을 막고 있다", "#ff8a7a");
+    if (GF2.sealedIn(sc)) return void (sc.fx.text(sc.player.cx, sc.player.body.y - 44, "돌문이 닫혀 있다", "#ff9a8a"), R.j.play("thud", 0.6));
+    const blk = e.at === "DG" ? GF2.gateBlock(z.id) : null;
+    if (blk) return void (sc.fx.text(sc.player.cx, sc.player.body.y - 44, blk, "#ff9a8a"), R.j.play("error", 0.6));
     travel(sc, e.to, e.back);
   };
   return o;
@@ -6896,6 +6954,7 @@ export function ensurePlan(sc, z) {
 // 이웃 구역을 미리 (갈 수 있는 출구 쪽)
 function prefetchNeighbors(sc, z) {
   const zz = z.kind === "dungeon" ? ZN.zoneOfPocket(z) : z;
+  if (!zz) return;
   // 지금 구역과 이웃 구역 몬스터 그림을 뒤에서 미리
   // 이웃 구역 몬스터 그림 + 배경 그림(로딩 화면에 바로 보이게 · 2026-11-28)을 뒤에서 미리
   const pre = (q) => (q?.reg?.id && !sc.textures.exists(`bg_${q.reg.id}_sky`) && HOOKS.bg?.(sc, q.reg), q?.reg?.layers && FOES.preloadRegion(sc, -1, Object.values(q.reg.layers).flatMap((b) => [...b.enemies.map((e) => e.id), ...b.elites])));

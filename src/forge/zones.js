@@ -188,6 +188,13 @@ export const roll = (...a) => hash(...a) / 4294967296;
     FR_WORLD.push(reg);
     z.reg = d.reg = reg;
   }
+  // 승급 결투장 (길드): 어느 구역에도 붙지 않은 작은 자리
+  {
+    const base = CELLS[key(1, 0)], d = { id: "d_duel", kind: "dungeon", x: 0, y: 0, ring: 1, lvl: 0, c0: c, c1: c + POCKET, name: "길드 결투장", short: "결투장", duel: 1 };
+    const reg = { ...base.reg, id: "w_duel", name: "길드 결투장", start: d.c0 * VT - ME, end: d.c1 * VT - ME, boss: null, enemies: [], elites: [], layers: {}, zone: d, eliteChance: 0, density: 0 };
+    d.reg = reg;
+    ZONES.push(d), FR_WORLD.push(reg);
+  }
   for (const z of ZONES) BY_ID[z.id] = z;
   // 구역 양 끝: 보이지 않는 벽 (보이는 바위 벽 없이 캐릭터가 넘어가지 못하게)
   for (const z of ZONES) for (const t of [z.c0 * VT, z.c0 * VT + 1, z.c1 * VT - 1, z.c1 * VT - 2]) SKY_EDGE.add(t);
@@ -232,7 +239,10 @@ let RUN_SEED = 0;
 export const setRunSeed = (s) => (RUN_SEED = s >>> 0);
 export const runSeed = () => RUN_SEED;
 // 숨은 던전: 바깥 고리일수록 잘 나온다
-export const hasDungeon = (z) => z.kind === "zone" && roll(RUN_SEED, "dg", z.id) < 0.12 + z.ring * 0.06;
+// 길드 던전(2026-11-30): 열려 있는 던전만 입구가 있다 (glue가 저장에서 채운다)
+let OPEN_DG = new Set();
+export const setOpenDungeons = (ids) => (OPEN_DG = new Set(ids));
+export const hasDungeon = (z) => z.kind === "zone" && OPEN_DG.has(z.id);
 // 숨은 던전 입구는 위·아래 문 사이 조각에
 export const dungeonChunk = (z) => z.c0 + 10;
 export const waystoneOk = (z) => z?.kind === "zone" && z.ring >= 2 && roll(RUN_SEED, "ws", z.id) < 0.5;
@@ -251,6 +261,7 @@ export function chestRoll(c, k, tier) {
 export function exitList(z) {
   if (z.kind === "dungeon") {
     const host = zoneOfPocket(z);
+    if (!host) return [];
     return [{ at: "L", to: host.id, back: "DG" }, { at: "R", to: host.id, back: "DG" }];
   }
   const out = [];

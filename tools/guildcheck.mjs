@@ -15,7 +15,7 @@ for (let r = 0; r < 7; r++) {
     if (!q) { none++; continue; }
     gold += q.gold, fame += q.fame;
     const mon = G.monster(q.mid);
-    (mon?.zid !== q.zid || isLocked(q.zid) || !BY_ID[q.zid] || (q.kind === "deliver" && !LT.lootOf(q.mid).includes(q.lid)) || /[{}]|\(가\)|\(를\)|undefined/.test(G.fillText(q))) && bad++;
+    ((q.mid && !/^hm_/.test(q.mid) && mon?.zid !== q.zid) || isLocked(q.zid) || !BY_ID[q.zid] || (G.kindOf(q) === "deliver" && !LT.lootOf(q.mid).includes(q.lid)) || /[{}]|NaN|\(가\)|\(를\)|undefined/.test(G.fillText(q))) && bad++;
   }
   console.log(G.RANKS[r], "구역", G.zonesFor(r).length, "잘못", bad, "못 만듦", none, "평균", Math.round(gold / N) + "G", "명성", Math.round(fame / N));
 }

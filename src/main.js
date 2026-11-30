@@ -6847,7 +6847,7 @@ const Os = [
 frRegisterWorld();
 function frRegisterWorld() {
   const sc = (v, f) => Math.max(0, Math.round(v * f));
-  for (const m of [...FR_MONSTERS, ...FR_ELITES]) {
+  for (const m of [...FR_MONSTERS, ...FR_ELITES, ...FG.HUMANS]) {
     const t = se[m.tpl],
       sp = se[m.sprite],
       ri = m.region,
@@ -10175,7 +10175,7 @@ class zn {
       const v = a.getSourceImage(), y = (t.py ?? t.row * gt) - v.height + 1;
       y + v.height > Y0 && y < Y0 + bh && E.batchDraw(t.key, t.x * gt + 8 - v.width / 2, y - Y0);
     }
-    for (const t of T.signs) {
+    for (const t of FG.pocketChunk(T.index) ? [] : T.signs) {
       const y = (t.py ?? t.row * gt) - 28;
       y + 30 > Y0 && y < Y0 + bh && E.batchDraw("milestone_post", t.x * gt + 2, y - Y0);
     }
@@ -10223,7 +10223,7 @@ class zn {
     }
     E.endDraw();
     FG.paintChunk && FG.paintChunk(this.scene, E, T, h, (a, v) => this.rawCode(a, v), T.region, b);
-    for (const t of T.signs) {
+    for (const t of FG.pocketChunk(T.index) ? [] : T.signs) {
       const y = (t.py ?? t.row * gt) - 27;
       if (!(y + 12 > Y0 && y < Y0 + bh)) continue;
       const a = this.scene.add.text(0, 0, `${t.dist}`, { fontFamily: Di, fontSize: "8px", color: "#3a2a1a" });
@@ -12430,7 +12430,7 @@ class Ws {
     }
     this.iframes = Vt.hurtIframes;
     const E = 1 - T.knockbackResist;
-    ((!T.staggerImmune || S.dmg > this.maxHp * 0.2) &&
+    ((!T.staggerImmune || S.dmg > this.maxHp * 0.2) && !FG.perkSteady(this) &&
       ((this.body.vx = S.dir * Vt.hurtKnock * E * (S.knock > 0 ? 1 : 0.4)),
       (this.body.vy = -170 * Math.max(0.3, E)),
       (this.hurtT = 0.22 * Math.max(0.3, E)),
@@ -15082,6 +15082,10 @@ class pr extends zt.Scene {
         guildBoard: () => FG.openGuildBoard(this, cl),
         guildDesk: () => FG.openGuildDesk(this, cl),
         guildAppraise: () => (FG.openAppraiseHub(this), null),
+        guildTavern: () => FG.openGuildTavern(this, cl),
+        guildMap: () => FG.openGuildMap(this, cl),
+        guildYard: () => FG.openGuildYard(this, cl),
+        guildPlates: () => FG.openGuildPlates(this, cl),
         exit: () => (this.startRun(), null),
         // 갈림길 요새: 네 갈래 출구 (그 방향 이웃 구역에서 탐험 시작)
         exitL: () => (FG.setHubDest("L"), this.startRun(), null),
@@ -15098,7 +15102,7 @@ class pr extends zt.Scene {
     this.input.keyboard.on("keydown-TAB", () => FG.toggleBagHub(this));
     const t = (i, e, r) => null;
     const a = FG.hubStats(this);
-    ((this.player = new Ws(this, a, HALL ? 130 : DATA?.from === "G" ? FG.guildDoorX : FG.hubArrivalX(1500), bt)),
+    ((this.player = new Ws(this, a, HALL ? (DATA.at ? FG.hallAt(DATA.at) : 130) : DATA?.from === "G" ? FG.guildDoorX : FG.hubArrivalX(1500), bt)),
       (this.player.facing = HALL ? 1 : -1),
       // 왼쪽 위 돈·기록 라벨은 쓰지 않는다 (2026-11-28 · 돈은 가방[Tab]에서)
       Ce(this, 4, 4, 150, 34, "ui_hud_gold").setScrollFactor(0).setDepth(100).setVisible(!1),
@@ -16104,7 +16108,7 @@ class Cs {
       // 시야선: 벽 너머의 플레이어는 새로 알아채지 못한다. 싸우다 4초 넘게 못 보면 놓친다 (맞으면 시야와 상관없이 알아챈다)
       los = FG.foeSees(this, C, S),
       o = inT && !C.dead && v < E.sight * (this.aggro ? 1.6 : 1) && Math.abs(a) < 140 && (los || (this.aggro && this._blindFor < 4));
-    this.aggro && !los && this.sinceHit > 4 && this._blindFor >= 4 && !this.opts?.midBoss && !this.opts?.summoned && ((this.aggro = !1), this.def.foe ? FG.foeGoHome(this) : this.state === "chase" && this.setState("return", 5));
+    this.aggro && !los && this.sinceHit > 4 && this._blindFor >= 4 && !this.opts?.midBoss && !this.opts?.exam && !this.opts?.lair && !this.opts?.summoned && ((this.aggro = !1), this.def.foe ? FG.foeGoHome(this) : this.state === "chase" && this.setState("return", 5));
     if (
       (inT || FG.leashTick(this, S),
       o && this.state !== "hidden" && this.state !== "burrowed" && (this.aggro = !0),
@@ -18204,6 +18208,7 @@ class Er extends zt.Scene {
         });
       R.mid && FG.makeMidBoss(this, a);
       this.enemies.push(a);
+      FG.floodSpawn(this, a);
     }
     (T.arena && this.setupArena(T), this.evm.onChunkLoad(T));
   }
@@ -18558,6 +18563,7 @@ class Er extends zt.Scene {
       let s = E.critChance(C.critBonus ?? 0);
       (C.weaponId === "crossbow" && E.weapons.level >= 6 && T.hp / T.maxHp > 0.7 && (s += 0.15),
         E.buffVal("critNext") > 0 && ((s = 1), E.buffs.delete("critNext")),
+        FG.perkCrit(this, T, C) && (s = 2),
         Math.random() < s &&
           ((t = !0), (m *= R.critDamage + (C.weaponId ? E.weapons.mods.critDamage : 0) + E.run.critDmgAdd)));
     }
@@ -18574,6 +18580,7 @@ class Er extends zt.Scene {
     const v = C.frTrue ? 0 : Math.max(0, T.defense());
     m *= 100 / (100 + v);
     m *= FG.dmgTakenMult(T);
+    m *= FG.perkDmg(this, T, C);
     T.def && C.element && (T.def.weak === C.element ? (m *= 1.3) : T.def.resist === C.element && (m *= 0.7));
     let o = !1;
     ((l = T.blocks) != null && l.call(T, C) && ((m *= 0.15), (o = !0)), (m = Math.max(1, Math.round(m))));
@@ -18618,6 +18625,7 @@ class Er extends zt.Scene {
     return (
       C.weaponId === "scythe" && this.evo("scythe") && (e += 0.06),
       (e += E.buffVal("berserkLs")),
+      (e += FG.perkLs(this)),
       R.armorId === "vampire" && R.armorPerk10 && E.hp < E.maxHp * 0.3 && (e *= 2),
       R.synergies.has("bloodlust") && E.buffVal("berserk") > 0 && (e += 0.05),
       e > 0 && C.source !== "dot" && E.heal(n * e, !1),
@@ -18756,6 +18764,7 @@ class Er extends zt.Scene {
     }
   }
   onPlayerDash() {
+    FG.perkDash(this);
     const T = this.player.run.dashNova;
     T > 0 && this.effects.dashNova(T);
   }
@@ -19235,6 +19244,7 @@ class Er extends zt.Scene {
   }
   beginDeath() {
     var T;
+    if (FG.duelDeath(this)) return;
     ((this.dying = !0),
       (this.timeScale = 0.35),
       this.cameras.main.zoomTo(1.25, 900),

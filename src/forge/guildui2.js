@@ -61,7 +61,7 @@ function drawTavern(W) {
     const x = OX + 130 + i * 0, y = cy; void x, void y;
     const sx = OX + 46 + i * 62, sy = OY + 248;
     const im = W.add(h.add.image(sx, sy, G2.stakeKey(h, i + 1)).setDepth(92).setInteractive({ useHandCursor: !0 }));
-    W.t(sx - 4, sy + 20, yt(s), "tiny", "#ffe08a", { dark: 1 }, 92.5).setOrigin(0.5, 0);
+    W.t(sx - 16 + i * 8, sy + 20, yt(s), "tiny", "#ffe08a", { dark: 1 }, 92.5).setOrigin(0.5, 0);
     im.on("pointerover", () => (im.setY(sy - 2), (W.say0 = sayT.text), sayT.setText(`“${n}. ${yt(s)} 골드를 걸면 ${yt(Math.round(s * 2.4))} 골드.”`))), im.on("pointerout", () => (im.setY(sy), sayT.active && sayT.setText(W.say0 ?? "")));
     im.on("pointerdown", () => {
       if (W.busy) return;

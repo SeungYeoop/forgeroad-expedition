@@ -237,11 +237,14 @@ function bigSheet(W, OX, OY) {
   const [px, py, pw, ph] = L.pic;
   W.img(x + px, y + py, GS.picKey(h, q, sty, pw, ph), D + 1);
   GU.kindOf(q) !== "deliver" && q.mid && wantFoes(W, [q.mid]);
-  T(L.say[0], L.say[1], GU.fillText(q), L.narrow ? "tiny" : "small", I1, { wordWrap: { width: L.say[2], useAdvancedWrap: !0 }, lineSpacing: 3 });
+  const story = T(L.say[0], L.say[1], GU.fillText(q), L.narrow ? "tiny" : "small", I1, { wordWrap: { width: L.say[2], useAdvancedWrap: !0 }, lineSpacing: 3 });
   const rows = [["구역", q.zname], [mine ? "진행" : "수량", mine ? `${q.have} / ${q.n}` : GU.goal(q)], ["기한", due(q)], ["명성", `+${q.fame}`]];
   q.item && rows.push(["덤", { equip: "장비", stone: `융합석 ${q.stone ?? 1}`, magic: "마법", trophy: "영웅 전리품" }[q.item]]);
   q.habits?.length && rows.unshift(["버릇", GU.HABITS[q.habits[0]]]);
-  const rs = rows.length > 5 ? 12 : 13, ry = rows.length > 5 ? 178 : rows.length > 4 ? 186 : 194, rx = sty === 4 ? 108 : 26 + ox / 2;
+  const rs = rows.length > 5 ? 12 : 13, ry = rows.length > 5 ? 178 : rows.length > 4 ? 186 : 194;
+  // 사연이 길어 아래 줄에 닿으면 작은 글씨로
+  L.low || (story.y + story.height > y + ry - 2 && story.setFontSize(8).setLineSpacing(1));
+  const rx = sty === 4 ? 108 : 26 + ox / 2;
   rows.forEach(([a, b], i) => (T(rx, ry + i * rs - (L.low ? 66 : 0), a, "tiny", I2), T(rx + 36, ry + i * rs - (L.low ? 66 : 0), b, "tiny", I1)));
   W.add(h.add.image(x + 138, y + 213, "icon_gold").setScale(1.3).setDepth(D + 1));
   T(148, 206, yt(q.gold), "body", I1);

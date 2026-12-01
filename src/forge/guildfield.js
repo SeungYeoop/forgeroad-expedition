@@ -13,7 +13,7 @@ const st = () => GU.state(K.sd());
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 // ── 자리 고르기: 구역 설계의 설 수 있는 자리 중 u(0~1)번째 (입구 둘레는 빼고, 늘 같은 자리) ──
-function spotOf(sc, z, u, deep = 0) {
+export function spotOf(sc, z, u, deep = 0) {
   const P = K.planOf(sc, z);
   if (!P?.spots?.length) return null;
   const lo = P.WP * 0.2, hi = Math.min(P.WP * 0.88, (P.arenaFrom ?? P.WP) - 300);
@@ -110,7 +110,6 @@ function makeObj(sc, chunk, x, y, o) {
 const say = (sc, s, col = "#ffe8b0") => sc.fx?.text?.(sc.player.cx, sc.player.body.y - 40, s, col);
 const doneQ = (sc, q) => {
   R.j.play("levelup", 0.5);
-  say(sc, GU.kindOf(q) === "survey" ? "탁본을 떴다" : GU.kindOf(q) === "retrieve" ? `${q.who}의 명패를 거뒀다` : `${GU.title(q)}`, "#9cff8a");
   R.it.write();
 };
 // ── 조각을 불러올 때: 그 조각에 놓일 것들 ──
@@ -160,7 +159,7 @@ function takePack(sc, g) {
   const left = [];
   for (const k of g.pack.items) { const it = K.mkItem(k); it && K.toBag(sc, it) ? n++ : it && left.push(k); }
   if (!n) return say(sc, "가방이 가득 찼습니다", "#ffb0a0"), R.j.play("error", 0.5), !1;
-  say(sc, `짐 ${n}개를 되찾았다`, "#9cff8a"), R.j.play("buy");
+  R.j.play("buy");
   left.length ? (g.pack.items = left) : (g.pack = null);
   R.it.write();
   return !left.length;
@@ -227,8 +226,6 @@ export function onKill(sc, T, zid) {
     b.k === "clean" && (T.isElite || LT.LOOT[LT.lootOf(T.def?.id)[0]]?.elite || o.hunted || o.lair) && T._fh != null && (sc.frLastHurt ?? -1e9) < T._fh && b.have++;
   }
   for (const q of GU.noteKill(g, T.def?.id, zid, o.hunted)) {
-    const k = GU.kindOf(q);
-    say(sc, k === "hunt" || k === "urgent" ? `${q.mon || q.zname} ${q.have}/${q.n}` : `${q.who}을 쓰러뜨렸다`, q.have >= q.n ? "#9cff8a" : "#ffe8b0");
     q.have >= q.n && R.j.play("levelup", 0.5);
     R.it.touch();
   }
@@ -245,7 +242,6 @@ function lairDown(sc, T, zid) {
   R.it.write();
   sc.fx.stop(0.25), sc.cameras.main.flash(320, 255, 230, 180), sc.fx.shake(6);
   R.j.play("bossRoar", 0.6);
-  K.notice(sc, { title: `${d0?.zname ?? ""} 던전을 닫았다`, sub: "", css: "#ffe0a0", color: 0xffe0a0 });
   for (let i = 0; i < 1 + (rank >= 5 ? 1 : 0); i++) sc.time.delayedCall(260 + i * 160, () => K.drop(sc, T.cx, T.body.y - 16, LT.makeLoot(`mana.${rank}`, 1)));
   const x = T.cx, y = T.body.y, ch = sc.world.chunkOfLocal?.(x);
   sc.time.delayedCall(900, () => { const o = sc.evm.chest(`lair:${zid}:${g.sorties}`, x + 30, y, rank >= 5 || sealed ? 3 : 2); (o.chunk = ch), sc.evm.objs.push(o), sc.fx.anim("ring", x + 30, y - 10, { scale: 1.6, tint: 0xffe0a0, blend: !0 }); });

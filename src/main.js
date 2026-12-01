@@ -15099,10 +15099,10 @@ class pr extends zt.Scene {
     this.input.keyboard.on("keydown-V", () => this.panelOpen || FG.toggleDestiny(this));
     // 거점에서도 가방 (2026-11-28)
     this.input.keyboard.addCapture("TAB");
-    this.input.keyboard.on("keydown-TAB", () => FG.toggleBagHub(this));
+    this.input.keyboard.on("keydown-TAB", () => FG.tabHub(this));
     const t = (i, e, r) => null;
     const a = FG.hubStats(this);
-    ((this.player = new Ws(this, a, HALL ? (DATA.at ? FG.hallAt(DATA.at) : 130) : DATA?.from === "G" ? FG.guildDoorX : FG.hubArrivalX(1500), bt)),
+    ((this.player = new Ws(this, a, HALL ? (DATA.at ? FG.hallAt(DATA.at) : FG.hallAt("door") + 40) : DATA?.from === "G" ? FG.guildDoorX : FG.hubArrivalX(1500), bt)),
       (this.player.facing = HALL ? 1 : -1),
       // 왼쪽 위 돈·기록 라벨은 쓰지 않는다 (2026-11-28 · 돈은 가방[Tab]에서)
       Ce(this, 4, 4, 150, 34, "ui_hud_gold").setScrollFactor(0).setDepth(100).setVisible(!1),
@@ -15158,6 +15158,7 @@ class pr extends zt.Scene {
       this.cameras.main.fadeIn(500),
       j.setVolumes(it.data.settings.music, it.data.settings.sfx),
       j.playMusic("hub", { root: 62, scale: [0, 2, 4, 5, 7, 9, 11], tempo: 92, wave: "triangle", mood: 9, hub: !0 }),
+      FG.hubQuest(this),
       (window.__hub = this));
   }
   tutorial() {
@@ -15364,6 +15365,7 @@ class pr extends zt.Scene {
     const e = this.dummy.dps(this.time.now);
     this.dpsText.setText(e > 0 ? `초당 피해 ${e.toFixed(1)}` : "");
     FG.hubParallax(this, this.h2);
+    FG.hubQuestTick(this, E);
   }
 }
 class mr {
@@ -18081,6 +18083,7 @@ class Er extends zt.Scene {
         weapons: this.player.stats.loadout.weapons.filter((v) => !!v),
         skills: this.player.skills.slots.filter((v) => !!v),
       }))),
+      FG.loadProg(this),
       FG.hookBuild(this),
       (this.effects = new Cr(this)),
       (this.levelDelay = 0),
@@ -18138,7 +18141,7 @@ class Er extends zt.Scene {
       (a = this.input.mouse) == null || a.disableContextMenu(),
       this.input.keyboard.on("keydown-ESC", () => {
         // 가방이 열려 있으면 ESC는 가방만 닫는다
-        FG.bagBlocks(this) ? FG.closeBagOf(this) : (this.pauseReq = !0);
+        FG.closeOverlays(this) || (this.pauseReq = !0);
       }),
       FG.zoneBegin(this),
       this.world.update(this.player.x),
@@ -18285,7 +18288,7 @@ class Er extends zt.Scene {
       this.dropGold(T.cx, T.cy, T.def.gold * (1 + T.tier * 0.3), !0),
       (this.arenaLock = null),
       this.projectiles.clearEnemy(),
-      (m = this.hud()) == null || m.banner("보스 처치!", `${T.def.name} 격파 · 체력 30% 회복 · 유물 획득`, "#ffd84a"),
+      void 0, // 보스 처치 글은 띄우지 않는다 (2026-12-01)
       this.queueRelic(2.2),
       this.player.heal(this.player.maxHp * 0.3),
       j.play("record"),
@@ -18770,7 +18773,9 @@ class Er extends zt.Scene {
   }
   gainXp(T) {
     var E;
-    if (this.build.addXp(T) > 0) {
+    const up = this.build.addXp(T) > 0;
+    FG.saveProg(this);
+    if (up) {
       const R = this.player;
       ((E = this.hud()) == null || E.levelUpFx(this.build.level),
         j.play("levelup"),
@@ -18791,7 +18796,6 @@ class Er extends zt.Scene {
     (h > R && (C.hp += h - R),
       (C.hp = Math.min(C.hp, C.maxHp)),
       C.skills.refresh(),
-      E.id.startsWith("fro_") || (m = this.hud()) == null || m.toast(`${E.relic ? "유물" : "각성"} 획득: ${E.name}`, ki[E.rarity]),
       this.fx.burst("glow", C.cx, C.cy, 16, E.color));
   }
   queueRelic(T = 0.6) {
@@ -18943,7 +18947,6 @@ class Er extends zt.Scene {
     let m = Math.max(T.def.gold, 0.13 * T.def.hp + 0.4 * T.def.atk);
     (T.def.ai === "golden" &&
       ((m = 60 + this.dist / 25),
-      (t = this.hud()) == null || t.toast("황금 고블린 처치! 대량의 골드!", "#ffd84a"),
       j.play("coinBig")),
       T.isElite && (m *= T.rare ? Ri.rareEliteGoldMult : Ri.eliteGoldMult),
       (m *= C),
@@ -19084,6 +19087,7 @@ class Er extends zt.Scene {
     // 로딩 중(입력 잠금)에는 일시정지를 열지 않는다 — Alt+Tab 자동 일시정지가 잠긴 로딩 화면 뒤에 열려 게임이 멈추던 문제
     if (this.pauseReq && (this.frLoad || this.frInputLocked)) this.pauseReq = !1;
     if (this.pauseReq && ((this.pauseReq = !1), !this.dying)) {
+      FG.closeOverlays(this); // 가방 · 지도 · 운명 보드는 닫고 일시정지만 띄운다
       (a = this.hud()) == null || a.openPause();
       return;
     }
@@ -19842,8 +19846,7 @@ class wr extends zt.Scene {
       j.play("portal"));
   }
   levelUpFx(T) {
-    const C = ct(this, 176, 22, `Lv ${T}!`, "small", "#ffffff", { stroke: "#2060a0", strokeThickness: 3 }).setDepth(30);
-    (this.tweens.add({ targets: C, y: 6, alpha: 0, duration: 900, onComplete: () => C.destroy() }),
+    (this.tweens.add({ targets: this.lvText, scale: { from: 1.5, to: 1 }, duration: 420, ease: "Back.easeOut" }),
       this.tweens.add({ targets: this.xpBar, alpha: 0.2, duration: 80, yoyo: !0, repeat: 3 }));
   }
   closeModal(T = !0) {
@@ -20002,7 +20005,8 @@ class wr extends zt.Scene {
         .setText(`${C.streak} 연속 처치${m > 0 ? `  보상 +${m}%` : ""}`)
         .setAlpha(Math.min(1, C.streakT * 1.5)),
         this.streakText.setColor(C.streak >= 30 ? "#ff5a4a" : C.streak >= 10 ? q.orange : q.text));
-    } else this.streakText.setAlpha(0);
+    }
+    this.streakText.setAlpha(0); // 처치로 뜨는 글은 쓰지 않는다 (2026-12-01)
     const h = C.relics.join(",");
     if (h !== this.relicSig) {
       this.relicSig = h;
@@ -20120,8 +20124,8 @@ class wr extends zt.Scene {
     for (h.run.atkPct > 0 && i.push({ icon: "icon_b_atk", f: 1 }); this.buffIcons.length < i.length;) {
       const s = this.buffIcons.length;
       this.buffIcons.push({
-        img: this.add.image(12 + s * 13, 84, "icon_b_atk"),
-        bar: this.add.rectangle(7 + s * 13, 90, 10, 2, 16777215).setOrigin(0, 0),
+        img: this.add.image(14 + s * 13, xt - 94, "icon_b_atk"), // 왼쪽 위는 의뢰 목록 자리
+        bar: this.add.rectangle(9 + s * 13, xt - 88, 10, 2, 16777215).setOrigin(0, 0),
       });
     }
     this.buffIcons.forEach((s, u) => {

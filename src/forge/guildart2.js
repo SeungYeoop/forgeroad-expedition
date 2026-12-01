@@ -1,4 +1,4 @@
-// 길드 창 그림 2 (2026-11-30): 술집 계산대 · 지도 탁자 · 결투장 · 명패 벽 — guildart.js와 같은 화법
+// 길드 창 그림 2 (2026-11-30): 술집 계산대 · 지도 말뚝 · 승급장 · 명패 벽 — guildart.js와 같은 화법
 import { cvs, mixN as mix, hs, vn, WOOD, box } from "./shopart.js";
 import { lamp, plankV, plankH, IRON, BRASS } from "./guildart.js";
 
@@ -102,36 +102,6 @@ export function stakeKey(h, n) {
   P.done();
   return key;
 }
-// ══ 지도 탁자 (540 × 324) ══
-export const MT = { W: 540, H: 324, map: [92, 22, 448, 300], cell: [136, 38, 39, 35] };
-export function mapTableKey(h) {
-  const key = "gm_table";
-  if (h.textures.exists(key)) return key;
-  const { W, H } = MT, P = cvs(h, key, W, H), L = [[40, 40, 260, 0.9], [500, 60, 260, 0.9], [270, 160, 300, 0.75]], [mx0, my0, mx1, my1] = MT.map;
-  box(P, 0, 0, W - 1, H - 1, (x, y) => { let c = plankH(x, y, 21, 27); const e = Math.min(x, W - 1 - x, y, H - 1 - y); e < 12 && (c = mix(c, 0x1c110a, 0.3)); (e === 12) && (c = 0x1c110a); return lamp(x, y, c, L, 0.45); });
-  // 양피지 (말린 위아래 · 얼룩 · 접힌 자국)
-  for (let y = my0 - 6; y <= my1 + 6; y++) for (let x = mx0 - 4; x <= mx1 + 8; x++) {
-    const wx = Math.round((vn(y * 0.08, 3, 5) - 0.5) * 6), inn = x >= mx0 + wx && x <= mx1 + wx && y >= my0 && y <= my1;
-    const shd = x - 5 >= mx0 + wx && x - 5 <= mx1 + wx && y - 5 >= my0 && y - 5 <= my1;
-    if (!inn) { shd && P.put(x, y, 0x1a0f08); continue; }
-    let c = mix(0xeed9a8, 0xcfae74, vn(x * 0.02, y * 0.02, 9) * 0.9 + (vn(x * 0.16, y * 0.16, 4) - 0.5) * 0.18);
-    const e = Math.min(x - mx0 - wx, mx1 + wx - x, y - my0, my1 - y);
-    c = mix(c, 0x7a5426, Math.max(0, 1 - e / 14) * 0.5);
-    (Math.abs(x - (mx0 + mx1) / 2) < 1 || Math.abs(y - (my0 + my1) / 2) < 1) && (c = mix(c, 0x7a5426, 0.22));
-    e === 8 && (c = mix(c, 0x6a3a1a, 0.6)), e === 10 && (c = mix(c, 0x6a3a1a, 0.3));
-    P.put(x, y, lamp(x, y, c, L, 0.22));
-  }
-  // 눌러 놓은 것: 단검 · 돌 · 나침반 · 초
-  for (let k = 0; k < 40; k++) { const x = 30 + k * 0.55, y = 250 + k * 0.9; for (let q = -2; q <= 2; q++) P.put(x + q, y - q * 0.6, k < 12 ? (Math.abs(q) > 1 ? 0x2a160c : 0x6a3a20) : k < 14 ? BRASS[1] : Math.abs(q) > 1 ? IRON[3] : q < 0 ? 0xf0ece4 : IRON[1]); }
-  const cc = [492, 70];
-  for (let j = -24; j <= 24; j++) for (let i = -24; i <= 24; i++) { const d = Math.hypot(i, j); d <= 24 && P.put(cc[0] + i, cc[1] + j, d > 22 ? BRASS[4] : d > 18 ? BRASS[i + j < -8 ? 0 : i + j < 8 ? 1 : 3] : d > 17 ? BRASS[4] : mix(0xf4ead0, 0xc8b48a, d / 17 * 0.6 + ((Math.abs(i) < 1 || Math.abs(j) < 1) && d > 12 ? 0.6 : 0))); }
-  for (let k = -14; k <= 14; k++) { const w = 3 - Math.abs(k) * 0.2; for (let q = -w; q <= w; q++) P.put(cc[0] + k * 0.5 + q * 0.8, cc[1] + k * 0.85 - q * 0.5, k < 0 ? 0xc03a2a : 0x3a3a44); }
-  // 지도 그림: 길과 산맥 (칸 바탕)
-  const [gx, gy, cw, ch] = MT.cell;
-  for (let k = 0; k < 150; k++) { const x = gx + hs(k, 1) * cw * 7, y = gy + hs(k, 2) * ch * 7, s = 3 + hs(k, 3) * 4; if (hs(k, 4) > 0.55) { for (let i = -s; i <= s; i++) { const yy = y - (s - Math.abs(i)) * 0.9; P.put(x + i, yy, 0x8a6a3a), i > 0 && P.put(x + i, yy + 1, 0xa8884e); } } else for (let j = 0; j < 4; j++) for (let i = -j; i <= j; i++) P.put(x + i, y + j - 2, 0x8a8048); }
-  P.done();
-  return key;
-}
 // 말뚝 (던전 등급) · 불탄 자국(범람)
 export function stakePinKey(h, col, sealed) {
   const key = `gm_pin_${col.toString(16)}_${sealed ? 1 : 0}`;
@@ -151,12 +121,12 @@ export function burnKey(h) {
   c.putImageData(im, 0, 0), cv.refresh();
   return key;
 }
-// ══ 결투장 (500 × 324): 모래 마당 · 목책 · 걸린 두루마리 셋 ══
-export const YD = { W: 500, H: 324, sandY: 206, man: [78, 262], scrolls: [[196, 96], [300, 96], [404, 96]], torch: [[18, 70], [482, 70]] };
+// ══ 승급장 (580 × 324): 모래 마당 · 목책 · 왼쪽 방(승급 순서) · 걸린 두루마리 셋 ══
+export const YD = { W: 580, H: 324, sandY: 226, man: [306, 308], post: [16, 18, 238, 290], scrolls: [[318, 110], [418, 110], [518, 110]], torch: [[268, 60], [568, 60]] };
 export function yardKey(h) {
   const key = "gy_yard";
   if (h.textures.exists(key)) return key;
-  const { W, H, sandY } = YD, P = cvs(h, key, W, H), L = [[18, 80, 170, 1], [482, 80, 170, 1], [250, 110, 300, 0.75]];
+  const { W, H, sandY } = YD, P = cvs(h, key, W, H), L = [[268, 70, 170, 1], [568, 70, 170, 1], [140, 130, 260, 0.8], [418, 120, 260, 0.75]];
   // 하늘빛 새벽 + 목책
   box(P, 0, 0, W - 1, sandY, (x, y) => {
     const px = x % 22, k = Math.floor(x / 22), top = 34 + Math.floor(hs(k, 3) * 6), tip = Math.abs(px - 11) * 1.1;
@@ -171,12 +141,19 @@ export function yardKey(h) {
   // 모래
   box(P, 0, sandY, W - 1, H - 1, (x, y) => { const t = (y - sandY) / (H - sandY); let c = mix(0xb09468, 0x8a6e48, vn(x * 0.06, y * 0.14, 5) * 0.8 + t * 0.3); hs(x, y, 3) > 0.94 && (c = mix(c, 0xffffff, 0.16)), hs(x, y, 4) > 0.95 && (c = mix(c, 0x3a2a18, 0.35)); y < sandY + 5 && (c = mix(c, 0x2a1a0e, 0.55 - (y - sandY) * 0.1)); return lamp(x, y, c, L, 0.35); });
   // 발자국과 그은 원
-  for (let a = 0; a < 420; a++) { const th = (a / 420) * Math.PI * 2; for (let q = 0; q < 2; q++) hs(a, q) > 0.2 && P.put(250 + Math.cos(th) * (190 + q), 268 + Math.sin(th) * (38 + q * 0.5), q ? 0x7a6040 : 0xd0b488); }
+  for (let a = 0; a < 420; a++) { const th = (a / 420) * Math.PI * 2; for (let q = 0; q < 2; q++) hs(a, q) > 0.2 && P.put(410 + Math.cos(th) * (150 + q), 278 + Math.sin(th) * (36 + q * 0.5), q ? 0x7a6040 : 0xd0b488); }
   for (let k = 0; k < 34; k++) { const x = 70 + hs(k, 7) * 360, y = 226 + hs(k, 8) * 80; for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) P.put(x + i, y + j, j === 0 ? 0x6a5236 : 0x7e6444); }
-  // 무기 걸이 (오른쪽 아래 멀리)
-  box(P, 432, 178, 490, 182, (x, y) => (y === 178 ? 0xc08850 : WOOD[2]));
-  for (const x of [436, 484]) box(P, x, 178, x + 3, 218, (a) => (a === x ? WOOD[0] : WOOD[3]));
-  for (const [x, k] of [[446, 0], [456, 1], [466, 2], [476, 0]]) { if (k === 0) { for (let j = 0; j < 38; j++) P.put(x, 176 + j, 0xe8e4dc), P.put(x + 1, 176 + j, IRON[2]); box(P, x - 3, 172, x + 4, 174, () => BRASS[1]); } else if (k === 1) { for (let j = 0; j < 56; j++) P.put(x, 158 + j, WOOD[0]), P.put(x + 1, 158 + j, WOOD[3]); for (let j = 0; j < 10; j++) for (let i = -2; i <= 2; i++) Math.abs(i) <= 2 - Math.abs(j - 5) * 0.4 && P.put(x + i, 148 + j, i < 0 ? 0xf0ece4 : IRON[2]); } else { for (let j = 0; j < 44; j++) P.put(x, 170 + j, WOOD[1]); for (let j = 0; j < 14; j++) for (let i = 1; i < 9 - Math.abs(j - 7) * 0.5; i++) P.put(x + i, 166 + j, i > 6 ? 0xf0ece4 : IRON[1]); } }
+  P.done();
+  return key;
+}
+// 사슬에 걸린 나무 간판
+export function signKey(h, w) {
+  const key = `gy_sign_${w}`;
+  if (h.textures.exists(key)) return key;
+  const H = 30, P = cvs(h, key, w, H);
+  for (const x of [16, w - 17]) for (let y = 0; y < 9; y++) (y % 3 < 2) && (P.put(x, y, IRON[0]), P.put(x + 1, y, IRON[3]));
+  for (let y = 8; y < H; y++) for (let x = 0; x < w; x++) { const e = Math.min(x, w - 1 - x, y - 8, H - 1 - y); if (Math.min(x, w - 1 - x) + Math.min(y - 8, H - 1 - y) >= 3) P.put(x, y, e === 0 ? 0x1c110a : e === 1 ? (y < 12 ? 0xe0ac70 : 0x3a2414) : e === 3 ? BRASS[2] : mix(WOOD[1], WOOD[3], vn(x * 0.04, y * 0.5, 8) * 0.7 + (y - 8) / H * 0.4)); }
+  for (const x of [8, w - 9]) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) P.put(x + i, 19 + j, i + j < 0 ? BRASS[0] : BRASS[2]);
   P.done();
   return key;
 }

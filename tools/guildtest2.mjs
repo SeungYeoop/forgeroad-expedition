@@ -25,7 +25,7 @@ try {
   await G(`g.reg = 1; g.first = 1; m._giveGold(5000); window.__game.scene.stop("Title"); window.__game.scene.start("Hub", { hall: 1 });`);
   await sleep(4000);
   if (mode === "ui") {
-    for (const [x, n] of [[1640, "h_map"], [1960, "h_yard"], [2200, "h_wall"]]) { await ev(`(() => { const h = window.__hub; h.player.body.x = ${x}; h.cameras.main.centerOn(${x}, 180); })()`); await sleep(1500); await shot(n); }
+    for (const [x, n] of [[2080, "h_map"], [160, "h_yard"], [1208, "h_wall"]]) { await ev(`(() => { const h = window.__hub; h.player.body.x = ${x}; h.cameras.main.centerOn(${x}, 180); })()`); await sleep(1500); await shot(n); }
     await G(`g.rank = 3; g.fame = 1500; g.perks = [0, 1, 0]; g.st = { fist: 80 }; g.fallen = [{ name: "오둔", rank: 2 }, { name: "리프", rank: 1 }]; for (let i = 0; i < 3; i++) GU.openDungeon(g); g.flood = { g0_1: 2 }; g.pack = { zid: "g1_0", zname: "그래스메어", items: ["W01"], left: 2 }; const s = m._save(); s.seen = { g1_0: 1, g0_m1: 1, g0_1: 1, gm1_0: 1 }; return g.dg.length;`).then((r) => console.log("dg", r));
     for (const [fn, n] of [["openGuildTavern", "w_tavern"], ["openGuildMap", "w_map"], ["openGuildYard", "w_yard"], ["openGuildPlates", "w_plates"]]) {
       console.log(n, await G(`const h = window.__hub; h.panelOpen?.close?.(); h.panelOpen = m.${fn}(h, () => (h.panelOpen = null)); return 1;`));
@@ -36,8 +36,8 @@ try {
     await G(`const h = window.__hub; h.panelOpen.close(); g.duelWon = 3; h.panelOpen = m.openGuildYard(h, () => (h.panelOpen = null));`);
     await sleep(1800);
     await shot("w_yard_pick");
-    await send("Input.dispatchMouseEvent", { type: "mousePressed", x: (70 + 300) * 2, y: (18 + 96) * 2, button: "left", clickCount: 1 });
-    await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: (70 + 300) * 2, y: (18 + 96) * 2, button: "left", clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", x: (30 + 418) * 2, y: (18 + 110) * 2, button: "left", clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: (30 + 418) * 2, y: (18 + 110) * 2, button: "left", clickCount: 1 });
     await sleep(3200); await shot("w_yard_rise"); await sleep(3000); await shot("w_yard_after");
     console.log("rise", await G("return g.rank + ' perks ' + g.perks.join();"));
     // 새 의뢰 종류 종이

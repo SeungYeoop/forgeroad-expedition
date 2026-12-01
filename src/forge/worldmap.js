@@ -3,6 +3,7 @@
 import { ZONES, cell, HUB_ID, dangerOf, isLocked, isSealed, LAYER_NAME, zoneOfPocket } from "./zones.js";
 import * as ALB from "./albkit.js";
 import { MW, MH, mix, HUBPAL, buildStatic } from "./worldmap_gen.js";
+import { stakePinKey, burnKey } from "./guildart2.js";
 
 const zoneOf = (gx, gy) => (gx === 3 && gy === 3 ? HUB_ID : cell(gx - 3, gy - 3));
 const palOf = (z) => (z === HUB_ID || !z ? HUBPAL : z.reg?.pal ?? HUBPAL);
@@ -190,6 +191,36 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
     }
   }
   curK = -1;
+  // 길드 소식: 던전 말뚝 · 범람 · 죽은 자리 짐 (2026-12-01)
+  const GD = extra.guild, news = {}, kOfId = (id) => { const z = ZONES.find((q) => q.id === id); return z ? kOf(z) : -1; };
+  const note = (k, s) => (news[k] = news[k] ? `${news[k]}\n${s}` : s);
+  const DCOL = [0x8a8a8a, 0x8a8a8a, 0x5aa07a, 0x4a82c8, 0x8a5ac0, 0xd06a3a, 0xd8a830];
+  for (const [zid, n] of Object.entries(GD?.flood ?? {})) {
+    const k = kOfId(zid), a = AN[k];
+    if (!a) continue;
+    const m = mark(hud.add.image(0, 0, burnKey(hud)).setScale(0.8), a.x, a.y, 3.2);
+    m.oy = -20;
+    note(k, `범람, 출정 ${n}번 동안`);
+  }
+  for (const d of GD?.dg ?? []) {
+    const k = kOfId(d.zid), a = AN[k];
+    if (!a) continue;
+    const m = mark(hud.add.image(0, 0, stakePinKey(hud, DCOL[d.rank], d.sealed)).setOrigin(0.45, 1), a.x, a.y, 4.4);
+    m.oy = -4;
+    const t = mark(ct(hud, 0, 0, d.rk, "tiny", "#fff4d8", DS).setOrigin(0.5, 0), a.x, a.y, 4.6);
+    (t.ox = 6), (t.oy = -33);
+    note(k, `${d.kind}, ${d.sealed ? "봉쇄 " : ""}${d.rk}급, 남은 출정 ${d.left}번${d.can ? "" : ", 아직 들어갈 수 없다"}`);
+  }
+  if (GD?.pack) {
+    const k = kOfId(GD.pack.zid), a = AN[k];
+    if (a) {
+      const gp = hud.add.graphics();
+      for (const [c, o] of [[0x1a0806, 1], [0xe04a3a, 0]]) for (let i = -4; i <= 4; i++) gp.fillStyle(c).fillRect(i - o, i - o, 2 + o * 2, 2 + o * 2).fillRect(i - o, -i - o, 2 + o * 2, 2 + o * 2);
+      const m = mark(gp, a.x, a.y, 4.5);
+      (m.ox = -14), (m.oy = -10);
+      note(k, `내 짐 ${GD.pack.items.length}개, 출정 ${GD.pack.left}번 안에`);
+    }
+  }
   // 지금 위치: 붉은 표식 (알비온 지도 표식)
   const ha = AN[hk] ?? { x: MW / 2, y: MH / 2 };
   const pinG = hud.add.graphics();
@@ -198,7 +229,8 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
   pinG.fillStyle(0xf06a4a).fillRect(-2, -15, 1, 9);
   const pin = mark(pinG, ha.x, ha.y - 4, 6);
   const bob = { v: 0 };
-  hud.tweens.add({ targets: bob, v: -3, duration: 600, yoyo: !0, repeat: -1, ease: "Sine.easeInOut", onUpdate: () => ((pin.dy = bob.v), place(pin)) });
+  const bobT = hud.tweens.add({ targets: bob, v: -3, duration: 600, yoyo: !0, repeat: -1, ease: "Sine.easeInOut", onUpdate: () => pinG.active && ((pin.dy = bob.v), place(pin)) });
+  pinG.once("destroy", () => bobT.remove());
   function place(m) {
     const x = Math.round(VX + V.x + m.wx * V.z + (m.ox ?? 0)), y = Math.round(VY + V.y + m.wy * V.z + (m.oy ?? 0) + m.dy);
     // 보이는지는 기준점으로 정한다 (이름 띠와 글자가 따로 사라지지 않게)
@@ -233,9 +265,10 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
   const tipBg = add(hud.add.rectangle(0, 0, 10, 10, 0x141318, 0.92).setOrigin(0).setStrokeStyle(1, 0x5a5048).setVisible(!1), 7);
   const tipT = add(ct(hud, 0, 0, "", "tiny", "#e2bf98", DS).setVisible(!1), 8);
   const tipS = add(ct(hud, 0, 0, "", "tiny", "#a89a8a", DS).setVisible(!1), 8);
+  const tipN = add(ct(hud, 0, 0, "", "tiny", "#ffc890", { ...DS, lineSpacing: 2 }).setVisible(!1), 8);
   const hit = add(hud.add.zone(VX, VY, VW, VH).setOrigin(0).setInteractive(), 5);
   let last = -2, drag = null;
-  const hideTip = () => (tipBg.setVisible(!1), tipT.setVisible(!1), tipS.setVisible(!1));
+  const hideTip = () => (tipBg.setVisible(!1), tipT.setVisible(!1), tipS.setVisible(!1), tipN.setVisible(!1));
   const hide = () => ((last = -2), hov.setVisible(!1), hideTip());
   const hover = (p) => {
     const px = Math.floor((p.x - VX - V.x) / V.z), py = Math.floor((p.y - VY - V.y) / V.z);
@@ -248,6 +281,7 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
       const z = zoneOf(k % 7, (k / 7) | 0), v = vis(k);
       const hb = hlKey(hud, k, 0xfff4d8);
       hov.setTexture(hb.key).setPosition(hb.x0, hb.y0).setVisible(k !== hk);
+      tipN.setText(news[k] ?? "");
       if (z === HUB_ID) (tipT.setText("갈림길 요새").setColor("#f0d898"), tipS.setText("거점 · 안전 지대").setColor("#a89a8a"));
       else if (!z) (tipT.setText(""), tipS.setText(""));
       else {
@@ -257,8 +291,9 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
       }
     }
     if (k < 0) return;
-    const w = Math.max(tipT.width, tipS.width) + 12, tx = Math.min(VX + VW - w, p.x + 10), ty = Math.max(VY, p.y - 30);
-    tipBg.setPosition(tx, ty).setSize(w, 28).setVisible(!!tipT.text);
+    const nh = news[k] ? tipN.height + 2 : 0, w = Math.max(tipT.width, tipS.width, news[k] ? tipN.width : 0) + 12, tx = Math.min(VX + VW - w, p.x + 10), ty = Math.max(VY, p.y - 30 - nh);
+    tipN.setPosition(tx + 6, ty + 27).setVisible(!!news[k] && !!tipT.text);
+    tipBg.setPosition(tx, ty).setSize(w, 28 + nh).setVisible(!!tipT.text);
     tipT.setPosition(tx + 6, ty + 3).setVisible(!!tipT.text);
     tipS.setPosition(tx + 6, ty + 15).setVisible(!!tipT.text);
   };

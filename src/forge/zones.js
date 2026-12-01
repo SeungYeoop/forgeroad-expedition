@@ -190,8 +190,8 @@ export const roll = (...a) => hash(...a) / 4294967296;
   }
   // 승급 결투장 (길드): 어느 구역에도 붙지 않은 작은 자리
   {
-    const base = CELLS[key(1, 0)], d = { id: "d_duel", kind: "dungeon", x: 0, y: 0, ring: 1, lvl: 0, c0: c, c1: c + POCKET, name: "길드 결투장", short: "결투장", duel: 1 };
-    const reg = { ...base.reg, id: "w_duel", name: "길드 결투장", start: d.c0 * VT - ME, end: d.c1 * VT - ME, boss: null, enemies: [], elites: [], layers: {}, zone: d, eliteChance: 0, density: 0 };
+    const base = CELLS[key(1, 0)], d = { id: "d_duel", kind: "dungeon", x: 0, y: 0, ring: 1, lvl: 0, c0: c, c1: c + POCKET, name: "길드 승급장", short: "승급장", duel: 1 };
+    const reg = { ...base.reg, id: "w_duel", name: "길드 승급장", start: d.c0 * VT - ME, end: d.c1 * VT - ME, boss: null, enemies: [], elites: [], layers: {}, zone: d, eliteChance: 0, density: 0 };
     d.reg = reg;
     ZONES.push(d), FR_WORLD.push(reg);
   }

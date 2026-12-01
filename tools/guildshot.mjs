@@ -40,15 +40,15 @@ try {
   await at(1826); await sleep(900); await shot("1_out");
   t = Date.now(); await F(); await sleep(600); await hubReady(); console.log("hall ms", Date.now() - t);
   await shot("2_hall_a");
-  await at(680); await sleep(1200); await shot("2_hall_b");
-  await at(1320); await sleep(1200); await shot("2_hall_c");
+  await at(800); await sleep(1200); await shot("2_hall_b");
+  await at(480); await sleep(1200); await shot("2_hall_c");
   // 접수대 등록
-  await at(360); await sleep(800); await F(); await sleep(1800); await shot("3_desk_new");
+  await at(1440); await sleep(800); await F(); await sleep(1800); await shot("3_desk_new");
   await click(320, 200); await sleep(3600); await shot("3_desk_reg");
   console.log("reg", await ev("JSON.stringify(window.FG ? 0 : 1)"), await ev("(() => { const g = JSON.parse(localStorage.forgeroad_save).fr.guild; return g.reg + ' ' + g.board.length; })()"));
   await ESC(); await sleep(500);
   // 게시판
-  await at(680); await sleep(800); await F(); await sleep(5000); await shot("4_board");
+  await at(800); await sleep(800); await F(); await sleep(5000); await shot("4_board");
   const G = (e) => ev(`(() => { const g = JSON.parse(localStorage.forgeroad_save).fr.guild; return ${e}; })()`);
   const slots = JSON.parse(await G("JSON.stringify(g.board.map(q => [q.slot, q.kind]))"));
   const CELLS = [[0, 0, 80, 96], [0, 99, 82, 91], [84, 0, 120, 72], [86, 75, 116, 115], [207, 0, 74, 97], [206, 100, 76, 90], [285, 0, 108, 74], [286, 77, 104, 113], [396, 0, 64, 100], [393, 103, 67, 87]];
@@ -63,19 +63,19 @@ try {
   // 납품: 전리품을 가방에 넣고 감정대
   console.log(await ev(`(() => { const s = window.__game.registry; const sv = window.__save ?? null; return String(!!sv); })()`));
   console.log("give", await ev(`(async () => { const m = await import("/src/forge/glue.js"); const d = m._save(), g = m._guild(); const q = g.mine.find(q => q.kind === "deliver"); (d.bag ??= []).push("LT:" + q.lid + "*" + (q.n + 2)); const k = g.mine.find(q => q.kind === "hunt"); for (let i = 0; i < k.n; i++) m._GU.noteKill(g, k.mid); return q.lid; })()`));
-  await at(1000); await sleep(800); await F(); await sleep(1500); await shot("7_appraise");
+  await at(1760); await sleep(800); await F(); await sleep(1500); await shot("7_appraise");
   await click(470, 183, "right"); await sleep(900); await shot("7_appraise_full");
   await click(8 + 48, 30 + 140); await sleep(900); await shot("7_appraise_stamp"); await sleep(1800); await shot("7_appraise_done");
   console.log("after deliver", await G("g.done + ' fame ' + g.fame + ' pick ' + g.pick"), await ev("JSON.parse(localStorage.forgeroad_save).gold"));
   await ESC(); await sleep(500);
-  await at(360); await sleep(700); await F(); await sleep(1500); await shot("8_pick");
+  await at(1440); await sleep(700); await F(); await sleep(1500); await shot("8_pick");
   await click(80 + 190, 18 + 208); await sleep(1500); await shot("9_papers");
   console.log("bag", await ev("JSON.stringify(JSON.parse(localStorage.forgeroad_save).fr.bag)"));
   await click(80 + 264, 18 + 178 + 25); await sleep(420); await shot("9_stamp"); await sleep(1600); await shot("9_after");
   await click(80 + 60, 18 + 210); await sleep(700); await shot("10_book");
   await ESC(); await sleep(300); await ESC(); await sleep(500);
   console.log("panel", await ev("String(window.__hub.panelOpen)"));
-  t = Date.now(); await at(96); await sleep(800); await F(); await sleep(600); await hubReady(); console.log("back ms", Date.now() - t, "x", await ev("window.__hub.player.x"));
+  t = Date.now(); await at(1120); await sleep(800); await F(); await sleep(600); await hubReady(); console.log("back ms", Date.now() - t, "x", await ev("window.__hub.player.x"));
   await shot("11_back");
 } finally {
   console.log(JSON.stringify({ errors }));

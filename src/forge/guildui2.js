@@ -1,16 +1,12 @@
-// 길드 창 2 (2026-11-30): 술집(소문 · 내기) · 지도 탁자(던전 · 범람) · 결투장(승급 · 패시브) · 명패 벽(순위)
+// 길드 창 2 (2026-11-30): 술집(소문 · 내기) · 승급장(승급 · 패시브) · 명패 벽(순위). 지도 탁자는 M 지도를 쓴다 (glue openGuildMap)
 import * as GU from "./guild.js";
 import * as GA from "./guildart.js";
 import * as G2 from "./guildart2.js";
 import * as PK from "./passives.js";
 import * as ALB from "./albkit.js";
-import * as ZN from "./zones.js";
 import { makeWin, frameOf2 as frame, INK, INK2, RED, R, K, st, save, yt, coins } from "./guildui.js";
 import { place } from "./guildface.js";
-import { DUNGEON_KIND, dungeonKind } from "./archi_dungeon.js";
-import { HABITS } from "./guild.js";
 
-void HABITS;
 const CHALK = "#e8eadc", CHALK2 = "#a8b4a8";
 const pay = (n) => ((R().it.data.gold ?? 0) >= n ? ((R().it.data.gold -= n), save(), !0) : !1);
 
@@ -79,86 +75,82 @@ function drawTavern(W) {
   const sayT = W.t(OX + T.W / 2, OY + 294, W.say ?? KEEP[Math.min(3, GU.trustLv(g, "barkeep"))], "small", ALB.C.ink).setOrigin(0.5, 0);
 }
 
-// ══ 지도 탁자 ══
-export const openMapTable = (sc, cl) => makeWin(sc, drawMap, cl);
-const DCOL = [0x8a8a8a, 0x8a8a8a, 0x5aa07a, 0x4a82c8, 0x8a5ac0, 0xd06a3a, 0xd8a830];
-function drawMap(W) {
-  const h = W.h, g = st(), M = G2.MT, OX = Math.round((R().ot - M.W) / 2), OY = Math.round((R().xt - M.H) / 2), [gx, gy, cw, ch] = M.cell;
-  W.img(OX, OY, G2.mapTableKey(h), 91);
-  frame(W, OX, OY, M.W, M.H), W.closeBtn(OX + M.W - 16, OY + 4);
-  W.add(h.add.image(OX + 40, OY + 60, GA.candleKey(h)).setDepth(92)), W.flame(OX + 40, OY + 46, 92.2);
-  const gr = W.add(h.add.graphics().setDepth(91.5)), N = 3;
-  const pos = (x, y) => [OX + gx + (x + N) * cw, OY + gy + (y + N) * ch];
-  gr.lineStyle(1, 0x8a6a3a, 0.35);
-  for (let i = 0; i <= 7; i++) gr.lineBetween(OX + gx + i * cw, OY + gy, OX + gx + i * cw, OY + gy + 7 * ch).lineBetween(OX + gx, OY + gy + i * ch, OX + gx + 7 * cw, OY + gy + i * ch);
-  const [hx, hy] = pos(0, 0);
-  W.add(h.add.image(hx + cw / 2, hy + ch / 2, GA.sealKey(h, 0x2c4468, 9)).setDepth(92));
-  const tip = W.t(0, 0, "", "tiny", INK, {}, 96), tb = W.add(h.add.graphics().setDepth(95.9));
-  const showTip = (x, y, s) => { tip.setText(s); const w = tip.width + 16, hh = tip.height + 12, X = Math.min(OX + M.W - w - 12, Math.max(OX + 12, x - w / 2)), Y = y - hh - 6 < OY + 8 ? y + 30 : y - hh - 6; tip.setPosition(X + 8, Y + 6); tb.clear().fillStyle(0x1c110a, 0.5).fillRect(X + 2, Y + 3, w, hh).fillStyle(0xf2e4bf, 1).fillRect(X, Y, w, hh).lineStyle(1, 0x7a5426).strokeRect(X + 0.5, Y + 0.5, w - 1, hh - 1); };
-  const hideTip = () => (tip.setText(""), tb.clear());
-  const seen = K().sd().seen ?? {};
-  for (const z of Object.values(ZN.CELLS)) {
-    const [x, y] = pos(z.x, z.y), sealed = ZN.isSealed(z.id), d = GU.dgAt(g, z.id), fl = g.flood[z.id];
-    if (sealed) gr.fillStyle(0x5a3a1a, 0.16).fillRect(x + 1, y + 1, cw - 1, ch - 1);
-    else seen[z.id] && gr.fillStyle([0, 0x6aa0d8, 0xe0b040][z.ring] ?? 0x888888, 0.14).fillRect(x + 1, y + 1, cw - 1, ch - 1);
-    if (!sealed && seen[z.id]) W.t(x + cw / 2, y + ch - 10, z.name.length > 5 ? z.name.slice(0, 5) : z.name, "tiny", INK2, {}, 91.8).setOrigin(0.5, 0).setScale(1);
-    if (fl) { W.add(h.add.image(x + cw / 2, y + ch / 2, G2.burnKey(h)).setDepth(91.9)); W.glow(x + cw / 2, y + ch / 2, 0xff6a20, 1.8, 0.4, 92, 600); }
-    if (d) {
-      const pin = W.add(h.add.image(x + cw / 2, y + ch / 2 + 4, G2.stakePinKey(h, DCOL[d.rank], d.sealed)).setOrigin(0.45, 1).setDepth(92.4));
-      W.t(x + cw / 2 + 4, y + ch / 2 - 23, GU.RANKS[d.rank], "tiny", "#fff4d8", { dark: 1 }, 92.6).setOrigin(0.5, 0);
-      const zn = W.add(h.add.zone(x, y - 8, cw, ch + 8).setOrigin(0).setInteractive().setDepth(93));
-      zn.on("pointerover", () => (pin.setY(y + ch / 2 + 1), showTip(x + cw / 2, y, `${d.zname}\n${DUNGEON_KIND[dungeonKind(d.zid)]}\n${d.sealed ? "봉쇄 " : ""}${GU.RANKS[d.rank]}급, 남은 출정 ${d.left}번${GU.dgCan(g, d) ? "" : "\n아직 들어갈 수 없다"}`)));
-      zn.on("pointerout", () => (pin.setY(y + ch / 2 + 4), hideTip()));
-    } else if (fl) {
-      const zn = W.add(h.add.zone(x, y, cw, ch).setOrigin(0).setInteractive().setDepth(93));
-      zn.on("pointerover", () => showTip(x + cw / 2, y, `${z.name}\n범람, 출정 ${fl}번 동안`)), zn.on("pointerout", hideTip);
-    }
-  }
-  // 죽은 자리의 짐
-  if (g.pack) { const z = ZN.BY_ID[g.pack.zid]; if (z) { const [x, y] = pos(z.x, z.y); W.t(x + 8, y + 4, "✕", "small", RED, {}, 92.8); const zn = W.add(h.add.zone(x, y, cw, ch).setOrigin(0).setInteractive().setDepth(92.9)); zn.on("pointerover", () => showTip(x + cw / 2, y, `${g.pack.zname}\n내 짐 ${g.pack.items.length}개, 출정 ${g.pack.left}번 안에`)), zn.on("pointerout", hideTip); } }
-  // 왼쪽 · 오른쪽에 놓인 전령 쪽지
-  const D = GU.dgOpen(g);
-  W.img(OX + 14, OY + 84, GA.sheetKey(h, 72, 150, 3), 92);
-  W.t(OX + 50, OY + 94, "전령 보고", "tiny", INK, {}, 92.5).setOrigin(0.5, 0);
-  D.length ? D.forEach((d, i) => { W.t(OX + 22, OY + 112 + i * 38, `${d.zname}`, "tiny", INK, {}, 92.5); W.t(OX + 22, OY + 123 + i * 38, `${d.sealed ? "봉쇄 " : ""}${GU.RANKS[d.rank]}급`, "tiny", INK2, {}, 92.5), W.t(OX + 80, OY + 123 + i * 38, `${d.left}번`, "tiny", d.left <= 1 ? RED : INK2, {}, 92.5).setOrigin(1, 0); }) : W.t(OX + 22, OY + 114, "새 소식 없음", "tiny", INK2, {}, 92.5);
-  const fl = Object.entries(g.flood);
-  if (fl.length) { W.img(OX + 456, OY + 130, GA.sheetKey(h, 72, 20 + fl.length * 28, 6), 92); W.t(OX + 492, OY + 138, "범람", "tiny", RED, {}, 92.5).setOrigin(0.5, 0); fl.forEach(([z, n], i) => { W.t(OX + 464, OY + 152 + i * 24, ZN.BY_ID[z]?.name ?? z, "tiny", INK, {}, 92.5), W.t(OX + 520, OY + 152 + i * 24 + 10, `${n}번`, "tiny", INK2, {}, 92.5).setOrigin(1, 0); }); }
-}
-
-// ══ 결투장 ══
+// ══ 승급장 (2026-12-01): 왼쪽 방 = 지금 명패 → 다음 명패 · 세 걸음(명성 → 시험관 → 두루마리) · 승급하면 얻는 것, 오른쪽 = 두루마리 셋과 시험관 ══
 export const openYard = (sc, cl) => makeWin(sc, drawYard, cl);
 function drawYard(W) {
   const h = W.h, g = st(), Y = G2.YD, OX = Math.round((R().ot - Y.W) / 2), OY = Math.round((R().xt - Y.H) / 2);
   W.img(OX, OY, G2.yardKey(h), 91);
-  for (const [x, y] of Y.torch) { W.add(h.add.image(OX + x, OY + y - 10, GA.wallLampKey(h)).setOrigin(0.5, 0).setDepth(91.3)); W.glow(OX + x, OY + y + 10, 0xffa040, 4, 0.45, 91.4, 560); }
+  for (const [x, y] of Y.torch) { W.add(h.add.image(OX + x, OY + y - 10, GA.wallLampKey(h)).setOrigin(0.5, 0).setDepth(91.3)); W.glow(OX + x, OY + y + 10, 0xffa040, 4, 0.4, 91.4, 560); }
   frame(W, OX, OY, Y.W, Y.H), W.closeBtn(OX + Y.W - 16, OY + 4);
-  // 시험관: 게임 속 사람 그림
-  const tier = Math.min(5, g.rank), id = GU.EXAM[tier], mx = OX + Y.man[0], my = OY + Y.man[1];
-  W.add(h.add.ellipse(mx, my, 60, 12, 0x0a0604, 0.45).setDepth(91.6));
-  K().foeEnsure(h, id);
-  const key = `e_${id}`;
-  if (h.textures.exists(key)) { const s = W.add(h.add.sprite(mx, my + 1, key, K().foeFrame(id, "idle", 0)).setOrigin(0.5, 1).setScale(2.5).setDepth(91.8)); let k = 0; const ev = h.time.addEvent({ delay: 160, loop: !0, callback: () => s.active ? s.setFrame(K().foeFrame(id, "idle", ++k % 8)) : ev.remove() }); W.man = s; }
-  W.t(mx, my + 10, GU.EXAM_NAME[tier], "small", "#f0d8a8", { dark: 1 }, 92).setOrigin(0.5, 0);
-  const won = g.duelWon === g.rank, can = GU.canRise(g) && !won && g.duelCd <= 0;
-  const say = W.say ?? (g.rank >= 6 && !won ? "“더 가르칠 것이 없다.”" : won ? "“졌다. 벽의 두루마리에서 하나를 골라라.”" : can ? "“준비됐으면 모래로 들어와라.”" : g.duelCd > 0 ? `“다친 데부터 낫게. 출정 ${g.duelCd}번 뒤에 다시 와라.”` : "“명성이 모자라다. 이름부터 알리고 와라.”");
-  W.img(OX + 150, OY + 284, ALB.parchKey(h, 330, 32, { seed: 61, tone: -0.03 }), 93);
-  W.t(OX + 315, OY + 294, say, "small", ALB.C.ink).setOrigin(0.5, 0);
-  if (can) W.pill(OX + 36, OY + 290, 84, "결투 신청", () => { W.busy = 1; W.play("bossRoar", 0.4); W.man && h.tweens.add({ targets: W.man, x: mx + 30, duration: 300, yoyo: !0 }); h.time.delayedCall(500, () => { const sc = W.sc; W.busy = 0; W.close(); K().goDuel(sc); }); }, "red", 96);
-  // 두루마리 셋: 고를 차례면 다음 등급 것, 아니면 배운 것과 다음 것 미리 보기 (아래 단추로 등급을 넘긴다)
-  const show = won ? g.rank : Math.max(0, Math.min(5, W.tab ?? Math.min(5, g.rank)));
-  if (!won) for (let i = 0; i < 6; i++) {
-    const x = OX + 186 + i * 38, y = OY + 176, on = i === show, had = g.perks[i] != null;
-    const p = W.add(h.add.image(x, y, GA.plateKey(h, GU.PLATE_COL[i + 1], i + 1)).setScale(0.62).setDepth(92).setInteractive({ useHandCursor: !0 }).setAlpha(had ? 1 : 0.55));
-    W.t(x, y + 2, GU.RANKS[i + 1], "tiny", i === 5 ? "#ffd0d8" : "#2a1a10", {}, 92.4).setOrigin(0.5, 0.5);
-    on && W.glow(x, y, 0xffe0a0, 1, 0.5, 91.9, 700);
-    p.on("pointerdown", () => W.busy || ((W.tab = i), W.play("click"), W.render()));
+  const top = g.rank >= 6, tier = Math.min(5, g.rank), won = !top && g.duelWon === g.rank, need = GU.RANK_FAME[Math.min(6, g.rank + 1)], fameOk = top || g.fame >= need, rest = g.duelCd > 0 && !won && fameOk;
+  const can = !top && fameOk && !won && g.duelCd <= 0, step = top ? 4 : won ? 3 : fameOk ? 2 : 1;
+  // ── 왼쪽 방 ──
+  const [px0, py0, pw, ph] = Y.post, X = OX + px0, T = OY + py0, MX = X + pw / 2;
+  W.add(h.add.image(X + 3, T + 4, ALB.parchKey(h, pw, ph, { seed: 83, tone: 0.08 })).setOrigin(0).setTint(0x000000).setAlpha(0.4).setDepth(91.9));
+  W.img(X, T, ALB.parchKey(h, pw, ph, { seed: 83, tone: 0.08 }), 92);
+  for (const [nx, ny] of [[10, 9], [pw - 11, 9], [10, ph - 11], [pw - 11, ph - 11]]) W.add(h.add.image(X + nx, T + ny, GA.nailKey(h)).setDepth(92.4));
+  W.t(MX, T + 9, top ? "가장 높은 명패" : "다음 명패로 승급", "body", INK, { stroke: INK, strokeThickness: 1 }).setOrigin(0.5, 0);
+  // 명패: 지금 → 다음
+  const plate = (x, r, on) => {
+    const p = W.add(h.add.image(x, T + 54, GA.plateKey(h, GU.PLATE_COL[r], r)).setDepth(93));
+    W.t(x, T + 56, GU.RANKS[r], "body", r === 6 ? "#ffd0d8" : "#2a1a10", { fontStyle: "bold" }, 93.5).setOrigin(0.5, 0.5);
+    W.t(x, T + 76, `${GU.RANKS[r]}급 ${GU.PLATE[r]} 명패`, "tiny", INK, {}, 93.5).setOrigin(0.5, 0);
+    return p;
+  };
+  if (top) plate(MX, 6, 1);
+  else {
+    plate(X + 62, g.rank, 0);
+    W.glow(X + pw - 62, T + 54, 0xffd070, 2, fameOk ? 0.6 : 0.3, 92.8, 800), plate(X + pw - 62, g.rank + 1, 1);
+    const ar = W.add(h.add.graphics().setDepth(93)), ax = MX - 13, ay = T + 54;
+    for (const [c, o] of [[0x3a1a10, 1], [0xa8402a, 0]]) ar.fillStyle(c).fillRect(ax - o, ay - 2 - o, 16 + o, 5 + o * 2).fillTriangle(ax + 14, ay - 8 - o, ax + 14, ay + 8 + o, ax + 27 + o, ay);
   }
+  const line = (y) => { for (const o of ALB.groove(h, X + 12, y, pw - 24, 93)) W.add(o); };
+  line(T + 90);
+  // 세 걸음
+  if (!top) {
+    const row = (i, y, label, val, vcol, done) => {
+      const on = step === i;
+      on && W.add(h.add.rectangle(X + 9, y - 4, pw - 18, i === 1 ? 37 : 25, 0xa8402a, 0.13).setOrigin(0).setDepth(92.6));
+      if (done) W.add(h.add.image(X + 23, y + 7, GA.sealKey(h, 0x3a7a4a, 8)).setDepth(93.5));
+      else { const c = W.add(h.add.graphics().setDepth(93.2)); c.fillStyle(on ? 0xa8402a : 0xb89a6a).fillCircle(X + 23, y + 7, 9).fillStyle(on ? 0xf4e4c0 : 0xe4cfa0).fillCircle(X + 23, y + 7, 7.5); W.t(X + 23, y + 7, String(i), "small", on ? RED : INK2, {}, 93.5).setOrigin(0.5, 0.5); }
+      W.t(X + 40, y + 2, label, "small", INK);
+      W.t(X + pw - 16, y + 3, val, "tiny", vcol).setOrigin(1, 0);
+    };
+    row(1, T + 100, "명성 모으기", `${yt(g.fame)} / ${yt(need)}`, fameOk ? "#2a6a34" : RED, fameOk);
+    W.img(X + 40, T + 117, ALB.gaugeKey(h, pw - 56, Math.min(1, g.fame / need)), 93);
+    row(2, T + 139, "시험관 이기기", won ? "이김" : rest ? `출정 ${g.duelCd}번 뒤` : GU.EXAM_NAME[tier], won ? "#2a6a34" : rest ? RED : INK, won);
+    row(3, T + 167, "두루마리 고르기", "패시브 하나", INK, 0);
+    line(T + 192);
+    W.t(X + 16, T + 199, "승급하면", "small", RED);
+    const s0 = GU.RANK_SLOTS[g.rank], s1 = GU.RANK_SLOTS[g.rank + 1], L = [["열리는 것", GU.RANK_OPEN[g.rank + 1]], ["맡는 의뢰", s0 === s1 ? `${s1}장` : `${s0}장에서 ${s1}장`]];
+    L.forEach(([a, b], i) => { W.t(X + 16, T + 217 + i * 15, a, "tiny", "#5a2418"), W.t(X + 74, T + 217 + i * 15, b, "tiny", INK); });
+  } else {
+    W.t(MX, T + 110, "더 오를 명패가 없다", "small", INK).setOrigin(0.5, 0);
+    W.t(X + 40, T + 150, "명성", "tiny", INK2), W.t(X + pw - 40, T + 150, yt(g.fame), "small", INK).setOrigin(1, 0);
+    W.t(X + 40, T + 172, "맡는 의뢰", "tiny", INK2), W.t(X + pw - 40, T + 172, `${GU.slotsOf(g)}장`, "small", INK).setOrigin(1, 0);
+  }
+  // 단추: 할 수 있으면 붉게, 아니면 까닭을 적어 흐리게
+  if (!top) {
+    const bx = X + 34, bw = pw - 68, by = T + ph - 36;
+    if (can) {
+      W.glow(MX, by + 9, 0xff8a50, 3, 0.4, 111, 700);
+      W.pill(bx, by, bw, "승급 결투", () => { W.busy = 1; W.play("bossRoar", 0.4); W.man && h.tweens.add({ targets: W.man, x: W.man.x + 30, duration: 300, yoyo: !0 }); h.time.delayedCall(500, () => { const sc = W.sc; W.busy = 0; W.close(); K().goDuel(sc); }); }, "red", 112);
+    } else {
+      W.img(bx, by, ALB.pillKey(h, bw, 17, "off"), 112);
+      W.t(bx + bw / 2, by + 4, won ? "두루마리를 골라라" : rest ? `출정 ${g.duelCd}번 뒤 다시` : `명성 ${yt(need - g.fame)} 모자람`, "tiny", "#c8b8a0", { dark: 1 }, 112.5).setOrigin(0.5, 0);
+    }
+  }
+  // ── 오른쪽: 간판 · 두루마리 ──
+  const show = won ? g.rank : Math.max(0, Math.min(5, W.tab ?? tier)), had = g.perks[show] != null, CX = OX + Y.scrolls[1][0];
+  W.img(CX - 92, OY + 2, G2.signKey(h, 184), 92);
+  W.t(CX, OY + 15, won ? "하나를 골라 배운다" : had ? `${GU.RANKS[show + 1]}급에서 배운 것` : `${GU.RANKS[show + 1]}급 승급 때 하나를 배운다`, "small", "#f4dca8", { dark: 1 }, 92.5).setOrigin(0.5, 0);
   PK.PERKS[show].forEach(([name, desc, sig], b) => {
-    const [sx, sy] = Y.scrolls[b], x = OX + sx - 46, y = OY + sy - 68, mine = g.perks[show] === b, dim = !won && g.perks[show] != null && !mine;
+    const [sx, sy] = Y.scrolls[b], x = OX + sx - 46, y = OY + sy - 68, mine = g.perks[show] === b, dim = !won && had && !mine;
     const im = W.img(x, y, G2.scrollKey(h, PK.BRANCH_COL[b], mine), 92).setInteractive({ useHandCursor: won || (dim && show < g.rank) });
+    won && W.glow(x + 46, y + 66, PK.BRANCH_COL[b], 4.4, 0.35, 91.8, 700 + b * 120);
     W.add(h.add.image(x + 46, y + 36, G2.sigilKey(h, sig, PK.BRANCH_COL[b])).setDepth(92.3).setAlpha(dim ? 0.5 : 1));
     W.t(x + 46, y + 58, name, name.length > 6 ? "tiny" : "small", INK, {}, 92.4).setOrigin(0.5, 0);
-    W.t(x + 46, y + 73, desc, "tiny", INK2, { align: "center", lineSpacing: -1, wordWrap: { width: 76, useAdvancedWrap: !0 } }, 92.4).setOrigin(0.5, 0);
+    W.t(x + 46, y + 73, desc, "tiny", INK2, { align: "center", lineSpacing: -1, wordWrap: { width: 82, useAdvancedWrap: !0 } }, 92.4).setOrigin(0.5, 0);
     dim && im.setTint(0xb0a898);
     mine && W.add(h.add.image(x + 80, y + 118, GA.sealKey(h, PK.BRANCH_COL[b], 8)).setDepth(92.6));
     im.on("pointerover", () => !dim && im.setTint(0xfff0d0)), im.on("pointerout", () => (dim ? im.setTint(0xb0a898) : im.clearTint()));
@@ -174,9 +166,27 @@ function drawYard(W) {
       }
     });
   });
-  // 계열 (같은 갈래 넷)
+  // 갈래 (같은 갈래 넷이면)
   const c = PK.counts(g.perks);
-  PK.BRANCH.forEach((n, b) => { const [sx] = Y.scrolls[b]; W.t(OX + sx, OY + 208, `${n} ${c[b]}/4`, "tiny", c[b] >= 4 ? "#ffe08a" : "#f0dcb0", { dark: 1, stroke: "#140e08", strokeThickness: 2 }, 92.4).setOrigin(0.5, 0); W.t(OX + sx, OY + 219, PK.SETS[b], "tiny", c[b] >= 4 ? "#ffe08a" : "#c8b48a", { dark: 1, stroke: "#140e08", strokeThickness: 2 }, 92.4).setOrigin(0.5, 0); });
+  PK.BRANCH.forEach((n, b) => { const [sx] = Y.scrolls[b]; const o = { dark: 1, stroke: "#140e08", strokeThickness: 2 }, col = c[b] >= 4 ? "#ffe08a" : "#e8d4a8"; W.t(OX + sx, OY + 178, `${n} ${c[b]}/4`, "tiny", col, o, 92.4).setOrigin(0.5, 0), W.t(OX + sx, OY + 188, PK.SETS[b], "tiny", col, o, 92.4).setOrigin(0.5, 0); });
+  // 등급별로 넘겨 보기
+  if (!won) for (let i = 0; i < 6; i++) {
+    const x = CX - 95 + i * 38, y = OY + 213, on = i === show, hd = g.perks[i] != null;
+    const p = W.add(h.add.image(x, y, GA.plateKey(h, GU.PLATE_COL[i + 1], i + 1)).setScale(0.62).setDepth(92).setInteractive({ useHandCursor: !0 }).setAlpha(hd || on ? 1 : 0.6));
+    W.t(x, y + 2, GU.RANKS[i + 1], "tiny", i === 5 ? "#ffd0d8" : "#2a1a10", {}, 92.4).setOrigin(0.5, 0.5);
+    on && W.glow(x, y, 0xffe0a0, 1.2, 0.6, 91.9, 700);
+    p.on("pointerdown", () => W.busy || ((W.tab = i), W.play("click"), W.render()));
+  }
+  // 시험관: 게임 속 사람 그림
+  const id = GU.EXAM[tier], mx = OX + Y.man[0], my = OY + Y.man[1];
+  W.add(h.add.ellipse(mx, my, 60, 12, 0x0a0604, 0.45).setDepth(91.6));
+  K().foeEnsure(h, id);
+  const key = `e_${id}`;
+  if (h.textures.exists(key)) { const s = W.add(h.add.sprite(mx, my + 1, key, K().foeFrame(id, "idle", 0)).setOrigin(0.5, 1).setScale(2.5).setDepth(91.8)); let k = 0; const ev = h.time.addEvent({ delay: 160, loop: !0, callback: () => s.active ? s.setFrame(K().foeFrame(id, "idle", ++k % 8)) : ev.remove() }); W.man = s; }
+  const say = W.say ?? (top ? "“더 가르칠 것이 없다.”" : won ? "“졌다. 두루마리에서 하나를 골라라.”" : can ? "“명성은 들었다. 나를 이기면 명패를 주마.”" : rest ? "“다친 데부터 낫게.”" : "“명성을 쌓고 오면 나와 겨룰 수 있다.”");
+  W.img(OX + 352, OY + 250, ALB.parchKey(h, 216, 52, { seed: 61, tone: -0.03 }), 93);
+  W.t(OX + 364, OY + 258, top ? "길드장 그림발드" : `시험관 ${GU.EXAM_NAME[tier]}`, "tiny", RED);
+  W.t(OX + 364, OY + 272, say, "small", ALB.C.ink, { wordWrap: { width: 196, useAdvancedWrap: !0 } });
 }
 // 배우기: 두루마리가 펄럭 → 사범이 한 번 베고 → 문양이 나에게 → 새 명패를 망치로
 function learn(W, tier, b, x, y) {

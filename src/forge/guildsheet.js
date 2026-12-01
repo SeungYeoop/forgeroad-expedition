@@ -127,7 +127,7 @@ const BOUNDS = new Map();
 export function boundsOf(h, key, fr) {
   const k = `${key}:${fr}`;
   if (BOUNDS.has(k)) return BOUNDS.get(k);
-  const f = h.textures.getFrame(key, fr), w = f.cutWidth, hh = f.cutHeight, c = document.createElement("canvas");
+  const f = fr === undefined ? h.textures.getFrame(key) : h.textures.getFrame(key, fr), w = f.cutWidth, hh = f.cutHeight, c = document.createElement("canvas");
   (c.width = w), (c.height = hh);
   const x = c.getContext("2d", { willReadFrequently: !0 });
   x.drawImage(f.source.image, f.cutX, f.cutY, w, hh, 0, 0, w, hh);
@@ -139,7 +139,7 @@ export function boundsOf(h, key, fr) {
   return r;
 }
 // 넓이 평균 축소: 칸마다 원래 점들의 평균색, 반 넘게 찬 칸만 남겨 또렷하게
-function shrink(b, dw, dh) {
+export function shrink(b, dw, dh) {
   const src = b.c.getContext("2d").getImageData(b.x0, b.y0, b.w, b.h).data, c = document.createElement("canvas");
   (c.width = dw), (c.height = dh);
   const x = c.getContext("2d"), im = x.createImageData(dw, dh);

@@ -30,13 +30,13 @@ try {
   await sleep(6000);
   await G(`g.rank = 5; g.mine = []; for (const k of ["hunt", "deliver", "survey", "bounty", "retrieve", "outlaw"]) { const q = GU.makeQuest(g, { kind: k, rank: k === "hunt" || k === "deliver" ? 0 : 4, zid: "g1_0" }); q && g.mine.push(q); } g.mine[0].have = 2; g.mine[2].have = 1; g.mine[3].due = 1;`);
   await sleep(4000); await shot("hall");
-  await click(100, 34); await shot("hall_fold"); await click(100, 34);
+  await click(60, 24); await shot("hall_fold"); await click(60, 24);
   await G(`g.mine = g.mine.slice(0, 4); const s = m._save(); s.owned = ["W01"]; s.equip.weapon = "W01"; m.setHubDest("R"); window.__hub.scene.start("Run");`);
   await sleep(2000); await waitRun(); await sleep(4000); await shot("run");
   await G(`const q = g.mine[0]; q.have++;`); await sleep(420); await shot("run_flash");
   const anim = `window.__run.player.sprite.anims.currentAnim?.key`;
-  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 100, y: 34 }); await sleep(200);
-  await click(100, 34); console.log("fold", await ev(q + ".fold"), "saved", await ev("localStorage.fr_questfold"), "anim", await ev(anim)); await shot("run_fold");
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 60, y: 24 }); await sleep(200);
+  await click(60, 24); console.log("fold", await ev(q + ".fold"), "saved", await ev("localStorage.fr_questfold"), "anim", await ev(anim)); await shot("run_fold");
   await key("j", "KeyJ", 74); console.log("J", await ev(q + ".fold"));
   await key("j", "KeyJ", 74); console.log("J", await ev(q + ".fold"));
   await key("Tab", "Tab", 9); await sleep(700); await shot("bag_run");

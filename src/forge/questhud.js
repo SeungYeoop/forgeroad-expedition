@@ -7,7 +7,7 @@ import * as ALB from "./albkit.js";
 import * as QA from "./questart.js";
 import { preloadRegion, ensure } from "./foes/core.js";
 
-const PX = 5, PY = 5;
+const PX = 7, PY = 5;
 const KCOL = { hunt: 0xd04a2c, deliver: 0xd8a83a, retrieve: 0x9ad0a0, survey: 0x8ab8f0, bounty: 0xe04a3a, outlaw: 0xb04a6a, urgent: 0xff7a30 };
 let R = null, K = null;
 // k: { sd, planOf(sc,z), zoneOf(sc), exitPos(world,z,at), spotOf(sc,z,u,deep) }
@@ -148,7 +148,7 @@ export function trackHub(sc, list) {
   return best ? mk(F(`exit${best.at}`), best.r, ZN.BY_ID[best.to]?.name ?? "") : null;
 }
 
-// ── 그리기 (2026-12-01 2판): 참나무 머리판 + 가죽 판. 머리판을 누르거나 J로 접고 편다 (접힘은 이 브라우저에 남는다) ──
+// ── 그리기 (2026-12-01 3판): 옅은 그늘 위 글과 그림만. 머리를 누르거나 J로 접고 편다 (접힘은 이 브라우저에 남는다) ──
 const FK = "fr_questfold";
 const DUE = (q) => q.due != null && q.due <= 1 && !GU.isReady(q);
 export class QuestHud {
@@ -158,12 +158,13 @@ export class QuestHud {
     try { fold = localStorage.getItem(FK) === "1" ? 1 : 0; } catch {}
     this.fold = fold;
     const put = (o, d) => o.setScrollFactor(0).setDepth(depth + d).setVisible(!1);
-    this.body = put(h.add.container(PX + 5, PY + QA.HEAD - 3), 0);
+    this.body = put(h.add.container(PX, PY + QA.HEAD + 4), 0);
     this.body.scaleY = fold ? 0 : 1;
-    this.head = put(h.add.image(PX, PY, QA.headKey(h)).setOrigin(0), 1);
-    this.title = put(R.ct(h, PX + 36, PY + 7, "의뢰", "small", "#f6e0b0", { ...ALB.darkStyle, stroke: "#1a0e06", strokeThickness: 2 }), 2);
-    this.count = put(R.ct(h, PX + QA.QW - 32, PY + 8, "", "tiny", "#d8bc88", { ...ALB.darkStyle, stroke: "#1a0e06", strokeThickness: 2 }).setOrigin(1, 0), 2);
-    this.btn = put(h.add.image(PX + QA.QW - 20, PY + 12, QA.foldKey(h, !fold, 0)), 2);
+    this.head = put(h.add.image(PX, PY + QA.HEAD - 3, QA.ruleKey(h)).setOrigin(0), 1);
+    this.headShade = put(h.add.image(0, 0, QA.shadeKey(h, 26)).setOrigin(0), -0.1);
+    this.title = put(R.ct(h, PX + 1, PY, "의뢰", "small", "#f0d8a0", { stroke: "#140b06", strokeThickness: 3 }), 2);
+    this.count = put(R.ct(h, PX + 28, PY + 1, "", "tiny", "#c8b088", { stroke: "#140b06", strokeThickness: 2 }), 2);
+    this.btn = put(h.add.image(PX + QA.QW - 8, PY + 7, QA.foldKey(h, !fold, 0)), 2);
     this.hit = put(h.add.zone(PX, PY, QA.QW, QA.HEAD).setOrigin(0).setInteractive({ useHandCursor: !0 }), 3);
     this.hit.on("pointerover", () => ((this.hov = 1), this.btn.setTexture(QA.foldKey(h, !this.fold, 1))));
     this.hit.on("pointerout", () => ((this.hov = 0), this.btn.setTexture(QA.foldKey(h, !this.fold, 0))));
@@ -189,33 +190,37 @@ export class QuestHud {
   }
   build(list, tg) {
     const h = this.h, B = this.body, W = QA.QW;
+    this.bodyH = list.length * QA.ROW + (tg ? QA.TROW : 0);
     h.tweens.killTweensOf(B.list);
     B.removeAll(!0);
     this.trackRow = -1;
     const ok = list.filter((r) => r.ok).length;
-    this.count.setText(`${ok} / ${list.length}`).setColor(ok ? "#a8f090" : "#d8bc88");
+    this.count.setText(`${ok}/${list.length}`).setColor(ok ? "#a8f090" : "#c8b088");
     if (!list.length) return;
-    const add = (o) => (B.add(o), o), T = (x, y, s, st, col) => add(R.ct(h, x, y, s, st, col, { ...ALB.darkStyle, stroke: "#140b06", strokeThickness: 2 }));
-    add(h.add.image(0, 0, QA.bodyKey(h, list.length)).setOrigin(0).setAlpha(0.95));
+    const add = (o) => (B.add(o), o), T = (x, y, s, col) => add(R.ct(h, x, y, s, "tiny", col, { stroke: "#140b06", strokeThickness: 2 }));
     const cut = (t, s, mw) => { while (s.length > 2 && t.width > mw) ((s = s.slice(0, -1)), t.setText(s + "…")); };
-    list.forEach((r, i) => {
-      const y = 4 + i * QA.ROW, { q } = r, on = tg?.row?.q.id === q.id, col = KCOL[r.k] ?? 0xd8a83a, X = 45, R1 = W - 22;
-      if (on) (this.trackRow = i), add(h.add.image(4, y, QA.trackKey(h)).setOrigin(0));
-      add(h.add.image(10, y + 2, QA.medalKey(h, r, col)).setOrigin(0));
-      r.ok && add(h.add.image(33, y + 25, QA.doneKey(h)));
-      const c = T(R1, y + 2, `${r.have}/${r.n}`, "tiny", r.ok ? "#a8f090" : "#ffe08a").setOrigin(1, 0);
-      const nm = T(X, y + 2, r.name, "tiny", r.ok ? "#c8e8b4" : on ? "#fff2cc" : "#ecd8ae");
-      cut(nm, r.name, R1 - X - c.width - 6);
-      // 둘째 줄: 쫓는 줄은 갈 곳과 거리, 다른 줄은 종류와 구역 (기한이 다 되어 가면 붉게)
-      const s2 = on ? tg.label ?? "" : r.ok ? (r.k === "deliver" ? "감정대에 납품" : "접수대에 보고") : DUE(q) ? "마지막 출정" : `${GU.KIND_KO[q.kind]}, ${q.zname}`;
-      const t2 = T(on ? X + 13 : X, y + 13, s2, "tiny", on ? "#ffcf70" : r.ok ? "#8ac878" : DUE(q) ? "#ff8a6a" : "#a8916c");
-      cut(t2, s2, on ? R1 - X - 13 - 36 : R1 - X);
-      add(h.add.image(X, y + 25, QA.barKey(h, R1 - X, r.n, r.have, r.ok ? 0x5ab046 : col)).setOrigin(0));
-      // 진행이 늘면 번쩍
+    const H = list.length * QA.ROW + (tg ? QA.TROW : 0) + 12;
+    add(h.add.image(-PX, -2, QA.shadeKey(h, H)).setOrigin(0));
+    let y = 0;
+    list.forEach((r) => {
+      const { q } = r, on = tg?.row?.q.id === q.id, col = KCOL[r.k] ?? 0xd8a83a, X = QA.IW + 6;
+      add(h.add.image(0, y, QA.picKey(h, r)).setOrigin(0).setAlpha(r.ok ? 0.75 : 1));
+      r.ok && add(h.add.image(QA.IW - 2, y + 18, QA.doneKey(h)));
+      const c = T(W, y + 3, `${r.have}/${r.n}`, r.ok ? "#a8f090" : DUE(q) ? "#ff9a7a" : "#ffe6a8").setOrigin(1, 0);
+      const nm = T(X, y + 3, r.name, r.ok ? "#b8dca6" : on ? "#fff4d8" : "#dccaa8");
+      cut(nm, r.name, W - X - c.width - 5);
+      add(h.add.image(X, y + 16, QA.barKey(h, W - X, Math.min(1, r.have / r.n), r.ok ? 0x5ab046 : col)).setOrigin(0));
+      // 진행이 늘면 그 줄만 잠깐 밝아진다
       if (this.was[q.id] != null && r.have > this.was[q.id]) {
-        const g = add(h.add.image(W / 2 - 5, y + 18, "vx_glow").setTint(r.ok ? 0x9cff8a : 0xffd070).setBlendMode(R.zt.BlendModes.ADD).setDisplaySize(W * 1.1, 60).setAlpha(0.75));
-        h.tweens.add({ targets: g, alpha: 0, duration: 650, ease: "Cubic.easeOut" });
-        h.tweens.add({ targets: c, scale: { from: 1.5, to: 1 }, duration: 260, ease: "Back.easeOut" });
+        const g = add(h.add.image(W * 0.55, y + 11, "vx_glow").setTint(r.ok ? 0x9cff8a : 0xffd070).setBlendMode(R.zt.BlendModes.ADD).setDisplaySize(W, 34).setAlpha(0.6));
+        h.tweens.add({ targets: g, alpha: 0, duration: 600, ease: "Cubic.easeOut" });
+      }
+      y += QA.ROW;
+      if (on) {
+        this.trackRow = y;
+        const t = T(X + 12, y - 3, tg.label ?? "", "#ffcf70");
+        cut(t, tg.label ?? "", W - X - 12 - 34);
+        y += QA.TROW;
       }
     });
     this.was = Object.fromEntries(list.map((r) => [r.q.id, r.have]));
@@ -243,7 +248,7 @@ export class QuestHud {
     const vis = !hide && this.list.length > 0;
     if (this.vis !== vis) {
       this.vis = vis;
-      for (const o of [this.body, this.head, this.title, this.count, this.btn, this.hit]) o.setVisible(vis);
+      for (const o of [this.body, this.head, this.headShade, this.title, this.count, this.btn, this.hit]) o.setVisible(vis);
     }
     const tg = this.target, A = this.arrow.clear(), M = this.mark.clear();
     if (!vis || !tg || this.trackRow < 0) return void this.distT.setVisible(!1);
@@ -251,16 +256,16 @@ export class QuestHud {
     const s = `${m}m`;
     this.distT.text !== s && this.distT.setText(s);
     // 펴져 있으면 그 줄에, 접혀 있으면 머리판에
-    const open = this.body.scaleY > 0.9, ry = PY + QA.HEAD - 3 + 4 + this.trackRow * QA.ROW;
-    const ax = open ? PX + 55 : PX + 76, ay = open ? ry + 19 : PY + 12, moving = !open && this.body.scaleY > 0.02;
-    this.distT.setOrigin(open ? 1 : 0, 0).setPosition(open ? PX + QA.QW - 17 : PX + 86, open ? ry + 13 : PY + 8).setVisible(!moving);
+    const open = this.body.scaleY > 0.9, ry = PY + QA.HEAD + 4 + this.trackRow;
+    const ax = open ? PX + QA.IW + 11 : PX + 66, ay = open ? ry + 3 : PY + 7, moving = !open && this.body.scaleY > 0.02;
+    this.distT.setOrigin(open ? 1 : 0, 0).setPosition(open ? PX + QA.QW : PX + 75, open ? ry - 3 : PY + 2).setVisible(!moving);
     const draw = (g, x, y, a, k, col, o) => {
       const c = Math.cos(a), n = Math.sin(a), P = (u, v) => [x + (u * c - v * n) * k, y + (u * n + v * c) * k];
       const tri = (k2, cc) => { const [a0, b0] = P(6 * k2, 0), [a1, b1] = P(-4 * k2, -5 * k2), [a2, b2] = P(-1.5 * k2, 0), [a3, b3] = P(-4 * k2, 5 * k2); g.fillStyle(cc, o).fillTriangle(a0, b0, a1, b1, a2, b2).fillTriangle(a0, b0, a2, b2, a3, b3); };
       tri(1.35, 0x1a0e06), tri(1, col);
     };
     const now = this.h.time.now;
-    moving || (m <= 2 ? (A.fillStyle(0x1a0e06).fillCircle(ax, ay, 4.5), A.fillStyle(0xffd060).fillCircle(ax, ay, 3)) : draw(A, ax, ay, Math.atan2(dy, dx), 0.9, 0xffd060, 1));
+    moving || (m <= 2 ? (A.fillStyle(0x1a0e06).fillCircle(ax, ay, 4.5), A.fillStyle(0xffd060).fillCircle(ax, ay, 3)) : draw(A, ax, ay, Math.atan2(dy, dx), 0.75, 0xffd060, 1));
     if (tg.y == null) return;
     // 화면 안이면 목표 위 갈매기표, 밖이면 화면 가장자리 화살표
     const z = cam.zoom || 1, sx = (tg.x - cam.worldView.x) * z, sy = (tg.y - cam.worldView.y) * z, pad = 26, VW = R.ot, VH = R.xt;
@@ -271,7 +276,7 @@ export class QuestHud {
       const cx = VW / 2, cy = VH / 2, ux = sx - cx, uy = sy - cy, k = Math.min((VW / 2 - pad) / Math.max(1, Math.abs(ux)), (VH / 2 - pad) / Math.max(1, Math.abs(uy)));
       let ex = cx + ux * k, ey = cy + uy * k;
       // 왼쪽 위 목록 · 왼쪽 아래 상태판 · 오른쪽 아래 지도를 가리지 않게
-      const bot = PY + QA.HEAD + (this.fold ? 0 : this.list.length * QA.ROW + 8) + 18;
+      const bot = PY + QA.HEAD + (this.fold ? 0 : this.bodyH ?? 0) + 22;
       ex < PX + QA.QW + 16 && ey < bot && (ux < 0 && Math.abs(ux) * (VH / VW) > Math.abs(uy) ? (ey = bot) : (ex = PX + QA.QW + 18));
       ex < 240 && ey > VH - 92 && (ey = VH - 92);
       ex > VW - 130 && ey > VH - 130 && (ey = VH - 132);

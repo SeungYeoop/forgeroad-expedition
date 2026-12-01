@@ -4618,18 +4618,18 @@ function albBag(h, B, add, slotBox, res, D) {
   B.gridBox = { x: WX + 6, y: WY + 126 + DN, w: WW - 12, h: VR * P, rows, VR };
   // ── 추정 가치 (알비온식 · 2026-12-01): 가방 + 장착한 것을 판매소에 팔 때 값. 바뀌면 숫자가 굴러간다 ──
   {
-    const val = [...SLOT_KEYS.map((k) => fr.equip[k]), ...fr.bag].reduce((s, it) => s + sellValue(it), 0), vy = WY + WH - 20;
-    for (const o of ALB.groove(h, WX + 8, vy - 4, WW - 16, 92)) add(o);
-    const lb = ink(WX + 11, vy + 2, "추정 가치", "small", ALB.C.ink, { stroke: "#6a4426", strokeThickness: 1 });
-    const coin = add(h.add.image(Math.round(lb.x + lb.width + 7), vy - 3, ALB.coinsKey(h)).setOrigin(0).setDepth(95));
-    const vt = ink(coin.x + 26, vy + 1, "", "body", ALB.C.ink, { stroke: ALB.C.ink, strokeThickness: 1 });
-    const from = B.valShown ?? val, show = (n) => vt.active && vt.setText(Math.round(n).toLocaleString());
+    const val = [...SLOT_KEYS.map((k) => fr.equip[k]), ...fr.bag].reduce((s, it) => s + sellValue(it), 0), vy = WY + WH - 23, VW = WW - 16, VX = WX + 8, LW = 54;
+    add(h.add.image(VX, vy, ALB.valuePlateKey(h, VW, 18, LW)).setOrigin(0).setDepth(93));
+    add(ct(h, VX + LW / 2 + 1, vy + 5, "추정 가치", "tiny", "#e0d2b8", ALB.darkStyle).setOrigin(0.5, 0).setDepth(95));
+    const vt = add(ct(h, VX + VW - 8, vy + 3, "", "small", "#ffe08a", { ...ALB.darkStyle, stroke: "#140e08", strokeThickness: 2 }).setOrigin(1, 0).setDepth(95));
+    const coin = add(h.add.image(VX + VW, vy + 9, ALB.coinKey(h)).setDepth(95));
+    const from = B.valShown ?? val, show = (n) => vt.active && (vt.setText(Math.round(n).toLocaleString()), coin.setX(Math.round(vt.x - vt.width - 10)));
     B.valTw?.remove();
     show(from);
     if (from !== val) {
-      vt.setColor(val > from ? "#2f6a1e" : ALB.C.inkRed);
-      B.valTw = h.tweens.addCounter({ from, to: val, duration: 420, ease: "Cubic.easeOut", onUpdate: (t) => ((B.valShown = t.getValue()), show(B.valShown)), onComplete: () => ((B.valShown = val), show(val), vt.active && vt.setColor(ALB.C.ink)) });
-      h.tweens.add({ targets: coin, y: coin.y - 3, duration: 110, yoyo: !0, ease: "Quad.easeOut" });
+      vt.setColor(val > from ? "#a8f090" : "#ff9a80");
+      B.valTw = h.tweens.addCounter({ from, to: val, duration: 420, ease: "Cubic.easeOut", onUpdate: (t) => ((B.valShown = t.getValue()), show(B.valShown)), onComplete: () => ((B.valShown = val), show(val), vt.active && vt.setColor("#ffe08a")) });
+      h.tweens.add({ targets: coin, scaleX: { from: 0.1, to: 1 }, duration: 260, ease: "Back.easeOut" });
     } else B.valShown = val;
   }
   // ── 융합 제단 (거점 융합로에서만 · 2026-11-29): 가방 창 왼쪽 아래 철틀 작은 창 ──

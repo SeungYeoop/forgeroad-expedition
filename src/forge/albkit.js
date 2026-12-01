@@ -63,7 +63,7 @@ function cv(w, h, draw) {
   flush();
   return c;
 }
-const put = (scene, k, c) => (scene.textures.exists(k) || scene.textures.addCanvas(k, /^alb_(wood|iron)/.test(k) ? night(c) : c), k);
+const put = (scene, k, c) => (scene.textures.exists(k) || scene.textures.addCanvas(k, /^alb_wood/.test(k) ? night(c) : c), k);
 // 나무 머리판 · 쇠틀: 밤빛 쪽나무 (결은 그대로)
 function night(c) {
   const g = c.getContext("2d"), im = g.getImageData(0, 0, c.width, c.height), d = im.data;
@@ -184,7 +184,7 @@ export function ironKey(scene, w, h, o = {}) {
         }
         const px = x - L, py = y - T, pw = w - L - Rr, ph = h - T - B;
         const t = py / ph;
-        let col = mix(0xdcb48c, 0xa4806c, t);
+        let col = mix(0xf0ece8, 0xc2c0d6, t);
         col = sh(col, (VN(px, py, 12, seed) - 0.5) * 0.07 + (H(px, py, seed + 4) - 0.5) * 0.03);
         const pe = Math.min(px, py, pw - 1 - px, ph - 1 - py);
         pe < 5 && (col = sh(col, -(5 - pe) * 0.035));

@@ -3,6 +3,7 @@
 const W = 640, H = 360, LW = 320; // 실루엣은 320폭으로 그려 2배로 (픽셀 느낌)
 import * as UK from "./uikit.js";
 import * as ALB from "./albkit.js";
+import { nightArt } from "./moon.js";
 import { HOOKS } from "./codex.js";
 // 지역 소개 한 줄 (로딩 화면 · 2026-11-28)
 export const DESC = {
@@ -178,7 +179,9 @@ function strips(sc, z, pal) {
 export function showLoad(sc, z, R, o = {}) {
   const reg = z.reg ?? {}, pal = reg.pal ?? { sky: [0x1c1834, 0x4a4070], far: 0x3a3658, mid: 0x2a2644, near: 0x18142a, accent: 0xffe060 };
   const D = 10000, objs = [];
-  const add = (x) => (objs.push(x), x.setScrollFactor(0).setDepth(D + objs.length * 0.01), x);
+  // 정보 띠 · 진행 막대(UP 이후)는 깊이 10100부터 — 달밤 보정을 받지 않는 카메라가 그린다 (moon.js splitUi)
+  let UP = 0;
+  const add = (x) => (objs.push(x), x.setScrollFactor(0).setDepth(D + UP + objs.length * 0.01), x);
   const cave = z.y > 0, warm = mix(pal.accent ?? 0xffc080, 0xff9a60, 0.4);
   const top = mix(pal.sky[0], 0x05040a, 0.78), mid = mix(mix(pal.sky[0], pal.far, 0.5), 0x0a0814, 0.45), bot = cave ? mix(pal.far, 0x05040a, 0.6) : mix(warm, pal.sky[1], 0.35);
   add(sc.add.image(W / 2, H / 2, skyTex(sc, `ld_sky_${z.y > 0 ? 1 : 0}_${pal.sky[0]}_${pal.sky[1]}`, top, mid, bot, cave ? mix(pal.accent ?? 0xffe0a0, 0x000000, 0.5) : mix(warm, 0xfff0c0, 0.4))).setScale(2));
@@ -189,7 +192,7 @@ export function showLoad(sc, z, R, o = {}) {
   const layers = S.keys.map((k, i) => add(sc.add.tileSprite(W / 2, bots[i], LW, hs[i], k).setScale(2).setOrigin(0.5, 1)));
   const speed = [4, 9, 20];
   // 떠오르는 빛 알갱이
-  const motes = Array.from({ length: 36 }, (_, i) => ({ x: Math.random() * W, y: Math.random() * H, v: 6 + Math.random() * 14, ph: Math.random() * 6.28, s: Math.random() < 0.3 ? 2 : 1 }));
+  const motes = Array.from({ length: 0 }, (_, i) => ({ x: Math.random() * W, y: Math.random() * H, v: 6 + Math.random() * 14, ph: Math.random() * 6.28, s: Math.random() < 0.3 ? 2 : 1 }));
   const fx = add(sc.add.graphics());
   // ── 실제 지역 배경 (게임 안 배경 그림 · 준비되면 실루엣 위로 서서히) ──
   const bgKey = `bg_${reg.id}`, art = [];
@@ -199,6 +202,7 @@ export function showLoad(sc, z, R, o = {}) {
     if (art.length || !sc.textures.exists(bgKey + "_sky") || [0, 1, 2].some((l) => !sc.textures.exists(`${bgKey}_${l}`))) return;
     art.push(sc.add.image(W / 2, H / 2, bgKey + "_sky").setDisplaySize(W, H));
     for (const l of [0, 1, 2]) art.push(sc.add.tileSprite(W / 2, H / 2, W, H, `${bgKey}_${l}`).setTilePosition(0, 120 + l * 10));
+    art.forEach((o, i) => nightArt(sc, o, i));
     art.forEach((o, i) => o.setScrollFactor(0).setDepth(D + 0.045 + i * 0.001).setAlpha(0));
   };
   putArt();
@@ -207,6 +211,7 @@ export function showLoad(sc, z, R, o = {}) {
   const D0 = R.dangerOf ? R.dangerOf(z) : null;
   const shade = add(sc.add.graphics());
   for (let i = 0; i < 10; i++) shade.fillStyle(0x05040a, 0.05 * i).fillRect(0, H - 80 + i * 5, W, 5);
+  UP = 100;
   // 한 줄로 얇게 (2026-11-30): 마름모 · 이름 · 소개 · 퍼센트 — 층·위험 알약은 없앴다
   const BY = H - 46, BH = 46; // 위아래 여백 (2026-11-30)
   add(sc.add.image(-4, BY, ALB.darkPanelKey(sc, W + 8, BH + 6, 21)).setOrigin(0));

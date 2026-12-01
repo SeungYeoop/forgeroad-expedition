@@ -326,7 +326,6 @@ export function buildHub(sc, R, gy) {
   sc.add.image(SUN[0], SUN[1], "vx_glow").setBlendMode(ADD).setTint(0x90a8ff).setScale(16).setAlpha(0.14).setScrollFactor(0).setDepth(-94.5);
   sc.add.image(SUN[0], SUN[1], "vx_glow").setBlendMode(ADD).setTint(0xa0b0ff).setScale(30).setAlpha(0.04).setScrollFactor(0).setDepth(50);
   sc.add.image(SUN[0] - 10, SUN[1] + 10, "vx_glow").setBlendMode(ADD).setTint(0xc8d4ff).setScale(5).setAlpha(0.1).setScrollFactor(0).setDepth(-94.5);
-  sc.add.particles(0, 0, "vx_soft", { x: { min: -40, max: W + 40 }, y: { min: 80, max: gy }, speedX: { min: -8, max: 8 }, speedY: { min: -10, max: -3 }, lifespan: 6000, frequency: 600, alpha: { start: 0, end: 0.18 }, scale: { min: 0.5, max: 1.2 }, tint: [0xd0dcff], blendMode: ADD }).setScrollFactor(1.2, 0).setDepth(55);
   // 화면 색 보정: 따뜻한 금빛 + 초록 채도 낮춤 + 부드러운 번짐 + 가장자리 어둡게 (ref08의 촉촉한 빛)
   try {
     const cam = sc.cameras.main;

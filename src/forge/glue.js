@@ -686,12 +686,13 @@ export function startRun(scene) {
   scene.frDuel = null;
   const duel = GF2.duelStart(scene);
   duel && (R.it.data.activeRun = null);
+  const snap = (scene.frResume = duel ? null : d.snap ?? null);
   ZN.setOpenDungeons(GU.dgOpen(GU.state(d)).map((x) => x.zid));
   const mk = (id) => (id ? mkItem(id) : null);
   scene.fr = {
-    equip: { weapon: mk(d.equip.weapon), s1: mk(d.equip.s1), s2: mk(d.equip.s2), magic: mk(d.equip.magic), armor: mk(d.equip.armor) },
+    equip: snap ? Object.fromEntries(SLOT_KEYS.map((k) => [k, unpackItem(snap.equip?.[k])])) : { weapon: mk(d.equip.weapon), s1: mk(d.equip.s1), s2: mk(d.equip.s2), magic: mk(d.equip.magic), armor: mk(d.equip.armor) },
     // 저장된 가방을 들고 나간다 (쓰러지면 잃는다 · 살아 돌아오면 그대로)
-    bag: duel ? [] : (consumeLoadout(d), (() => {
+    bag: snap ? (snap.bag ?? []).map(unpackItem).filter(Boolean) : duel ? [] : (consumeLoadout(d), (() => {
       const b = (d.bag ?? []).map((k) => mkItem(k)).filter(Boolean);
       d.bag = [];
       R.it.write();
@@ -706,7 +707,7 @@ export function startRun(scene) {
     hits: 0,
     pickups: [],
     mats: {},
-    runSeed: (Math.random() * 4294967295) >>> 0,
+    runSeed: snap?.runSeed ?? (Math.random() * 4294967295) >>> 0,
     dgSeen: [],
     zones: [],
     ents: [],
@@ -725,6 +726,52 @@ export function startRun(scene) {
     sp: progOf().sp,
   };
   R.it.data.skillSlots = 3;
+  if (snap) {
+    Object.assign(scene.fr, { mats: snap.mats ?? {}, visited: snap.visited ?? {}, relicIds: snap.relicIds ?? [] });
+    // 골드 · 처치 · 시간 이어 받기 (id는 새 것)
+    for (const [k, v] of Object.entries(snap.run ?? {})) k !== "id" && (scene.run[k] = v);
+  }
+}
+// ── 탐험 중 저장 (2026-12-02): 게임을 나갔다 와도 같은 자리 · 같은 짐으로 이어 한다 ──
+//   3초마다, 그리고 창을 숨기거나 닫을 때 저장한다. 쓰러지거나 귀환하면 지운다 (쓰러진 벌은 그대로)
+const packItem = (it) => (!it ? null : isStone(it) || LT.isLoot(it) ? { key: itemKey(it) } : { item: snapItem(it) });
+let UNP = 0;
+const unpackItem = (p) => (!p ? null : p.key ? mkItem(p.key) : p.item ? { ...JSON.parse(JSON.stringify(p.item)), uid: `sn_${Date.now().toString(36)}_${++UNP}` } : null);
+export function dropSnap() {
+  const d = sd();
+  d.snap && ((d.snap = null), R.it.write());
+}
+export function saveSnap(sc, z0 = null) {
+  const fr = sc?.fr, p = sc?.player;
+  if (!fr || fr.hub || fr.settled || sc.frDuel || sc.dying || sc.cleaned || !p || p.dead || !sc.run) return;
+  const d = sd(), old = d.snap, z = z0 ?? (sc.frLoad ? null : zoneOfPlayer(sc));
+  const s = { equip: {}, bag: fr.bag.map(packItem), mats: fr.mats ?? {}, visited: fr.visited ?? {}, relicIds: fr.relicIds ?? [], runSeed: fr.runSeed, hp: p.hp, mana: fr.mana, at: Date.now() };
+  for (const k of SLOT_KEYS) s.equip[k] = packItem(fr.equip[k]);
+  s.run = {};
+  for (const [k, v] of Object.entries(sc.run)) (typeof v === "number" || typeof v === "string" || typeof v === "boolean" || k === "bossIds" || k === "codex" || k === "msDists") && (s.run[k] = v);
+  // 자리: 구역 안에서 땅을 밟고 있을 때만 새로 적는다
+  if (z && (z0 || z.kind === "zone" || z.kind === "dungeon")) {
+    s.zid = z.id;
+    if (!z0 && p.body?.onGround) (s.tx = sc.world.gtx(p.x) - z.c0 * 32), (s.py = Math.round(p.body.y)), (s.face = p.facing);
+    else if (old?.zid === z.id) (s.tx = old.tx), (s.py = old.py), (s.face = old.face);
+  } else if (old) (s.zid = old.zid), (s.tx = old.tx), (s.py = old.py), (s.face = old.face);
+  s.killed = [...(sc.killed ?? [])], s.bosses = [...(sc.bossDefeated ?? [])];
+  // 연 상자와 남은 내용물
+  s.chests = [...(sc.evm?.state ?? [])].filter(([, v]) => v?.opened).map(([k, v]) => [k, (v.contents ?? []).map(packItem)]);
+  d.snap = s;
+  R.it.touch();
+}
+// 저장된 탐험을 되살린다 (zoneBegin에서). 돌려주는 값 = 구역
+function resumeRun(sc) {
+  const s = sc.frResume, z = s && ZN.BY_ID[s.zid];
+  if (!z) return null;
+  for (const k of s.killed ?? []) sc.killed.add(k);
+  for (const k of s.bosses ?? []) sc.bossDefeated.add(k);
+  for (const [k, list] of s.chests ?? []) Object.assign(sc.evm.st(k), { opened: !0, contents: list.map(unpackItem) });
+  const p = sc.player;
+  s.hp > 0 && (p.hp = Math.max(1, Math.min(p.maxHp, s.hp)));
+  s.mana != null && (sc.fr.mana = s.mana);
+  return z;
 }
 export function applyLoadout(scene) {
   if (scene.fr?.hub) return hubSync(scene);
@@ -5881,6 +5928,7 @@ export function settleLoot(sc, safe) {
   const fr = sc.fr;
   if (!fr || fr.settled || !sc.run) return;
   fr.settled = 1;
+  sc.frDuel || (sd().snap = null);
   saveProg(sc);
   if (sc.frDuel) return;
   const d = sd();
@@ -6845,17 +6893,22 @@ export function zoneBegin(sc) {
   let [dx, dy, side] = HUB_DIR[HUB_DEST] ?? HUB_DIR.R, c = ZN.cell(dx, dy);
   if (!c || c === ZN.HUB_ID || ZN.isLocked(c.id)) ([dx, dy, side] = HUB_DIR.R), (c = ZN.cell(1, 0));
   HUB_DEST = "R";
-  const z0 = sc.frDuel ? ZN.BY_ID.d_duel : c;
+  let zr = null;
+  try { zr = resumeRun(sc); } catch (e) { console.warn("resume", e); }
+  const z0 = sc.frDuel ? ZN.BY_ID.d_duel : zr ?? c, rs = zr ? sc.frResume : null;
   sc.frDuel && (side = "L");
   // 첫 화면부터 로딩 화면으로 덮는다 (설계를 기다리는 동안 빈 시작 자리가 보이거나 움직이지 않게)
   const L = startLoad(sc, z0, () => arrive(sc, z0), { instant: 1 });
   ensurePlan(sc, z0).then(() => {
     if (sc.sys?.isActive?.() === !1 || !sc.world || L.dead) return;
-    const p0 = arrivePos(sc.world, z0, side);
-    sc.travelTo(p0.tile, 1, p0.row > 0 ? p0.row : null, p0.py > 0 ? p0.py : null);
+    const p0 = arrivePos(sc.world, z0, z0.kind === "dungeon" && !sc.frDuel ? "L" : side);
+    rs?.tx != null && rs.py > 0 ? sc.travelTo(z0.c0 * 32 + rs.tx, rs.face ?? 1, null, rs.py + 1) : sc.travelTo(p0.tile, 1, p0.row > 0 ? p0.row : null, p0.py > 0 ? p0.py : null);
     L.stage = "paint";
     L.t0 = L.t;
   });
+  // 들어서자마자 한 번: 첫 로딩 중에 나가도 짐을 잃지 않게
+  zr || saveSnap(sc, z0);
+  R.it.write();
 }
 export const seenCount = () => Object.keys(sd().seen ?? {}).filter((k) => ZN.BY_ID[k]?.kind === "zone").length;
 // 출구 물체

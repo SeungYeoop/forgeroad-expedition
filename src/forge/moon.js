@@ -96,13 +96,14 @@ export function grade(sc, ui = !1, cave = 0, exp = 1) {
 // 장면이 만들어질 때마다 건다 (main.js 게임 시작 직후 한 번 부른다). 타이틀은 자기 달밤이 따로 있다
 //   거점 창은 같은 장면에 그려지므로, 깊이 98부터는 보정 없는 둘째 카메라가 그린다 (마우스 판정이 어긋나지 않게 스크롤을 똑같이 맞춘다)
 const UI_DEPTH = 98;
-function splitUi(sc) {
+function splitUi(sc, from = UI_DEPTH, on = null) {
   const cm = sc.cameras, main = cm.main, ui = cm.add(0, 0, W, H, !1, "mnUi");
   cm.main = main;
   ui.transparent = !0;
-  cm.getVisibleChildren = (list, cam) => list.filter((o) => o.willRender(cam) && (o.depth >= UI_DEPTH) === (cam === ui));
+  cm.getVisibleChildren = (list, cam) => list.filter((o) => o.willRender(cam) && (o.depth >= from) === (cam === ui));
   const f = () => {
-    ui.setScroll(main.scrollX, main.scrollY);
+    ui.setVisible(!on || on());
+    ui.setScroll(main.scrollX, main.scrollY).setZoom(main.zoom);
     const fe = main.fadeEffect;
     ui.setAlpha(fe?.isRunning || fe?.isComplete ? 1 - (fe.alpha ?? 0) : 1);
   };
@@ -114,7 +115,7 @@ export function install(game) {
   const go = () => {
     for (const s of game.scene.scenes) {
       const k = s.sys.settings.key;
-      if (k === "Hub" || k === "Run") s.sys.events.on("create", () => (grade(s, !1, s._moonIn ? 0.8 : 0, s._moonIn ? 1.06 : 0.84), k === "Hub" && (hub(s), splitUi(s))));
+      if (k === "Hub" || k === "Run") s.sys.events.on("create", () => (grade(s, !1, s._moonIn ? 0.8 : 0, s._moonIn ? 1.06 : 0.84), k === "Hub" ? (hub(s), splitUi(s)) : splitUi(s, 10100, () => !!s.frLoad)));
       else if (k === "Hud" || k === "Result") s.sys.events.on("create", () => grade(s, !0));
     }
   };
@@ -166,8 +167,6 @@ const beamKey = (sc) => put(sc, "mn_beam", 90, 320, (x, y) => {
   const c = 45, w = 10 + y * 0.1, d = Math.abs(x - c) / w;
   return d > 1 ? null : [200, 220, 255, (1 - d) ** 1.6 * (1 - y / 320) ** 1.2 * 150];
 });
-// 흩날리는 빛 잎
-const petalKey = (sc) => put(sc, "mn_petal", 7, 5, (x, y) => { const d = ((x - 3) / 3.4) ** 2 + ((y - 2 + (x - 3) * 0.15) / 1.7) ** 2; return d > 1 ? null : d < 0.25 ? [255, 255, 255, 255] : y < 2 ? [236, 246, 255, 240] : [190, 205, 250, 220]; });
 
 // ── 밤하늘 · 오로라 · 달빛줄기 · 안개 · 반딧불 · 빛 잎 ──
 //   o: { sky 하늘을 어둡게 할 세기, moon [x, y], aur 오로라 세기, beam 줄기 수, mist, fly, petal, deep 동굴 바닥 빛, d 하늘 깊이 }
@@ -225,14 +224,7 @@ function scene(sc, o) {
     m.tileScaleX = sx;
     sc.tweens.add({ targets: m, tilePositionX: sp * 100, duration: 100000, repeat: -1 });
   }
-  if (o.fly) {
-    const tint = o.tint ?? [0x9affe0, 0xb8c8ff, 0xfff2b8];
-    add(sc.add.particles(0, 0, "vx_glow", { x: { min: 0, max: W }, y: { min: 60, max: H - 20 }, speedX: { min: -12, max: 12 }, speedY: { min: -10, max: 4 }, lifespan: 5200, frequency: o.fly, scale: { start: 0.05, end: 0.26 }, alpha: { start: 0.9, end: 0 }, tint, blendMode: ADD, advance: 4000 }).setDepth(43.5));
-    add(sc.add.particles(0, 0, "vx_px", { x: { min: 0, max: W }, y: H + 4, speedX: { min: -6, max: 6 }, speedY: { min: -20, max: -8 }, lifespan: 13000, frequency: o.fly, scale: { start: 0.9, end: 0 }, alpha: { start: 0.6, end: 0 }, tint: [0x9af0e0, 0xb8b0ff], blendMode: ADD, advance: 9000 }).setDepth(43.4));
-    // 앞에 뜬 커다란 빛망울 (초점이 나간 듯)
-    add(sc.add.particles(0, 0, "vx_glow", { x: { min: 0, max: W }, y: { min: 40, max: H }, speedX: { min: -7, max: 7 }, speedY: { min: -6, max: 2 }, lifespan: 11000, frequency: o.fly * 4.5, scale: { min: 1, max: 2.2 }, alpha: { start: 0.11, end: 0 }, tint, blendMode: ADD, advance: 8000 }).setDepth(44.5));
-  }
-  if (o.petal) (A.out ??= []).push(add(sc.add.particles(0, 0, petalKey(sc), { x: { min: -60, max: W }, y: { min: -20, max: H * 0.6 }, speedX: { min: 14, max: 40 }, speedY: { min: 8, max: 24 }, rotate: { start: 0, end: 420 }, lifespan: 9000, frequency: o.petal, scale: { min: 0.5, max: 1 }, alpha: { start: 0.8, end: 0 }, tint: o.ptint ?? [0xb0f4e4, 0xd8c8ff, 0xf0f4ff], advance: 6000 }).setDepth(43.6)));
+  // 화면에 떠다니는 알갱이(반딧불 · 가루 · 빛 잎)는 없앴다 (2026-12-02 사용자 요청)
   // 주인공 둘레의 옅은 달빛 (어둠 속에서도 또렷하게)
   if (o.halo) {
     const h = sc.add.image(-200, -200, "vx_glow").setTint(0xc8d8ff).setBlendMode(ADD).setScale(3.4).setAlpha(0.16).setDepth(8.5), f = () => { const p = sc.player; h.scene && p?.body && h.setPosition(p.cx ?? p.body.x, p.body.y - 14); };
@@ -262,6 +254,12 @@ function lumOf(sc, key) {
   return L;
 }
 const GOAL = [0.52, 0.47, 0.43];
+// 로딩 화면 배경: 하늘은 깊은 쪽빛, 겹은 구역 안과 같은 밤 밝기
+export function nightArt(sc, o, i) {
+  if (i === 0) return void o.setTint(0x4c4cb4, 0x4c4cb4, 0x7a78d0, 0x7a78d0);
+  const k = Math.max(0.26, Math.min(1, GOAL[i - 1] / Math.max(0.05, lumOf(sc, o.displayTexture?.key ?? o.texture.key)))), ch = (m) => Math.max(0, Math.min(255, Math.round(255 * k * m)));
+  o.setTint((ch(0.9) << 16) | (ch(0.96) << 8) | ch(1.16));
+}
 function nightBg(sc) {
   const b = sc.bg;
   if (!b?.layers || b._mn) return;

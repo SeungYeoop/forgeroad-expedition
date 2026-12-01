@@ -83,8 +83,6 @@ export function buildHall(sc, R, gy) {
     } else if (kind === "lamp") (glow(x, y, 44, col, 0.5), glow(x, y, 110, 0xffa040, 0.08));
     else glow(x, y, s * 2.4, col, 0.2);
   }
-  // 빛줄기 속 먼지
-  sc.add.particles(0, 0, "vx_soft", { x: { min: 0, max: W }, y: { min: 60, max: gy - 10 }, speedX: { min: -5, max: 5 }, speedY: { min: -5, max: 3 }, lifespan: 5000, frequency: 160, alpha: { start: 0, end: 0.2 }, scale: { min: 0.2, max: 0.5 }, tint: [0xffe8b8], blendMode: ADD }).setDepth(9);
   // 사람들
   for (const [k, x, up, flip, dep] of PEOPLE) {
     if (!sc.textures.exists(k)) continue;

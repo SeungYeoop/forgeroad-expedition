@@ -7236,7 +7236,8 @@ function ds(A) {
     for (const R of A.skills) E[R] = 1;
     A.skills = E;
   }
-  const C = { ...S };
+  // 기본 목록에 없는 항목(운명 보드 · 도감 …)도 그대로 가져온다 (2026-12-02: 다시 들어오면 사라지던 버그)
+  const C = { ...A, ...S };
   for (const E of Object.keys(S)) {
     if (A[E] === void 0 || A[E] === null) continue;
     const R = S[E],
@@ -7438,7 +7439,9 @@ class Ln extends zt.Scene {
       console.info(`[boot] assets generated in ${(performance.now() - S).toFixed(0)}ms`),
       (C = document.getElementById("loading")) == null || C.remove());
     // 끊긴 탐험은 정산만 하고 '지난 탐험 이어보기'는 띄우지 않는다 (2026-11-29)
-    it.recoverInterruptedRun() && ((it.data.pendingResult = null), it.write());
+    // 탐험 중에 나간 저장(fr.snap)이 있으면 정산하지 않고 그 자리에서 이어 한다 (2026-12-02)
+    it.data.fr?.snap ? (it.data.activeRun = null) : it.recoverInterruptedRun() && ((it.data.pendingResult = null), it.write());
+    navigator.storage?.persist?.().catch(() => {}); // 브라우저가 저장을 지우지 않게
     this.scene.start("Title", { recovered: null });
   }
   makeVignette() {
@@ -8668,7 +8671,7 @@ class Bn extends zt.Scene {
     this.wipeTimer = null;
     // 새 타이틀 (2026-11-28): 거점 마을 배경 · 단조 로고 · 철판 메뉴 (forge/title2.js)
     const items = [
-      { label: this.recovered ? "지난 탐험 이어보기" : "모험 시작", sub: "", primary: true, act: () => this.go() },
+      { label: it.data.fr?.snap ? "이어 하기" : "모험 시작", sub: "", primary: true, act: () => this.go() },
       { label: "기록 게시판", sub: "", col: 0, act: () => this.openPanel(() => new (FG.panels().Board)(this, () => this.closePanel())) },
       { label: "설정", sub: "", col: 1, act: () => this.openPanel(() => new dr(this, () => this.closePanel(), () => {})) },
       { label: "초기화", sub: "", small: true, half: 1,
@@ -8749,7 +8752,7 @@ class Bn extends zt.Scene {
       j.play("portal"),
       this.cameras.main.fadeOut(400),
       this.time.delayedCall(420, () => {
-        this.recovered ? this.scene.start("Result", { result: this.recovered }) : this.scene.start("Hub");
+        this.recovered ? this.scene.start("Result", { result: this.recovered }) : this.scene.start(it.data.fr?.snap ? "Run" : "Hub");
       }));
   }
   update(time) {
@@ -18539,6 +18542,7 @@ class Er extends zt.Scene {
         maxAliveParticles: 120,
         scale: R.scale ?? (h === "soft" ? { start: 0.6, end: 0.2 } : 1),
       });
+    T.particle === "snow" || m.stop(); // 떠다니는 먼지·꽃가루는 없앴다 (눈만 남긴다 · 2026-12-02)
     return (m.setScrollFactor(0).setDepth(T.particle === "sand" || T.particle === "snow" || T.particle === "ash" || T.particle === "glass" ? 50 : -50), m);
   }
   weatherOverlay(T, C, E) {
@@ -19169,6 +19173,7 @@ class Er extends zt.Scene {
         ((this.checkpointT = 3),
         (this.run.distance = Math.floor(this.maxDist)),
         this.snapBuild(),
+        FG.saveSnap(this),
         it.checkpoint(this.run)),
       R.dead && !this.dying && this.beginDeath());
   }
@@ -19249,6 +19254,7 @@ class Er extends zt.Scene {
   beginDeath() {
     var T;
     if (FG.duelDeath(this)) return;
+    FG.dropSnap();
     ((this.dying = !0),
       (this.timeScale = 0.35),
       this.cameras.main.zoomTo(1.25, 900),
@@ -20315,9 +20321,12 @@ const Ar = new zt.Game({
   input: { mouse: { preventDefaultWheel: !0 } },
   scene: [Ln, Bn, pr, Er, wr, Pr],
 });
-window.addEventListener("beforeunload", () => it.write());
+// 나갈 때 · 숨길 때: 탐험 중이면 지금 자리와 짐까지 저장한다
+const saveNow = () => (window.__run && FG.saveSnap(window.__run), it.write());
+window.addEventListener("beforeunload", saveNow);
+window.addEventListener("pagehide", saveNow);
 document.addEventListener("visibilitychange", () => {
-  document.hidden && it.write();
+  document.hidden && saveNow();
 });
 window.__game = Ar;
 FG.moonInstall(Ar);

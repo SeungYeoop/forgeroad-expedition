@@ -110,9 +110,6 @@ export function buildTitle(sc, FG, o) {
   }
   L.add([halo, glow, em, shim, t2, rule]);
   sc.tweens.add({ targets: [halo, glow], alpha: "-=0.12", duration: 3200, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
-  // 나무에서 떨어지는 빛 잎 + 글씨 둘레 반딧불
-  sc.add.particles(0, 0, "vx_px", { x: { min: W / 2 - 60, max: W / 2 + 60 }, y: { min: Y0 + 20, max: Y0 + 76 }, speedY: { min: 5, max: 14 }, speedX: { min: -14, max: 14 }, lifespan: 6500, frequency: 420, scale: { start: 1, end: 0.2 }, alpha: { start: 0.9, end: 0 }, tint: [0x9af0d8, 0xd8c0ff, 0xf4fff0], blendMode: ADD }).setScrollFactor(0).setDepth(72.5);
-  sc.add.particles(0, 0, "vx_glow", { x: { min: 60, max: W - 60 }, y: { min: 90, max: 280 }, speedY: { min: -9, max: 3 }, speedX: { min: -9, max: 9 }, lifespan: 5200, frequency: 330, scale: { start: 0.05, end: 0.22 }, alpha: { start: 0.85, end: 0 }, tint: [0x9affe0, 0xb8c8ff, 0xfff2b8], blendMode: ADD }).setScrollFactor(0).setDepth(72.6);
   // ── 명령 띠: 모두 한 컨테이너 (아래에서 솟아오른다) ──
   const bar = sc.add.container(0, 0).setDepth(71).setScrollFactor(0);
   // 마우스 판정은 컨테이너가 아니라 각 물체의 scrollFactor를 쓴다 → 카메라가 훑어도 판정이 밀리지 않게 하나하나 고정
@@ -173,8 +170,6 @@ export function buildTitle(sc, FG, o) {
   sc.tweens.add({ targets: L, alpha: 1, y: 0, delay: 800, duration: 2000, ease: "Sine.easeOut" });
   sc.tweens.add({ targets: bar, y: 0, delay: 2100, duration: 700, ease: "Cubic.easeOut", onComplete: () => (done = !0) });
   sc.tweens.add({ targets: verT, alpha: 1, delay: 2200, duration: 500 });
-  // 떠오르는 달빛 가루
-  sc.add.particles(0, 0, "vx_px", { x: { min: 0, max: W }, y: Hh + 4, speedY: { min: -18, max: -7 }, speedX: { min: -6, max: 6 }, lifespan: 14000, frequency: 300, scale: { start: 0.8, end: 0 }, alpha: { start: 0.6, end: 0 }, tint: [0x9af0e0, 0xb8b0ff], blendMode: ADD }).setScrollFactor(0).setDepth(62);
   // 가로 순서 (←→): 게시판 · 시작 · 설정 · 맵 갤러리 · 초기화
   return { menu, sub, finish, isDone: () => done, order: menu.length > 4 ? [1, 0, 2, 4, 3] : [1, 0, 2, 3] };
 }

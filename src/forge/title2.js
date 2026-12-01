@@ -1,62 +1,53 @@
 // 타이틀 화면 (2026-11-28 다듬기 4-7): 거점 「갈림길 요새」 마을을 그대로 배경으로 깔고 카메라가 천천히 훑는다
-//   어두운 밤 → 불꽃 → 망치 소리와 함께 단조 로고가 내려앉음 → 아래 명령 띠가 솟아오른다. 아무 키나 누르면 연출을 건너뛴다
+//   달밤 (2026-12-01): 어둠이 걷히며 달빛 나무 로고가 안개 속에서 떠오름 → 아래 명령 띠가 솟아오른다. 아무 키나 누르면 연출을 건너뛴다
 import * as UK from "./uikit.js";
 import * as ALB from "./albkit.js";
+import { LW, LH, logoData, shimmerData } from "./titlelogo.js";
 let R = null;
 export const bindTitle = (r) => (R = r);
 
-// 모루 + 엇갈린 망치 문장 (픽셀, 명암 4단 · 2026-11-28)
-function emblemKey(sc) {
-  const key = "t2_emblem2";
-  if (sc.textures.exists(key)) return key;
-  const W = 96, Hh = 60, cv = document.createElement("canvas");
-  cv.width = W;
-  cv.height = Hh;
-  const g = cv.getContext("2d");
-  const px = (x, y, c, w = 1, h = 1) => ((g.fillStyle = c), g.fillRect(Math.round(x), Math.round(y), w, h));
-  const OUT = "#120c08";
-  // 엇갈린 망치: 굵은 나무 자루(3px, 결) + 큰 쇠머리(명암·모서리 빛)
-  const hammer = (s) => {
-    const x0 = s > 0 ? 22 : 74, dx = s > 0 ? 1 : -1;
-    for (let i = 0; i < 40; i++) {
-      const x = x0 + dx * i * 0.95, y = 10 + i;
-      px(x - 2, y - 1, OUT, 5, 3);
-    }
-    for (let i = 0; i < 40; i++) {
-      const x = x0 + dx * i * 0.95, y = 10 + i;
-      px(x - 1, y, i % 7 === 3 ? "#5a3418" : "#8a5a30", 3, 1), px(x - 1 + (s > 0 ? 0 : 2), y, "#b07a44");
-    }
-    // 쇠머리 (자루 위 끝을 가로지름)
-    const hx0 = x0 - 11, hy = 2;
-    px(hx0 - 1, hy - 1, OUT, 24, 14);
-    for (let j = 0; j < 12; j++) px(hx0, hy + j, j < 2 ? "#d8d2c8" : j < 5 ? "#9a948c" : j < 9 ? "#6a6660" : "#3e3a36", 22, 1);
-    px(hx0, hy, "#f0ece4", 3, 12), px(hx0 + 19, hy, "#2a2624", 3, 12);
-    px(hx0 + 8, hy + 3, "#4a4640", 6, 6), px(hx0 + 9, hy + 4, "#2a2624", 4, 4);
-  };
-  hammer(1), hammer(-1);
-  // 모루: 뿔 + 윗면 + 허리 + 받침
-  px(6, 31, OUT, 84, 12);
-  for (let j = 0; j < 10; j++) px(8 + (j < 4 ? 0 : 6), 32 + j, j === 0 ? "#f0ece4" : j < 3 ? "#c8c2b8" : j < 6 ? "#8a8680" : "#5a5650", 80 - (j < 4 ? 0 : 6), 1);
-  for (let k = 0; k < 14; k++) px(8 - k, 33 + Math.floor(k / 4), k < 2 ? "#c8c2b8" : "#9a948c", 1, Math.max(1, 5 - Math.floor(k / 3)));
-  px(30, 42, OUT, 36, 9);
-  for (let j = 0; j < 8; j++) px(31 + j, 42 + j, "#4a4640", 34 - j * 2, 1);
-  px(20, 50, OUT, 56, 8);
-  for (let j = 0; j < 6; j++) px(21, 51 + j, j === 0 ? "#8a8680" : j < 3 ? "#5e5850" : "#3a3632", 54, 1);
-  // 모루 위 달군 쇠 + 불꽃 점
-  px(40, 29, OUT, 16, 4), px(41, 30, "#ffd060", 14, 1), px(41, 31, "#ff7a20", 14, 1);
-  for (const [x, y, c] of [[44, 24, "#ffe090"], [50, 21, "#ffb040"], [38, 22, "#ff8030"], [54, 26, "#ffd060"], [47, 18, "#fff0b0"]]) px(x, y, c, 2, 2);
-  sc.textures.addCanvas(key, cv);
+const SHIM = 22;
+const putTex = (sc, key, data, w, h) => {
+  if (!sc.textures.exists(key)) {
+    const t = sc.textures.createCanvas(key, w, h);
+    t.getContext().putImageData(new ImageData(data, w, h), 0, 0);
+    t.refresh();
+  }
   return key;
+};
+// 부제 EVERHOLT: 로마자 명조 (9px) · 달빛 은색 → 보라
+const CAPS = {
+  E: ["#######", ".##..##", ".##...#", ".##.#..", ".####..", ".##.#..", ".##...#", ".##..##", "#######"],
+  V: ["###.###", ".##..#.", ".##..#.", ".##..#.", "..##.#.", "..###..", "..###..", "...#...", "...#..."],
+  R: ["######.", ".##..##", ".##..##", ".##..##", ".#####.", ".##.##.", ".##.##.", ".##..##", "###..##"],
+  H: ["###.###", ".##..#.", ".##..#.", ".##..#.", ".#####.", ".##..#.", ".##..#.", ".##..#.", "###.###"],
+  O: ["..###..", ".##..#.", "##...##", "##...##", "##...##", "##...##", "##...##", ".##..#.", "..###.."],
+  L: ["####...", ".##....", ".##....", ".##....", ".##....", ".##....", ".##...#", ".##..##", "#######"],
+  T: ["#######", "#..##.#", "#..##.#", "...##..", "...##..", "...##..", "...##..", "...##..", "..####."],
+};
+function capsKey(sc) {
+  const key = "t2_caps";
+  if (sc.textures.exists(key)) return key;
+  const S = "EVERHOLT", P = 17, w = S.length * P + 2, h = 13, d = new Uint8ClampedArray(w * h * 4);
+  const set = (x, y, c, a) => x >= 0 && y >= 0 && x < w && y < h && d.set([...c, a], (y * w + x) * 4);
+  const on = [];
+  [...S].forEach((ch, i) => CAPS[ch].forEach((row, y) => [...row].forEach((v, x) => v === "#" && on.push([i * P + 6 + x, y + 2, y]))));
+  for (const [x, y] of on) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) set(x + i, y + j, [24, 18, 66], 235);
+  for (const [x, y, k] of on) set(x, y, [250 - k * 7, 250 - k * 9, 255], 255);
+  return putTex(sc, key, d, w, h);
 }
-// 단조 금속 글자: 위는 흰 금빛, 가운데 칼날 띠, 아래는 그을린 구리
-function forgeText(sc, x, y, s, size) {
-  const t = R.ct(sc, x, y, s, "title", "#f0c060", { fontSize: `${size}px`, stroke: "#160a04", strokeThickness: Math.round(size / 7), shadow: { offsetX: 0, offsetY: 3, color: "#000000", blur: 0, fill: !0, stroke: !0 } }).setOrigin(0.5).setScrollFactor(0);
-  try {
-    const g = t.context.createLinearGradient(0, 0, 0, t.height);
-    g.addColorStop(0, "#fff6d8"), g.addColorStop(0.42, "#f2c872"), g.addColorStop(0.5, "#fff0c0"), g.addColorStop(0.58, "#c07a30"), g.addColorStop(1, "#5a2e10");
-    t.setFill(g);
-  } catch {}
-  return t;
+// 안개 띠 (가로로 이어지는 320×72)
+function mistKey(sc) {
+  const key = "t2_mist", w = 320, h = 72;
+  if (sc.textures.exists(key)) return key;
+  const d = new Uint8ClampedArray(w * h * 4), T = Math.PI * 2;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const u = (x / w) * T, v = y / h;
+    const n = 0.5 + 0.2 * Math.sin(u * 2 + v * 5) + 0.16 * Math.sin(u * 3 - v * 8 + 1) + 0.12 * Math.sin(u * 7 + v * 11 + 2) + 0.08 * Math.sin(u * 11 - v * 17);
+    const a = Math.max(0, n - 0.25) * Math.sin(v * Math.PI) ** 1.5;
+    d.set([196, 206, 255, Math.round(a * 150)], (y * w + x) * 4);
+  }
+  return putTex(sc, key, d, w, h);
 }
 // 큰 수 줄이기 (칸 넘침 방지): 12,345 → 1.2만
 const short = (n) => (n >= 1e8 ? `${(n / 1e8).toFixed(1)}억` : n >= 1e4 ? `${(n / 1e4).toFixed(n >= 1e5 ? 0 : 1)}만` : n.toLocaleString());
@@ -73,59 +64,88 @@ export function buildTitle(sc, FG, o) {
   cam.scrollX = 260;
   sc.tweens.add({ targets: cam, scrollX: 1860, duration: 140000, ease: "Sine.easeInOut", yoyo: !0, repeat: -1 });
   sc.frTitleHub = H2;
+  // 달밤: 마을 전체를 푸른 보랏빛으로 물들이고, 위 하늘은 더 깊은 쪽빛
+  const ADD = R.zt.BlendModes.ADD;
+  sc.add.rectangle(0, 0, W, Hh, 0x7488f4, 1).setOrigin(0).setScrollFactor(0).setDepth(59).setBlendMode(R.zt.BlendModes.MULTIPLY);
   const top = sc.add.graphics().setScrollFactor(0).setDepth(60);
-  for (let i = 0; i < 40; i++) top.fillStyle(0x0a0604, 0.5 * (1 - i / 40)).fillRect(0, i * 3, W, 3);
+  for (let i = 0; i < 70; i++) top.fillStyle(0x1a1450, 0.62 * (1 - i / 70)).fillRect(0, i * 3, W, 3);
+  // 별
+  for (let i = 0; i < 46; i++) {
+    const s = sc.add.rectangle(Math.random() * W, 18 + Math.random() * 120, 1, 1, i % 3 ? 0xdfe8ff : 0xa8f0ff, 0.7).setScrollFactor(0).setDepth(60.5);
+    sc.tweens.add({ targets: s, alpha: 0.08, duration: 900 + Math.random() * 2200, yoyo: !0, repeat: -1, delay: Math.random() * 2000 });
+  }
+  // 흐르는 안개
+  for (const [y, sp, a, sx] of [[214, 5, 0.5, 2], [190, -3.5, 0.34, 3], [246, 8, 0.42, 2.4]]) {
+    const m = sc.add.tileSprite(0, y, W, 72, mistKey(sc)).setOrigin(0).setScrollFactor(0).setDepth(62.5).setAlpha(a);
+    m.tileScaleX = sx;
+    sc.tweens.add({ targets: m, tilePositionX: sp * 100, duration: 100000, repeat: -1 });
+  }
   UK.vignette(sc, 0.55, 61);
   ALB.makeArt(sc);
   const BY = Hh - 54; // 명령 띠 위쪽
   // ── 레터박스 (위) + 띠 위 그늘 ──
   const lb = sc.add.graphics().setScrollFactor(0).setDepth(70);
-  lb.fillStyle(0x050406, 0.92).fillRect(0, 0, W, 14).fillStyle(0x8a6a3a, 0.5).fillRect(0, 14, W, 1);
+  lb.fillStyle(0x050406, 0.92).fillRect(0, 0, W, 14).fillStyle(0x7a86c8, 0.5).fillRect(0, 14, W, 1);
   for (let i = 0; i < 20; i++) lb.fillStyle(0x050406, 0.5 * (i / 20)).fillRect(0, BY - 40 + i * 2, W, 2);
-  const verT = R.ct(sc, W - 8, 3, o.version ?? "", "tiny", "#8a7a6a").setOrigin(1, 0).setDepth(73).setScrollFactor(0);
+  const verT = R.ct(sc, W - 8, 3, o.version ?? "", "tiny", "#8a90c0").setOrigin(1, 0).setDepth(73).setScrollFactor(0);
   // ── 로고 ──
   const L = sc.add.container(0, 0).setDepth(72).setScrollFactor(0);
-  const glow = sc.add.image(W / 2, 104, "vx_glow").setTint(0xff9a40).setBlendMode(R.zt.BlendModes.ADD).setScale(11, 3.6).setAlpha(0.3).setScrollFactor(0);
-  const em = sc.add.image(W / 2, 50, emblemKey(sc)).setScrollFactor(0);
-  const t1 = forgeText(sc, W / 2, 112, "에버홀트", 54);
-  const t2 = R.ct(sc, W / 2, 148, "E  V  E  R  H  O  L  T", "small", "#d8b888", { stroke: "#140a04", strokeThickness: 3 }).setOrigin(0.5).setScrollFactor(0);
+  const X0 = Math.round(W / 2 - LW / 2), Y0 = 14, SY = Y0 + LH - 6;
+  const halo = sc.add.image(W / 2, Y0 + 45, "vx_glow").setTint(0x9ab0ff).setBlendMode(ADD).setScale(9).setAlpha(0.34).setScrollFactor(0);
+  const glow = sc.add.image(W / 2, Y0 + 118, "vx_glow").setTint(0x7ac8f0).setBlendMode(ADD).setScale(14, 4).setAlpha(0.2).setScrollFactor(0);
+  const em = sc.add.image(X0, Y0, putTex(sc, "t2_logo", logoData().data, LW, LH)).setOrigin(0).setScrollFactor(0);
+  for (let i = 0; i <= SHIM; i++) putTex(sc, `t2_shim${i}`, shimmerData(i / SHIM), LW, LH);
+  const shim = sc.add.image(X0, Y0, "t2_shim0").setOrigin(0).setBlendMode(ADD).setScrollFactor(0).setVisible(!1);
+  // 글씨를 훑는 달빛
+  sc.time.addEvent({ delay: 6200, startAt: 3000, loop: !0, callback: () => {
+    let f = 0;
+    shim.setVisible(!0);
+    sc.time.addEvent({ delay: 60, repeat: SHIM + 1, callback: () => (f > SHIM ? shim.setVisible(!1) : shim.setTexture(`t2_shim${f++}`)) });
+  } });
+  const t2 = sc.add.image(W / 2, SY, capsKey(sc)).setScrollFactor(0);
   const rule = sc.add.graphics().setScrollFactor(0);
-  rule.fillStyle(0xd8a860, 0.8).fillRect(W / 2 - 130, 160, 100, 1).fillRect(W / 2 + 30, 160, 100, 1);
-  rule.fillStyle(0xffe0a0, 1).fillTriangle(W / 2 - 4, 160, W / 2, 156, W / 2 + 4, 160).fillTriangle(W / 2 - 4, 160, W / 2, 164, W / 2 + 4, 160);
-  L.add([glow, em, t1, t2, rule]);
-  sc.tweens.add({ targets: glow, alpha: 0.16, duration: 1800, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
+  for (const s of [-1, 1]) {
+    for (let k = 0; k < 70; k++) rule.fillStyle(k < 20 ? 0xe8f0ff : 0xb0a8f0, 0.85 * (1 - k / 70)).fillRect(W / 2 + s * (84 + k), SY, 1, 1);
+    rule.fillStyle(0xd8fff4, 1).fillRect(W / 2 + s * 80 - 2, SY, 5, 1).fillRect(W / 2 + s * 80, SY - 2, 1, 5);
+  }
+  L.add([halo, glow, em, shim, t2, rule]);
+  sc.tweens.add({ targets: [halo, glow], alpha: "-=0.12", duration: 3200, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
+  // 나무에서 떨어지는 빛 잎 + 글씨 둘레 반딧불
+  sc.add.particles(0, 0, "vx_px", { x: { min: W / 2 - 60, max: W / 2 + 60 }, y: { min: Y0 + 20, max: Y0 + 76 }, speedY: { min: 5, max: 14 }, speedX: { min: -14, max: 14 }, lifespan: 6500, frequency: 420, scale: { start: 1, end: 0.2 }, alpha: { start: 0.9, end: 0 }, tint: [0x9af0d8, 0xd8c0ff, 0xf4fff0], blendMode: ADD }).setScrollFactor(0).setDepth(72.5);
+  sc.add.particles(0, 0, "vx_glow", { x: { min: 60, max: W - 60 }, y: { min: 90, max: 280 }, speedY: { min: -9, max: 3 }, speedX: { min: -9, max: 9 }, lifespan: 5200, frequency: 330, scale: { start: 0.05, end: 0.22 }, alpha: { start: 0.85, end: 0 }, tint: [0x9affe0, 0xb8c8ff, 0xfff2b8], blendMode: ADD }).setScrollFactor(0).setDepth(72.6);
   // ── 명령 띠: 모두 한 컨테이너 (아래에서 솟아오른다) ──
   const bar = sc.add.container(0, 0).setDepth(71).setScrollFactor(0);
   // 마우스 판정은 컨테이너가 아니라 각 물체의 scrollFactor를 쓴다 → 카메라가 훑어도 판정이 밀리지 않게 하나하나 고정
   const put = (o2) => (bar.add(o2), o2.setScrollFactor?.(0), o2);
-  put(sc.add.image(-4, BY, ALB.darkPanelKey(sc, W + 8, Hh - BY + 6, 11)).setOrigin(0));
-  put(sc.add.graphics()).fillStyle(0x050406, 0.8).fillRect(0, BY - 2, W, 1).fillStyle(0xd8a860, 0.6).fillRect(0, BY - 1, W, 1);
+  put(sc.add.image(-4, BY, ALB.darkPanelKey(sc, W + 8, Hh - BY + 6, 11)).setOrigin(0).setTint(0xa8a8f0));
+  put(sc.add.graphics()).fillStyle(0x050406, 0.8).fillRect(0, BY - 2, W, 1).fillStyle(0x9ab4f0, 0.6).fillRect(0, BY - 1, W, 1);
   // 가운데 솟은 받침 + 쇠 방패
   const PW = 200, PX = Math.round(W / 2 - PW / 2), PY = BY - 24;
-  const pulse = put(sc.add.image(W / 2, PY + 29, "vx_glow").setTint(0xff3040).setBlendMode(R.zt.BlendModes.ADD).setScale(3.6, 1.2).setAlpha(0));
-  put(sc.add.image(PX, PY, ALB.raisedKey(sc, PW, 36, 22)).setOrigin(0));
+  const pulse = put(sc.add.image(W / 2, PY + 29, "vx_glow").setTint(0x70c8ff).setBlendMode(R.zt.BlendModes.ADD).setScale(3.6, 1.2).setAlpha(0));
+  put(sc.add.image(PX, PY, ALB.raisedKey(sc, PW, 36, 22)).setOrigin(0).setTint(0xa8a8f0));
   const cr = put(sc.add.graphics()), CY = PY - 1;
-  cr.fillStyle(0x08080a).fillTriangle(W / 2 - 11, CY, W / 2 + 11, CY, W / 2, CY + 14).fillRect(W / 2 - 11, CY - 6, 22, 7);
-  cr.fillStyle(0x9a9aa2).fillTriangle(W / 2 - 9, CY, W / 2 + 9, CY, W / 2, CY + 11).fillRect(W / 2 - 9, CY - 5, 18, 6);
-  cr.fillStyle(0x7a1a22).fillTriangle(W / 2 - 6, CY, W / 2 + 6, CY, W / 2, CY + 7).fillRect(W / 2 - 6, CY - 3, 12, 4);
-  cr.fillStyle(0xf0c860).fillRect(W / 2 - 1, CY - 2, 2, 7).fillRect(W / 2 - 3, CY, 6, 2);
+  // 방패 대신 초승달 (안쪽을 비운 은빛 원)
+  for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) {
+    const a = Math.hypot(x, y), b = Math.hypot(x - 4, y + 1.5);
+    if (a < 9 && b > 5.6) cr.fillStyle(a < 7.6 && b > 6.9 ? (x + y < -3 ? 0xfafcff : 0xb8c4f0) : 0x141034).fillRect(W / 2 + x, CY + 1 + y, 1, 1);
+  }
   // 왼쪽: 내 기록 2×2
   const S = o.stats ?? {};
   const rec = [[["탐험", `${short(S.runs ?? 0)}회`], ["골드", short(S.gold ?? 0)]], [["구역", `${S.zones ?? 0}/${S.zonesMax ?? 48}`], ["보스", `${S.bosses ?? 0}/${S.bossesMax ?? 12}`]]];
   const RX = 12, RY = BY + 10, CW = 50, RH = 15;
   const box = put(sc.add.graphics());
-  box.fillStyle(0x060607, 0.6).fillRect(RX, RY, CW * 2, RH * 2).lineStyle(1, 0x3d3331).strokeRect(RX + 0.5, RY + 0.5, CW * 2 - 1, RH * 2 - 1);
-  box.fillStyle(0x3d3331).fillRect(RX + CW, RY + 3, 1, RH * 2 - 6).fillRect(RX + 3, RY + RH, CW * 2 - 6, 1);
+  box.fillStyle(0x060607, 0.6).fillRect(RX, RY, CW * 2, RH * 2).lineStyle(1, 0x3a3c6a).strokeRect(RX + 0.5, RY + 0.5, CW * 2 - 1, RH * 2 - 1);
+  box.fillStyle(0x3a3c6a).fillRect(RX + CW, RY + 3, 1, RH * 2 - 6).fillRect(RX + 3, RY + RH, CW * 2 - 6, 1);
   rec.forEach((row, r) => row.forEach(([a, b], c) => {
     const x = RX + c * CW, y = RY + r * RH + 3;
-    put(R.ct(sc, x + 5, y, a, "tiny", "#a89a8a", ALB.darkStyle));
-    put(R.ct(sc, x + CW - 5, y, b, "tiny", "#f4e6d0", ALB.darkStyle).setOrigin(1, 0));
+    put(R.ct(sc, x + 5, y, a, "tiny", "#a0a8d8", ALB.darkStyle));
+    put(R.ct(sc, x + CW - 5, y, b, "tiny", "#e4e8ff", ALB.darkStyle).setOrigin(1, 0));
   }));
   // 단추
   const cy = BY + 18, menu = [];
   o.items.forEach((m, i) => {
     let P;
-    if (m.primary) P = plate(sc, o, put, W / 2 - 78, PY + 12, 156, 34, m.label, "red", "big", i);
+    if (m.primary) P = plate(sc, o, put, W / 2 - 78, PY + 12, 156, 34, m.label, "moon", "big", i);
     // 작은 단추 줄 (오른쪽 끝 92px): half 0 = 왼쪽 반 · 1 = 오른쪽 반 · 없으면 통째로
     else if (m.small) P = m.half != null ? plate(sc, o, put, W - 104 + m.half * 47, cy, 45, 13, m.label, "steel", "tiny", i) : plate(sc, o, put, W - 104, cy, 92, 13, m.label, "steel", "tiny", i, m.armLabel);
     else P = plate(sc, o, put, (m.col ?? 0) ? W / 2 + PW / 2 - 4 : W / 2 - PW / 2 + 4 - 100, cy - 3, 100, 18, m.label, "navy", "small", i);
@@ -138,7 +158,7 @@ export function buildTitle(sc, FG, o) {
   const sub = R.ct(sc, -200, -200, "", "tiny", "#000000").setVisible(!1);
   // ── 시작 연출: 불꽃 → 어둠이 걷힘 → 로고 쾅 → 띠가 아래에서 솟아오름 ──
   const black = sc.add.rectangle(0, 0, W, Hh, 0x000000, 1).setOrigin(0).setDepth(90).setScrollFactor(0);
-  L.setAlpha(0).setY(-30);
+  L.setAlpha(0).setY(10);
   bar.setY(70);
   verT.setAlpha(0);
   let done = !1;
@@ -148,22 +168,13 @@ export function buildTitle(sc, FG, o) {
     sc.tweens.killTweensOf([black, L, bar, verT]);
     black.setAlpha(0), L.setAlpha(1).setY(0), bar.setY(0), verT.setAlpha(1);
   };
-  sc.time.delayedCall(200, () => !done && sc.add.particles(W / 2, 102, "vx_px", { speed: { min: 60, max: 200 }, angle: { min: 200, max: 340 }, gravityY: 300, lifespan: 900, quantity: 26, emitting: !1, tint: [0xffd060, 0xff7020], blendMode: R.zt.BlendModes.ADD }).setScrollFactor(0).setDepth(91).explode(26));
-  sc.tweens.add({ targets: black, alpha: 0, delay: 350, duration: 1300 });
-  sc.tweens.add({
-    targets: L, alpha: 1, y: 0, delay: 700, duration: 380, ease: "Back.easeIn",
-    onComplete: () => {
-      if (done) return;
-      R.j.play("swingHeavy", 1), R.j.play("explosion", 0.35);
-      // 화면 전체를 흔들면 화면에 고정된 그림자·비네트 가장자리가 드러난다 → 로고만 흔든다 (2026-11-29)
-      sc.tweens.addCounter({ from: 1, to: 0, duration: 180, onUpdate: (tw) => { const k = tw.getValue() * 4; L.setPosition(Math.round((Math.random() * 2 - 1) * k), Math.round((Math.random() * 2 - 1) * k)); }, onComplete: () => L.setPosition(0, 0) });
-      sc.add.particles(W / 2, 112, "vx_px", { speed: { min: 80, max: 260 }, angle: { min: 180, max: 360 }, gravityY: 420, lifespan: 800, quantity: 40, emitting: !1, tint: [0xfff0a0, 0xffa040, 0xff6020], blendMode: R.zt.BlendModes.ADD }).setScrollFactor(0).setDepth(71).explode(40);
-    },
-  });
-  sc.tweens.add({ targets: bar, y: 0, delay: 1300, duration: 520, ease: "Cubic.easeOut", onComplete: () => (done = !0) });
-  sc.tweens.add({ targets: verT, alpha: 1, delay: 1400, duration: 500 });
-  // 떠다니는 불씨
-  sc.add.particles(0, 0, "vx_px", { x: { min: 0, max: W }, y: Hh + 4, speedY: { min: -26, max: -10 }, speedX: { min: -6, max: 6 }, lifespan: 9000, frequency: 260, scale: { start: 0.7, end: 0 }, alpha: { start: 0.7, end: 0 }, tint: [0xffb050, 0xff7030], blendMode: R.zt.BlendModes.ADD }).setScrollFactor(0).setDepth(62);
+  sc.tweens.add({ targets: black, alpha: 0, delay: 250, duration: 1900 });
+  sc.time.delayedCall(900, () => !done && R.j.play("magic", 0.45));
+  sc.tweens.add({ targets: L, alpha: 1, y: 0, delay: 800, duration: 2000, ease: "Sine.easeOut" });
+  sc.tweens.add({ targets: bar, y: 0, delay: 2100, duration: 700, ease: "Cubic.easeOut", onComplete: () => (done = !0) });
+  sc.tweens.add({ targets: verT, alpha: 1, delay: 2200, duration: 500 });
+  // 떠오르는 달빛 가루
+  sc.add.particles(0, 0, "vx_px", { x: { min: 0, max: W }, y: Hh + 4, speedY: { min: -18, max: -7 }, speedX: { min: -6, max: 6 }, lifespan: 14000, frequency: 300, scale: { start: 0.8, end: 0 }, alpha: { start: 0.6, end: 0 }, tint: [0x9af0e0, 0xb8b0ff], blendMode: ADD }).setScrollFactor(0).setDepth(62);
   // 가로 순서 (←→): 게시판 · 시작 · 설정 · 맵 갤러리 · 초기화
   return { menu, sub, finish, isDone: () => done, order: menu.length > 4 ? [1, 0, 2, 4, 3] : [1, 0, 2, 3] };
 }
@@ -171,8 +182,9 @@ export function buildTitle(sc, FG, o) {
 //   s: 0 보통 · 1 마우스 올림(밝게) · 2 누름(어둡게, 광택 없음)
 const TB = {
   red: { face: [0xe0505e, 0xa8202e, 0x520812], trim: [0xfff0b8, 0xd8a050, 0x6a3e14], ink: ["#ffe6a8", "#fff6d8"], glow: 0xff4050 },
-  navy: { face: [0x606a80, 0x3a4054, 0x1a1e28], trim: [0xf0d498, 0xb08850, 0x4e361a], ink: ["#e8c890", "#fff0cc"], glow: 0xffc070 },
-  steel: { face: [0x9e9a92, 0x6c6862, 0x383632], trim: [0xf4f0e8, 0xb0aca4, 0x4e4a46], ink: ["#ece6dc", "#ffffff"], glow: 0xfff0d8 },
+  moon: { face: [0x8a9cf0, 0x4a4cb0, 0x241a5c], trim: [0xfafcff, 0xa8c8f0, 0x3c4a90], ink: ["#f0f6ff", "#ffffff"], glow: 0x80d8ff },
+  navy: { face: [0x606a80, 0x3a4054, 0x1a1e28], trim: [0xd8e4ff, 0x8a9cd0, 0x343c70], ink: ["#d0dcff", "#ffffff"], glow: 0x90b0ff },
+  steel: { face: [0x8a8ab4, 0x5a5a86, 0x2e2c50], trim: [0xe8ecff, 0xa0a4d0, 0x424474], ink: ["#e4e8ff", "#ffffff"], glow: 0xd0d8ff },
 };
 const mixC = (a, b, t) => {
   t = Math.max(0, Math.min(1, t));

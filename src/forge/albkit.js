@@ -63,7 +63,19 @@ function cv(w, h, draw) {
   flush();
   return c;
 }
-const put = (scene, k, c) => (scene.textures.exists(k) || scene.textures.addCanvas(k, c), k);
+const put = (scene, k, c) => (scene.textures.exists(k) || scene.textures.addCanvas(k, /^alb_(wood|iron)/.test(k) ? night(c) : c), k);
+// 나무 머리판 · 쇠틀: 밤빛 쪽나무 (결은 그대로)
+function night(c) {
+  const g = c.getContext("2d"), im = g.getImageData(0, 0, c.width, c.height), d = im.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], gg = d[i + 1], b = d[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+    if (mx - mn > 95 || r <= b) continue; // 금장식 · 이미 찬 색은 둔다
+    const L = r * 0.3 + gg * 0.59 + b * 0.11;
+    d[i] = L * 0.6, d[i + 1] = L * 0.7, d[i + 2] = Math.min(255, L * 1.22 + 10);
+  }
+  g.putImageData(im, 0, 0);
+  return c;
+}
 // 둥근 사각형 안쪽 거리 (모서리 반경 rad) — 가장자리면 0
 const edgeRR = (x, y, w, h, rad) => {
   const cx = Math.min(Math.max(x, rad), w - 1 - rad), cy = Math.min(Math.max(y, rad), h - 1 - rad);
@@ -75,9 +87,9 @@ const edgeRR = (x, y, w, h, rad) => {
 
 // ── 색 (실측) ──
 export const C = {
-  paperTop: 0xe3b991, paperMid: 0xc79e7e, paperBot: 0x9c745b,
-  rimOut: 0x946c52, rimOutBot: 0x775742, rimIn: 0xb58c70,
-  ink: "#4a2b16", ink2: "#5a3c24", label: "#76563f", inkRed: "#8a1a0e",
+  paperTop: 0xf2eee8, paperMid: 0xdcd9e2, paperBot: 0xbab8d0,
+  rimOut: 0x5c5a88, rimOutBot: 0x3c3a68, rimIn: 0xa4a2c4,
+  ink: "#1c1640", ink2: "#2e2758", label: "#4a4474", inkRed: "#a4141c",
   gold: "#e2b95f", silver: "#c8ccd8", light: "#d4b297",
 };
 const RAR_RING = { common: 0xe8e8e8, uncommon: 0x5ac84a, rare: 0x4a90e0, epic: 0xa060e0, legendary: 0xf0b030 };
@@ -134,7 +146,7 @@ export function parchKey(scene, w, h, o = {}) {
         col = sh(col, blot + fib + fine);
         // 가장자리 두 겹 + 안쪽 비네트
         if (e === 0) col = mix(C.rimOut, C.rimOutBot, t);
-        else if (e === 1) col = sh(mix(C.rimIn, 0x9a7458, t), (H(x, y, seed) - 0.5) * 0.06);
+        else if (e === 1) col = sh(mix(C.rimIn, 0x7a78a8, t), (H(x, y, seed) - 0.5) * 0.06);
         else if (e < 7) col = sh(col, -(7 - e) * 0.018);
         r(x, y, 1, 1, col);
       }
@@ -244,9 +256,9 @@ function hollowSlot(s, hi, seed) {
         let e = Math.min(x, y, s - 1 - x, s - 1 - y) - j;
         if (e < 0) continue;
         if ((x < 1 || x > s - 2) && (y < 1 || y > s - 2)) continue;
-        let a = e === 0 ? 0.36 : e === 1 ? 0.26 : e === 2 ? 0.17 : 0.11;
+        let a = e === 0 ? 0.62 : e === 1 ? 0.46 : e === 2 ? 0.36 : 0.3;
         y <= 2 && (a += 0.06);
-        const col = hi ? 0x5a3a10 : 0x5a3a22;
+        const col = hi ? 0x4a3a10 : 0x1c1858;
         r(x, y, 1, 1, col, a);
         // 아래쪽 입술은 밝게
         y === s - 1 && r(x, y, 1, 1, 0xfff0d8, 0.25);
@@ -278,7 +290,7 @@ function ghostSlot(scene, s, iconKey, hi) {
         continue;
       }
       x.globalAlpha = A(px, py - 1) ? 0.4 : 0.55;
-      x.fillStyle = "#4a3020";
+      x.fillStyle = "#1c1848";
       x.fillRect(ox + px, oy + py, 1, 1);
     }
   x.globalAlpha = 1;
@@ -464,8 +476,8 @@ export function insetKey(scene, w, h, seed = 1, tone = -0.07) {
       for (let x = 0; x < w; x++) {
         if (edgeRR(x, y, w, h, 2) < 0) continue;
         const e = Math.min(x, y, w - 1 - x, h - 1 - y);
-        let col = sh(mix(0xd8b08c, 0xb48c70, y / h), tone + (VN(x, y, 10, seed) - 0.5) * 0.06 + (H(x, y, seed) - 0.5) * 0.03);
-        if (e === 0) col = x === 0 || y === 0 ? 0x7a5a42 : 0xf0d4b0;
+        let col = sh(mix(0xcfd0e6, 0xa8a9ca, y / h), tone + (VN(x, y, 10, seed) - 0.5) * 0.06 + (H(x, y, seed) - 0.5) * 0.03);
+        if (e === 0) col = x === 0 || y === 0 ? 0x4e4c80 : 0xf0f0ff;
         else if (e === 1 && (x === 1 || y === 1)) col = sh(col, -0.12);
         r(x, y, 1, 1, col);
       }

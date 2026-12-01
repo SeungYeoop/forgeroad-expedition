@@ -51,7 +51,8 @@ function paintBase(scene, seen, hereK) {
     // 안 가 본 땅덩어리 · 이어진 길: 검은 실루엣 (면 음영은 아주 희미하게 남긴다)
     if (o >= 0 && (o < 1000 ? !VK[o] : o >= 2000 ? !VK[o - 2000] : !EV[o - 1000])) col = mix(col, o < 1000 && SEAL[o] ? 0x0e0808 : 0x08090c, 0.95);
     const p = i * 4;
-    D[p] = (col >> 16) & 255, D[p + 1] = (col >> 8) & 255, D[p + 2] = col & 255, D[p + 3] = 255;
+    // 달밤 지도: 땅 색의 차이는 남기고 달빛을 입힌다
+    D[p] = ((col >> 16) & 255) * 0.72, D[p + 1] = ((col >> 8) & 255) * 0.86, D[p + 2] = Math.min(255, (col & 255) * 1.02 + ((col >> 8) & 255) * 0.18), D[p + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
   for (const kk of scene.textures.getTextureKeys()) kk.startsWith("wm4_") && !kk.startsWith("wm4_hl") && !kk.startsWith("wm4_rib") && scene.textures.remove(kk);

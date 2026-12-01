@@ -53,7 +53,7 @@ function dayTex(sc) {
   for (let i = 0; i < 150; i++) DB.put((i * 397) % 640, (i * i * 13 + i * 71) % 230, i % 4 ? 0xe8ecff : 0xb0f0ff, 90 + ((i * 53) % 160));
   for (let i = 0; i < 7; i++) {
     const cx = ((i * 0.618 + 0.2) % 1) * 640, cy = 60 + ((i * 0.41) % 1) * 190, s = 0.9 + ((i * 0.53) % 1) * 1.2;
-    for (const ox of [-640, 0, 640]) G3.cloud(DB, cx + ox, cy, s, 0xa8a8e0, 0x3a3c86, 200, 700 + i);
+    for (const ox of [-640, 0, 640]) G3.cloud(DB, cx + ox, cy, s, 0x7c82cc, 0x34367c, 190, 700 + i);
   }
   sc.textures.addCanvas("dp_day", DB.toCanvas());
   // 뭉게구름 띠 (거점 화풍): 높이장 구름을 겹겹이 — 위는 햇빛 받은 크림색, 아래는 하늘빛 그늘로 풀린다

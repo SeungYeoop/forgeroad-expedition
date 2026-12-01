@@ -2437,9 +2437,9 @@ export function fameOnKill(sc, T, mult = 1) {
   for (const [it, k] of gains) {
     const u = it && IT.addFame(it, base * k);
     if (!u || !(u.tierUp || u.lineUp || u.specUp)) continue;
-    // 처치로 뜨는 글은 없앴다 (2026-12-01). 해금은 소리로만
+    // 처치로 뜨는 글은 없앴지만 티어 해금은 알린다 (2026-12-02)
     if (u.tierUp) R.j.play("levelup", 0.6);
-    if (0) bigNotice(h, { title: `T${u.tierUp} 해금`, sub: `운명 보드 · ${u.lineName} ${u.lineUp}레벨 — 이제 T${u.tierUp} 장비를 낄 수 있다`, css: IT.GRADE_CSS[u.tierUp], color: parseInt(String(IT.GRADE_CSS[u.tierUp] ?? "#ffd070").slice(1, 7), 16), icon: itemIcon(sc, it) });
+    if (u.tierUp) bigNotice(h, { title: `T${u.tierUp} 해금`, sub: `운명 보드 · ${u.lineName} ${u.lineUp}레벨 — 이제 T${u.tierUp} 장비를 낄 수 있다`, css: IT.GRADE_CSS[u.tierUp], color: parseInt(String(IT.GRADE_CSS[u.tierUp] ?? "#ffd070").slice(1, 7), 16), icon: itemIcon(sc, it) });
     applyLoadout(sc);
   }
 }

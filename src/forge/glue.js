@@ -3276,7 +3276,6 @@ export function hudCreate(hud) {
   hud.frManaBg = hud.add.rectangle(4, 34, 168, 5, 0x141018, 0.85).setOrigin(0).setStrokeStyle(1, 0x2a3060);
   hud.frMana = hud.add.rectangle(5, 35, 0, 3, 0x4a8cff).setOrigin(0);
   hud.frManaText = ct(hud, 176, 31, "", "tiny", "#8ab8ff", { stroke: "#140e18", strokeThickness: 3 });
-  hud.frBagText = ct(hud, 8, R.xt - 54, "", "tiny", "#ffd8a0", { stroke: "#140e18", strokeThickness: 3 });
   // 2번 무기 칸 숨김
   const w2 = hud.wSlots[1];
   if (w2) for (const k of ["bg", "cd", "key", "star"]) w2[k]?.setAlpha?.(0);
@@ -3328,10 +3327,6 @@ export function hudUpdate(hud) {
     void rs;
     if (t && t._frSig !== sig) (t._frSig = sig), t.setText(it ? (it.kind === "magic" ? "마법" : "스킬") : "").setColor(it ? ICON.KIND_CSS[it.kind] : "#ffffff");
   });
-  const wtag = fr.equip.weapon?.cat === "WS" ? `  ·  충전 ${fr.charge}` : "";
-  const mn = Object.values(fr.mats ?? {}).reduce((a, b) => a + b, 0);
-  const sig = `${fr.bag.length}|${stoneCount(fr)}|${fr.sp}|${mn}|${wtag}`;
-  hud.frBagSig !== sig && ((hud.frBagSig = sig), hud.frBagText.setText(`가방 ${fr.bag.length}/${fr.bagMax} · 융합석 ${stoneCount(fr)}${fr.sp ? ` · 스탯 +${fr.sp}` : ""} [Tab]${wtag}`));
   const w2 = hud.wSlots[1];
   w2?.icon?.setVisible(!1);
   const f = hud.sSlots[3];

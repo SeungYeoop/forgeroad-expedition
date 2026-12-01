@@ -314,7 +314,6 @@ export function remakeHud(hud, R) {
   hud.xpBg?.setPosition(52, 58).setSize(148, 3).setStrokeStyle(1, 0x050308).setDepth(4);
   hud.xpBar?.setPosition(53, 59).setDepth(5).setFillStyle(0x7ad0ff);
   hud.frXpMax = 146;
-  hud.frBagText?.setPosition(8, -11).setDepth(8);
   // 덩어리 전체를 왼쪽 아래로
   const H = R.xt, dy = H - 72;
   for (const o of hud.children.list.slice())

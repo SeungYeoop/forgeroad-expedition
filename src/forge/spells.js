@@ -73,7 +73,7 @@ export function takenHook(T) {
 }
 export function killHook(sc, T) {
   const x = T.body.x, y = T.body.y - T.body.h / 2;
-  if (T._frGold2 && sc.dropGold) sc.dropGold(x, y - 6, 8 + (sc.dist ?? 0) / 160);
+  if (T._frGold2 && sc.dropGold) sc.dropGold(x, y - 6, 25);
   if (T._frRaise && T._frRaiseA && !T.opts?.summoned) T._frRaiseA.summon(x, T.body.y, T._frRaise, 9);
   T._frOnDeath?.(x, y);
 }

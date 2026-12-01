@@ -581,7 +581,7 @@ export function drawZoneCodex(P, K) {
   const info = [
     ["층", ZN.LAYER_NAME(Z.y)],
     ["위험", `${rn} 고리 · ${rl}`],
-    ["세기 단계", `${Z.lvl + 1} / 12  (드롭 T${Math.min(6, Z.lvl + 1)} 중심)`],
+    ["위험 단계", `${Z.lvl + 1} / 9  (드롭 T${Math.min(6, Z.lvl + 1)} 중심)`],
     ["지역 보스", boss ? (kills(bossId) || seen[Z.id] ? boss.name : "???") : "없음"],
     ["발견한 몬스터", B ? `${known} / ${roster.length}` : "-"],
   ];

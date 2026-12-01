@@ -1,9 +1,9 @@
 // 몬스터 전리품 (2026-11-29 경제 개편 2단계)
 //   몬스터마다 1~4종 (짜바리 1~2 · 보통 3 · 정예 4). 희귀도 흔함 · 고급 · 희귀 · 영웅
-//   값 = 몬스터 세기 × 구역 티어 × 희귀도 배율. 가방 한 칸에 99개까지 쌓인다. 판매소에서 팔거나 길드 의뢰에 낸다
+//   값 = 처치 한 번의 평균 값(balance.js killValue)을 희귀도 배율로 나눈 것. 가방 한 칸에 99개까지 쌓인다. 판매소에서 팔거나 길드 의뢰에 낸다
 //   그림: 부위별 틀(가죽 · 송곳니 · 뼈 · 깃털 · 비늘 · 핵 · 천 …) + 몬스터 무리 색. 희귀 이상은 빛 테두리와 장식
 import { BESTIARY } from "./bestiary.js";
-import { BY_ID } from "./zones.js";
+import * as BAL from "./balance.js";
 
 export const RAR = ["common", "uncommon", "rare", "epic"];
 export const RAR_KO = { common: "흔함", uncommon: "고급", rare: "희귀", epic: "영웅" };
@@ -69,8 +69,9 @@ function build(mid) {
   const n = el ? 4 : t <= 1 ? (hs(mid + "n") < 0.5 ? 1 : 2) : 3;
   const rars = n === 1 ? ["common"] : n === 2 ? ["common", "uncommon"] : n === 3 ? ["common", hs(mid + "r") < 0.5 ? "common" : "uncommon", "rare"] : ["common", "uncommon", "rare", "epic"];
   const pools = { common: fam.c, uncommon: fam.u, rare: fam.r, epic: fam.e };
-  const used = new Set(), lvl = BY_ID[zid]?.lvl ?? 0;
-  const base = (2 + 2 * t) * (el ? 5 : 1) * (1 + 0.4 * lvl);
+  const used = new Set();
+  // 종류 수와 상관없이 처치 한 번의 평균 값이 killValue가 되도록 바탕 값을 거꾸로 푼다
+  const base = BAL.killValue(mid) / rars.reduce((s, r) => s + Math.min(0.95, DROP_P[r] * (el ? 3 : 1)) * RAR_MULT[r], 0);
   const out = [];
   rars.forEach((r, i) => {
     const pool = pools[r].filter((p) => !used.has(p.k));
@@ -108,8 +109,8 @@ export const isPouch = (it) => it?.kind === "loot" && !!LOOT[it.lid]?.pouch;
 export function pouchesFor(gold) {
   const out = [];
   let g = Math.round(gold);
-  for (const [lid, , v] of [...POUCH].reverse()) while (g >= v && out.length < 8) (out.push(lid), (g -= v));
-  g >= 7 && out.length < 8 && out.push("pouch.s");
+  for (const [lid, , v] of [...POUCH].reverse()) while (g >= v && out.length < 16) (out.push(lid), (g -= v));
+  g >= 7 && out.length < 16 && out.push("pouch.s");
   return out;
 }
 

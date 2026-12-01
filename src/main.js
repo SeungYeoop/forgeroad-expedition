@@ -8806,21 +8806,19 @@ const ue = {
     pitDamage: 0.15,
   };
 function ni(A) {
-  A = FG.diffDist(A);
-  const S = Math.max(0, A) / 1e3,
-    T = Math.max(0, A - 1e4) / 1e3,
-    C = A >= 1e4 ? Math.floor(T) + 1 : 0;
+  // 구역 단계 (balance.js): 줄 위 거리가 아니라 구역으로 정한다
+  const S = FG.zoneStage(A) - 1;
   return {
-    hpMult: 1 + 0.42 * S + 0.045 * Math.pow(S, 1.4) + C * 0.35,
-    atkMult: 1 + 0.26 * S + C * 0.2,
-    defAdd: Math.floor(S * 2.2) + C * 4,
-    goldMult: 1 + 0.35 * S + C * 0.3,
-    eliteBonus: Math.min(0.25, S * 0.008 + C * 0.02),
-    densityMult: 1 + Math.min(0.8, S * 0.03) + Math.min(0.6, C * 0.06),
-    windupMult: Math.max(0.65, 1 - S * 0.012 - C * 0.025),
-    speedMult: 1 + Math.min(0.35, S * 0.012 + C * 0.02),
-    extraProj: Math.min(3, Math.floor(S / 7) + Math.floor(C / 2)),
-    tier: C,
+    hpMult: Math.pow(FG.BAL.GROW.hp, S),
+    atkMult: Math.pow(FG.BAL.GROW.atk, S),
+    defAdd: FG.BAL.defAdd(S + 1),
+    goldMult: Math.pow(FG.BAL.GROW.value, S),
+    eliteBonus: S * 0.008,
+    densityMult: 1 + S * 0.03,
+    windupMult: Math.max(0.85, 1 - S * 0.015),
+    speedMult: 1 + Math.min(0.15, S * 0.015),
+    extraProj: 0,
+    tier: 0,
   };
 }
 const Ri = { magnetRange: 70, magnetSpeed: 420, eliteGoldMult: 6, rareEliteGoldMult: 15 };
@@ -15858,10 +15856,12 @@ class Cs {
       t = this.diff,
       a = this.isElite ? (this.rare ? 4 : 2.6) : 1;
     // 하드 밸런스: 적 하나하나가 강하다 (체력 x2.6 · 공격 x1.6, 대신 수는 적게)
-    ((this.maxHp = Math.round(m.hp * t.hpMult * a * (h.summoned ? 0.7 : 1) * 2.9)),
+    // 세기는 balance.js가 구역 단계로 정한다 (불려 나온 것은 체력 0.7)
+    const fb = FG.foeBal(T, R, se);
+    ((this.maxHp = Math.max(1, Math.round(fb.hp * a * (h.summoned ? 0.7 : 1)))),
       (this.hp = Math.max(1, Math.round(this.maxHp * (h.hpRatio ?? 1)))),
-      (this.atk = m.atk * t.atkMult * (this.isElite ? 1.35 : 1) * 1.8),
-      (this.baseDef = m.def + t.defAdd + (this.traits.includes("armored") ? 30 : 0)),
+      (this.atk = fb.atk * (this.isElite ? 1.35 : 1)),
+      (this.baseDef = fb.def + (this.traits.includes("armored") ? 30 : 0)),
       (this.speed = m.speed * t.speedMult * (this.traits.includes("frenzy") ? 1.4 : 1)),
       (this.windup = m.windup * t.windupMult * (this.traits.includes("frenzy") ? 0.85 : 1)),
       (this.cooldown = m.cooldown * (this.traits.includes("frenzy") ? 0.7 : 1)),
@@ -16771,10 +16771,10 @@ class yr {
     ((this.host = S), (this.groundY = E), (this.arenaL = R), (this.arenaR = h), (this.def = ji[T]));
     const t = ni(m);
     this.tier = t.tier;
-    const a = FG.diffDist(m) / 1e3;
-    ((this.maxHp = Math.round(this.def.hp * (1 + 0.22 * a) * (1 + t.tier * 0.3))),
+    const bs = FG.zoneStage(m);
+    ((this.maxHp = Math.round((FG.BAL.hpOf(bs) * FG.BAL.BOSS.hp) / (1 + (this.def.def + t.defAdd) / 100))),
       (this.hp = this.maxHp),
-      (this.atk = this.def.atk * t.atkMult * 0.9),
+      (this.atk = FG.BAL.atkOf(bs) * FG.BAL.BOSS.atk),
       (this.baseDef = this.def.def + t.defAdd),
       (this.body = Je(C, this.def.flying ? E - 80 : E, this.def.w, this.def.h)),
       gn[T],
@@ -18285,7 +18285,7 @@ class Er extends zt.Scene {
     }
     (this.run.bosses++,
       this.run.bossIds.push(T.def.id),
-      this.dropGold(T.cx, T.cy, T.def.gold * (1 + T.tier * 0.3), !0),
+      this.dropGold(T.cx, T.cy, (FG.BAL.BOSS.gold * FG.BAL.valueOf(1)) / 0.3, !0),
       (this.arenaLock = null),
       this.projectiles.clearEnemy(),
       void 0, // 보스 처치 글은 띄우지 않는다 (2026-12-01)
@@ -18915,7 +18915,7 @@ class Er extends zt.Scene {
       E =
         T.def.ai === "golden"
           ? 40
-          : (3 + T.def.hp / 12) * (T.isElite ? (T.rare ? 6 : 3) : 1) * (T.opts.summoned ? 0.3 : 1);
+          : FG.foeXp(this, T) * (T.opts.summoned ? 0.15 : 1);
     this.gainXp(E * C);
     const R = this.player.run;
     if (

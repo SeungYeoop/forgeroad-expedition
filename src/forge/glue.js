@@ -67,6 +67,7 @@ import * as GS from "./guildsheet.js";
 import * as PK from "./passives.js";
 import * as HM from "./foes/human.js";
 import * as DG from "./archi_dungeon.js";
+import * as BAL from "./balance.js";
 import * as GF2 from "./guildfield.js";
 import * as GUI2 from "./guildui2.js";
 import * as QH from "./questhud.js";
@@ -86,7 +87,7 @@ export function bind(refs) {
   DEPTH.bindDepth(R);
   FOES.bindFoes(R);
   PK.bindPassives(R, sd), HM.bindHumans(R.ht);
-  GF2.bindField(R, { sd, mkItem, planOf: (sc, z) => ZG.planOf(z, planOpts(sc, z)), zoneOf: zoneOfPlayer, drop: (sc, x, y, it) => sc.fr && dropItem(sc, x, y, it), toBag: (sc, it) => backToBag(sc.fr, it), notice: (sc, o) => bigNotice(sc.hud?.(), o) });
+  GF2.bindField(R, { sd, mkItem, se: () => SE, planOf: (sc, z) => ZG.planOf(z, planOpts(sc, z)), zoneOf: zoneOfPlayer, drop: (sc, x, y, it) => sc.fr && dropItem(sc, x, y, it), toBag: (sc, it) => backToBag(sc.fr, it), notice: (sc, o) => bigNotice(sc.hud?.(), o) });
   QH.bindQuestHud(R, { sd, planOf: (sc, z) => ZG.planOf(z, planOpts(sc, z)), zoneOf: zoneOfPlayer, exitPos, spotOf: GF2.spotOf });
   GS.PICS.corpse = GF2.corpseKey, GS.PICS.stele = GF2.steleKey, GS.PICS.fire = GF2.fireKey;
   GUI.bindGuild(R, { sd, withBagUI, mkItem, albIcon, bellKey: SHOP.bellKey, rewardKeys: GF2.rewardKeys, foeEnsure: (sc, id) => FOES.ensure(sc, id), foeFrame: (id, n, k) => FOES.frameOf(id, n, k), goDuel: (sc) => goDuel(sc), giveItem: guildGive, gold: (n) => (R.it.data.gold = (R.it.data.gold ?? 0) + n), notice: (sc, s) => sc.hubToast?.(s) });
@@ -2294,7 +2295,7 @@ function reaction(sc, T, E, dmg) {
       for (const t of targetsIn(sc, x, y, 100)) t.kind !== "boss" && ((t.body.vx = Math.sign(t.body.x - p.cx) * 320), t.statuses.apply({ type: "stun", chance: 1, dur: 1.5 }, 0));
       break;
     case "gold":
-      sc.dropGold(x, y, 3 + sc.dist / 300);
+      sc.dropGold(x, y, 25);
       break;
     case "maxHpCut":
       !T._frCursed && T.kind !== "boss" && ((T._frCursed = !0), (T.maxHp = Math.round(T.maxHp * 0.8)), (T.hp = Math.min(T.hp, T.maxHp)));
@@ -2380,8 +2381,7 @@ export function fameOnKill(sc, T, mult = 1) {
   if (!fr || !R.it?.data) return;
   IT.bindDestiny(R.it.data);
   const def = T.def ?? {};
-  const lvl = sc.currentRegion?.()?.idx ?? 0;
-  const base = (0.13 * (def.hp ?? 20) + 0.4 * (def.atk ?? 8)) * (1 + 0.6 * Math.min(5, lvl)) * mult;
+  const base = BAL.fameOf(killStage(sc, def.id)) * mult;
   const e = fr.equip ?? {};
   const gains = [[e.weapon, 1], [e.armor, 0.5], [e.s1, 0.4], [e.s2, 0.4], [e.magic, 0.4]];
   const h = sc.hud?.();
@@ -2421,17 +2421,15 @@ export function onKill(sc, T) {
   // 몬스터 전리품 (2026-11-29): 종마다 희귀도 확률로 (정예 · 엔진 정예 3배)
   {
     const lids = LT.lootOf(def.id), k = T.isElite || LT.LOOT[lids[0]]?.elite ? 3 : 1;
-    if (Math.random() < (k > 1 ? 0.15 : 0.03)) {
-      const big = k > 1 ? (Math.random() < 0.35 ? "pouch.l" : "pouch.m") : Math.random() < 0.2 ? "pouch.m" : "pouch.s";
-      sc.time.delayedCall(40, () => sc.fr && dropItem(sc, x, y - 8, LT.makeLoot(big, 1)));
-    }
+    const P = BAL.POUCH, V = BAL.valueOf(killStage(sc, def.id));
+    if (Math.random() < (k > 1 ? P.pe : P.p)) sc.time.delayedCall(40, () => sc.fr && dropPouches(sc, x, y - 2, V * (k > 1 ? P.ve : P.v) * (0.7 + Math.random() * 0.6)));
     let nDrop = 0;
     for (const lid of lids) {
       const L = LT.LOOT[lid];
       if (Math.random() < Math.min(0.95, LT.DROP_P[L.rar] * k)) (nDrop++, sc.time.delayedCall(nDrop * 70, () => sc.fr && dropItem(sc, x, y - 8, LT.makeLoot(lid, 1))));
     }
   }
-  fameOnKill(sc, T, T.opts?.midBoss ? 6 : T.isElite ? (T.rare ? 8 : 3) : 1);
+  fameOnKill(sc, T, killWeight(T));
   const luck = 1 + (wm.luck ?? 0);
   if (T.opts?.midBoss) {
     // 중간 보스: 아이템 잔뜩 + 융합석
@@ -2439,7 +2437,7 @@ export function onKill(sc, T) {
     for (let i = 0; i < n; i++) sc.time.delayedCall(i * 120, () => dropItem(sc, x, y - 6, randomItem(sc, void 0, 0, 0.4)));
     sc.time.delayedCall(n * 120, () => gainStoneDrop(sc, x, y));
     dropMat(sc, x, y - 6, 3 + Math.floor(Math.random() * 3));
-    sc.dropGold?.(x, y - 10, 220);
+    sc.dropGold?.(x, y - 10, (20 * BAL.valueOf(1)) / 0.3);
     sc.cameras.main.flash(300, 255, 220, 160);
     return;
   }
@@ -2460,10 +2458,10 @@ export function onKill(sc, T) {
 // ── 보물 상자 ────────────────────────────────────────
 // 등급별 보상: 아이템(확률 목록) · 한 등급 위 아이템이 나올 확률 · 융합석(정수 + 남은 확률) · 재료 [최소, 최대] · 골드
 const CHEST_LOOT = [
-  { items: [0.8], up: 0, stones: 0.2, mats: [1, 2], gold: 90 },
-  { items: [1, 0.55], up: 0.2, stones: 0.6, mats: [2, 4], gold: 220 },
-  { items: [1, 1, 0.5], up: 0.5, stones: 1.5, mats: [4, 6], gold: 480 },
-  { items: [1, 1, 1, 0.6], up: 1, stones: 2.6, mats: [7, 10], gold: 1000 },
+  { items: [0.4], up: 0, stones: 0.2, mats: [1, 2], gold: 90 },
+  { items: [0.85], up: 0.15, stones: 0.5, mats: [2, 4], gold: 220 },
+  { items: [1, 0.4], up: 0.3, stones: 1, mats: [4, 6], gold: 480 },
+  { items: [1, 1, 0.4], up: 0.5, stones: 2, mats: [7, 10], gold: 1000 },
 ];
 export function chestLoot(sc, x, y, tier) {
   if (!sc.fr) return;
@@ -2603,16 +2601,21 @@ function rollChest(sc, tier) {
   const stn = Math.floor(L.stones) + (Math.random() < L.stones % 1 ? 1 : 0);
   stn > 0 && push(mkStone(stn));
   // 이 구역 몬스터 전리품 묶음 (등급이 높을수록 희귀한 것)
-  const zid = zoneOfPlayer(sc)?.id, pool = Object.values(LT.LOOT).filter((l) => l.zid === zid && !l.pouch);
-  const nb = [2, 3, 4, 6][tier] + (Math.random() < 0.5 ? 1 : 0);
+  const zid = String(zoneOfPlayer(sc)?.id ?? "").replace(/^d_/, ""), pool = Object.values(LT.LOOT).filter((l) => l.zid === zid && !l.pouch);
+  // 값은 구역 단계 · 층 띠로 정해진다 (balance.js): 반은 전리품, 반은 골드 주머니
+  const V = BAL.CHEST_V[tier] * BAL.valueOf(BAL.stageOf(zoneOfPlayer(sc)?.id, playerLayer(sc)?.lay)) * (0.8 + Math.random() * 0.4);
   const rw = [{ common: 6, uncommon: 2, rare: 0.4, epic: 0 }, { common: 5, uncommon: 3, rare: 0.8, epic: 0.1 }, { common: 3, uncommon: 4, rare: 2, epic: 0.4 }, { common: 2, uncommon: 4, rare: 3, epic: 1.2 }][tier];
-  for (let k = 0; k < nb && pool.length; k++) {
-    let r = Math.random() * pool.reduce((s, l) => s + rw[l.rar], 0), pick = pool[0];
-    for (const l of pool) if ((r -= rw[l.rar]) <= 0) { pick = l; break; }
-    push(LT.makeLoot(pick.lid, 1 + Math.floor(Math.random() * (pick.rar === "common" ? 4 : 2))));
+  let left = V * 0.5;
+  for (let k = 0; k < 12 && left > 0; k++) {
+    const can = pool.filter((l) => l.value <= left * 1.15);
+    if (!can.length) break;
+    let r = Math.random() * can.reduce((s, l) => s + rw[l.rar], 0), pick = can[0];
+    for (const l of can) if ((r -= rw[l.rar]) <= 0) { pick = l; break; }
+    const n = Math.max(1, Math.min(pick.rar === "common" ? 4 : 2, Math.floor(left / pick.value)));
+    push(LT.makeLoot(pick.lid, n)), (left -= pick.value * n);
   }
   // 골드 → 주머니
-  for (const lid of LT.pouchesFor(L.gold * (0.8 + Math.random() * 0.4))) push(LT.makeLoot(lid, 1));
+  for (const lid of LT.pouchesFor(V * 0.5 + Math.max(0, left))) push(LT.makeLoot(lid, 1));
   return out;
 }
 // 상자 창 열기: 가방 창 + 왼쪽 상자 창
@@ -2675,7 +2678,7 @@ export function randomItem(sc, hint, up = 0, magicW = 0) {
   if (hint) for (const [ko, k] of Object.entries(KO2K)) hint.includes(ko) && (kinds = [...(kinds ?? []), k]);
   kinds && !magicW && (kinds = kinds.filter((k) => k !== "magic")), kinds && !kinds.length && (kinds = null);
   const w = { weapon: 2, skill: 3, magic: magicW, armor: 1.6, rune: 2.4 };
-  const pool = IT.dropPool(Math.min(11, reg), kinds).filter((x) => w[x.kind] > 0);
+  const pool = IT.dropPool(BAL.itemRegion(reg + 1), kinds).filter((x) => w[x.kind] > 0);
   let tot = pool.reduce((s, x) => s + w[x.kind], 0);
   let r = Math.random() * tot;
   const g = Math.min(IT.GRADE_MAX, IT.dropGrade(reg) + up);
@@ -2908,7 +2911,7 @@ export function hookBuild(sc) {
   b.offerShop = () => [offerDef(sc, randomItem(sc)), offerDef(sc, randomItem(sc)), offerDef(sc, null, !0)];
 }
 export function onBossKilled(sc, T) {
-  try { fameOnKill(sc, { def: { hp: (T.def?.hp ?? 600) / 4, atk: T.def?.atk ?? 20 } }, 10); } catch (e) {}
+  try { fameOnKill(sc, { def: {} }, 40); } catch (e) {}
   const fr = sc.fr;
   if (!fr) return;
   // 보스: 35%로 마법 하나 (마법을 얻는 몇 안 되는 길)
@@ -5852,7 +5855,7 @@ function itemPrice(it) {
   if (isStone(it)) return 25 * (it.count ?? 1);
   if (LT.isLoot(it)) return LT.lootValue(it);
   const g = IT.gradeOf(it);
-  return it.tier === 0 ? Math.round(shopPrice(it.id, g) * 0.3) : Math.round(UNLOCK_PRICE(it) * IT.GRADE_PRICE[g] * 0.5);
+  return it.tier === 0 ? Math.round(shopPrice(it.id, g) * 0.2) : Math.round(UNLOCK_PRICE(it) * IT.GRADE_PRICE[g] * 0.3);
 }
 function stash(d, it) {
   const key = itemKey(it);
@@ -6338,9 +6341,9 @@ export { skyRoute, carveUnderground } from "./routes.js";
 
 // 중간 보스로 키우기: 체력·공격·크기
 export function makeMidBoss(sc, a) {
-  a.maxHp = Math.round(a.maxHp * 7);
-  a.hp = Math.round(a.hp * 7);
-  a.atk *= 1.35;
+  a.maxHp = Math.round(a.maxHp * 2);
+  a.hp = Math.round(a.hp * 2);
+  a.atk *= 1.1;
   const k = 1.5;
   a.sprite.setScale(a.sprite.scaleX * k);
   a.body.w *= 1.35;
@@ -6573,7 +6576,21 @@ export function worldSeed() {
   d.worldSeed !== WORLD_SEED && ((d.worldSeed = WORLD_SEED), R.it.write());
   return WORLD_SEED;
 }
-export const diffDist = (A) => ZN.diffDist(A);
+// ── 지역 밸런스 (balance.js) ──
+export { BAL };
+export const zoneStage = (A) => ZN.stageAt(A);
+let SE = null;
+export function foeBal(id, A, se) {
+  SE = se;
+  return BAL.foe(id, se, ZN.zidAt(A));
+}
+// 처치한 몬스터의 단계: 사는 띠 기준, 던전이나 남의 구역이면 서 있는 구역 기준
+function killStage(sc, id) {
+  const z = zoneOfPlayer(sc)?.id, M = BAL.monOf(id);
+  return M && (!z || z === M.zid) ? BAL.stageOf(M.zid, M.band) : BAL.stageOf(z, M?.band);
+}
+const killWeight = (T) => BAL.weight(T.def?.id, T.traits?.length ?? 0) * (T.opts?.midBoss || T.opts?.hunted || T.opts?.lair ? 2 : 1);
+export const foeXp = (sc, T) => BAL.xpOf(killStage(sc, T.def?.id)) * killWeight(T);
 export const zoneEdge = (S) => {
   const z = ZN.zoneAtChunk(S);
   return !!z && (z.c0 === S || z.c1 - 1 === S);
@@ -7317,3 +7334,5 @@ function buildDestiny(scene) {
 // 일시정지 메뉴에서 쓰는 것 (2026-11-28)
 export const toggleMapHud = (hud) => toggleMap(hud);
 export const zoneNameOf = (sc) => zoneOfPlayer(sc)?.name ?? null;
+// 도구용 (tools/baltest.mjs)
+export const _rollChest = rollChest, _lootValue = LT.lootValue;

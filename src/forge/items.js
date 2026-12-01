@@ -317,11 +317,11 @@ export function withGrade(it, g) {
   it.name = stripGrade(it.name); // 이름 뒤 티어는 붙이지 않는다 (아이콘 배지에 이미 있다 · 2026-11-29)
   return it;
 }
-// 지역 난이도(lvl) → 떨어지는 티어: 그래스메어 T1~2 · 그린스텝 T3~4 · 스톤브리지 T5~6
+// 구역 단계(lvl = 단계 - 1) → 떨어지는 티어: 단계와 같은 티어 70% · 아래 10% · 위 20%
 export function dropGrade(region) {
   const g = Math.min(GRADE_MAX, (region | 0) + 1);
   const r = Math.random();
-  return Math.max(1, Math.min(GRADE_MAX, r < 0.1 ? g - 1 : r > 0.7 ? g + 1 : g));
+  return Math.max(1, Math.min(GRADE_MAX, r < 0.1 ? g - 1 : r > 0.8 ? g + 1 : g));
 }
 
 // ── 운명 보드 ───────────────────────────────────────
@@ -466,7 +466,8 @@ export const MAT_LIST = Object.values(MATS);
 export const matOfRegion = (region) => MAT_LIST.find((m) => m.regions.includes(Math.max(0, Math.min(11, region | 0)))) ?? MATS.ember;
 export const matOfGrade = (g) => MAT_LIST.find((m) => m.grade === g) ?? null;
 // 등급별 상점 값: 골드 배율, 재료 개수
-export const GRADE_PRICE = [0, 1, 2.2, 4.8, 10, 21, 45];
+// 다음 티어 장비 하나 = 지금 단계 탐험 한 번 벌이의 3분의 1쯤 (tools/balance.mjs로 잰다)
+export const GRADE_PRICE = [0, 1, 4, 8, 13, 20, 30];
 export const GRADE_MATN = [0, 0, 3, 5, 7, 9, 12];
 export const kindLetter = (k) => KC[k];
 const catOf = (a, b) => {

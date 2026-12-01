@@ -3,6 +3,7 @@ import * as GU from "./guild.js";
 import * as LT from "./loot.js";
 import * as IT from "./items.js";
 import * as ZN from "./zones.js";
+import * as BAL from "./balance.js";
 import { isHuman } from "./foes/human.js";
 
 let R = null, K = null;
@@ -169,8 +170,8 @@ function spawnHunted(sc, q, x, y, chunk) {
   const human = isHuman(q.mid);
   const e = sc.spawnEnemy(q.mid, x, y - 2, { hunted: q.id, homeChunk: chunk, habits: q.habits ?? [], gname: q.who });
   if (!e) return null;
-  const mul = human ? 1.5 + q.rank * 0.12 : 2.1 + q.rank * 0.15;
-  (e.maxHp = e.hp = Math.round(e.maxHp * mul)), (e.atk *= 1.12 + q.rank * 0.03);
+  // 현상수배: 보통 몬스터의 12.5배 (정예 종보다 한 수 위) · 무법자: 사람 체력의 2배
+  (e.maxHp = e.hp = human ? Math.round(e.maxHp * 2) : BAL.bigHp(q.mid, K.se(), q.zid, BAL.HUNTED.hp)), (e.atk *= human ? 1.15 : BAL.TRAIT.atk * 1.1);
   human || big(e, 1.15);
   return e;
 }
@@ -200,7 +201,7 @@ function dungeonChunk(evm, sc, z, S, T) {
   const e = sc.spawnEnemy(mid, T + (x - ci * 512), L.y1 - 10, { lair: host.id, homeChunk: S.index, habits: rank >= 4 ? shuffle(Object.keys(GU.HABITS)).slice(0, 2) : [pick(Object.keys(GU.HABITS))] });
   if (!e) return;
   const up = d.up ? 1.3 : 1;
-  (e.maxHp = e.hp = Math.round(Math.min(e.maxHp * (3 + rank * 0.55), [0, 0, 1500, 2200, 3200, 4600, 6500][rank]) * up)), (e.atk *= (1.1 + rank * 0.05) * (d.up ? 1.2 : 1));
+  (e.maxHp = e.hp = Math.round(BAL.bigHp(mid, K.se(), z.id, BAL.LAIR.hp) * up)), (e.atk *= BAL.TRAIT.atk * 1.1 * (d.up ? 1.15 : 1));
   big(e, 1.35);
 }
 const shuffle = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((x) => x[1]);
@@ -427,7 +428,7 @@ export const isMana = (it) => it?.kind === "loot" && LT.LOOT[it.lid]?.mana != nu
 export function rewardKeys(q) {
   if (q.item === "stone") return [`STONE*${q.stone ?? 1}`];
   if (q.item === "magic") { const L = Object.values(IT.BASE).filter((b) => b.kind === "magic" && /^M/.test(b.id)); return [pick(L).id]; }
-  if (q.item === "equip") { const L = Object.values(IT.BASE).filter((b) => (b.kind === "weapon" && /^W/.test(b.id)) || (b.kind === "armor" && /^A/.test(b.id))), gr = Math.min(4, 1 + Math.floor(q.rank / 2)); return [gr > 1 ? `${pick(L).id}@${gr}` : pick(L).id]; }
+  if (q.item === "equip") { const L = Object.values(IT.BASE).filter((b) => (b.kind === "weapon" && /^W/.test(b.id)) || (b.kind === "armor" && /^A/.test(b.id))), gr = Math.min(6, BAL.tierOf(q.zid)); return [gr > 1 ? `${pick(L).id}@${gr}` : pick(L).id]; }
   if (q.item === "trophy") { const l = LT.lootOf(q.mid); return l.length ? [`LT:${l[l.length - 1]}*1`] : []; }
   return [];
 }

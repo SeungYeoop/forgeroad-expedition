@@ -1,0 +1,111 @@
+// 지역 밸런스 (2026-12-01) — 난이도와 보상은 전부 여기서 나온다. 다른 파일은 이 값을 읽기만 한다
+//   위험 단계 s = 구역 단계(1~6, 봉인된 빨강 7~9) + 높이·깊이 + 층 띠 + 던전
+//   단계 하나 = 장비 티어 하나. 그 단계 티어 장비를 끼고 가면 어느 단계든 싸움 길이가 비슷하다
+//   몬스터는 구역·띠마다 평균을 같게 맞추고(명단의 체력은 "그 띠 안에서의 크기"로만 쓴다), 그 위에 단계 곡선을 곱한다
+import { BESTIARY } from "./bestiary.js";
+
+// ── 구역 단계 ────────────────────────────────────────
+//   1 그래스메어 · 2 나머지 거점 이웃 셋 · 3 파랑 모서리 넷 · 4 노랑 직선 넷 · 5 노랑 사이 여덟 · 6 노랑 모서리 넷 · 7~9 빨강
+export function tierOfCell(x, y) {
+  const r = Math.max(Math.abs(x), Math.abs(y)), n = Math.abs(x) + Math.abs(y);
+  if (r <= 1) return n === 2 ? 3 : x === 1 ? 1 : 2;
+  if (r === 2) return n + 2;
+  return n <= 4 ? 7 : n === 5 ? 8 : 9;
+}
+const CELL = (id) => { const m = /^(?:d_)?g(m?)(\d+)_(m?)(\d+)$/.exec(String(id ?? "")); return m ? [(m[1] ? -1 : 1) * +m[2], (m[3] ? -1 : 1) * +m[4]] : null; };
+export const tierOf = (zid) => { const c = CELL(zid); return c ? tierOfCell(...c) : 1; };
+// 같은 단계 안에서도 지상보다 하늘·지하가 조금 더 위험하고 조금 더 번다
+export const ZONE_PLUS = 0.1; // |y| 한 칸마다
+export const BAND_PLUS = { ground: 0, sky: 0.35, under: 0.5, low: 0, mid: 0.25, high: 0.5, top: 0, bot: 0.5 };
+export const DUNGEON_PLUS = 0.5;
+const isDg = (zid) => String(zid ?? "").startsWith("d_");
+export const stageOf = (zid, band) => { const c = CELL(zid); return c ? tierOfCell(...c) + Math.abs(c[1]) * ZONE_PLUS + (BAND_PLUS[band] ?? 0) + (isDg(zid) ? DUNGEON_PLUS : 0) : 1; };
+// 장비 종류 목록(items.json region 0~11)을 여는 폭
+export const itemRegion = (tier) => [0, 0, 2, 4, 7, 9, 11][Math.min(6, tier)];
+
+// ── 단계 곡선 (단계 하나마다 곱) ─────────────────────
+export const GROW = { hp: 1.4, atk: 1.22, value: 1.5, xp: 1.35, fame: 1.55 };
+const up = (k, s) => Math.pow(GROW[k], s - 1);
+export const hpOf = (s) => 64 * up("hp", s); // 보통 몬스터 실체력 (방어까지 친 값): T1 장검 6타쯤
+export const atkOf = (s) => 9.5 * up("atk", s); // 보통 몬스터 공격력
+export const valueOf = (s) => 8 * up("value", s); // 보통 몬스터 하나가 떨어뜨리는 전리품 값(평균)
+export const xpOf = (s) => 5 * up("xp", s);
+export const fameOf = (s) => 4.2 * up("fame", s);
+export const goldMul = (s) => up("value", s);
+// 정예 종 (특성 하나가 꼭 붙는다): 보통 몬스터의 몇 배인가
+export const ELITE = { hp: 7.5, atk: 1.6, value: 10, weight: 8 };
+// 엔진이 정예 특성에 곱하는 값 (main.js Cs): 체력 2.6(둘이면 4) · 공격 1.35
+export const TRAIT = { hp: 2.6, hp2: 4, atk: 1.35 };
+// 우두머리: 보통 몬스터 실체력의 몇 배 · 공격 몇 배 · 골드(보통 전리품 값의 몇 배)
+export const BOSS = { hp: 40, atk: 1.5, gold: 60 };
+export const LAIR = { hp: 17 }; // 던전 주인
+export const HUNTED = { hp: 12.5 }; // 현상수배
+export const defAdd = (s) => Math.round((s - 1) * 3);
+
+// ── 몬스터 자리 (구역·띠·같은 띠 안 크기) ────────────
+const MON = {}; // id → { zid, band, m }
+for (const [zid, Z] of Object.entries(BESTIARY)) for (const [band, list] of Object.entries(Z.bands)) for (const m of list) MON[m.id] = { zid, band, m };
+export const monOf = (id) => MON[id] ?? null;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const wOf = (m) => (m.w ?? 1) * ((m.pack[0] + m.pack[1]) / 2);
+const mean = (list, f, w) => { let t = 0, s = 0; for (const m of list) (t += f(m) * w(m)), (s += w(m)); return t / Math.max(1e-6, s); };
+const normals = (zid, band) => BESTIARY[zid].bands[band].filter((m) => !m.e);
+const elites = (zid) => Object.values(BESTIARY[zid].bands).flat().filter((m) => m.e);
+
+// ── 체력 · 공격 (엔진 정의 se가 있어야 한다) ──────────
+//   체력은 그 띠 평균에 견준 크기(0.4~2.2배), 공격은 0.75~1.45배. 큰 놈은 크고 작은 놈은 작은 개성은 남는다
+const CACHE = new Map();
+function ratio(id, se) {
+  if (CACHE.has(id)) return CACHE.get(id);
+  const M = MON[id], peers = M.m.e ? elites(M.zid) : normals(M.zid, M.band), w = M.m.e ? () => 1 : wOf;
+  const raw = (f) => (m) => se[m.id]?.[f] ?? 10;
+  // 지수·자르기 뒤에도 무리 평균이 1이 되도록 한 번 더 나눈다
+  const fit = (f, p, lo, hi) => { const a = mean(peers, raw(f), w), g = (m) => clamp(Math.pow(raw(f)(m) / a, p), lo, hi); return g(M.m) / mean(peers, g, w); };
+  const r = { hp: fit("hp", 0.85, 0.4, M.m.e ? 1.4 : 2.2), atk: fit("atk", 0.7, 0.75, M.m.e ? 1.25 : 1.45) };
+  CACHE.set(id, r);
+  return r;
+}
+// 몬스터 하나의 세기. zid = 서 있는 구역(없으면 사는 구역) — 던전·빌려 쓰는 구역이면 그 구역 단계로
+//   돌려주는 hp·atk는 엔진이 특성 배율(TRAIT)을 곱하기 전 값
+export function foe(id, se, zid) {
+  const M = MON[id], d = se[id];
+  if (!d) return null;
+  const home = M && (!zid || zid === M.zid), s = M ? (home ? stageOf(M.zid, M.band) : stageOf(zid, M.band)) : stageOf(zid);
+  const def = Math.round(d.def ?? 0) + defAdd(s), soft = 1 + def / 100;
+  if (!M) return { s, def, hp: (d.hp * 2.9 * 1.13 * up("hp", s)) / soft, atk: d.atk * 1.8 * 1.08 * up("atk", s) }; // 명단 밖(꼬마 슬라임 · 사람)
+  const r = ratio(id, se), e = M.m.e;
+  return { s, def, hp: (hpOf(s) * r.hp * (e ? ELITE.hp / TRAIT.hp : 1)) / soft, atk: atkOf(s) * r.atk * (e ? ELITE.atk / TRAIT.atk : 1) };
+}
+// 큰 상대(주인·현상수배)의 체력: 보통 몬스터의 k배
+export const bigHp = (id, se, zid, k) => { const f = foe(id, se, zid); return Math.round((hpOf(f.s) * k) / (1 + f.def / 100)); };
+
+// ── 보상 ─────────────────────────────────────────────
+// 처치 한 번의 무게 (경험치·명성): 보통 = 크기만큼 · 특성 하나 2.6 · 둘 3.6 · 정예 종 8(둘이면 11)
+export function weight(id, traits = 0) {
+  const M = MON[id];
+  if (M?.m.e) return traits > 1 ? 11 : ELITE.weight;
+  return (M ? size(M) : 0.5) * (traits > 1 ? 3.6 : traits ? 2.6 : 1);
+}
+// 띠 평균이 1인 크기 (체력 반 · 위협 반)
+const T_W = { 1: 0.6, 2: 1, 3: 1.6, 4: 2 };
+function size(M) {
+  const peers = normals(M.zid, M.band), hp = mean(peers, (m) => m.hp, wOf), tw = mean(peers, (m) => T_W[m.t ?? 2], wOf);
+  return 0.5 * (M.m.hp / hp) + 0.5 * (T_W[M.m.t ?? 2] / tw);
+}
+// 처치 한 번에 나오는 전리품 값의 평균
+export function killValue(id) {
+  const M = MON[id];
+  if (!M) return 0;
+  const s = stageOf(M.zid, M.band);
+  return valueOf(s) * (M.m.e ? ELITE.value : size(M));
+}
+// 상자: 내용물 값 (보통 전리품 값의 몇 배 — 반은 전리품, 반은 골드 주머니). 나무 · 철 · 황금 · 전설
+export const CHEST_V = [5, 10, 22, 55];
+// 구역 하나에 놓일 수 있는 상자 수 (전설 · 황금 · 철) — 넘으면 나무로, 나무도 넘으면 이번 탐험에는 빈다
+export const CHEST_CAP = (tier) => ({ 3: 4 + (tier >= 3 ? 1 : 0) + (tier >= 5 ? 1 : 0), 2: 12 + tier, 1: 18, 0: 20 });
+// 골드 주머니: 보통 3% · 정예 15%
+export const POUCH = { p: 0.03, v: 4, pe: 0.15, ve: 15 };
+// 길드: 등급(F~S)마다 의뢰가 나오는 가장 높은 구역 단계
+export const RANK_TIER = [2, 3, 4, 5, 6, 6, 6];
+// 던전 등급 (D=2 … S=6): 구역 단계에서 [최소, 최대]
+export const DG_RANK = (tier) => [[2, 2], [2, 2], [2, 3], [3, 3], [4, 4], [4, 5], [5, 6]][Math.min(6, tier)];

@@ -4,10 +4,11 @@ import { ZBG, ZPAL } from "./bgzones.js";
 // 가로는 바이옴: 지상 줄은 칸마다 다른 땅이고, 하늘·지하 줄도 그 아래(위) 지상 땅의 색과 몬스터가 섞인다.
 // 구역 안에서: 왼쪽 끝 출구 = 서쪽 칸, 오른쪽 끝 = 동쪽 칸, ▲ 문 = 위 칸(하늘 쪽), ▼ 문 = 아래 칸(지하 쪽).
 // 엔진은 "거리 줄" 하나로 돌아가므로, 칸마다 줄 위에 [숨은 던전 5조각][구역 8조각] 자리를 따로 잡아 둔다.
-// 난이도는 줄 위치가 아니라 거점에서 떨어진 칸 수(고리)로 정한다 (diffDist).
+// 난이도·보상은 줄 위치가 아니라 구역 단계로 정한다 (balance.js).
 import { FR_REGIONS } from "./world.js";
 import { BESTIARY } from "./bestiary.js";
 import * as ALB from "./albkit.js";
+import * as BAL from "./balance.js";
 
 const VT = 32, ME = 6, POCKET = 5, ZLEN = 16, N = 3;
 // 원래 지역(그림 재료) 번호
@@ -91,7 +92,6 @@ export const ZONES = []; // 줄 위 순서 (던전·구역 모두)
 // 공사 중 (파랑 지역 다시 짓기 중, 아직 확인받지 않은 곳): 들어갈 수 없고 지도에 표시한다
 //   확인받으면 여기서 빼면 열린다. 개발 도구는 window.__devUnlock = 1 로 들어간다
 export const LOCKED = new Set([]);
-export const OPEN_LVL = { g1_0: 0, g0_m1: 2, g1_m1: 4 };
 // 빨강(고리 3) 지역은 봉인: 들어갈 수 없다 (공사 중과 따로 표시)
 export const isSealed = (id) => BY_ID[id]?.kind === "zone" && BY_ID[id].ring >= 3;
 export const isLocked = (id) => (LOCKED.has(id) || isSealed(id)) && !(typeof window !== "undefined" && window.__devUnlock);
@@ -131,9 +131,8 @@ export const roll = (...a) => hash(...a) / 4294967296;
   let c = 2; // 0~1 조각은 비워 둔다 (탐험 시작 직후 잠깐 서 있는 자리)
   for (const [x, y] of cells) {
     const r = ring([x, y]);
-    // 고리 안 세부 난이도 0~11 (드롭 등급·재료·적 세기 기준)
-    // 열린 세 지역은 티어 사다리로: 그래스메어 T1~2 → 그린스텝 T3~4 → 스톤브리지 T5~6 (적 세기·드롭 티어·재료 모두)
-    const lvl = OPEN_LVL[`g${x}_${y}`.replace(/-/g, "m")] ?? Math.min(11, (r - 1) * 4 + Math.min(3, Math.abs(x) + Math.abs(y) - r));
+    // 위험 단계 (balance.js): 1~6 열린 구역 · 7~9 빨강. 단계 = 떨어지는 장비 티어. lvl = 단계 - 1
+    const lvl = BAL.tierOfCell(x, y) - 1;
     const g = GROUND[x], L = LAYER[y];
     const artI = y === 0 ? g[0] : L[0];
     const art = FR_REGIONS[artI];
@@ -219,14 +218,9 @@ export const dangerOf = (z) => DANGER[z.kind === "dungeon" ? 4 : z.ring];
 export const cell = (x, y) => (x === 0 && y === 0 ? HUB_ID : CELLS[key(x, y)] ?? null);
 export const pocketOf = (z) => BY_ID[`d_${z.id}`];
 export const zoneOfPocket = (d) => BY_ID[d.id.slice(2)];
-// 난이도용 거리: 고리 안 세부 난이도(lvl) → 원래 지역 구간의 거리
-export function diffDist(A) {
-  const z = zoneAtTile(Math.floor(A) + ME);
-  if (!z) return A;
-  const R = FR_REGIONS[z.lvl], reg = z.reg;
-  const f = Math.max(0, Math.min(1, (A - reg.start) / Math.max(1, reg.end - reg.start)));
-  return R.start + f * (R.end - R.start) + (z.kind === "dungeon" ? 150 : 0);
-}
+// 줄 위 거리 → 구역 id · 위험 단계 (구역 안에서는 어디든 같고, 층 띠만 더한다)
+export const zidAt = (A) => { const z = zoneAtTile(Math.floor(A) + ME); return z && !z.duel ? z.id : null; };
+export const stageAt = (A) => BAL.stageOf(zidAt(A));
 
 // ── 문 ──────────────────────────────────────────────
 // 위·아래 문은 구역 3분의 1, 3분의 2 지점 조각에
@@ -352,7 +346,8 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
     lk ? chip(cx, IY + 30, isSealed(z.id) ? "봉인" : lockTag(z.id), "#ff9a8a", "off") : chip(cx, IY + 30, `${D.name} · ${D.label}`, D.css, "navy");
     let k = 0;
     row(k++, "상태", lk ? "갈 수 없다" : here === z ? "지금 여기" : s ? "가 본 곳" : "미답", here === z ? "#f0d898" : "#f4e6d0");
-    lk || row(k++, "세기 단계", `${z.lvl + 1} / 12`);
+    lk || row(k++, "위험 단계", `${z.lvl + 1} / 9`);
+    lk || row(k++, "장비 티어", `T${Math.min(6, z.lvl + 1)}`);
     row(k++, "지역 보스", z.boss ? (extra.bossKills?.[z.reg?.boss] ? "토벌함" : "있음") : "없음", z.boss ? "#ff9a8a" : "#f4e6d0");
     const B = BESTIARY[z.id];
     if (B && !lk) {

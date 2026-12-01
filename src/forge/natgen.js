@@ -18,6 +18,7 @@ import { makeNoise, rng, strHash, clamp, lerp, smooth } from "./noise.js";
 import { propSize, propHangs } from "./natprops.js";
 import { profileOf, profileKey } from "./terrprof.js";
 import { BLUEPRINTS } from "./natbp.js";
+import * as BAL from "./balance.js";
 
 export const Q = 4; // 격자 간격 (px)
 const TS = 16;
@@ -6148,7 +6149,8 @@ function planEnc(P, z, rs) {
     // 정예 방(설계에서 정한 곳)은 가장 높은 등급부터
     for (const c of chests) c.score = remote(c) + (c.big ? 900 : 0) + (c.elite ? 1e6 : 0) + R() * 600;
     const gd = chests.filter((c) => c.camp != null).sort((a, b) => b.score - a.score), N = gd.length;
-    const nL = Math.max(1, Math.round(N * 0.12)), nG = Math.round(N * 0.28), nI = Math.round(N * 0.35);
+    // 방이 많은 구역이라고 좋은 상자가 몰리지 않게 구역마다 상한 (balance.js)
+    const cap = BAL.CHEST_CAP((z.lvl ?? 0) + 1), nL = Math.min(cap[3], Math.max(1, Math.round(N * 0.12))), nG = Math.min(cap[2], Math.round(N * 0.28)), nI = Math.min(cap[1], Math.round(N * 0.35));
     gd.forEach((c, i) => (c.tier = i < nL ? 3 : i < nL + nG ? 2 : i < nL + nG + nI ? 1 : 0));
     for (const c of chests) c.camp == null && (c.tier = 0);
     // 띠마다 철 상자 하나는 (그 띠에서 가장 찾기 어려운 상자)
@@ -6173,6 +6175,11 @@ function planEnc(P, z, rs) {
         if (g.pts.length < want && g.pts.every((r) => Math.abs(r.x - q.x) >= 22)) g.pts.push(q);
       g.elite = g.guard >= 3 ? 2 : g.guard === 2 ? 1 : 0;
     }
+  }
+  if (!dg) {
+    const wood = shuffle(chests.filter((c) => !c.tier && !c.safe)), drop = new Set(wood.slice(BAL.CHEST_CAP((z.lvl ?? 0) + 1)[0]));
+    for (const c of drop) c.camp != null && chests.every((q) => q === c || drop.has(q) || q.camp !== c.camp) && (camps[c.camp].guard = null);
+    for (let i = chests.length - 1; i >= 0; i--) drop.has(chests[i]) && chests.splice(i, 1);
   }
   for (const c of camps) c.key = `${z.id}#${rs}#${c.id}`;
   for (const c of chests) c.camp != null && (c.key = camps[c.camp].key);

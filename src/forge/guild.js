@@ -4,6 +4,7 @@
 import { BESTIARY } from "./bestiary.js";
 import { BY_ID, isLocked } from "./zones.js";
 import * as LT from "./loot.js";
+import * as BAL from "./balance.js";
 
 export const RANKS = ["F", "E", "D", "C", "B", "A", "S"];
 export const RANK_FAME = [0, 100, 350, 900, 2000, 4500, 10000];
@@ -58,17 +59,19 @@ export function state(d) {
   g.board = g.board.filter(ok), g.mine = g.mine.filter(ok);
   return g;
 }
-// 의뢰가 나오는 구역: F는 거점 이웃, E부터 고리 1 전부, D부터 고리 2 (구역 출입은 막지 않는다)
+// 의뢰가 나오는 구역: 등급마다 위험 단계 상한 (F 2 · E 3 · D 4 · C 5 · B부터 6). 구역 출입은 막지 않는다
 export const zonesFor = (rank) => Object.keys(BESTIARY).filter((id) => {
   const z = BY_ID[id];
   if (!z || isLocked(id)) return !1;
-  return z.ring <= 1 ? rank > 0 || Math.abs(z.x) + Math.abs(z.y) === 1 : rank >= 2;
+  // 높은 등급에는 너무 쉬운 구역(두 단계 넘게 아래)은 나오지 않는다
+  const t = BAL.tierOf(id), hi = BAL.RANK_TIER[rank] ?? 6;
+  return t <= hi && t >= Math.min(4, hi - 2);
 });
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-const zlvl = (zid) => BY_ID[zid]?.lvl ?? 0;
+const zval = (zid) => BAL.valueOf(BAL.stageOf(zid)); // 그 구역 보통 몬스터 하나의 전리품 값
 const rmul = (r) => 1 + r * 0.35;
-const monVal = (m, zid) => (2 + 2 * (m.t ?? 2)) * (m.e ? 5 : 1) * (1 + 0.4 * zlvl(zid));
+const monVal = (m) => BAL.killValue(m.id);
 
 // ── 의뢰 만들기 ──
 //   보상: 납품 = 판매가 ×1.6 · 토벌 = 몬스터 값 ×1.3 · 회수 = 골드 + 장비 · 조사 = 골드 + 융합석 · 현상수배 = 큰 골드 + 영웅 전리품 · 지명 = 마법
@@ -85,7 +88,7 @@ function wpick(list) {
   return list[0][0];
 }
 function body(kind, rank, zid) {
-  const Z = BESTIARY[zid], all = Object.values(Z.bands).flat(), base = 30 + 16 * zlvl(zid);
+  const Z = BESTIARY[zid], all = Object.values(Z.bands).flat(), base = 5 * zval(zid);
   if (kind === "deliver") {
     const lids = all.filter((m) => !m.e || rank >= 2).flatMap((m) => LT.lootOf(m.id)).filter((l) => {
       const r = LT.LOOT[l].rar;
@@ -94,19 +97,19 @@ function body(kind, rank, zid) {
     if (!lids.length) return null;
     const lid = pick(lids), L = LT.LOOT[lid], n = { common: ri(4, 7 + rank), uncommon: ri(2, 4 + Math.floor(rank / 2)), rare: ri(1, 2), epic: 1 }[L.rar];
     const w = { common: 1, uncommon: 2.5, rare: 7, epic: 22 }[L.rar];
-    return { lid, mid: L.mid, n, mon: L.monster, gold: Math.round(L.value * n * 1.6 + 6), fame: Math.round((6 + w * n * 1.1) * rmul(rank)), due: null };
+    return { lid, mid: L.mid, n, mon: L.monster, gold: Math.round(L.value * n * 1.6 + zval(zid)), fame: Math.round((6 + w * n * 1.1) * rmul(rank)), due: null };
   }
   if (kind === "hunt") {
     const m = pick(all.filter((x) => !x.e || rank >= 1)), t = m.t ?? 2;
     const n = m.e ? ri(1, 1 + Math.floor(rank / 2)) : t <= 1 ? ri(8, 12) : t >= 3 ? ri(3, 5) : ri(5, 8);
-    return { mid: m.id, n, mon: m.name, gold: Math.round(monVal(m, zid) * n * 1.3 + 10), fame: Math.round((8 + (m.e ? 12 : t * 1.2) * n) * rmul(rank)), due: 5 };
+    return { mid: m.id, n, mon: m.name, gold: Math.round(monVal(m) * n * 1.3 + 2 * zval(zid)), fame: Math.round((8 + (m.e ? 12 : t * 1.2) * n) * rmul(rank)), due: 5 };
   }
   if (kind === "retrieve") return { who: pick(NAMES_P), mon: "", n: 1, gold: Math.round(base * 1.4), fame: Math.round(22 * rmul(rank)), due: 4, item: "equip", spot: Math.random() };
   if (kind === "survey") return { mon: "", n: 1, gold: Math.round(base), fame: Math.round(20 * rmul(rank)), due: 4, item: "stone", stone: 1 + Math.floor(rank / 2), spot: Math.random() };
   if (kind === "bounty") {
     const m = pick(all.filter((x) => x.e)) ?? pick(all), hs = [pick(HK)];
     rank >= 5 && hs.push(pick(HK.filter((x) => x !== hs[0])));
-    return { mid: m.id, mon: m.name, who: `${pick(BOUNTY_N)} ${m.name}`, n: 1, habits: hs, gold: Math.round(monVal(m, zid) * 14 + 120), fame: Math.round(60 * rmul(rank)), due: 6, item: "trophy", spot: Math.random(), text: pick(BOUNTY_T) };
+    return { mid: m.id, mon: m.name, who: `${pick(BOUNTY_N)} ${m.name}`, n: 1, habits: hs, gold: Math.round(monVal(m) * 5 + 15 * zval(zid)), fame: Math.round(60 * rmul(rank)), due: 6, item: "trophy", spot: Math.random(), text: pick(BOUNTY_T) };
   }
   if (kind === "outlaw") {
     const [mid, who] = pick(OUTLAWS);
@@ -125,7 +128,7 @@ export function makeQuest(g, o = {}) {
       // 지명: 세 걸음 (앞 걸음을 보고하면 다음 걸음이 열린다). 마지막에 마법
       steps = ["survey", pick(["deliver", "hunt"]), "bounty"];
       const b = body(steps[0], rank, zid);
-      q = { ...b, sub: steps[0], steps, step: 0, gold: Math.round((b.gold + 200) * 2.2), fame: Math.round(140 * rmul(rank)), due: null, item: "magic" };
+      q = { ...b, sub: steps[0], steps, step: 0, gold: Math.round((b.gold + 25 * zval(zid)) * 2.2), fame: Math.round(140 * rmul(rank)), due: null, item: "magic" };
     } else q = body(kind, rank, zid);
     if (!q) continue;
     const pool = CLIENTS[client][q.sub ?? kind], text = q.text ?? (pool ? pick(pool) : null);
@@ -141,7 +144,7 @@ export function makeQuest(g, o = {}) {
 // 긴급: 범람한 구역의 괴물을 아무거나 n마리
 export function makeUrgent(g, zid) {
   const r = Math.max(2, g.rank);
-  return { id: g.seq++, kind: "urgent", rank: Math.min(6, r), zid, zname: BESTIARY[zid].name, client: "lord", have: 0, tilt: 0, n: 18, mon: "", gold: Math.round((60 + 30 * zlvl(zid)) * 2.5), fame: Math.round(90 * rmul(r)), due: 2, text: "{z}에 던전이 터졌다. 쏟아진 괴물 {n}마리를 치워라. 성문을 닫기 전에." };
+  return { id: g.seq++, kind: "urgent", rank: Math.min(6, r), zid, zname: BESTIARY[zid].name, client: "lord", have: 0, tilt: 0, n: 18, mon: "", gold: Math.round(26 * zval(zid)), fame: Math.round(90 * rmul(r)), due: 2, text: "{z}에 던전이 터졌다. 쏟아진 괴물 {n}마리를 치워라. 성문을 닫기 전에." };
 }
 // 게시판 채우기 (귀환마다 drop장을 떼고 새로 붙인다)
 export function refreshBoard(g, drop = 0) {
@@ -229,7 +232,7 @@ export const canRise = (g) => g.rank < 6 && g.fame >= RANK_FAME[g.rank + 1];
 // ── 승급 결투 ──
 export const EXAM = ["hm_e", "hm_d", "hm_c", "hm_b", "hm_a", "hm_s"]; // 다음 등급(E~S)의 시험관
 export const EXAM_NAME = ["방패잡이 올라프", "창잡이 시그룬", "쌍검 베르트", "큰 도끼 하콘", "마법 검사 이솔데", "길드장 그림발드"];
-export const EXAM_HP = [330, 480, 640, 880, 1050, 1500], EXAM_ATK = [13, 16, 19, 23, 27, 33];
+export const EXAM_HP = [330, 460, 650, 900, 1250, 1750], EXAM_ATK = [13, 16, 19, 23, 28, 34];
 export function duelEnd(g, win) {
   if (win) (g.duelWon = g.rank, log(g, `${EXAM_NAME[g.rank]}에게 이김`), addTrust(g, "trainer", 3));
   else (g.duelCd = 2, log(g, `${EXAM_NAME[g.rank]}에게 짐`), addTrust(g, "trainer", 1));
@@ -253,7 +256,7 @@ export function openDungeon(g, zid) {
   const used = new Set(g.dg.map((d) => d.zid)), zs = zonesFor(Math.max(1, g.rank)).filter((z) => !used.has(z) && !g.flood[z]);
   const z = zid ?? pick(zs);
   if (!z || used.has(z)) return null;
-  const ring = BY_ID[z]?.ring ?? 1, rank = Math.min(6, ring <= 1 ? ri(2, 3) : g.rank >= 5 && Math.random() < 0.2 ? 6 : ri(4, 5));
+  const rank = ri(...BAL.DG_RANK(BAL.tierOf(z)));
   const d = { zid: z, zname: BESTIARY[z].name, rank, left: ri(3, 5), sealed: rank >= 5 && Math.random() < 0.35 ? 1 : 0, up: Math.random() < 0.1 ? 1 : 0, done: 0 };
   g.dg.push(d);
   return d;

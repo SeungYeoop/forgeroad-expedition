@@ -52,7 +52,7 @@ function paintBase(scene, seen, hereK) {
     if (o >= 0 && (o < 1000 ? !VK[o] : o >= 2000 ? !VK[o - 2000] : !EV[o - 1000])) col = mix(col, o < 1000 && SEAL[o] ? 0x0e0808 : 0x08090c, 0.95);
     const p = i * 4;
     // 달밤 지도: 땅 색의 차이는 남기고 달빛을 입힌다
-    D[p] = ((col >> 16) & 255) * 0.72, D[p + 1] = ((col >> 8) & 255) * 0.86, D[p + 2] = Math.min(255, (col & 255) * 1.02 + ((col >> 8) & 255) * 0.18), D[p + 3] = 255;
+moonPx(D, p, (col >> 16) & 255, (col >> 8) & 255, col & 255), D[p + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
   for (const kk of scene.textures.getTextureKeys()) kk.startsWith("wm4_") && !kk.startsWith("wm4_hl") && !kk.startsWith("wm4_rib") && scene.textures.remove(kk);
@@ -322,4 +322,11 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
   });
   hud._wmView = { V, zoomTo, apply, ZS, setZi: (i) => (zi = i) };
   return objs;
+}
+
+// 지도 한 점의 달밤 색 (moon.js 셰이더와 같은 규칙): 풀 → 옥빛 · 흙 → 라벤더 · 밝은 곳 → 진주빛
+export function moonPx(D, p, r, g, b) {
+  const L = r * 0.3 + g * 0.59 + b * 0.11, gr = Math.max(0, Math.min(1, (g - Math.max(r * 0.96, b) - 5) / 36)) * 0.55, wm = Math.max(0, Math.min(1, (r - b - 8) / 43)) * (1 - gr) * 0.6;
+  const f = (c, G, W2, m, a) => { let v = c + (L * G - c) * gr; v += (L * W2 - v) * wm; return Math.max(0, Math.min(255, v * m + a * (1 - L / 255))); };
+  D[p] = f(r, 0.6, 1.0, 0.72, 10), D[p + 1] = f(g, 1.12, 0.9, 0.8, 7), D[p + 2] = f(b, 1.1, 1.28, 1.12, 24);
 }

@@ -34,6 +34,7 @@ import { interp } from "./interp.js";
 import * as SP from "./spells.js";
 import * as ZN from "./zones.js";
 import * as WM from "./worldmap.js";
+import { moonPx as WM_MOON } from "./worldmap.js";
 import * as ZG from "./natgen.js";
 import * as CHS from "./chests.js";
 import { biomeOf } from "./terrprof.js";
@@ -3524,6 +3525,7 @@ function miniDraw(hud, M, cx, cy) {
       d[k + 2] = c[2];
       d[k + 3] = 255;
     }
+  for (let q = 0; q < d.length; q += 4) d[q + 3] && Math.max(d[q], d[q + 1], d[q + 2]) - Math.min(d[q], d[q + 1], d[q + 2]) < 120 && WM_MOON(d, q, d[q], d[q + 1], d[q + 2]); // 달밤 색 (붉은 적 점 등 진한 색은 그대로)
   ctx.putImageData(im, 0, 0);
   tex.refresh();
   hud.frMiniImg.setTexture(key).setVisible(!0);

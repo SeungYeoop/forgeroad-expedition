@@ -3190,7 +3190,7 @@ export function oxygenTick(sc, dt) {
     }
   } else fr.drownT = 0;
   // 머리 위 거품 막대
-  const g = (sc.frOxyG ??= sc.add.graphics().setDepth(40));
+  const g = sc.frOxyG?.active ? sc.frOxyG : (sc.frOxyG = sc.add.graphics().setDepth(40)); // Run scene object is reused every sortie: a destroyed graphic must be remade
   g.clear();
   if (fr.oxy < 1) {
     const n = 10, left = fr.oxy * n, x0 = p.cx - (n * 6) / 2 + 3, y = p.body.y - p.body.h - 14;
@@ -3203,7 +3203,7 @@ export function oxygenTick(sc, dt) {
   // 숨 막힘: 화면 가장자리 어둡게 (HUD)
   const h = sc.hud?.();
   if (h) {
-    const v = (h.frDrownV ??= h.add.graphics().setDepth(-3).setScrollFactor(0));
+    const v = h.frDrownV?.active ? h.frDrownV : ((h.frDrownA = null), (h.frDrownV = h.add.graphics().setDepth(-3).setScrollFactor(0)));
     const a = under && fr.oxy <= 0 ? 0.55 + 0.15 * Math.sin(sc.time.now / 160) : fr.oxy < 0.3 && under ? (0.3 - fr.oxy) * 1.2 : 0;
     if (a !== h.frDrownA) {
       h.frDrownA = a;
@@ -3335,6 +3335,7 @@ export function hudUpdate(hud) {
   const p = sc.player, hideQ = !!(hud.frBag || hud.frMap || hud.frDestiny || hud.modalOpen || sc.frLoad || sc.frDuel || sc.dying || p?.dead);
   hud.frQuest?.update(hideQ, () => QH.rows(sc), (L) => QH.trackRun(sc, L), sc.cameras.main, { x: p?.cx ?? 0, y: (p?.body?.y ?? 0) - 14 }, hud.game.loop.delta / 1000);
 }
+export const questOver = (sc, p) => !!(sc.frQuest ?? sc.hud?.()?.frQuest)?.over(p);
 // 거점 · 길드 홀의 의뢰 목록
 export function hubQuest(sc) {
   sc.frQuest = new QH.QuestHud(sc, 100);
@@ -3807,6 +3808,7 @@ function closeBag(h) {
   h.input.off("pointermove", B.onMove);
   h.input.off("pointerup", B.onUp);
   h.input.off("wheel", B.onWheel);
+  B.valTw?.remove();
   B.drag?.ghost?.destroy();
   B.hlImg?.destroy();
   B.hlBox?.destroy();
@@ -4576,7 +4578,7 @@ function albBag(h, B, add, slotBox, res, D) {
   // 융합석 수는 따로 보이지 않는다 (가방 칸의 융합석 개수로 · 2026-11-29)
   fr.hub && ink(WX + 11, r1 + 4, `장착 ${SLOT_KEYS.filter((k) => fr.equip[k]).length}/5`, "tiny", ALB.C.label);
   // 오른쪽 위: 능력치 / 정렬은 가방 칸 바로 위 게이지 옆 (2026-11-29)
-  const DN = 23; // 칸·스크롤을 내린 양 (아래 여백 8px = 좌우 여백) · 게이지는 절반
+  const DN = 9; // 칸·스크롤을 내린 양 (아래에 추정 가치 줄 · 2026-12-01) · 게이지는 절반
   const gy = WY + 112 + Math.round(DN / 2);
   const RAR = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4 }, KO = { weapon: 0, armor: 1, skill: 2, magic: 3, rune: 4, stone: 5 };
   albBtn(h, add, WX + WW - 48, gy + 3, 38, "정렬", () => {
@@ -4614,6 +4616,22 @@ function albBag(h, B, add, slotBox, res, D) {
   const th = Math.max(12, Math.round((rh * VR) / rows));
   add(h.add.image(sx, sy0 + 8 + Math.round(((rh - th) * B.scroll) / Math.max(1, rows - VR)), ALB.thumbKey(h, th)).setOrigin(0).setDepth(94));
   B.gridBox = { x: WX + 6, y: WY + 126 + DN, w: WW - 12, h: VR * P, rows, VR };
+  // ── 추정 가치 (알비온식 · 2026-12-01): 가방 + 장착한 것을 판매소에 팔 때 값. 바뀌면 숫자가 굴러간다 ──
+  {
+    const val = [...SLOT_KEYS.map((k) => fr.equip[k]), ...fr.bag].reduce((s, it) => s + sellValue(it), 0), vy = WY + WH - 20;
+    for (const o of ALB.groove(h, WX + 8, vy - 4, WW - 16, 92)) add(o);
+    const lb = ink(WX + 11, vy + 2, "추정 가치", "small", ALB.C.ink, { stroke: "#6a4426", strokeThickness: 1 });
+    const coin = add(h.add.image(Math.round(lb.x + lb.width + 7), vy - 3, ALB.coinsKey(h)).setOrigin(0).setDepth(95));
+    const vt = ink(coin.x + 26, vy + 1, "", "body", ALB.C.ink, { stroke: ALB.C.ink, strokeThickness: 1 });
+    const from = B.valShown ?? val, show = (n) => vt.active && vt.setText(Math.round(n).toLocaleString());
+    B.valTw?.remove();
+    show(from);
+    if (from !== val) {
+      vt.setColor(val > from ? "#2f6a1e" : ALB.C.inkRed);
+      B.valTw = h.tweens.addCounter({ from, to: val, duration: 420, ease: "Cubic.easeOut", onUpdate: (t) => ((B.valShown = t.getValue()), show(B.valShown)), onComplete: () => ((B.valShown = val), show(val), vt.active && vt.setColor(ALB.C.ink)) });
+      h.tweens.add({ targets: coin, y: coin.y - 3, duration: 110, yoyo: !0, ease: "Quad.easeOut" });
+    } else B.valShown = val;
+  }
   // ── 융합 제단 (거점 융합로에서만 · 2026-11-29): 가방 창 왼쪽 아래 철틀 작은 창 ──
   B.albAltarTop = Hh;
   B.albStashX = null;

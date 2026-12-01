@@ -1,0 +1,52 @@
+// 의뢰 목록 화면: node tools/questui.mjs   (개발 서버 5173 · 크롬 9333)
+import fs from "node:fs";
+const out = "shots/questui";
+fs.mkdirSync(out, { recursive: true });
+const created = await (await fetch("http://127.0.0.1:9333/json/new?" + encodeURIComponent("http://localhost:5173/"), { method: "PUT" })).json();
+const ws = new WebSocket(created.webSocketDebuggerUrl);
+await new Promise((r) => (ws.onopen = r));
+let id = 0;
+const pend = new Map(), errors = [];
+ws.onmessage = (e) => { const d = JSON.parse(e.data); if (d.id) (pend.get(d.id)?.(d), pend.delete(d.id)); else if (d.method === "Runtime.exceptionThrown") errors.push(d.params.exceptionDetails.exception?.description?.slice(0, 400)); };
+const send = (m, p = {}) => new Promise((r) => { const k = ++id; pend.set(k, r); ws.send(JSON.stringify({ id: k, method: m, params: p })); });
+const ev = async (e) => { const r = (await send("Runtime.evaluate", { expression: e, awaitPromise: true, returnByValue: true })).result; return r?.exceptionDetails ? "ERR " + r.exceptionDetails.exception?.description?.slice(0, 400) : r?.result?.value; };
+const G = (body) => ev(`(async () => { const m = await import("/src/forge/glue.js"); const g = m._guild(), GU = m._GU; ${body} })()`);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const shot = async (n) => { const s = await send("Page.captureScreenshot", { format: "png" }); fs.writeFileSync(`${out}/${n}.png`, Buffer.from(s.result.data, "base64")); console.log("shot", n); };
+const click = async (x, y) => { await send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y }); await sleep(120); await send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 }); await sleep(120); await send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 }); await sleep(600); };
+const key = async (k, code, vk) => { await send("Input.dispatchKeyEvent", { type: "keyDown", key: k, code, windowsVirtualKeyCode: vk }); await sleep(120); await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code, windowsVirtualKeyCode: vk }); await sleep(700); };
+const waitRun = async () => { for (let i = 0; i < 120; i++) { await sleep(1000); if (await ev("(() => { const s = window.__run; return !!(s && s.player && !s.frLoad && s.world && s.player.body.y > 0 && !s.cleaned); })()")) return; } };
+const q = "window.__run.hud().frQuest";
+try {
+  await send("Runtime.enable");
+  await send("Page.bringToFront");
+  await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+  await sleep(2000);
+  await ev("localStorage.clear(), location.reload()");
+  await sleep(3000);
+  for (let i = 0; i < 160 && !(await ev("!!window.__game")); i++) await sleep(500);
+  await sleep(5000);
+  await G(`g.reg = 1; g.first = 1; window.__game.scene.stop("Title"); window.__game.scene.start("Hub", { hall: 1 });`);
+  await sleep(6000);
+  await G(`g.rank = 5; g.mine = []; for (const k of ["hunt", "deliver", "survey", "bounty", "retrieve", "outlaw"]) { const q = GU.makeQuest(g, { kind: k, rank: k === "hunt" || k === "deliver" ? 0 : 4, zid: "g1_0" }); q && g.mine.push(q); } g.mine[0].have = 2; g.mine[2].have = 1; g.mine[3].due = 1;`);
+  await sleep(4000); await shot("hall");
+  await click(100, 34); await shot("hall_fold"); await click(100, 34);
+  await G(`g.mine = g.mine.slice(0, 4); const s = m._save(); s.owned = ["W01"]; s.equip.weapon = "W01"; m.setHubDest("R"); window.__hub.scene.start("Run");`);
+  await sleep(2000); await waitRun(); await sleep(4000); await shot("run");
+  await G(`const q = g.mine[0]; q.have++;`); await sleep(420); await shot("run_flash");
+  const anim = `window.__run.player.sprite.anims.currentAnim?.key`;
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 100, y: 34 }); await sleep(200);
+  await click(100, 34); console.log("fold", await ev(q + ".fold"), "saved", await ev("localStorage.fr_questfold"), "anim", await ev(anim)); await shot("run_fold");
+  await key("j", "KeyJ", 74); console.log("J", await ev(q + ".fold"));
+  await key("j", "KeyJ", 74); console.log("J", await ev(q + ".fold"));
+  await key("Tab", "Tab", 9); await sleep(700); await shot("bag_run");
+  await key("Tab", "Tab", 9);
+  await G(`const s = window.__run; m.settleLoot(s, true); s.cleanup(); s.scene.stop("Hud"); s.scene.start("Hub", {});`); await sleep(4500);
+  await G(`const s = m._save(); s.bag = ["LT:pouch.s*2", "W05", "A02@2", "STONE*3", "W03@3", "LT:mana.3*2"];`);
+  await key("Tab", "Tab", 9); await sleep(700); await shot("bag_hub"); await key("Tab", "Tab", 9);
+  await G(`m.openStashHub(window.__hub)`); await sleep(900); await send("Input.dispatchMouseEvent", { type: "mousePressed", x: 1020, y: 330, button: "right", clickCount: 1 }); await sleep(60); await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: 1020, y: 330, button: "right", clickCount: 1 }); await sleep(230); await shot("bag_roll"); await sleep(800); await shot("bag_stash");
+} finally {
+  console.log(JSON.stringify({ errors }));
+  ws.close();
+  await fetch("http://127.0.0.1:9333/json/close/" + created.id).catch(() => {});
+}

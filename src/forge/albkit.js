@@ -561,6 +561,36 @@ export function gaugeKey(scene, w, frac) {
   });
   return put(scene, k, c);
 }
+// 추정 가치 동전 더미 (2026-12-01): 앞 동전 하나 + 뒤로 쌓인 더미 둘, 위에서 비치는 빛
+export function coinsKey(scene) {
+  const k = "alb_coins";
+  if (scene.textures.exists(k)) return k;
+  const G = [0xfff4c0, 0xf4cf62, 0xd09a2c, 0x8e5f16, 0x4a2c0a];
+  const c = cv(22, 17, (r) => {
+    const px = (x, y, col, a) => r(x, y, 1, 1, col, a);
+    for (let x = -10; x <= 10; x++) for (let y = -1; y <= 1; y++) (x / 10) ** 2 + (y / 1.6) ** 2 <= 1 && px(11 + x, 15 + y, 0x3a2410, 0.35);
+    // 더미: 납작한 동전을 n장
+    const stack = (cx, base, n) => {
+      for (let i = 0; i < n; i++) {
+        const y0 = base - i * 2;
+        for (let x = -5; x <= 5; x++) {
+          const lit = x < -2 ? 1 : x < 2 ? 2 : 3;
+          px(cx + x, y0, Math.abs(x) === 5 ? G[4] : G[lit]), px(cx + x, y0 + 1, Math.abs(x) === 5 ? G[4] : (x + i) % 2 ? G[Math.min(4, lit + 1)] : G[lit]);
+        }
+        for (let x = -4; x <= 4; x++) px(cx + x, y0 + 2, G[4]);
+      }
+      const t = base - n * 2 + 1;
+      for (let y = -2; y <= 2; y++) for (let x = -5; x <= 5; x++) { const d = (x / 5.3) ** 2 + (y / 2.3) ** 2; d <= 1 && px(cx + x, t + y, d > 0.72 ? (y < 0 ? G[1] : G[3]) : x + y * 2 < -2 ? G[0] : x + y < 2 ? G[1] : G[2]); }
+      for (let x = -5; x <= 5; x++) Math.abs(x) > 3 && px(cx + x, t, G[4]);
+    };
+    stack(6, 12, 3), stack(15, 13, 2);
+    // 앞에 기대 선 동전
+    for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) { const d = Math.hypot(x, y); d <= 5.2 && px(11 + x, 11 + y, d > 4.4 ? G[4] : d > 3.4 ? (x + y < 0 ? G[0] : G[2]) : d > 2.7 ? G[3] : x + y < -1 ? G[1] : G[2]); }
+    for (const [x, y] of [[0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [-1, 0], [1, 0], [-1, -1], [1, 1]]) px(11 + x, 11 + y, x + y < 0 ? G[0] : G[3]);
+    px(8, 8, 0xffffff), px(9, 7, 0xffffff, 0.7);
+  });
+  return put(scene, k, c);
+}
 // 스크롤 홈 (높이 hh)
 export function railKey(scene, hh) {
   const k = `alb_rail_${hh}`;

@@ -124,7 +124,7 @@ export function paperKey(h, style, w, hh, seed) {
 
 // ── 그림 액자 ── kind: 바탕 (0 없음+그림자 · 1 둥근 도감 · 2 낙인 가죽 · 3 파란 아치 · 4 검은 테 초상 · 5 짐표 네모 · 6 금테 초상)
 const BOUNDS = new Map();
-function boundsOf(h, key, fr) {
+export function boundsOf(h, key, fr) {
   const k = `${key}:${fr}`;
   if (BOUNDS.has(k)) return BOUNDS.get(k);
   const f = h.textures.getFrame(key, fr), w = f.cutWidth, hh = f.cutHeight, c = document.createElement("canvas");

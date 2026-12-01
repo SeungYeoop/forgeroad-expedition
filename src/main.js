@@ -15290,7 +15290,7 @@ class pr extends zt.Scene {
     const v = h.positionToCamera(this.cameras.main);
     ((t.aimX = v.x),
       (t.aimY = v.y),
-      (t.attackHeld = !a && !bg && ((h.leftButtonDown() && h.y > 40) || TOUCH.attack)),
+      (t.attackHeld = !a && !bg && ((h.leftButtonDown() && h.y > 40 && !FG.questOver(this, h)) || TOUCH.attack)),
       (t.special = !a && !bg && h.rightButtonDown() && !this.rmbHeld),
       (this.rmbHeld = h.rightButtonDown()),
       (t.swap = m(R.ONE) ? 0 : m(R.TWO) ? 1 : -1),
@@ -19033,7 +19033,7 @@ class Er extends zt.Scene {
       (h.dash = R(T.SHIFT)));
     const m = C.positionToCamera(E);
     ((h.aimX = m.x), (h.aimY = m.y));
-    let t = C.leftButtonDown() || TOUCH.attack,
+    let t = (C.leftButtonDown() && !FG.questOver(this, C)) || TOUCH.attack,
       a = C.rightButtonDown();
     (this.mouseLock && (!t && !a && (this.mouseLock = !1), (t = !1), (a = !1)),
       (h.attackHeld = FG.chargeInput(this, t)),

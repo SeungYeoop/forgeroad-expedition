@@ -4,9 +4,11 @@ import * as GU from "./guild.js";
 import * as LT from "./loot.js";
 import * as ZN from "./zones.js";
 import * as ALB from "./albkit.js";
+import * as QA from "./questart.js";
+import { preloadRegion, ensure } from "./foes/core.js";
 
-const W = 158, PX = 6, PY = 6;
-const KCOL = { hunt: 0xd8604a, deliver: 0xd8a83a, retrieve: 0x9ad0a0, survey: 0x8ab8f0, bounty: 0xe04a3a, outlaw: 0xb04a6a, urgent: 0xff7a30 };
+const PX = 5, PY = 5;
+const KCOL = { hunt: 0xd04a2c, deliver: 0xd8a83a, retrieve: 0x9ad0a0, survey: 0x8ab8f0, bounty: 0xe04a3a, outlaw: 0xb04a6a, urgent: 0xff7a30 };
 let R = null, K = null;
 // k: { sd, planOf(sc,z), zoneOf(sc), exitPos(world,z,at), spotOf(sc,z,u,deep) }
 export function bindQuestHud(r, k) {
@@ -146,85 +148,119 @@ export function trackHub(sc, list) {
   return best ? mk(F(`exit${best.at}`), best.r, ZN.BY_ID[best.to]?.name ?? "") : null;
 }
 
-// ── 그리기 ──
+// ── 그리기 (2026-12-01 2판): 참나무 머리판 + 가죽 판. 머리판을 누르거나 J로 접고 편다 (접힘은 이 브라우저에 남는다) ──
+const FK = "fr_questfold";
+const DUE = (q) => q.due != null && q.due <= 1 && !GU.isReady(q);
 export class QuestHud {
   constructor(h, depth = 20) {
-    (this.h = h), (this.D = depth), (this.objs = []), (this.sig = ""), (this.t = 0), (this.target = null), (this.list = []);
-    ALB.makeArt(h);
-    const G = (d) => h.add.graphics().setScrollFactor(0).setDepth(d);
-    (this.arrow = G(depth + 2)), (this.mark = G(depth - 1));
-    this.distT = R.ct(h, 0, 0, "", "tiny", "#ffe08a", { stroke: "#140e18", strokeThickness: 2 }).setScrollFactor(0).setDepth(depth + 2).setVisible(!1);
+    (this.h = h), (this.D = depth), (this.sig = ""), (this.t = 0), (this.target = null), (this.list = []), (this.was = {}), (this.dead = 0), (this.want = {});
+    let fold = 0;
+    try { fold = localStorage.getItem(FK) === "1" ? 1 : 0; } catch {}
+    this.fold = fold;
+    const put = (o, d) => o.setScrollFactor(0).setDepth(depth + d).setVisible(!1);
+    this.body = put(h.add.container(PX + 5, PY + QA.HEAD - 3), 0);
+    this.body.scaleY = fold ? 0 : 1;
+    this.head = put(h.add.image(PX, PY, QA.headKey(h)).setOrigin(0), 1);
+    this.title = put(R.ct(h, PX + 36, PY + 7, "의뢰", "small", "#f6e0b0", { ...ALB.darkStyle, stroke: "#1a0e06", strokeThickness: 2 }), 2);
+    this.count = put(R.ct(h, PX + QA.QW - 32, PY + 8, "", "tiny", "#d8bc88", { ...ALB.darkStyle, stroke: "#1a0e06", strokeThickness: 2 }).setOrigin(1, 0), 2);
+    this.btn = put(h.add.image(PX + QA.QW - 20, PY + 12, QA.foldKey(h, !fold, 0)), 2);
+    this.hit = put(h.add.zone(PX, PY, QA.QW, QA.HEAD).setOrigin(0).setInteractive({ useHandCursor: !0 }), 3);
+    this.hit.on("pointerover", () => ((this.hov = 1), this.btn.setTexture(QA.foldKey(h, !this.fold, 1))));
+    this.hit.on("pointerout", () => ((this.hov = 0), this.btn.setTexture(QA.foldKey(h, !this.fold, 0))));
+    this.hit.on("pointerdown", () => this.toggle());
+    this.onKey = () => this.vis && this.toggle();
+    h.input.keyboard.on("keydown-J", this.onKey);
+    (this.arrow = h.add.graphics().setScrollFactor(0).setDepth(depth + 4)), (this.mark = h.add.graphics().setScrollFactor(0).setDepth(depth - 1));
+    this.distT = put(R.ct(h, 0, 0, "", "tiny", "#ffe08a", { stroke: "#140e18", strokeThickness: 2 }), 4);
     h.events.once("shutdown", () => (this.dead = 1));
   }
-  add(o, d = 0) {
-    this.objs.push(o);
-    return o.setScrollFactor(0).setDepth(this.D + d);
+  toggle() {
+    if (!this.list.length) return;
+    this.fold = this.fold ? 0 : 1;
+    try { localStorage.setItem(FK, this.fold ? "1" : "0"); } catch {}
+    R.j.play(this.fold ? "close" : "open", 0.6);
+    this.btn.setTexture(QA.foldKey(this.h, !this.fold, this.hov));
+    this.h.tweens.killTweensOf(this.body);
+    this.h.tweens.add({ targets: this.body, scaleY: this.fold ? 0 : 1, duration: this.fold ? 130 : 210, ease: this.fold ? "Cubic.easeIn" : "Back.easeOut" });
+  }
+  // 이 자리를 눌러도 공격하지 않는다
+  over(p) {
+    return !!this.vis && p.x >= PX && p.x < PX + QA.QW && p.y >= PY && p.y < PY + QA.HEAD;
   }
   build(list, tg) {
-    const h = this.h;
-    for (const o of this.objs) o.destroy();
-    this.objs = [];
-    this.arrowAt = null;
+    const h = this.h, B = this.body, W = QA.QW;
+    h.tweens.killTweensOf(B.list);
+    B.removeAll(!0);
+    this.trackRow = -1;
+    const ok = list.filter((r) => r.ok).length;
+    this.count.setText(`${ok} / ${list.length}`).setColor(ok ? "#a8f090" : "#d8bc88");
     if (!list.length) return;
-    const RH = 23, HH = 17, H = HH + list.length * RH + (tg ? 15 : 0) + 3;
-    const g = this.add(h.add.graphics());
-    // 어두운 가죽 판: 왼쪽 놋쇠 띠 · 머리 밑 금줄
-    g.fillStyle(0x140d0a, 0.74).fillRect(PX, PY, W, H).fillStyle(0x2a1c12, 0.55).fillRect(PX, PY, W, HH - 2);
-    g.fillStyle(0x060404, 0.6).fillRect(PX + W - 1, PY, 1, H).fillRect(PX, PY + H - 1, W, 1);
-    g.fillStyle(0xc8a050, 0.9).fillRect(PX, PY, 2, H).fillStyle(0xffe8a0, 0.5).fillRect(PX, PY, 1, H);
-    g.fillStyle(0xc8a050, 0.6).fillRect(PX + 2, PY + HH - 2, W - 3, 1);
-    // 머리: 접은 의뢰서 문장
-    g.fillStyle(0x2a1a0e).fillRect(PX + 7, PY + 3, 9, 11).fillStyle(0xe8d4a0).fillRect(PX + 8, PY + 4, 7, 9).fillStyle(0x8a6a3a).fillRect(PX + 9, PY + 6, 5, 1).fillRect(PX + 9, PY + 8, 5, 1).fillStyle(0xb03020).fillRect(PX + 11, PY + 10, 3, 3);
-    this.add(R.ct(h, PX + 21, PY + 3, "의뢰", "small", "#f0d8a8", ALB.darkStyle), 1);
-    this.add(R.ct(h, PX + W - 8, PY + 4, `${list.filter((r) => r.ok).length} / ${list.length}`, "tiny", "#b8a078", ALB.darkStyle).setOrigin(1, 0), 1);
+    const add = (o) => (B.add(o), o), T = (x, y, s, st, col) => add(R.ct(h, x, y, s, st, col, { ...ALB.darkStyle, stroke: "#140b06", strokeThickness: 2 }));
+    add(h.add.image(0, 0, QA.bodyKey(h, list.length)).setOrigin(0).setAlpha(0.95));
+    const cut = (t, s, mw) => { while (s.length > 2 && t.width > mw) ((s = s.slice(0, -1)), t.setText(s + "…")); };
     list.forEach((r, i) => {
-      const y = PY + HH + i * RH, on = tg?.row?.q.id === r.q.id, col = KCOL[r.k] ?? 0xd8a83a;
-      on && g.fillStyle(0xffd070, 0.13).fillRect(PX + 2, y, W - 2, RH - 1);
-      g.fillStyle(0x0a0604).fillTriangle(PX + 6, y + 8, PX + 11, y + 3, PX + 16, y + 8).fillTriangle(PX + 6, y + 8, PX + 11, y + 13, PX + 16, y + 8);
-      g.fillStyle(r.ok ? 0x7ac860 : col).fillTriangle(PX + 8, y + 8, PX + 11, y + 5, PX + 14, y + 8).fillTriangle(PX + 8, y + 8, PX + 11, y + 11, PX + 14, y + 8);
-      const c = this.add(R.ct(h, PX + W - 8, y + 3, `${r.have}/${r.n}`, "tiny", r.ok ? "#9cff8a" : "#ffe08a", ALB.darkStyle).setOrigin(1, 0), 1);
-      const t = this.add(R.ct(h, PX + 21, y + 3, r.name, "tiny", r.ok ? "#b8d8a8" : on ? "#fff0c8" : "#e0d0b0", ALB.darkStyle), 1);
-      const mw = W - 21 - 14 - c.width;
-      if (t.width > mw) { let s = r.name; while (s.length > 2 && t.width > mw) ((s = s.slice(0, -1)), t.setText(s + "…")); }
-      // 진행 막대
-      g.fillStyle(0x060404).fillRect(PX + 21, y + 15, W - 29, 4).fillStyle(0x2a2018).fillRect(PX + 22, y + 16, W - 31, 2);
-      const w = Math.round((W - 31) * Math.min(1, r.have / r.n));
-      w > 0 && g.fillStyle(r.ok ? 0x5aa848 : col).fillRect(PX + 22, y + 16, w, 2).fillStyle(0xffffff, 0.3).fillRect(PX + 22, y + 16, w, 1);
+      const y = 4 + i * QA.ROW, { q } = r, on = tg?.row?.q.id === q.id, col = KCOL[r.k] ?? 0xd8a83a, X = 45, R1 = W - 22;
+      if (on) (this.trackRow = i), add(h.add.image(4, y, QA.trackKey(h)).setOrigin(0));
+      add(h.add.image(10, y + 2, QA.medalKey(h, r, col)).setOrigin(0));
+      r.ok && add(h.add.image(33, y + 25, QA.doneKey(h)));
+      const c = T(R1, y + 2, `${r.have}/${r.n}`, "tiny", r.ok ? "#a8f090" : "#ffe08a").setOrigin(1, 0);
+      const nm = T(X, y + 2, r.name, "tiny", r.ok ? "#c8e8b4" : on ? "#fff2cc" : "#ecd8ae");
+      cut(nm, r.name, R1 - X - c.width - 6);
+      // 둘째 줄: 쫓는 줄은 갈 곳과 거리, 다른 줄은 종류와 구역 (기한이 다 되어 가면 붉게)
+      const s2 = on ? tg.label ?? "" : r.ok ? (r.k === "deliver" ? "감정대에 납품" : "접수대에 보고") : DUE(q) ? "마지막 출정" : `${GU.KIND_KO[q.kind]}, ${q.zname}`;
+      const t2 = T(on ? X + 13 : X, y + 13, s2, "tiny", on ? "#ffcf70" : r.ok ? "#8ac878" : DUE(q) ? "#ff8a6a" : "#a8916c");
+      cut(t2, s2, on ? R1 - X - 13 - 36 : R1 - X);
+      add(h.add.image(X, y + 25, QA.barKey(h, R1 - X, r.n, r.have, r.ok ? 0x5ab046 : col)).setOrigin(0));
+      // 진행이 늘면 번쩍
+      if (this.was[q.id] != null && r.have > this.was[q.id]) {
+        const g = add(h.add.image(W / 2 - 5, y + 18, "vx_glow").setTint(r.ok ? 0x9cff8a : 0xffd070).setBlendMode(R.zt.BlendModes.ADD).setDisplaySize(W * 1.1, 60).setAlpha(0.75));
+        h.tweens.add({ targets: g, alpha: 0, duration: 650, ease: "Cubic.easeOut" });
+        h.tweens.add({ targets: c, scale: { from: 1.5, to: 1 }, duration: 260, ease: "Back.easeOut" });
+      }
     });
-    if (tg) {
-      const y = PY + HH + list.length * RH;
-      this.arrowAt = [PX + 12, y + 7];
-      this.add(R.ct(h, PX + 24, y + 2, tg.label ?? "", "tiny", "#ffd890", ALB.darkStyle), 1);
-      this.distAt = [PX + W - 8, y + 2];
-    }
+    this.was = Object.fromEntries(list.map((r) => [r.q.id, r.have]));
   }
-  // list · track: 0.25초마다, 화살표는 매 프레임
+  // 몬스터 그림이 아직이면 불러 둔다 (다 되면 다시 그린다)
+  need(list) {
+    const ids = list.filter((r) => !QA.picReady(this.h, r) && !this.want[r.q.mid]).map((r) => r.q.mid);
+    if (!ids.length) return;
+    ids.forEach((id) => { this.want[id] = 1; /^hm_/.test(id) && ensure(this.h, id); });
+    const rest = ids.filter((id) => !/^hm_/.test(id));
+    rest.length && preloadRegion(this.h, -1, [...new Set(rest)]);
+  }
+  // 목록과 목표는 0.25초마다, 화살표는 매 프레임
   update(hide, getList, getTrack, cam, pos, dt) {
     if (this.dead) return;
-    const vis = !hide;
-    if (this.vis !== vis) { this.vis = vis; for (const o of this.objs) o.setVisible(vis); vis || (this.arrow.clear(), this.mark.clear(), this.distT.setVisible(!1)); }
-    if (!vis) return;
     this.t -= dt;
-    if (this.t <= 0) {
+    if (!hide && this.t <= 0) {
       this.t = 0.25;
       this.list = getList();
+      this.need(this.list);
       this.target = this.list.length ? getTrack(this.list) : null;
-      const tg = this.target, sig = this.list.map((r) => `${r.q.id}:${r.name}:${r.have}/${r.n}`).join("|") + `#${tg?.row?.q.id ?? ""}:${tg?.label ?? ""}`;
+      const tg = this.target, sig = this.list.map((r) => `${r.q.id}:${r.name}:${r.have}/${r.n}:${r.q.due}:${QA.picReady(this.h, r) ? 1 : 0}`).join("|") + `#${tg?.row?.q.id ?? ""}:${tg?.label ?? ""}`;
       sig !== this.sig && ((this.sig = sig), this.build(this.list, tg));
     }
+    const vis = !hide && this.list.length > 0;
+    if (this.vis !== vis) {
+      this.vis = vis;
+      for (const o of [this.body, this.head, this.title, this.count, this.btn, this.hit]) o.setVisible(vis);
+    }
     const tg = this.target, A = this.arrow.clear(), M = this.mark.clear();
-    if (!tg || !this.arrowAt) return void this.distT.setVisible(!1);
+    if (!vis || !tg || this.trackRow < 0) return void this.distT.setVisible(!1);
     const dx = tg.x - pos.x, dy = tg.y == null ? 0 : tg.y - pos.y, m = Math.max(1, Math.round(Math.hypot(dx, dy) / 16));
     const s = `${m}m`;
     this.distT.text !== s && this.distT.setText(s);
-    this.distT.setOrigin(1, 0).setPosition(this.distAt[0], this.distAt[1]).setVisible(!0);
+    // 펴져 있으면 그 줄에, 접혀 있으면 머리판에
+    const open = this.body.scaleY > 0.9, ry = PY + QA.HEAD - 3 + 4 + this.trackRow * QA.ROW;
+    const ax = open ? PX + 55 : PX + 76, ay = open ? ry + 19 : PY + 12, moving = !open && this.body.scaleY > 0.02;
+    this.distT.setOrigin(open ? 1 : 0, 0).setPosition(open ? PX + QA.QW - 17 : PX + 86, open ? ry + 13 : PY + 8).setVisible(!moving);
     const draw = (g, x, y, a, k, col, o) => {
       const c = Math.cos(a), n = Math.sin(a), P = (u, v) => [x + (u * c - v * n) * k, y + (u * n + v * c) * k];
       const tri = (k2, cc) => { const [a0, b0] = P(6 * k2, 0), [a1, b1] = P(-4 * k2, -5 * k2), [a2, b2] = P(-1.5 * k2, 0), [a3, b3] = P(-4 * k2, 5 * k2); g.fillStyle(cc, o).fillTriangle(a0, b0, a1, b1, a2, b2).fillTriangle(a0, b0, a2, b2, a3, b3); };
       tri(1.35, 0x1a0e06), tri(1, col);
     };
-    const ang = Math.atan2(dy, dx), near = m <= 2, now = this.h.time.now;
-    near ? (A.fillStyle(0x1a0e06).fillCircle(this.arrowAt[0], this.arrowAt[1], 4.5), A.fillStyle(0xffd060).fillCircle(this.arrowAt[0], this.arrowAt[1], 3)) : draw(A, this.arrowAt[0], this.arrowAt[1], ang, 1, 0xffd060, 1);
+    const now = this.h.time.now;
+    moving || (m <= 2 ? (A.fillStyle(0x1a0e06).fillCircle(ax, ay, 4.5), A.fillStyle(0xffd060).fillCircle(ax, ay, 3)) : draw(A, ax, ay, Math.atan2(dy, dx), 0.9, 0xffd060, 1));
     if (tg.y == null) return;
     // 화면 안이면 목표 위 갈매기표, 밖이면 화면 가장자리 화살표
     const z = cam.zoom || 1, sx = (tg.x - cam.worldView.x) * z, sy = (tg.y - cam.worldView.y) * z, pad = 26, VW = R.ot, VH = R.xt;
@@ -235,8 +271,8 @@ export class QuestHud {
       const cx = VW / 2, cy = VH / 2, ux = sx - cx, uy = sy - cy, k = Math.min((VW / 2 - pad) / Math.max(1, Math.abs(ux)), (VH / 2 - pad) / Math.max(1, Math.abs(uy)));
       let ex = cx + ux * k, ey = cy + uy * k;
       // 왼쪽 위 목록 · 왼쪽 아래 상태판 · 오른쪽 아래 지도를 가리지 않게
-      const bot = PY + 17 + this.list.length * 23 + 34;
-      ex < PX + W + 16 && ey < bot && (ux < 0 && Math.abs(ux) * (VH / VW) > Math.abs(uy) ? (ey = bot) : (ex = PX + W + 18));
+      const bot = PY + QA.HEAD + (this.fold ? 0 : this.list.length * QA.ROW + 8) + 18;
+      ex < PX + QA.QW + 16 && ey < bot && (ux < 0 && Math.abs(ux) * (VH / VW) > Math.abs(uy) ? (ey = bot) : (ex = PX + QA.QW + 18));
       ex < 240 && ey > VH - 92 && (ey = VH - 92);
       ex > VW - 130 && ey > VH - 130 && (ey = VH - 132);
       draw(M, ex, ey, Math.atan2(sy - ey, sx - ex), 1.15 + Math.sin(now / 200) * 0.08, 0xffd060, 0.92);

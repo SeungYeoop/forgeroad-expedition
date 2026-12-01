@@ -46,22 +46,23 @@ function dayTex(sc) {
   // 높은 하늘 (거점 화풍): 옅은 하늘색 → 따뜻한 아래, 왼쪽 위 큰 해 번짐, 높이장 뭉게구름
   const DB = G3.buffer(640, 360, !0);
   for (let y = 0; y < 360; y++) {
-    const t = y / 359, col = t < 0.55 ? mixc(0x5c9ad8, 0x9ccaea, t / 0.55) : mixc(0x9ccaea, 0xf2e8d4, (t - 0.55) / 0.45);
+    const t = y / 359, col = t < 0.55 ? mixc(0x16164e, 0x38408e, t / 0.55) : mixc(0x38408e, 0x8a7cc0, (t - 0.55) / 0.45);
     for (let x0 = 0; x0 < 640; x0++) DB.put(x0, y, col);
   }
-  for (let y = 0; y < 360; y++) for (let x0 = 0; x0 < 640; x0++) { const d = Math.hypot(x0 - 120, (y - 70) * 1.1) / 300; d < 1 && DB.put(x0, y, 0xfff2d0, Math.round(200 * (1 - d) ** 2.2)); }
+  for (let y = 0; y < 360; y++) for (let x0 = 0; x0 < 640; x0++) { const d = Math.hypot(x0 - 120, (y - 70) * 1.1) / 300; d < 1 && DB.put(x0, y, 0x8aa0f0, Math.round(120 * (1 - d) ** 2.2)); }
+  for (let i = 0; i < 150; i++) DB.put((i * 397) % 640, (i * i * 13 + i * 71) % 230, i % 4 ? 0xe8ecff : 0xb0f0ff, 90 + ((i * 53) % 160));
   for (let i = 0; i < 7; i++) {
     const cx = ((i * 0.618 + 0.2) % 1) * 640, cy = 60 + ((i * 0.41) % 1) * 190, s = 0.9 + ((i * 0.53) % 1) * 1.2;
-    for (const ox of [-640, 0, 640]) G3.cloud(DB, cx + ox, cy, s, 0xfff6e6, 0x9cb4cc, 240, 700 + i);
+    for (const ox of [-640, 0, 640]) G3.cloud(DB, cx + ox, cy, s, 0xa8a8e0, 0x3a3c86, 200, 700 + i);
   }
   sc.textures.addCanvas("dp_day", DB.toCanvas());
   // 뭉게구름 띠 (거점 화풍): 높이장 구름을 겹겹이 — 위는 햇빛 받은 크림색, 아래는 하늘빛 그늘로 풀린다
   const w = 640, h = 120, CB = G3.buffer(w, h, !0);
   for (let i = 0; i < 16; i++) {
     const cx = ((i * 0.618) % 1) * w, cy = 52 + (i % 3) * 14 + ((i * 37) % 11), s = 0.75 + ((i * 53) % 10) / 14;
-    for (const ox of [-w, 0, w]) G3.cloud(CB, cx + ox, cy, s, 0xf6efe0, 0x9ab0c8, 255, 300 + i);
+    for (const ox of [-w, 0, w]) G3.cloud(CB, cx + ox, cy, s, 0xc4c6f2, 0x5058a4, 255, 300 + i);
   }
-  for (let y = 84; y < h; y++) for (let x = 0; x < w; x++) CB.put(x, y, y > 100 ? 0xc8d4e0 : 0xe6e8e8, Math.round(255 * Math.min(1, (y - 84) / 20)));
+  for (let y = 84; y < h; y++) for (let x = 0; x < w; x++) CB.put(x, y, y > 100 ? 0x6a72bc : 0x9ea4dc, Math.round(255 * Math.min(1, (y - 84) / 20)));
   const k = CB.toCanvas();
   sc.textures.addCanvas("dp_cloud", k);
 }
@@ -76,7 +77,7 @@ function ensure(sc) {
   D.light = sc.add.image(W / 2, Hh / 2, lightTex(sc)).setScrollFactor(0).setDepth(40).setScale(4.2, 3.4).setAlpha(0);
   // 빛 이미지 바깥(가장자리)을 같은 어둠으로 채운다: 시야가 좁아질 때 네모난 경계가 보이지 않게
   D.edge = [0, 1, 2, 3].map(() => sc.add.rectangle(0, 0, 1, 1, 0x000000).setOrigin(0).setScrollFactor(0).setDepth(40).setAlpha(0));
-  D.glow = sc.add.image(0, 0, "vx_glow").setBlendMode(R.zt.BlendModes.ADD).setTint(0xffb070).setDepth(9).setScale(3).setAlpha(0);
+  D.glow = sc.add.image(0, 0, "vx_glow").setBlendMode(R.zt.BlendModes.ADD).setTint(0xa8c4ff).setDepth(9).setScale(3).setAlpha(0);
   sc.events.once("shutdown", () => (D.alive = !1));
   sc._dp = D;
   return D;

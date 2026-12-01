@@ -68,6 +68,7 @@ import * as PK from "./passives.js";
 import * as HM from "./foes/human.js";
 import * as DG from "./archi_dungeon.js";
 import * as BAL from "./balance.js";
+import * as MOON from "./moon.js";
 import * as GF2 from "./guildfield.js";
 import * as GUI2 from "./guildui2.js";
 import * as QH from "./questhud.js";
@@ -3577,7 +3578,7 @@ function withBagUI(sc, cb) {
   let n = 0;
   const go = () => {
     const ui = SM.get("FrBagUI");
-    if (ui && ui.sys.settings.status >= 5) return void (SM.bringToTop("FrBagUI"), cb(ui));
+    if (ui && ui.sys.settings.status >= 5) return void (MOON.grade(ui, !0), SM.bringToTop("FrBagUI"), cb(ui));
     ++n < 120 && sc.time.delayedCall(16, go);
   };
   go();
@@ -6579,6 +6580,7 @@ export function worldSeed() {
 // ── 지역 밸런스 (balance.js) ──
 export { BAL };
 export const zoneStage = (A) => ZN.stageAt(A);
+export const moonInstall = (game) => (MOON.bindMoon(R), MOON.install(game));
 let SE = null;
 export function foeBal(id, A, se) {
   SE = se;

@@ -20320,6 +20320,7 @@ document.addEventListener("visibilitychange", () => {
   document.hidden && it.write();
 });
 window.__game = Ar;
+FG.moonInstall(Ar);
 initTouch({ resume: () => j.resume() });
 window.__save = it;
 window.__computeStats = xe;

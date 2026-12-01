@@ -1,5 +1,6 @@
 // 화면 연출 1단계: 조명(어둠 + 광원), 색 보정·블룸·비네트, 캐릭터 외곽선·그림자, 타격감, 사망 연출, 플레이어 움직임 연출.
 import * as V from "./vfx.js";
+import * as MOON from "./moon.js";
 
 let R = null;
 export function bindLook(refs) {
@@ -59,10 +60,9 @@ function setup(sc) {
 function applyMood(sc) {
   const L = sc.lk;
   if (!L?.cm) return;
-  // 거점과 같은 색 보정: 채도 살짝 누르고 · 빛은 따뜻하게 · 대비 조금 (형광빛 금지)
+  // 거점과 같은 바탕 보정: 채도 살짝 누르고 · 대비 조금. 달빛 색은 moon.js 셰이더가 입힌다
   L.cm.reset();
   L.cm.saturate(-0.04);
-  L.cm.multiply([1.04, 0.02, 0, 0, 0, 0.01, 1, 0.01, 0, 0, 0, 0.02, 0.92, 0, 0, 0, 0, 0, 1, 0], !0);
   L.cm.contrast(0.1, !0);
 }
 export function region(sc, reg) {
@@ -71,6 +71,7 @@ export function region(sc, reg) {
   L.mood = { ...MOOD[el] };
   /광산|동굴|심연|그림자|지하|무덤|밤/.test(reg?.name ?? "") && (L.mood.dark = 0);
   applyMood(sc);
+  MOON.region(sc, reg);
 }
 
 // ── 매 프레임 ──

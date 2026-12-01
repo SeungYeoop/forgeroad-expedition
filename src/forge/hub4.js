@@ -244,16 +244,16 @@ export function buildHub(sc, R, gy) {
   sc.add.image(W / 2, Hh / 2, tex("h7_sky", mm("sky", () => skyGold(W, Hh, SUN)))).setScrollFactor(0).setDepth(-100);
   const layers = [];
   const lay = (key, cv, f, y, d) => { const t = sc.add.tileSprite(W / 2, y, W, cv.height, tex(key, cv)).setOrigin(0.5, 1).setScrollFactor(0).setDepth(d); t.setData("f", f); layers.push(t); return t; };
-  lay("h7_hills", mm("hills", () => hillsVillage(640, 200)).c, 0.06, gy + 6, -98);
+  lay("h7_hills", mm("hills", () => hillsVillage(640, 200)).c, 0.06, gy + 6, -98).setTint(0x8088c8);
   const haze = sc.add.graphics().setScrollFactor(0).setDepth(-97.5);
-  for (let i = 0; i < 20; i++) haze.fillStyle(0xf4e4bc, 0.02 * (20 - Math.abs(i - 10) * 2)).fillRect(0, gy - 100 + i * 3, W, 3);
-  lay("h7_pinesF", mm("pF", () => pineBand(640, 150, 7, 0.34)), 0.14, gy - 4, -97);
+  for (let i = 0; i < 20; i++) haze.fillStyle(0x7078c0, 0.02 * (20 - Math.abs(i - 10) * 2)).fillRect(0, gy - 100 + i * 3, W, 3);
+  lay("h7_pinesF", mm("pF", () => pineBand(640, 150, 7, 0.34)), 0.14, gy - 4, -97).setTint(0xa0a8dc);
   const haze2 = sc.add.graphics().setScrollFactor(0).setDepth(-96.5);
-  for (let i = 0; i < 16; i++) haze2.fillStyle(0xf0dcb0, 0.016 * (16 - Math.abs(i - 8) * 2)).fillRect(0, gy - 60 + i * 3, W, 3);
+  for (let i = 0; i < 16; i++) haze2.fillStyle(0x6a74bc, 0.016 * (16 - Math.abs(i - 8) * 2)).fillRect(0, gy - 60 + i * 3, W, 3);
   lay("h7_pinesN", mm("pN", () => pineBand(640, 190, 5, 0.04, 26)), 0.26, gy + 4, -96);
   // 해에서 퍼지는 빛줄기 (숲 위, 건물 뒤)
   const rays = sc.add.graphics().setScrollFactor(0).setDepth(-95).setBlendMode(ADD);
-  for (let k = 0; k < 7; k++) { const a = 0.12 + k * 0.17 + Math.sin(k * 3.1) * 0.05, a2 = a + 0.05 + (k % 3) * 0.02, RL = 760; rays.fillStyle(0xffe8b0, 0.026).fillTriangle(SUN[0], SUN[1], SUN[0] + Math.cos(a) * RL, SUN[1] + Math.sin(a) * RL, SUN[0] + Math.cos(a2) * RL, SUN[1] + Math.sin(a2) * RL); }
+  for (let k = 0; k < 7; k++) { const a = 0.12 + k * 0.17 + Math.sin(k * 3.1) * 0.05, a2 = a + 0.05 + (k % 3) * 0.02, RL = 760; rays.fillStyle(0xa8b8ff, 0.02).fillTriangle(SUN[0], SUN[1], SUN[0] + Math.cos(a) * RL, SUN[1] + Math.sin(a) * RL, SUN[0] + Math.cos(a2) * RL, SUN[1] + Math.sin(a2) * RL); }
   for (let i = 0; i < 5; i++) {
     const b = sc.add.text(-20, 50 + i * 10, "v", { fontSize: "8px", color: "#3a3428" }).setScrollFactor(0.1).setDepth(-97);
     sc.tweens.add({ targets: b, x: W + 200, y: b.y - 14, duration: 30000 + i * 2500, delay: i * 2300, repeat: -1 });
@@ -323,10 +323,10 @@ export function buildHub(sc, R, gy) {
     sc.tweens.add({ targets: d, y: d.y + 1, duration: 900, yoyo: !0, repeat: -1 });
   }
   // 해 번짐 (화면 위에 부드럽게) + 따뜻한 먼지
-  sc.add.image(SUN[0], SUN[1], "vx_glow").setBlendMode(ADD).setTint(0xfff0c0).setScale(16).setAlpha(0.22).setScrollFactor(0).setDepth(-94.5);
-  sc.add.image(SUN[0], SUN[1], "vx_glow").setBlendMode(ADD).setTint(0xffe0a0).setScale(30).setAlpha(0.05).setScrollFactor(0).setDepth(50);
-  sc.add.image(SUN[0] - 10, SUN[1] + 10, "vx_glow").setBlendMode(ADD).setTint(0xfff8e0).setScale(5).setAlpha(0.32).setScrollFactor(0).setDepth(-94.5);
-  sc.add.particles(0, 0, "vx_soft", { x: { min: -40, max: W + 40 }, y: { min: 80, max: gy }, speedX: { min: -8, max: 8 }, speedY: { min: -10, max: -3 }, lifespan: 6000, frequency: 600, alpha: { start: 0, end: 0.18 }, scale: { min: 0.5, max: 1.2 }, tint: [0xfff0c8], blendMode: ADD }).setScrollFactor(1.2, 0).setDepth(55);
+  sc.add.image(SUN[0], SUN[1], "vx_glow").setBlendMode(ADD).setTint(0x90a8ff).setScale(16).setAlpha(0.14).setScrollFactor(0).setDepth(-94.5);
+  sc.add.image(SUN[0], SUN[1], "vx_glow").setBlendMode(ADD).setTint(0xa0b0ff).setScale(30).setAlpha(0.04).setScrollFactor(0).setDepth(50);
+  sc.add.image(SUN[0] - 10, SUN[1] + 10, "vx_glow").setBlendMode(ADD).setTint(0xc8d4ff).setScale(5).setAlpha(0.1).setScrollFactor(0).setDepth(-94.5);
+  sc.add.particles(0, 0, "vx_soft", { x: { min: -40, max: W + 40 }, y: { min: 80, max: gy }, speedX: { min: -8, max: 8 }, speedY: { min: -10, max: -3 }, lifespan: 6000, frequency: 600, alpha: { start: 0, end: 0.18 }, scale: { min: 0.5, max: 1.2 }, tint: [0xd0dcff], blendMode: ADD }).setScrollFactor(1.2, 0).setDepth(55);
   // 화면 색 보정: 따뜻한 금빛 + 초록 채도 낮춤 + 부드러운 번짐 + 가장자리 어둡게 (ref08의 촉촉한 빛)
   try {
     const cam = sc.cameras.main;
@@ -335,9 +335,9 @@ export function buildHub(sc, R, gy) {
       const cm = cam.postFX.addColorMatrix();
       cm.saturate(-0.05);
       cm.contrast(0.12, !0);
-      cm.multiply([1.05, 0.03, 0, 0, 0, 0.01, 1, 0.01, 0, 0, 0, 0.03, 0.88, 0, 0, 0, 0, 0, 1, 0], !0);
     }
   } catch (e) {}
+  sc._moonIn = 0;
   out.pshadow = footShadow(sc, -100, gy + 1, 19.9);
   out.gy = gy;
   out.refl = refl;

@@ -52,6 +52,7 @@ export function buildHall(sc, R, gy) {
   sc.textures.exists("gh_hall") || sc.textures.addCanvas("gh_hall", P.c);
   sc.textures.exists("gh_front") || sc.textures.addCanvas("gh_front", FR.c);
   sc.cameras.main.postFX?.clear();
+  sc._moonIn = 1; // 실내: 달빛을 옅게 (moon.js)
   sc.add.image(0, 0, "gh_hall").setOrigin(0).setDepth(0.5);
   // 앞으로 나온 것(계산대 앞면 · 회랑 난간)은 사람 앞에: 같은 그림에서 잘라 덧댄다
   for (const [x0, x1] of [[GP.HALL_AT.desk - 122, GP.HALL_AT.desk + 122], [GP.HALL_AT.appraise - 98, GP.HALL_AT.appraise + 98]]) {

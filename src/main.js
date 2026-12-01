@@ -20074,7 +20074,7 @@ class wr extends zt.Scene {
       a = R.nextMilestone();
     (FG.zoned || this.bestText.setText(`최고 ${yt(t)}m${a ? `   ·   다음 기록 ${yt(a.dist)}m (+${yt(a.gold)}G)` : ""}`),
       ((t) => this.bestText.style.color !== t && this.bestText.setColor(t))(R.maxDist > R.run.prevBest && R.run.prevBest > 0 ? q.gold : q.textDim),
-      this.goldText.setText(yt(R.run.gold + R.run.milestoneGold)),
+      this.goldText.setText(yt(R.run.gold + R.run.milestoneGold + (it.data.gold ?? 0))),
       (this.goldScale = Math.max(1, this.goldScale - E * 2)),
       this.goldText.setScale(this.goldScale),
       this.goldIcon.setScale(this.goldScale),

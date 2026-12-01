@@ -3795,7 +3795,7 @@ function hubSync(sc) {
 }
 // 가방 판매 골드: 탐험 중이면 이번 탐험 골드, 거점이면 모아 둔 골드
 const bagGold = (sc, g) => (sc.run ? (sc.run.gold += g) : ((R.it.data.gold = (R.it.data.gold ?? 0) + g), R.it.write()));
-const bagGoldNow = (sc) => (sc.run ? Math.floor((sc.run.gold ?? 0) + (sc.run.milestoneGold ?? 0)) : Math.floor(R.it.data.gold ?? 0));
+const bagGoldNow = (sc) => goldHave(sc); // 모아 둔 돈 + 이번 탐험에서 번 돈 (2026-12-02: 탐험 중 0으로 보이던 버그)
 // 가방은 게임을 멈추지 않는다 (알비온식, 2026-11-28): 걸어 다닐 수 있고, 공격·스킬만 막힌다 (Run.readInput → bagBlocks)
 export const bagBlocks = (sc) => !!sc?.hud?.()?.frBag;
 export function closeBagOf(sc) {
@@ -4509,7 +4509,7 @@ export function pauseUI(h, view, L) {
   let y = py + 36;
   if (!set) {
     // 이번 탐험 요약 (어두운 홈)
-    const fr = run?.fr, gold = Math.floor((run?.run?.gold ?? 0) + (run?.run?.milestoneGold ?? 0));
+    const fr = run?.fr, gold = run ? goldHave(run) : Math.floor(R.it.data.gold ?? 0);
     add(h.add.rectangle(px + 12, y, PW - 24, 28, 0x060607, 0.55).setOrigin(0).setDepth(91.5).setStrokeStyle(1, 0x3d3331));
     const cells = [["처치", `${run?.run?.kills ?? 0}`], ["골드", `${gold.toLocaleString()}`], ["가방", `${fr?.bag?.length ?? 0}/${fr?.bagMax ?? 50}`], ["융합석", `${stoneCount(fr)}`]];
     const cw = (PW - 24) / cells.length;

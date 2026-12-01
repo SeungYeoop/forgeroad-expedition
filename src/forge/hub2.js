@@ -736,7 +736,7 @@ function wall(flip) {
 const FAC = [
   // 알비온식 거점: 창고 · 시장 · 정제소 → 제작 공방들 → 광장 → 운명의 비석 → 출구
   { id: "wardrobe", name: "창고", x: 190, art: wardrobe3d, npc: ["npc_quarter", 50, !0] },
-  { id: "forge", name: "대장간 · 무기", x: 470, art: forge, npc: ["npc_smith", 60, !0] },
+  { id: "forge", name: "대장간", x: 470, art: forge, npc: ["npc_smith", 60, !0] },
   { id: "armory", name: "갑옷 공방", x: 760, art: armory, npc: ["npc_armorer", -30, !0] },
   { id: "board", name: "기록 게시판", x: 1040, art: board3d, npc: ["npc_scribe", -60, !1] },
   { id: "plaza", x: 1340, art: fountain },

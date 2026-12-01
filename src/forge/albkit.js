@@ -561,47 +561,6 @@ export function gaugeKey(scene, w, frac) {
   });
   return put(scene, k, c);
 }
-// 추정 가치 판 (2026-12-01): 가방 칸과 같은 쇠 · 남색의 파인 판, 왼쪽은 이름표 홈, 양 끝 놋쇠 못
-export function valuePlateKey(scene, w, hh, lw) {
-  const k = `alb_value_${w}x${hh}_${lw}`;
-  if (scene.textures.exists(k)) return k;
-  const c = cv(w, hh, (r) => {
-    for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) {
-      const e = edgeRR(x, y, w, hh, 3);
-      if (e < 0) continue;
-      const t = y / (hh - 1);
-      let col = mix(0x2e313b, 0x191b22, t);
-      x < lw && (col = mix(0x4a4d58, 0x2e3038, t));
-      col = sh(col, (VN(x, y, 7, 3) - 0.5) * 0.1 + (H(x, y, 5) - 0.5) * 0.05);
-      if (e === 0) col = 0x0c0c10;
-      else if (e === 1) col = mix(0xb0b4c0, 0x4c505c, t);
-      else if (e === 2) col = mix(0x6c707c, 0x2c2e36, t);
-      else if (e === 3) col = x < lw ? sh(col, -0.15) : y < hh / 2 ? 0x0c0d12 : 0x2c2f38;
-      if (x === lw && e > 2) col = 0x0a0a0e;
-      if (x === lw + 1 && e > 2) col = mix(0x7a7e8a, 0x3c404a, t);
-      r(x, y, 1, 1, col);
-    }
-    // 안쪽 윗빛
-    for (let x = 5; x < lw - 2; x++) r(x, 3, 1, 1, 0xffffff, 0.14);
-  });
-  return put(scene, k, c);
-}
-// 금화 한 닢 (13점): 테 · 안쪽 홈 · 망치 문양 · 윗빛
-export function coinKey(scene) {
-  const k = "alb_coin1";
-  if (scene.textures.exists(k)) return k;
-  const c = cv(13, 13, (r) => {
-    for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) {
-      const d = Math.hypot(x, y);
-      if (d > 6.3) continue;
-      r(6 + x, 6 + y, 1, 1, d > 5.3 ? 0x5a3608 : d > 4.2 ? (x + y < 0 ? 0xfff0b0 : 0xc08a24) : d > 3.5 ? (x + y < 0 ? 0xa06c18 : 0xe8bc50) : x + y < -1 ? 0xf6d470 : 0xe0ac3c);
-    }
-    for (const [x, y] of [[-2, -2], [-1, -2], [0, -2], [1, -2], [2, -2], [-2, -1], [-1, -1], [0, -1], [1, -1], [2, -1], [0, 0], [0, 1], [0, 2]]) r(6 + x, 6 + y, 1, 1, 0x8a5a10);
-    for (const [x, y] of [[-2, -2], [-1, -2], [0, -2], [1, -2], [2, -2]]) r(6 + x, 6 + y, 1, 1, 0xa87420);
-    r(3, 2, 2, 1, 0xffffff, 0.85), r(2, 3, 1, 1, 0xffffff, 0.6);
-  });
-  return put(scene, k, c);
-}
 // 스크롤 홈 (높이 hh)
 export function railKey(scene, hh) {
   const k = `alb_rail_${hh}`;

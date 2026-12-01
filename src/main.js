@@ -13947,7 +13947,7 @@ class Ne {
 }
 class ar extends Ne {
   constructor(S, T) {
-    (super(S, "대장간 · 무기", T),
+    (super(S, "대장간", T),
       (this.sel = Math.max(
         0,
         ce.findIndex((C) => C.id === it.data.equip.weapons[0]),
@@ -15064,7 +15064,7 @@ class pr extends zt.Scene {
     const P = () => FG.panels(),
       cl = () => this.onPanelClose(),
       OPEN = {
-        forge: () => new (P().FrShop)(this, cl, ["weapon"], "대장간 · 무기"),
+        forge: () => new (P().FrShop)(this, cl, ["weapon"], "대장간"),
         armory: () => new (P().FrShop)(this, cl, ["armor"], "방어구 상점 · 방어구"),
         destiny: () => (FG.toggleDestiny(this), null),
         dojo: () => new (P().FrShop)(this, cl, ["skill"], "기술 도장 · 스킬"),

@@ -169,7 +169,7 @@ function FAC() {
   return [
     { id: "exitL", name: `◀ 서문 · ${dirName(-1, 0)}`, x: 100, art: () => gateArt(!0, 0x3a8a4a), exit: "L" },
     { id: "wardrobe", name: "창고", x: 330, art: storehouse, npc: ["npc_quarter", 46, !0] },
-    { id: "forge", name: "대장간 · 무기", x: 590, art: smithy, npc: ["npc_smith", 24, !0] },
+    { id: "forge", name: "대장간", x: 590, art: smithy, npc: ["npc_smith", 24, !0] },
     { id: "exitD", name: `▼ 갱도 승강기 · ${dirName(0, 1)}`, x: 870, art: mineLiftArt, exit: "D" },
     { id: "armory", name: "갑옷 공방", x: 1130, art: armorer, npc: ["npc_armorer", -36, !0] },
     { id: "destiny", name: "운명의 비석", x: 1370, art: waystone },
@@ -208,7 +208,7 @@ function FAC5() {
     { id: "dojo", name: "무술 도장", x: 350, art: () => houseArt({ w: 190, wallH: 32, roofH: 58, seed: 8, beams: !0, windows: [-56, 56], extra: (B, L, cx, g) => { dummyPost(B, cx - 104, g), dummyPost(B, cx - 120, g); } }), npc: ["npc_trainer", 40, !0], dummy: -140 },
     { id: "lab", name: "마법사 탑", x: 580, art: seerTower, npc: ["npc_mage", 44, !0] },
     { id: "exitD", name: `▼ 갱도 승강기 · ${dirName(0, 1)}`, x: 800, art: mineHead, exit: "D" },
-    { id: "forge", name: "대장간 · 무기", x: 1020, art: () => houseArt({ w: 160, wallH: 32, roofH: 50, seed: 4, lit: 0xff7a20, doorDX: -30, windows: [40], extra: (B, L, cx, g) => { anvil(B, cx + 10, g); for (let y = g - 110; y < g - 30; y++) for (let i = 0; i < 12; i++) B.put(cx + 46 + i, y, (y + (i > 5 ? 3 : 0)) % 6 === 0 || i === 0 ? 0x5e5850 : i < 6 ? 0xa8a090 : 0x847c70); L.push([cx - 30, g - 14, 30, 0xff8030]); } }), npc: ["npc_smith", 24, !0] },
+    { id: "forge", name: "대장간", x: 1020, art: () => houseArt({ w: 160, wallH: 32, roofH: 50, seed: 4, lit: 0xff7a20, doorDX: -30, windows: [40], extra: (B, L, cx, g) => { anvil(B, cx + 10, g); for (let y = g - 110; y < g - 30; y++) for (let i = 0; i < 12; i++) B.put(cx + 46 + i, y, (y + (i > 5 ? 3 : 0)) % 6 === 0 || i === 0 ? 0x5e5850 : i < 6 ? 0xa8a090 : 0x847c70); L.push([cx - 30, g - 14, 30, 0xff8030]); } }), npc: ["npc_smith", 24, !0] },
     { id: "armory", name: "갑옷 공방", x: 1240, art: () => houseArt({ w: 160, wallH: 30, roofH: 52, seed: 6, beams: !0, windows: [-40, 40], extra: (B, L, cx, g) => { armorStand(B, cx + 74, g), armorStand(B, cx + 90, g); } }), npc: ["npc_armorer", -36, !0] },
     { id: "destiny", name: "운명의 비석", x: 1440, art: runeStone },
     { id: "plaza", x: 1572, art: signpost2 },

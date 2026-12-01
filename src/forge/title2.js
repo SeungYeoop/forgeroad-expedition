@@ -87,8 +87,8 @@ export function buildTitle(sc, FG, o) {
   const L = sc.add.container(0, 0).setDepth(72).setScrollFactor(0);
   const glow = sc.add.image(W / 2, 104, "vx_glow").setTint(0xff9a40).setBlendMode(R.zt.BlendModes.ADD).setScale(11, 3.6).setAlpha(0.3).setScrollFactor(0);
   const em = sc.add.image(W / 2, 50, emblemKey(sc)).setScrollFactor(0);
-  const t1 = forgeText(sc, W / 2, 112, "포지로드", 54);
-  const t2 = R.ct(sc, W / 2, 148, "F  O  R  G  E  R  O  A  D", "small", "#d8b888", { stroke: "#140a04", strokeThickness: 3 }).setOrigin(0.5).setScrollFactor(0);
+  const t1 = forgeText(sc, W / 2, 112, "에버홀트", 54);
+  const t2 = R.ct(sc, W / 2, 148, "E  V  E  R  H  O  L  T", "small", "#d8b888", { stroke: "#140a04", strokeThickness: 3 }).setOrigin(0.5).setScrollFactor(0);
   const rule = sc.add.graphics().setScrollFactor(0);
   rule.fillStyle(0xd8a860, 0.8).fillRect(W / 2 - 130, 160, 100, 1).fillRect(W / 2 + 30, 160, 100, 1);
   rule.fillStyle(0xffe0a0, 1).fillTriangle(W / 2 - 4, 160, W / 2, 156, W / 2 + 4, 160).fillTriangle(W / 2 - 4, 160, W / 2, 164, W / 2 + 4, 160);

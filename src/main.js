@@ -15295,7 +15295,7 @@ class pr extends zt.Scene {
       (t.special = !a && !bg && h.rightButtonDown() && !this.rmbHeld),
       (this.rmbHeld = h.rightButtonDown()),
       (t.swap = m(R.ONE) ? 0 : m(R.TWO) ? 1 : -1),
-      (t.skills = [!a && !bg && m(R.Q), !1, !a && !bg && m(R.R), !1]));
+      (t.skills = [!a && !bg && m(R.Q), !a && !bg && !!R.E && m(R.E), !a && !bg && m(R.R), !1]));
     let o = !bg && m(R.F); // 상호작용 키 F (2026-11-29)
     let n = m(R.ESC);
     bg && n && (FG.closeBagHub(this), (n = !1));
@@ -15343,9 +15343,9 @@ class pr extends zt.Scene {
     if (
       (o &&
         !a &&
-        (this.near
-          ? (j.play("click"), (this.player.body.vx = 0), (this.panelOpen = this.near.open()))
-          : (t.skills[1] = !0)),
+        this.near &&
+        (j.play("click"), (this.player.body.vx = 0), (this.panelOpen = this.near.open())),
+      FG.hubSkillTick(this, E),
       this.player.update(E, t),
       this.projectiles.update(E),
       this.fx.update(E),

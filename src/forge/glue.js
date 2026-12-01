@@ -833,6 +833,9 @@ function windupOf(sk, S, it) {
   return 0;
 }
 export function cast(sk, S, T) {
+  return sk.p.host?.isHub ? hsSafe(castGo, sk.p.host)(sk, S, T) : castGo(sk, S, T);
+}
+function castGo(sk, S, T) {
   const id = sk.slots[S], sc = sk.p.host, fr = sc.fr, it = fr?.slotItems?.[id];
   if (!it || sk.cds[S] > 0 || sk.p.dead) return;
   if (fr.windup) return;
@@ -1967,6 +1970,20 @@ export function update(sc, dt) {
       sc.cameras.main.shake(300, 0.006);
       R.j.play("bossRoar");
     }
+  skillTick(sc, dt);
+  updateZones(sc, dt);
+  VFX.updateVfx(sc, dt);
+  ATMO.update(sc, dt);
+  NATANIM.update(sc, dt, natAnimSrc(sc));
+  DEV.update(sc, dt, devSrc(sc));
+  R.j.setSpace && R.j.setSpace(audioSpace(sc));
+  updateEnts(sc, dt);
+  updatePickups(sc, dt);
+  LOOK.update(sc, dt);
+}
+// 기술·마법이 이어지는 동안 매 프레임 할 일 (탐험 · 거점 공통)
+function skillTick(sc, dt) {
+  const fr = sc.fr, p = sc.player;
   fr.mana = Math.min(fr.maxMana, fr.mana + fr.manaRegen * dt);
   fr.auraCd -= dt;
   fr.emCd = (fr.emCd ?? 0) - dt;
@@ -2029,15 +2046,38 @@ export function update(sc, dt) {
   }
   const we = fr.equip.weapon?.el;
   if (we && p.weapons?.ws?.visible && Math.random() < dt * 24) VFX.trail(sc, we, p.weapons.ws.x + (Math.random() - 0.5) * 10, p.weapons.ws.y + (Math.random() - 0.5) * 6);
-  updateZones(sc, dt);
-  VFX.updateVfx(sc, dt);
-  ATMO.update(sc, dt);
-  NATANIM.update(sc, dt, natAnimSrc(sc));
-  DEV.update(sc, dt, devSrc(sc));
-  R.j.setSpace && R.j.setSpace(audioSpace(sc));
-  updateEnts(sc, dt);
-  updatePickups(sc, dt);
-  LOOK.update(sc, dt);
+}
+// ── 거점에서 기술 쓰기 (2026-12-02) ── 거점에는 지형·적·탐험 기록이 없으므로 빈 것으로 채우고, 기술에서 오류가 나도 거점은 멈추지 않는다
+const hsSafe = (f, sc) => function (...a) { try { return f.apply(this, a); } catch (e) { console.warn("hub skill", e); sc.fr && (sc.fr.ents = []); } };
+function hubReady(sc) {
+  if (sc._hsOn) return;
+  sc._hsOn = 1;
+  sc.enemies ??= [];
+  sc.hud ??= () => null;
+  sc.effects ??= new Proxy({}, { get: () => () => {} });
+  const add = sc.time.addEvent;
+  sc.time.addEvent = function (c) { c && !c.elapsed && typeof c.callback === "function" && (c = { ...c, callback: hsSafe(c.callback, sc) }); return add.call(this, c); };
+  sc.events.once("shutdown", () => { sc.time.addEvent = add; sc._hsOn = 0; sc.fr = null; sc.frv = null; sc._hsEq = null; });
+  sc.fr = null;
+  sc.frv = null;
+}
+export function hubSkillTick(sc, dt) {
+  const p = sc.player;
+  if (!p || sc.leaving) return;
+  hubReady(sc);
+  if (hubBagOpen(sc)) return;
+  const eq = JSON.stringify(sd().equip);
+  if (!sc.fr?.hubSkill || sc._hsEq !== eq) {
+    sc.fr = Object.assign(hubFrOf(), { hubSkill: 1, mana: 100, maxMana: 100, manaRegen: 5, charge: 0, hits: 0, zones: [], ents: [], chain: {}, focus: 0, gearT: 0, relicIds: [], react: new WeakMap(), auraCd: 0, dash: null, slam: null });
+    sc.frHubEq = { ...sd().equip };
+    sc._hsEq = eq;
+    p.applyStats(stats(sc));
+    sc.fr.mana = sc.fr.maxMana;
+  }
+  p.hp = p.maxHp;
+  const fr = sc.fr;
+  for (const f of [() => windupTick(sc, dt), () => skillTick(sc, dt), () => updateZones(sc, dt), () => VFX.updateVfx(sc, dt), () => updateEnts(sc, dt)]) hsSafe(f, sc)();
+  fr.mana = Math.min(fr.maxMana, fr.mana + 12 * dt); // 거점에서는 마나가 빨리 찬다
 }
 export function shift(sc, T) {
   const fr = sc.fr;

@@ -355,8 +355,9 @@ export function* pixFine(ch, base, region, S) {
       L = H(wx >> 2, yw >> 2, 49) > 0.82 ? 0 : (yw & 7) < 2 ? 1 : 2;
     } else return null;
     // 테두리·빛
-    if (dd <= 3) L = 5;
-    else if (dd <= 7) {
+    // 바닥 · 벽에는 검은 선을 두르지 않는다 (선은 캐릭터 · 적 · 소품만): 빛 받는 면과 그늘로만 나눈다
+    L = Math.min(4, L);
+    if (dd <= 7) {
       const n = normal(ex, y);
       if (n) {
         const lit = n[0] * -0.6 + n[1] * -0.8;
@@ -386,7 +387,7 @@ export function* pixFine(ch, base, region, S) {
       const ugTop = isUGp(x, s);
       const capT = ugTop ? (BI?.cap ? "moss" : "rock") : inIW(x, s - 2) ? "rock" : cap;
       const cTop = capT === "moss" ? BI.cap[0] : capT === "snow" ? 0xeef6ff : capT === "sand" ? P.topHi : P.top;
-      const cHi = capT === "moss" ? BI.cap[1] : capT === "snow" ? 0xffffff : capT === "sand" ? 0xfff6d0 : P.topHi;
+      const cHi = capT === "moss" ? BI.cap[1] : capT === "snow" ? 0xffffff : capT === "sand" ? 0xdcbc88 : P.topHi;
       const CR = rampOf(cTop);
       const soft = capT === "grass" || capT === "moss" || capT === "snow" || capT === "sand";
       const sw = s + OY;
@@ -411,15 +412,14 @@ export function* pixFine(ch, base, region, S) {
         if (hasCap && dt < capN + drip) {
           // 덮개 (윤곽을 따라)
           if (soft) {
-            if (dt === 0) col = CR[5];
-            else if (dt === 1) col = cHi;
+            if (dt <= 1) col = cHi;
             else if (dt < 3) col = H(wx >> 1, yw >> 1, 15) > 0.55 ? cHi : mix(cHi, cTop, 0.45);
             else if (dt < capN - 1) col = H(wx >> 1, yw >> 1, 16) > 0.8 ? mix(cTop, cHi, 0.35) : H(wx >> 1, yw >> 1, 17) < 0.12 ? CR[3] : cTop;
             else if (dt < capN) col = CR[3];
-            else col = dt === capN + drip - 1 ? CR[5] : CR[4];
+            else col = CR[4];
             // 덮개 옆(낭떠러지 끝)은 테두리
-            dd <= 3 && dt > 0 && (col = CR[5]);
-          } else col = dt === 0 ? RT[5] : dt === 1 ? RT[1] : RT[2];
+            dd <= 3 && dt > 1 && (col = CR[3]);
+          } else col = dt === 0 ? RT[0] : dt === 1 ? RT[1] : RT[2];
           put(x, y, col);
           continue;
         }
@@ -466,8 +466,9 @@ export function* pixFine(ch, base, region, S) {
           L = Math.min(4, L + (hv < t ? 1 : 0) + (hv < t - 0.55 ? 1 : 0));
         }
         // 테두리 + 바깥 방향에 따른 빛(왼쪽 위)과 그늘
-        if (dd <= 3) L = 5;
-        else if (dd <= 9) {
+        const groove = L === 5;
+        if (dd <= 3) L = Math.min(3, L);
+        if (dd <= 9) {
           const n = normal(ex, y);
           if (n) {
             const lit = n[0] * -0.6 + n[1] * -0.8, near = dd <= 6;
@@ -478,7 +479,8 @@ export function* pixFine(ch, base, region, S) {
             else if (lit < -0.1 && near) L = Math.min(4, L + 1);
           }
         }
-        col = ramp5[L];
+        // 돌 틈 선은 옆 돌의 짙은 색 정도로만 (색칠 공부처럼 보이지 않게)
+        col = L === 5 || (groove && dd > 9) ? mix(ramp5[4], ramp5[5], 0.38) : ramp5[L];
         // 용암 지대: 틈새가 빛난다
         // 쇠맥 광산: 바위 속에 녹슨 쇠맥·광석 알갱이
         if (BI && ugc && ug.biome === "mine" && L >= 2 && dd > 2) {

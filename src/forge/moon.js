@@ -2,6 +2,8 @@
 //   색 보정은 카메라마다 셰이더 한 번. 밝고 진한 빛(불 · 마법 · 전리품 · 등불)은 원래 색을 지킨다
 //   world = 거점 · 탐험 (cave 0~1: 지하 · 실내는 덜 어둡게) · ui = HUD · 가방 · 결과 (갈색 종이와 나무 → 달빛 은보라, 금 · 빨강 · 희귀도 색은 그대로)
 import { undergroundState } from "./underground.js";
+import * as SCAPE from "./scape.js";
+import { palOf } from "./vfx.js";
 let R = null;
 export const bindMoon = (r) => (R = r);
 const W = 640, H = 360, KEY = "MoonGrade";
@@ -13,6 +15,12 @@ uniform vec2 uPx;
 uniform float uMode;
 uniform float uCave;
 uniform float uExp;
+uniform vec3 uTint;
+uniform vec3 uShade;
+uniform vec3 uHigh;
+uniform float uHue;
+uniform vec4 uL[12];
+uniform vec3 uLc[12];
 varying vec2 outTexCoord;
 float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 vec3 at(vec2 d) { return texture2D(uMainSampler, outTexCoord + uPx * d).rgb; }
@@ -33,16 +41,16 @@ void main() {
   vec3 n = c;
   // 풀빛 → 옥빛, 흙 · 마른 잎 → 라벤더
   float grn = smoothstep(0.02, 0.16, c.g - max(c.r * 0.96, c.b));
-  n = mix(n, vec3(L * 0.62, L * 1.10, L * 1.06), grn * 0.5);
+  n = mix(n, vec3(L * 0.62, L * 1.10, L * 1.06), grn * 0.5 * uHue);
   float warm = smoothstep(0.03, 0.2, c.r - c.b) * (1.0 - smoothstep(0.58, 0.8, ch)) * (1.0 - grn);
-  n = mix(n, vec3(L * 1.04, L * 0.92, L * 1.22), warm * (0.4 + 0.25 * smoothstep(0.3, 0.5, ch)));
+  n = mix(n, vec3(L * 1.04, L * 0.92, L * 1.22), warm * uHue * (0.4 + 0.25 * smoothstep(0.3, 0.5, ch)));
   // 달빛 세기
-  n *= mix(vec3(0.63, 0.69, 1.02), vec3(0.78, 0.84, 1.08), uCave);
+  n *= uTint;
   n *= uExp;
   // 그늘 = 깊은 보라 쪽빛 · 가운데 = 푸른 은빛 · 밝은 곳 = 진주빛
-  n += vec3(0.034, 0.020, 0.085) * (1.0 - smoothstep(0.0, 0.5, L));
+  n += uShade * (1.0 - smoothstep(0.0, 0.5, L));
   n += vec3(-0.01, 0.018, 0.02) * smoothstep(0.35, 0.7, L);
-  n = mix(n, vec3(0.72, 0.79, 0.97) * L, smoothstep(0.62, 1.0, L) * 0.62);
+  n = mix(n, uHigh * L, smoothstep(0.62, 1.0, L) * 0.5);
   n = mix(n, c * vec3(0.97, 0.97, 1.03), glow * 0.85);
   // 몽환적인 번짐: 가까운 빛 + 먼 빛무리 + 화면 전체의 옅은 비눗막
   vec3 b1 = at(vec2(2.0, 0.0)) + at(vec2(-2.0, 0.0)) + at(vec2(0.0, 2.0)) + at(vec2(0.0, -2.0));
@@ -53,17 +61,43 @@ void main() {
   n += h * vec3(0.84, 0.92, 1.1);
   vec3 ss = soft * vec3(0.62, 0.68, 1.0);
   n = mix(n, 1.0 - (1.0 - n) * (1.0 - ss * 0.26), 0.5);
+  // 광원: 횃불 · 화로 · 수정 · 마법 둘레는 제 색을 되찾고, 밝기 기울기를 요철로 보아 빛 쪽 면이 더 밝다
+  float gx = lum(at(vec2(1.0, 0.0))) - lum(at(vec2(-1.0, 0.0))), gy = lum(at(vec2(0.0, 1.0))) - lum(at(vec2(0.0, -1.0)));
+  vec3 nr = normalize(vec3(-gx * 2.2, -gy * 2.2, 1.0)), li = vec3(0.0);
+  for (int i = 0; i < 12; i++) {
+    vec4 q = uL[i];
+    vec2 d = (q.xy - outTexCoord) * vec2(640.0, 360.0);
+    float k = length(d) / max(q.z, 1.0);
+    if (k < 1.0 && q.w > 0.0) {
+      vec3 ld = normalize(vec3(d, q.z * 0.4));
+      li += uLc[i] * (q.w * (1.0 - k) * (1.0 - k) * (0.45 + 0.8 * max(dot(nr, ld), 0.0)));
+    }
+  }
+  li = li / (1.0 + li * 0.75);
+  // 이미 밝은 면은 덜 받는다 (흰 돌 · 구름이 타지 않게)
+  n += (c * 1.15 + 0.02) * li * (1.0 - 0.72 * smoothstep(0.28, 0.72, L));
   // 밝은 곳이 하얗게 타지 않게 어깨를 눕힌다
-  n = mix(n, n * n * (3.0 - 2.0 * n), 0.4 * (1.0 - uCave));
+  n = max(n, 0.0);
+  vec3 m = min(n, 1.0);
+  n = mix(n, m * m * (3.0 - 2.0 * m), 0.4 * (1.0 - uCave));
   vec3 ex = max(n - 0.64, 0.0);
   n = min(n, 0.64) + 0.36 * (1.0 - exp(-ex * 2.5)) * vec3(0.95, 0.98, 1.04);
   // 가장자리 쪽빛 그늘
   vec2 q = outTexCoord - 0.5;
   float v = smoothstep(0.3, 0.8, length(q * vec2(1.0, 1.05)));
-  n = mix(n, n * vec3(0.5, 0.46, 0.74) + vec3(0.008, 0.0, 0.03), v * 0.62);
+  n = mix(n, n * (0.3 + uTint * 0.36) + uShade * 0.2, v * 0.66);
   gl_FragColor = vec4(clamp(n, 0.0, 1.0) * t.a, t.a);
 }`;
 let CLS = null;
+const NL = 12, NOL = new Float32Array(NL * 4), NOLC = new Float32Array(NL * 3);
+// 거점 · 기본 달빛
+const LOOK0 = { tint: [0.63, 0.69, 1.02], shade: [0.034, 0.02, 0.085], high: [0.72, 0.79, 0.97], hue: 1 };
+// 구역 색에서 화면 보정값: 달밤은 지키되 구역마다 빛과 그늘의 색이 다르다 (데드 셀처럼)
+function lookOf(m, cave) {
+  const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), hz = SCAPE.rgbOf(m.haze), lt = SCAPE.rgbOf(m.lit), t0 = mixc(hz, lt, 0.45), mx = Math.max(...t0), k = cave ? 1.02 : 0.9;
+  const tint = mixc([0.78, 0.8, 0.92], t0.map((v) => v / mx), 0.42).map((v) => v * k), dp = mixc(SCAPE.rgbOf(m.deep), SCAPE.rgbOf(m.sky[1]), 0.7);
+  return { tint, shade: dp.map((v) => v * 0.26 + 0.008), high: mixc(lt, [1, 1, 1], 0.25).map((v) => v * 0.95), hue: cave ? 0.3 : 0.62 };
+}
 function pipe(game) {
   if (game.renderer?.type !== R.zt.WEBGL) return !1;
   if (CLS) return !0;
@@ -78,6 +112,13 @@ function pipe(game) {
       this.set1f("uMode", this.mode);
       this.set1f("uCave", this.cave);
       this.set1f("uExp", this.exp ?? 1);
+      const L = this.look ?? LOOK0;
+      this.set3f("uTint", ...L.tint);
+      this.set3f("uShade", ...L.shade);
+      this.set3f("uHigh", ...L.high);
+      this.set1f("uHue", L.hue);
+      this.set4fv("uL", this.lights ?? NOL);
+      this.set3fv("uLc", this.lcols ?? NOLC);
     }
   };
   game.renderer.pipelines.addPostPipeline(KEY, CLS);
@@ -168,18 +209,31 @@ const beamKey = (sc) => put(sc, "mn_beam", 90, 320, (x, y) => {
   return d > 1 ? null : [200, 220, 255, (1 - d) ** 1.6 * (1 - y / 320) ** 1.2 * 150];
 });
 
+// 구역 밤하늘: 위 → 가운데 → 지평선, 점으로 섞어 띠가 없게
+const skyKey = (sc, m, id) => {
+  const C = m.sky.map((c) => [(c >> 16) & 255, (c >> 8) & 255, c & 255]);
+  return put(sc, `mn_sky__${id}`, W, H, (x, y) => {
+    const t = Math.min(1, Math.max(0, y / 300 + dith(x, y) * 0.035)), a = t < 0.55 ? C[0] : C[1], b = t < 0.55 ? C[1] : C[2], k = t < 0.55 ? t / 0.55 : ((t - 0.55) / 0.45) ** 1.25;
+    return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, 255];
+  });
+};
 // ── 밤하늘 · 오로라 · 달빛줄기 · 안개 · 반딧불 · 빛 잎 ──
 //   o: { sky 하늘을 어둡게 할 세기, moon [x, y], aur 오로라 세기, beam 줄기 수, mist, fly, petal, deep 동굴 바닥 빛, d 하늘 깊이 }
 function scene(sc, o) {
+  const mo = o.mood, mc = mo?.mc ?? 0xb0c0ff;
   clear(sc);
   const A = (sc.mnObjs = []), add = (x) => (A.push(x), x.setScrollFactor(0), x), ADD = R.zt.BlendModes.ADD, D = o.d ?? -99.6, D2 = o.d2;
   (A.d2 = D2), (A.d1 = D);
-  if (o.sky) {
+  if (o.sky && mo) {
+    add(sc.add.image(0, 0, skyKey(sc, mo, o.id)).setOrigin(0).setDepth(D));
+  } else if (o.sky) {
     const g = add(sc.add.graphics().setDepth(D));
     for (let i = 0; i < 90; i++) {
       const k = i / 90, c = k < 0.5 ? [13 + k * 46, 12 + k * 30, 62 + k * 70] : [36 + (k - 0.5) * 130, 27 + (k - 0.5) * 90, 97 + (k - 0.5) * 90];
       g.fillStyle((c[0] << 16) | (c[1] << 8) | Math.round(c[2]), o.sky * (1 - k * 0.6)).fillRect(0, i * 4, W, 4);
     }
+  }
+  if (o.sky) {
     for (let i = 0; i < 110; i++) {
       const big = Math.random() < 0.1, s = add(sc.add.rectangle(Math.random() * W, Math.random() ** 1.4 * H * 0.7, big ? 2 : 1, big ? 2 : 1, [0xf4f6ff, 0xf4f6ff, 0xb0f4ff, 0xe0c8ff][i % 4], 0.4 + Math.random() * 0.6).setDepth(D + 0.02));
       i % 2 && sc.tweens.add({ targets: s, alpha: 0.1, duration: 900 + Math.random() * 2600, yoyo: !0, repeat: -1, delay: Math.random() * 2000 });
@@ -196,23 +250,23 @@ function scene(sc, o) {
   }
   if (o.moon) {
     const [mx, my] = o.moon;
-    const g2 = add(sc.add.image(mx, my, "vx_glow").setDepth(D + 0.035).setData('hi', 0.035).setTint(0x6a80ff).setBlendMode(ADD).setScale(20).setAlpha(0.2));
-    const g = add(sc.add.image(mx, my, "vx_glow").setDepth(D + 0.036).setData('hi', 0.036).setTint(0xb0c0ff).setBlendMode(ADD).setScale(8).setAlpha(0.34));
-    add(sc.add.image(mx, my, moonKey(sc)).setDepth(D + 0.04).setData('hi', 0.04).setScale(o.ms ?? 1));
+    const g2 = add(sc.add.image(mx, my, "vx_glow").setDepth(D + 0.035).setData('hi', 0.035).setTint(mo ? mo.sky[2] : 0x6a80ff).setBlendMode(ADD).setScale(20).setAlpha(0.2));
+    const g = add(sc.add.image(mx, my, "vx_glow").setDepth(D + 0.036).setData('hi', 0.036).setTint(mc).setBlendMode(ADD).setScale(8).setAlpha(0.34));
+    add(sc.add.image(mx, my, moonKey(sc)).setDepth(D + 0.04).setData('hi', 0.04).setScale(o.ms ?? 1).setTint(mo ? mc : 0xffffff));
     sc.tweens.add({ targets: [g, g2], alpha: "-=0.1", duration: 3600, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
   }
   for (let i = 0; i < (o.beam ?? 0); i++) {
-    const a0 = 0.05 + (i % 3) * 0.02, b = add(sc.add.image(70 + i * (W / o.beam) + (i % 2) * 24, -20, beamKey(sc)).setOrigin(0.5, 0).setDepth(i % 2 ? 43 : -95.5).setBlendMode(ADD).setAngle(14 + (i % 3) * 3).setScale(1.2 + (i % 2) * 0.6, 1.25).setAlpha(a0 * (i % 2 ? 1.2 : 3)));
+    const a0 = 0.05 + (i % 3) * 0.02, b = add(sc.add.image(70 + i * (W / o.beam) + (i % 2) * 24, -20, beamKey(sc)).setOrigin(0.5, 0).setDepth(i % 2 ? 43 : -95.5).setTint(mo ? mc : 0xffffff).setBlendMode(ADD).setAngle(14 + (i % 3) * 3).setScale(1.2 + (i % 2) * 0.6, 1.25).setAlpha(a0 * (i % 2 ? 1.2 : 3)));
     i % 2 && (A.out ??= []).push(b);
     sc.tweens.add({ targets: b, alpha: 0.02, x: b.x + 26, duration: 5200 + i * 900, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
   }
   if (o.deep) {
     // 동굴: 아래에서 피어오르는 옥빛 · 보랏빛 (지상 구역은 땅속에 들어갈수록 짙어진다)
     const box = add(sc.add.container(0, 0).setDepth(-0.6)), g = sc.add.graphics().setBlendMode(ADD);
-    for (let i = 0; i < 45; i++) g.fillStyle(0x2a7a9a, 0.0075 * i).fillRect(0, H - 180 + i * 4, W, 4), g.fillStyle(0x5a3aa8, 0.0035 * (45 - i)).fillRect(0, i * 4, W, 4);
+    for (let i = 0; i < 45; i++) g.fillStyle(mo ? mo.sky[2] : 0x2a7a9a, 0.0065 * i).fillRect(0, H - 180 + i * 4, W, 4), g.fillStyle(mo ? mo.sky[1] : 0x5a3aa8, 0.0035 * (45 - i)).fillRect(0, i * 4, W, 4);
     box.add(g);
     sc.tweens.add({ targets: g, alpha: 0.6, duration: 4200, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
-    for (const [x, y, c, s] of [[90, 250, 0x3ad8d0, 9], [330, 120, 0x8a60f0, 11], [560, 270, 0x40a8f0, 10]]) {
+    for (const [x, y, c, s] of mo ? [[90, 250, mo.sky[2], 9], [330, 120, mo.haze, 11], [560, 270, mo.sky[2], 10]] : [[90, 250, 0x3ad8d0, 9], [330, 120, 0x8a60f0, 11], [560, 270, 0x40a8f0, 10]]) {
       const b = sc.add.image(x, y, "vx_glow").setTint(c).setBlendMode(ADD).setScale(s).setAlpha(0.2);
       box.add(b);
       sc.tweens.add({ targets: b, x: x + 60, y: y - 26, alpha: 0.05, duration: 8000 + s * 400, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
@@ -220,7 +274,7 @@ function scene(sc, o) {
     A.box = box;
   }
   for (const [y, sp, a, sx, dp] of o.mist ?? []) {
-    const m = add(sc.add.tileSprite(0, y, W, 72, mistKey(sc)).setOrigin(0).setDepth(dp).setAlpha(a));
+    const m = add(sc.add.tileSprite(0, y, W, 72, mistKey(sc)).setOrigin(0).setDepth(dp).setAlpha(a).setTint(mo ? mo.haze : 0xffffff));
     m.tileScaleX = sx;
     sc.tweens.add({ targets: m, tilePositionX: sp * 100, duration: 100000, repeat: -1 });
   }
@@ -262,6 +316,7 @@ export function nightArt(sc, o, i) {
 }
 function nightBg(sc) {
   const b = sc.bg;
+  if (b?._sp) return void (sc._mnDark = 0); // 구역 그라디언트를 입힌 배경은 그대로
   if (!b?.layers || b._mn) return;
   b._mn = 1;
   let sum = 0;
@@ -273,6 +328,25 @@ function nightBg(sc) {
   });
   sc._mnDark = Math.max(0, Math.min(1, (0.3 - sum / b.layers.length) / 0.15));
 }
+// 화면 안 광원 12개: 지형 소품의 불 · 수정(natanim), 주문, 어두운 굴에서는 주인공 둘레
+function lights(sc, p, dark) {
+  p.lights ??= new Float32Array(NL * 4);
+  p.lcols ??= new Float32Array(NL * 3);
+  const cam = sc.cameras.main, v = cam.worldView, z = cam.zoom || 1, L = [];
+  const put = (x, y, r, col, a) => { const sx = (x - v.x) * z, sy = (y - v.y) * z; sx > -r && sx < W + r && sy > -r && sy < H + r && a > 0.01 && L.push([sx, sy, r * z, col, a]); };
+  const b = sc.player?.body;
+  b && dark > 0.05 && put(b.x, b.y - 22, 120, 0xb8c8e8, 0.2 * dark);
+  for (const l of sc._na?.vis ?? []) put(l.x, l.y, l.r, l.tint, l.a);
+  let n = 0;
+  for (const P of sc.frv?.ps ?? []) if (!P.dead && n++ < 5) put(P.x, P.y, 84, palOf(P.el)?.[2] ?? 0xffffff, 0.9);
+  L.length > NL && L.sort((a, c) => Math.hypot(a[0] - W / 2, a[1] - H / 2) - Math.hypot(c[0] - W / 2, c[1] - H / 2));
+  p.lights.fill(0);
+  for (let i = 0; i < Math.min(NL, L.length); i++) {
+    const [x, y, r, col, a] = L[i];
+    p.lights.set([x / W, 1 - y / H, r, a], i * 4);
+    p.lcols.set(SCAPE.rgbOf(col), i * 3);
+  }
+}
 // 땅속 깊이에 맞춰 보정 · 동굴 빛 · 바깥 연출을 잇는다
 function follow(sc, allCave) {
   const A = sc.mnObjs, f = () => {
@@ -281,7 +355,7 @@ function follow(sc, allCave) {
     if (!allCave) try { d = undergroundState(sc).amount ?? 0; } catch (e) {}
     nightBg(sc);
     A.k = (A.k ?? d) + (d - (A.k ?? d)) * 0.06;
-    for (const p of sc.cameras.main.postPipelines) CLS && p instanceof CLS && ((p.cave = 0.85 * A.k), (p.exp = 1 + 0.12 * A.k + 0.55 * (sc._mnDark ?? 0) * (1 - A.k)));
+    for (const p of sc.cameras.main.postPipelines) CLS && p instanceof CLS && ((p.look = A.look), lights(sc, p, A.k), (p.cave = 0.85 * A.k), (p.exp = 1 + 0.12 * A.k + 0.55 * (sc._mnDark ?? 0) * (1 - A.k)));
     if (A.d2) {
       const hi = (sc._dp?.day?.alpha ?? 0) > 0.5;
       hi !== A.hiOn && ((A.hiOn = hi), A.forEach((o) => { const q = o.getData?.("hi"); q && o.setDepth((hi ? A.d2 : A.d1) + q); }));
@@ -300,11 +374,13 @@ export function clear(sc) {
 const PT = [[0xb0f4e4, 0xd8c8ff, 0xf0f4ff], [0xc8d8ff, 0xe8d0ff, 0xffffff], [0x9ae8f0, 0xb8b0ff, 0xd8fff0]];
 export function region(sc, reg) {
   const z = reg?.zone, y = z?.y ?? 0, h = hash(reg?.id), cave = y > 0 || z?.kind === "dungeon";
+  const mood = SCAPE.region(sc, reg);
   grade(sc, !1, cave ? 0.85 : 0, cave ? 1.12 : 1);
-  if (cave) return void (scene(sc, { deep: 1, halo: 1, mist: [[H - 150, 4, 0.22, 2, -0.5], [H - 84, -5, 0.15, 2.6, 43]], fly: 300, tint: [0x70f0e8, 0xb09aff, 0x80b8ff] }), follow(sc, 1));
+  if (cave) return void (scene(sc, { mood, id: reg.id, deep: 1, halo: 1, mist: [[H - 150, 4, 0.22, 2, -0.5], [H - 84, -5, 0.15, 2.6, 43]], fly: 300, tint: [0x70f0e8, 0xb09aff, 0x80b8ff] }), (sc.mnObjs.look = lookOf(mood, 1)), follow(sc, 1));
   const sky = y < 0;
-  scene(sc, { deep: 1, d2: sky ? -89.58 : undefined, sky: sky ? 0.86 : 0.8, halo: 1, aur: sky ? 0.75 : 0.5 + (h % 3) * 0.12, moon: [130 + (h % 380), sky ? 70 + (h % 30) : 66 + (h % 26)], ms: 1, beam: 5, petal: sky ? 520 : 380, ptint: PT[h % 3], fly: sky ? 420 : 280,
+  scene(sc, { mood, id: reg.id, deep: 1, sky: 1, halo: 1, aur: mood.aur, moon: [130 + (h % 380), sky ? 70 + (h % 30) : 66 + (h % 26)], ms: mood.ms, beam: 5, petal: sky ? 520 : 380, ptint: PT[h % 3], fly: sky ? 420 : 280,
     mist: sky ? [[H - 120, -5, 0.34, 2.6, -88], [H - 66, 7, 0.24, 2, 43]] : [[H - 190, 3, 0.3, 2.8, -96.2], [H - 146, -4, 0.34, 2, -96.1], [H - 76, 7, 0.2, 2.4, 43]] });
+  sc.mnObjs.look = lookOf(mood, 0);
   follow(sc, 0);
 }
 // 거점: 실내(길드 홀)는 먼지빛만

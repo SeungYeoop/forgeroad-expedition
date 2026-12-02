@@ -1,6 +1,7 @@
 // 지역 분위기 연출: 안개·빛줄기·번개·오로라·생물·전경 실루엣
 import { undergroundState, CAVE_STYLES } from "./underground.js";
 import { FT } from "./natgen.js";
+import { moodOf } from "./scape.js";
 let Z = null, ADD = 1, R = null;
 export function bindAtmo(refs) {
   R = refs;
@@ -145,31 +146,27 @@ export function regionFx(sc, reg) {
     const r = (col >> 16) & 255, g = (col >> 8) & 255, b = col & 255;
     return (Math.round(r * f) << 16) | (Math.round(g * f) << 8) | Math.round(b * f);
   };
-  const near = reg.pal.near;
+  const near = reg.pal.near, mood = moodOf(reg);
   // 전경 실루엣
   if (c.fg && !1) A.fg = add(sc.add.tileSprite(W / 2, H - 20, W, 40, fgTex(sc, `fg_${id}`, c.fg, dark(near, 0.45))).setScrollFactor(0).setDepth(44).setAlpha(0.95));
-  if (c.top) A.top = add(sc.add.tileSprite(W / 2, 24, W, 48, fgTex(sc, `fgt_${id}`, c.top, dark(near, 0.5), !0)).setScrollFactor(0).setDepth(44).setAlpha(0.9));
+  if (c.top) A.top = add(sc.add.tileSprite(W / 2, 24, W, 48, fgTex(sc, `fgt_${id}`, c.top, dark(mood.deep, 0.6), !0)).setScrollFactor(0).setDepth(44).setAlpha(0.9));
   // 안개 띠
   if (c.fog) {
     A.fog = A.lowFog = [
-        add(sc.add.tileSprite(W / 2, H * 0.7, W, 80, "at_fog").setScrollFactor(0).setDepth(-96).setTint(c.fog[0]).setAlpha(c.fog[1]).setData("y0", H * 0.7)),
-        add(sc.add.tileSprite(W / 2, H * 0.86, W, 80, "at_fog").setScrollFactor(0).setDepth(43).setTint(c.fog[0]).setAlpha(c.fog[1] * 0.6).setData("y0", H * 0.86)),
+        add(sc.add.tileSprite(W / 2, H * 0.7, W, 80, "at_fog").setScrollFactor(0).setDepth(-96).setTint(mood.haze).setAlpha(c.fog[1]).setData("y0", H * 0.7)),
+        add(sc.add.tileSprite(W / 2, H * 0.86, W, 80, "at_fog").setScrollFactor(0).setDepth(43).setTint(mood.haze).setAlpha(c.fog[1] * 0.6).setData("y0", H * 0.86)),
     ];
   }
   // 빛줄기
   if (c.rays) {
     A.rays = [];
-    for (let i = 0; i < 4; i++) A.rays.push(add(sc.add.image(rnd(60, W - 60), -10, "at_ray").setOrigin(0.5, 0).setScrollFactor(0).setDepth(-95).setTint(c.rays).setBlendMode(ADD).setAlpha(0.18).setScale(rnd(0.8, 1.6), rnd(0.9, 1.2)).setAngle(rnd(-18, -8))));
+    for (let i = 0; i < 4; i++) A.rays.push(add(sc.add.image(rnd(60, W - 60), -10, "at_ray").setOrigin(0.5, 0).setScrollFactor(0).setDepth(-95).setTint(mood.mc).setBlendMode(ADD).setAlpha(0.18).setScale(rnd(0.8, 1.6), rnd(0.9, 1.2)).setAngle(rnd(-18, -8))));
   }
   // 아래쪽 열기
   if (c.glow) {
     const g = add(sc.add.graphics().setScrollFactor(0).setDepth(-95).setBlendMode(ADD));
     for (let i = 0; i < 20; i++) g.fillStyle(c.glow, 0.012 * i).fillRect(0, H - 120 + i * 6, W, 6);
     A.glow = g;
-  }
-  if (c.sun) {
-    const s = add(sc.add.image(W * 0.82, 50, "vx_glow").setScrollFactor(0).setDepth(-98).setTint(c.sun).setBlendMode(ADD).setScale(4).setAlpha(0.55));
-    A.sun = s;
   }
   if (c.aurora) A.aur = add(sc.add.graphics().setScrollFactor(0).setDepth(-98).setBlendMode(ADD));
   if (c.lightning) A.light = add(sc.add.graphics().setScrollFactor(0).setDepth(-96).setBlendMode(ADD));

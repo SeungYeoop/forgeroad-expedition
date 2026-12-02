@@ -315,7 +315,7 @@ function selOut(b) {
       const c = col(v), l = ((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255);
       l < lum && ((lum = l), (best = c));
     }
-    best >= 0 && b.px(x, y, mix(sh(best, -0.62), OUT, 0.45));
+    best >= 0 && b.px(x, y, mix(sh(best, -0.84), 0x0b0810, 0.6)); // 주인공 = 가장 진한 선
   }
 }
 

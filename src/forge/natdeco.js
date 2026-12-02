@@ -224,7 +224,10 @@ export function paintDeco(key) {
       } else {
         const n = (x > 0 && cell[y * W + x - 1] >= 0) || (x < W - 1 && cell[y * W + x + 1] >= 0) || (y > 0 && cell[(y - 1) * W + x] >= 0) || (y < H - 1 && cell[(y + 1) * W + x] >= 0);
         if (n) {
-          const o = mix(rock, 0x10100c, 0.8);
+          // 맞닿은 재질에서 가장 어두운 색
+          let best = rock, bl = 1e9;
+          for (const q of [x > 0 ? cell[y * W + x - 1] : -1, x < W - 1 ? cell[y * W + x + 1] : -1, y > 0 ? cell[(y - 1) * W + x] : -1, y < H - 1 ? cell[(y + 1) * W + x] : -1]) if (q >= 0) { const l = (q >> 16) + ((q >> 8) & 255) + (q & 255); l < bl && ((bl = l), (best = q)); }
+          const o = mix(sh(best, -0.56), 0x1c120c, 0.16);
           data[k] = o >> 16;
           data[k + 1] = (o >> 8) & 255;
           data[k + 2] = o & 255;

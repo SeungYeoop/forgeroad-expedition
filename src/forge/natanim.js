@@ -137,6 +137,7 @@ export function update(sc, dt, src) {
   if (!src) {
     if (A.key) {
       for (const o of [...A.halos, ...A.rays, ...A.lines]) o && o.setVisible(false);
+      A.vis = [];
       A.wg && A.wg.clear();
       for (const p of A.parts) ((p.on = false), p.img.setVisible(false));
       A.key = null;
@@ -152,6 +153,7 @@ export function update(sc, dt, src) {
   const vx0 = cam.scrollX - ox - M, vx1 = cam.scrollX + cam.width / cam.zoom - ox + M, vy0 = cam.scrollY - M, vy1 = cam.scrollY + cam.height / cam.zoom + M;
   // ── 빛무리 ──
   let nh = 0;
+  const vis = (A.vis = []); // 화면 보정 셰이더(moon.js)가 쓰는 광원
   const L = A.lights;
   let lo = 0, hi = L.length;
   while (lo < hi) ((hi + lo) >> 1, L[(lo + hi) >> 1].x < vx0 ? (lo = ((lo + hi) >> 1) + 1) : (hi = (lo + hi) >> 1));
@@ -160,6 +162,7 @@ export function update(sc, dt, src) {
     if (l.y < vy0 || l.y > vy1) continue;
     const f = l.fire ? 0.8 + 0.13 * Math.sin(t * 11 + l.ph) + 0.09 * Math.sin(t * 23.7 + l.ph * 2) + 0.05 * Math.sin(t * 41 + l.ph * 3) : 0.72 + 0.28 * Math.sin(t * 1.7 + l.ph);
     const o = pool(sc, A.halos, nh++, "na_halo", 1.6);
+    vis.push({ x: PX(l.bg, ox + l.x), y: PY(l.bg, l.y), r: l.r * 1.9, tint: l.tint, a: l.a * f * (l.fire ? 5.2 : 3.4) });
     o.setTint(l.tint).setAlpha(l.a * f).setScale((l.r / 32) * PS(l.bg) * (l.fire ? 1 + 0.05 * Math.sin(t * 8.3 + l.ph) : 1)).setPosition(PX(l.bg, ox + l.x), PY(l.bg, l.y));
     // 불티: 화로·횃불에서 가끔 위로
     if (l.fire && (l.k === "p_brazier" || l.k === "p_torch") && Math.random() < dt * (l.k === "p_brazier" ? 4 : 1.6))

@@ -385,7 +385,7 @@ export function selOutRGBA(d, W, H, skip = null) {
         l < lum && ((lum = l), (best = kk));
       }
       if (best < 0) continue;
-      const c = mix(sh((d[best * 4] << 16) | (d[best * 4 + 1] << 8) | d[best * 4 + 2], -0.62), 0x1c120c, 0.45);
+      const c = mix(sh((d[best * 4] << 16) | (d[best * 4 + 1] << 8) | d[best * 4 + 2], -0.56), 0x1c120c, 0.16); // 소품 = 자기 재질에서 가장 어두운 색
       (res[k * 4] = (c >> 16) & 255), (res[k * 4 + 1] = (c >> 8) & 255), (res[k * 4 + 2] = c & 255), (res[k * 4 + 3] = 255);
     }
   return res;

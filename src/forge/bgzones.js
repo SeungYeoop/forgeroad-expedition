@@ -44,7 +44,6 @@ function cloudSea(B, base, amp, col, seed, o = {}) {
 // 지평선: 산 뒤로 낮게 깔린 먼 뭉게구름 띠 (옅게) + 해 빛무리
 function horizon(B, E, R, seed, o = {}) {
   const sk = E.sky[1], y = (o.y ?? 262) - 70, light = mix(sk, 0xffffff, o.lk ?? 0.55), shade = mix(E.sky[0], sk, 0.72);
-  if (o.sun) { glowSpot(B, o.sun[0], o.sun[1], 130, 0xffffff, 50), glowSpot(B, o.sun[0], o.sun[1], 34, 0xfffff4, 150), glowSpot(B, o.sun[0], o.sun[1], 12, 0xffffff, 255); }
   if (o.a !== 0) for (let k = 0, x = -30; x < W + 30; k++, x += 50 + hash(k, seed) * 90) {
     if (hash(k, seed, 7) < 0.3) continue;
     const sc = 0.35 + hash(seed, k) * 0.45, yy = y - hash(k, seed, 3) * 50;
@@ -60,16 +59,6 @@ function cloudBank(B, E, y, seed, o = {}) {
     for (const dx of [-W, 0, W]) G.cloud(B, x + dx, yy, sc, light, shade, o.a ?? 235, seed + 90 + k);
   }
   for (let yy = y + 10; yy < y + 60; yy++) for (let x = 0; x < W; x++) B.put(x, yy, mix(light, shade, (yy - y - 10) / 80), 255);
-}
-// 해에서 비스듬히 내려오는 굵은 빛살 (부채꼴)
-function sunRays(B, sx, sy, n, col, a, seed) {
-  for (let k = 0; k < n; k++) {
-    const ang = Math.PI * (0.58 + (k / Math.max(1, n - 1)) * 0.3) + (hash(k, seed) - 0.5) * 0.06, wd = 0.025 + hash(seed, k) * 0.03;
-    for (let r = 20; r < 520; r += 1) {
-      const hw = r * wd, cx = sx + Math.cos(ang) * r, cy = sy + Math.sin(ang) * r, al = a * (1 - r / 520);
-      for (let i = -hw; i <= hw; i++) B.put(cx - Math.sin(ang) * i, cy + Math.cos(ang) * i, col, Math.round(al * (1 - Math.abs(i) / (hw + 1))));
-    }
-  }
 }
 // 새 떼 (크기 비교 — 풍경이 커 보이게)
 function birds(B, R, n, x0, y0, col) {
@@ -389,14 +378,13 @@ const ZP = {
   g0_m2(S, B, E, R, seed) { // 글래스블룸 「수정 온실 군도」: 연보라 수정 산맥 · 거대 수정 첨탑 · 유리 온실 섬 · 수정 꽃밭
     const sk = E.sky[1], o = (h) => ({ haze: h, skyC: sk });
     if (S === 0) {
-      sunRays(B, 520, 40, 6, 0xfff8ff, 34, seed);
       glowSpot(B, 250, 150, 90, 0xffffff, 30);
       crystals(B, 250, 300, 300, [0xc8e8ff, 0xe8d0ff, 0xd0fff0], { haze: 0.45, skyC: sk, glow: 0xffffff, rockCol: 0xb0a8d0, seed: seed + 400 });
       glowSpot(B, 250, 60, 70, 0xffffff, 40);
       birds(B, R, 7, 430, 150, mix(0x4a4a6a, sk, 0.4));
       cirrus(B, R, seed, 0xffffff, 8, 140);
       clouds(B, E, R, seed, 4, 60, 150, 0.8, 1.5, 230);
-      horizon(B, E, R, seed, { y: 250, sun: [520, 70] });
+      horizon(B, E, R, seed, { y: 250 });
       ranges(B, { giant: 1.5, between: (k, b) => k === 1 && cloudBank(B, E, b - 40, seed + 7), n: 3, base: 318, amp: 120, col: 0xb8b0e0, col1: 0x9aa0d0, skyC: sk, seed, snow: 1, haze0: 0.7, haze1: 0.35, step: 14 });
       for (let i = 0; i < 5; i++) crystals(B, R(0, W), 334, R(50, 120), [0xd8f0ff, 0xf0d8ff, 0xd8fff0], { ...o(0.58), glow: 0xffffff, rockCol: 0x9a90b8 });
       for (let i = 0; i < 5; i++) { const x = R(0, W), y = R(150, 240), w = R(30, 54); isle(B, x, y, w, 0xa8a0c0, 0x9ae0c0, { ...o(0.5), roots: 0.5, rootCol: 0x8a7a9a }); for (let k = 0; k < 3; k++) crystal(B, x + w * (0.2 + k * 0.28), y, R(4, 8), R(14, 34), 0xe0f4ff, o(0.48)); }
@@ -450,11 +438,10 @@ const ZP = {
   gm1_m2(S, B, E, R, seed) { // 모스스파이어 「하늘 수도원」: 이끼 바늘 봉우리 · 봉우리마다 수도원 · 종탑 섬 · 기도 깃발 언덕
     const sk = E.sky[1], o = (h) => ({ haze: h, skyC: sk });
     if (S === 0) {
-      sunRays(B, 540, 30, 5, 0xfffff0, 30, seed);
       { const x = 180, gy = 330, h = 330; spire(B, x, gy, 150, h, 0x8aa898, { haze: 0.55, skyC: sk, strata: 0.25, seed: seed + 400, pow: 0.55 }); for (let k = 0; k < 4; k++) tower(B, x - 26 + k * 14, gy - h + 70 - (k % 2) * 10, 10, 30 + k * 6, 0xe0d8c4, 0x9a4a34, 0xffd890, { haze: 0.55, skyC: sk, roofK: 1.7 }); sandfall(B, x + 30, gy - h + 90, gy - 20, 6, 0xf0fbff, 160); }
       birds(B, R, 6, 400, 140, mix(0x2a3a3a, sk, 0.4));
       clouds(B, E, R, seed, 5, 50, 160, 0.8, 1.6, 235);
-      horizon(B, E, R, seed, { y: 270, sun: [540, 60] });
+      horizon(B, E, R, seed, { y: 270 });
       ranges(B, { giant: 1.7, between: (k, b) => k === 1 && cloudBank(B, E, b - 40, seed + 7), n: 3, base: 330, amp: 130, col: 0x9ab8a8, col1: 0x7a9a88, skyC: sk, seed, snow: 1, haze0: 0.62, haze1: 0.42, sharp: 1.4 });
       for (let i = 0; i < 9; i++) {
         const x = R(0, W), h = R(130, 250), w = R(22, 40), hz = 0.62 - (h / 250) * 0.15;
@@ -506,12 +493,11 @@ const ZP = {
   g2_m2(S, B, E, R, seed) { // 앰버홀드 「호박빛 기사 성채」: 해질녘 호박 하늘 · 메사 위 성채 · 성벽과 망루 · 기사단 깃발
     const sk = E.sky[1], o = (h) => ({ haze: h, skyC: sk });
     if (S === 0) {
-      sunRays(B, 500, 120, 6, 0xffe8b0, 36, seed);
       { const x = 250, gy = 372, w = 230, h = 120; mass(B, x - w / 2 - 20, gy - h, w + 40, h + 60, (X, Y) => Math.abs(X - x) < w / 2 + (Y - gy + h) * 0.35 + (vn(X, Y, 9, 3) - 0.5) * 10 && Y > gy - h + Math.abs(Math.sin(X * 0.08)) * 4, { col: 0xb08060, round: 10, bump: 0.6, sc: 8, strata: 0.5, haze: 0.45, skyC: sk, seed: seed + 400 }); wall(B, x - w / 2 + 10, gy - h, w - 20, 26, 0xc89c70, { haze: 0.45, skyC: sk }); for (let k = 0; k < 7; k++) tower(B, x - w / 2 + 14 + k * 30, gy - h - 20, 14 + (k === 3 ? 8 : 0), 50 + ((k * 37) % 60) + (k === 3 ? 50 : 0), 0xd0a878, 0x8a3020, 0xffd080, { haze: 0.45, skyC: sk, flag: 0xc03020 }); }
       birds(B, R, 8, 120, 150, mix(0x3a2418, sk, 0.3));
       cirrus(B, R, seed, 0xfff0c0, 10, 160);
       clouds(B, E, R, seed, 3, 60, 140, 1, 1.6, 220, 0xffc080);
-      horizon(B, E, R, seed, { y: 280, lk: 0.3, sun: [500, 120] });
+      horizon(B, E, R, seed, { y: 280, lk: 0.3 });
       const fs = ranges(B, { giant: 1.6, giantSnow: false, between: (k, b) => k === 1 && cloudBank(B, E, b - 30, seed + 7, { light: 0xffe0b8, shade: 0xb07850 }), n: 2, base: 330, amp: 60, col: 0xb08060, col1: 0x8a6048, skyC: sk, seed, haze0: 0.55, haze1: 0.35, sharp: 0.4, sc: 220 });
       for (let i = 0; i < 2; i++) {
         const x = R(0, W), gy = at(fs[1], x) + 4;
@@ -538,11 +524,10 @@ const ZP = {
   g2_m1(S, B, E, R, seed) { // 듄미스트 「신기루 모래섬」: 아지랑이 모래 바다 · 모래 흘리는 떠오른 섬 · 해시계 오벨리스크 · 오아시스
     const sk = E.sky[1], o = (h) => ({ haze: h, skyC: sk });
     if (S === 0) {
-      sunRays(B, 560, 50, 5, 0xfffff0, 30, seed);
       { const x = 120, y = 50, w = 280, bot = isle(B, x, y, w, 0xd0a070, 0xf0d8a0, { haze: 0.58, skyC: sk, depth: 120, strata: 0.6, seed: seed + 400 }); for (let k = 0; k < 5; k++) { const sx = Math.round(x + 30 + k * 55), sy = Math.round(bot(sx)); sandfall(B, sx, sy - 4, 330, 5 + (k % 2) * 3, mix(0xf0d8a0, sk, 0.45), 170); } obelisk(B, x + w * 0.5, y, 12, 70, 0xe0c090, { haze: 0.58, skyC: sk }); }
       birds(B, R, 6, 470, 160, mix(0x5a4a3a, sk, 0.4));
       cirrus(B, R, seed, 0xffffff, 6, 120);
-      horizon(B, E, R, seed, { y: 285, sun: [560, 60] });
+      horizon(B, E, R, seed, { y: 285 });
       ranges(B, { giant: 1.5, giantSnow: false, n: 3, base: 330, amp: 60, col: 0xe8c898, col1: 0xd8a870, skyC: sk, seed, haze0: 0.7, haze1: 0.4, sharp: 0.2, sc: 260 });
       obelisk(B, R(0, W), 300, 14, 170, 0xe0c090, o(0.42));
       for (let i = 0; i < 6; i++) {
@@ -590,7 +575,6 @@ const ZP = {
   gm1_0(S, B, E, R, seed) { // 모스바크: 이끼 감긴 거목 기둥 숲 · 빛줄기 · 반딧불
     const sk = E.sky[1], o = (h) => ({ haze: h, skyC: sk });
     if (S === 0) {
-      sunRays(B, 420, -20, 7, 0xf0ffd8, 34, seed);
       for (let i = 0; i < 9; i++) { const x = R(0, W), w = R(28, 50); mass(B, x - 30, -4, w + 60, 360, (X, Y) => Math.abs(X - x - w / 2 - Math.sin(Y * 0.01 + i) * 6) < w / 2 * (1 - Y / 2000) + (Y > 300 ? ((Y - 300) / 40) ** 2 * 16 * (0.6 + 0.4 * Math.abs(Math.sin((X - x) * 0.12))) : 0), { col: 0x5a6a4a, round: w * 0.4, bump: 0.4, sc: 8, grooves: 0.55, ...o(0.6), seed: seed + i }); for (let y = 30; y < 330; y += R(18, 34)) { const mx = x + R(-2, w + 2), mw = R(5, 9), mh = R(3, 6); mass(B, mx - mw, y - mh, mw * 2, mh * 2, (X, Y) => (X - mx) ** 2 / (mw * mw) + (Y - y) ** 2 / (mh * mh) < 1 + (vn(X, Y, 2, 3) - 0.5) * 0.8, { col: 0x6aa048, round: 3, bump: 0.9, sc: 2, ...o(0.6) }); } }
       for (let i = 0; i < 5; i++) rays(B, R(0, W), R(16, 30), 360, 0xf0ffd8, 30, 0.25);
       fog(B, 310, 50, 0xd8f0e0, 200, seed);
@@ -608,12 +592,11 @@ const ZP = {
   g2_0(S, B, E, R, seed) { // 글리머샌즈: 유리로 굳은 사구 · 무지갯빛 유리 메사 · 아지랑이 · 반쯤 묻힌 거대 유리 조각과 뼈
     const sk = E.sky[1], o = (h) => ({ haze: h, skyC: sk });
     if (S === 0) {
-      sunRays(B, 520, 40, 6, 0xffffff, 30, seed);
       crystals(B, 420, 340, 240, [0xa8e0ff, 0xe0c8ff, 0xffe8b0], { haze: 0.38, skyC: sk, glow: 0xffffff, rockCol: 0xd8b888, seed: seed + 400 });
       birds(B, R, 5, 200, 170, mix(0x4a3a2a, sk, 0.4));
       cirrus(B, R, seed, 0xffffff, 10, 160);
       glowSpot(B, 520, 60, 110, 0xffffff, 60);
-      horizon(B, E, R, seed, { y: 270, sun: [520, 60] });
+      horizon(B, E, R, seed, { y: 270 });
       const fs = ranges(B, { giant: 1.5, giantSnow: false, n: 3, base: 330, amp: 90, col: 0xe8d0a0, col1: 0xd8a870, skyC: sk, seed, haze0: 0.7, haze1: 0.38, sc: 240 });
       for (let i = 0; i < 5; i++) crystals(B, R(0, W), 338, R(60, 140), [0xc8f4ff, 0xf0d8ff, 0xfff0c0], { ...o(0.45), glow: 0xffffff, rockCol: 0xd0b080 });
       fog(B, 326, 22, 0xfff8e8, 170, seed);
@@ -630,12 +613,9 @@ const ZP = {
   },
   gm2_0(S, B, E, R, seed) { // 블랙펜: 검은 늪 달밤 · 비틀린 거대 고목 · 달빛 비친 검은 물 · 겹 안개 · 도깨비불
     const sk = E.sky[1], o = (h) => ({ haze: h, skyC: sk });
-    const moonX = 470, moonY = 90;
     if (S === 0) {
       tree(B, 300, 350, 7.5, 0x1a2018, 0x161c16, { haze: 0.35, skyC: sk, kind: "dead" });
       G.stars(B, 90, 220, seed);
-      glowSpot(B, moonX, moonY, 90, 0xc8e8d0, 50), glowSpot(B, moonX, moonY, 46, 0xe0f8e8, 70);
-      mass(B, moonX - 24, moonY - 24, 48, 48, (X, Y) => (X - moonX) ** 2 + (Y - moonY) ** 2 < 23 * 23, { col: 0xe8f0d8, round: 12, bump: 0.5, sc: 7, warm: 0xffffff, cool: 0x8a9a88, rimCol: 0xffffff });
       ranges(B, { n: 2, base: 330, amp: 70, col: 0x2a3832, col1: 0x1e2a24, skyC: sk, seed, haze0: 0.55, haze1: 0.35 });
       for (let i = 0; i < 10; i++) tree(B, R(0, W), 334, 2.2 + hash(i, seed) * 1.4, 0x2a3020, 0x2a2622, { ...o(0.5), kind: "dead" });
       fog(B, 318, 36, 0x9aac98, 190, seed);
@@ -643,7 +623,6 @@ const ZP = {
       const f = land(B, { base: 350, amp: 18, col: 0x1e2620, cap: 0x2a3a20, skyC: sk, haze: 0.1, seed: seed + 3 });
       for (let i = 0; i < 5; i++) { const x = R(0, W); tree(B, x, at(f, x) + 3, 3 + hash(i, seed, 2) * 1.2, 0x2a3a22, 0x24201a, { ...o(0.12), kind: "dead" }); }
       water(B, 348, 380, 0x0c1410, 230);
-      for (let y = 352; y < 378; y += 2) { const w = 26 - (y - 352) * 0.6; for (let i = -w; i < w; i++) hash(i | 0, y) > 0.45 && B.put(moonX + i + Math.sin(y) * 3, y, 0xd8f0e0, 120); }
       fog(B, 344, 22, 0xa8b8a8, 150, seed + 5);
       for (let i = 0; i < 12; i++) { const x = R(0, W), y = R(240, 340); glowSpot(B, x, y, 10, 0x90ffb0, 100); glint(B, x, y, 0xc0ffd0, 1, 255); }
     } else {

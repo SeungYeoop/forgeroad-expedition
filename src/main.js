@@ -19247,7 +19247,7 @@ class Er extends zt.Scene {
         for (const R of E.layers) {
           const h = R.getData("f");
           // 새로 지은 구역(zbg): 지도 자체 높이 기준 — 맨 아래에선 땅 띠가 보이고, 위로 오를수록 가까운 층부터 천천히 내려간다
-          const zb = E.region?.zbg, up = zb ? Ut(1 - (T.scrollY + xt / 2) / (E.region.zbgRef ?? 8448), 0, 1) : 0;
+          const zb = E.region?.zbg || (E._sp && this._frSkyZone), up = zb ? Ut(1 - (T.scrollY + xt / 2) / (E.region.zbgRef ?? 8448), 0, 1) : 0;
           ((R.tilePositionX = (C * h) % 640), (R.tilePositionY = 0), R.setY(zb ? xt / 2 - BGUP + 40 + up * (50 + h * 420) : xt / 2 - BGUP + Math.min(xt * 1.6, (OREF - xt - T.scrollY) * (0.2 + h * 0.95))));
         }
   }

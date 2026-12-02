@@ -130,7 +130,8 @@ export function update(sc) {
   D.cave.setAlpha(zb ? 0 : deep).setTilePosition(cam.scrollX * 0.3, cam.scrollY * 0.3);
   // 높은 하늘: 밝은 낮 하늘과 구름이 서서히 나타난다
   // 하늘 구역은 높이와 상관없이 밝은 하늘과 구름
-  const alt = zb ? 0 : sc._frSkyZone ? 1 : Math.max(0, Math.min(1, (R.OREF - 520 - vy) / 260));
+  sc._mood && D.mood !== sc._mood && ((D.mood = sc._mood), D.cave.setTint(mixc(sc._mood.haze, 0xffffff, 0.45)));
+  const alt = zb || sc.bg?._sp ? 0 : sc._frSkyZone ? 1 : Math.max(0, Math.min(1, (R.OREF - 520 - vy) / 260));
   D.day.setAlpha(alt);
   D.cloud.setAlpha(alt).setTilePosition(cam.scrollX * 0.15, 0);
   const p = sc.player;

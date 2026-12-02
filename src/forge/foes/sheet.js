@@ -1,5 +1,6 @@
 // 몬스터 시트 렌더 (순수 계산 — 워커와 본 스레드 모두에서 쓴다)
 import { model, render } from "./r3d.js";
+import { inkActor } from "../ink.js";
 
 export function renderSheet(spec, key = "") {
   const names = Object.keys(spec.anims);
@@ -34,6 +35,7 @@ export function renderSheet(spec, key = "") {
         fr = render(M, fw, fh, spec.render ?? {});
       }
       finishFoe(fr, fw, fh);
+      inkActor(fr, fw, fh);
       const ox = (f % cols) * fw, oy = Math.floor(f / cols) * fh;
       for (let y = 0; y < fh; y++) buf.set(fr.subarray(y * fw, y * fw + fw), (oy + y) * W + ox);
       fi[nm].push(f++);
@@ -42,7 +44,7 @@ export function renderSheet(spec, key = "") {
   return { buf, fi, W, H, cols, fh, fw, total };
 }
 
-// 거점 화풍 마무리 (몬스터 한 장마다): 원색을 흙빛 쪽으로 살짝 · 검은 외곽선을 맞닿은 색의 짙은 선택 외곽선으로 ·
+// 거점 화풍 마무리 (몬스터 한 장마다): 원색을 흙빛 쪽으로 살짝 · 외곽선은 ink.js가 긋는다 ·
 //   위쪽 가장자리에 따뜻한 빛 · 2px 붓 결. 아주 밝고 진한 색(불·마법 빛)은 그대로 둔다
 const hsh = (a, b, c = 0) => { let x = (a * 374761393 + b * 668265263 + c * 1274126177) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 function finishFoe(fr, w, h) {

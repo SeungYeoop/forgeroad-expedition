@@ -208,6 +208,14 @@ function crop(d, W, H, hang) {
   if (x1 < 0) return { w: 1, h: 1, data: new Uint8ClampedArray(4), ax: 0, ay: 0 };
   const w = x1 - x0 + 1, h = y1 - y0 + 1, data = new Uint8ClampedArray(w * h * 4);
   for (let j = 0; j < h; j++) data.set(d.subarray(((y0 + j) * W + x0) * 4, ((y0 + j) * W + x1 + 1) * 4), j * w * 4);
+  // 땅에 닿는 아랫선만 두 도트: 놓인 무게가 생긴다
+  if (!hang && h > 8) for (let i = 0; i < w; i++) {
+    let j = h - 1;
+    while (j > 0 && !data[(j * w + i) * 4 + 3]) j--;
+    if (j < h - 4) continue;
+    const a = (j * w + i) * 4, b = a - w * 4;
+    data[b + 3] && data.copyWithin(b, a, a + 3);
+  }
   return { w, h, data, ax: Math.round(W / 2 - x0), ay: hang ? 0 : h - 1 };
 }
 

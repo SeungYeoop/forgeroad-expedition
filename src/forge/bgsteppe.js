@@ -40,7 +40,7 @@ function tepui(B, cx, base, w, h, o) {
   const eL = (y) => cx - half(y) + (pn(y * 3, 11, seed) - 0.5) * 7 + (pn(y, 37, seed + 9) - 0.5) * 12;
   const eR = (y) => cx + half(y) + (pn(y * 3, 13, seed + 1) - 0.5) * 7 + (pn(y, 41, seed + 10) - 0.5) * 12;
   const topAt = (x) => topY + (pn(x * 2, 17, seed + 5) - 0.5) * 4 + Math.max(0, Math.abs(x - cx) - w * 0.4) * 0.7;
-  mass(B, cx - w * 0.8, topY - 8, w * 1.6, B.h - topY + 8, (X, Y) => Y >= topAt(X) && X > eL(Y) && X < eR(Y), { col: rock, round: Math.max(6, w * 0.1), bump: 0.45, sc: 10, strata: 0.6, grooves: 0.32, haze, skyC, seed, warp: 1.2 });
+  mass(B, cx - w * 0.8, topY - 8, w * 1.6, B.h - topY + 8, (X, Y) => Y >= topAt(X) && X > eL(Y) && X < eR(Y), { col: rock, round: Math.max(6, w * 0.1), bump: 0.8, sc: 22, strata: 0.15, grooves: 0.1, haze, skyC, seed, warp: 1.2 });
   // 윗면 풀 덮개 (붓 뭉치 · 가장자리로 처진 풀)
   const GR = ramp(top);
   for (let x = Math.floor(cx - w * 0.75); x <= cx + w * 0.75; x++) {

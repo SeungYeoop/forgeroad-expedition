@@ -4,6 +4,7 @@ import * as GATES from "./gates.js";
 import * as IT from "./items.js";
 import * as VFX from "./vfx.js";
 import * as ATMO from "./atmo.js";
+import * as SFG from "./scapefg.js";
 import * as DEPTH from "./depth.js";
 import * as NATANIM from "./natanim.js";
 import * as DEV from "./devices.js";
@@ -84,6 +85,7 @@ export function bind(refs) {
   VFX.bindVfx(R.zt);
   LOOK.bindLook(R);
   ATMO.bindAtmo(R);
+  SFG.bindFg(R);
   NATANIM.bindAnim(R);
   DEV.bindDevices(R);
   DEPTH.bindDepth(R);
@@ -4585,7 +4587,7 @@ export function settingsBuild(P) {
   cl.on("pointerdown", () => P.close());
   const lx = px + 18, lw = 196;
   P.rows.forEach((e, v) => {
-    const row = darkRow(h, add, lx, py + 44 + v * 27, lw, e.label(), () => ((P.sel = v), e.apply(), P.render()), 205);
+    const row = darkRow(h, add, lx, py + 42 + v * 25, lw, e.label(), () => ((P.sel = v), e.apply(), P.render()), 205);
     P.sel === v && row.setSelected(!0);
   });
   const n = P.rows.length, by = py + PH - 32;

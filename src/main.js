@@ -7215,7 +7215,7 @@ function Ve() {
     lastSettledRun: null,
     pendingResult: null,
     recentRuns: [],
-    settings: { music: 0.5, sfx: 0.7, shake: !0, damageNumbers: !0, autoPause: !0, enemyHpBars: !0 },
+    settings: { music: 0.5, sfx: 0.7, shake: !0, damageNumbers: !0, autoPause: !0, enemyHpBars: !0, foreground: !0 },
     tutorialDone: !1,
     achievements: [],
     fr: FG.saveDefaults(),
@@ -13055,6 +13055,12 @@ function $s(A) {
       label: () => `적 체력 바: ${qe(S.enemyHpBars)}`,
       apply: () => {
         ((S.enemyHpBars = !S.enemyHpBars), it.touch());
+      },
+    },
+    {
+      label: () => `화면 가리는 앞 배경: ${qe(S.foreground)}`,
+      apply: () => {
+        ((S.foreground = !S.foreground), it.touch());
       },
     },
     {

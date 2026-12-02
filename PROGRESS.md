@@ -189,3 +189,4 @@
 - 소품: `propkits.js` 구역별 소품표 + 큰 물건 · `proppaint2.js` 큰 물건 18종 · `natgen.js placeProps`가 같은 물건이 900px 안에 다시 서지 않게 놓는다. main.js `decorate`의 공용 장식(흰 기둥·파란 수정·등불)은 자연 지형에서 끔.
 - 빛: 수정·버섯·주인공 빛을 낮추고, 이미 밝은 칸은 덜 밝힌다. 흰 바위 → 깎인 어두운 바위. 배경 구름은 층구름(bg3d `cloud`), 구름 발판도 어두운 단.
 - 확인: `tools/detailsheet.mjs`(그림판) · `tools/depthshot.mjs`(구역 화면) — 24구역 60fps, 오류 0.
+- 설정 `화면 가리는 앞 배경`(settings.foreground, 기본 켜짐): scapefg `fgOn()`을 앞 풍경 · atmo 위쪽 실루엣 · 길드 홀 앞 물건이 함께 본다 (2026-12-03)

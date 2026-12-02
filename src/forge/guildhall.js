@@ -1,5 +1,6 @@
 // 길드 홀 실내 (2026-11-30): 거점 장면(Hub)을 같은 엔진으로 쓰되 배경만 실내로 짠다
 import * as GP from "./guildpaint.js";
+import { fgOn } from "./scapefg.js";
 
 let CACHE = null;
 export const hallX = (k) => (GP.HALL_AT[k] ?? 130) - 40;
@@ -62,12 +63,15 @@ export function buildHall(sc, R, gy) {
   sc.add.image(0, 0, "gh_hall").setOrigin(0).setCrop(0, 112, W, 12).setDepth(1);
   sc.add.image(0, 0, "gh_hall").setOrigin(0).setCrop(0, 141, W, 22).setDepth(1);
   // 앞쪽 시차 물건 (카메라 가까이)
-  const FS = 1.28, fr = sc.add.image(-40, R.xt + 26, "gh_front").setOrigin(0, 1).setScrollFactor(FS, 0).setDepth(30);
+  const FS = 1.28, fr = sc.add.image(-40, R.xt + 26, "gh_front").setOrigin(0, 1).setScrollFactor(FS, 0).setDepth(30), front = [fr];
   for (const [x, y, s, col] of FR.lights) {
     const lx = fr.x + x, ly = fr.y - FR.h + y;
-    sc.add.image(lx, ly, "vx_glow").setTint(col).setBlendMode(ADD).setAlpha(0.4).setScale(s / 18).setScrollFactor(FS, 0).setDepth(31);
-    sc.add.particles(lx, ly + 3, "vx_px", { x: { min: -1.5, max: 1.5 }, speedY: { min: -30, max: -14 }, lifespan: 400, frequency: 45, scale: { start: 2, end: 0.2 }, tint: [0xfff0b0, 0xffc050, 0xff8020], blendMode: ADD }).setScrollFactor(FS, 0).setDepth(32);
+    front.push(sc.add.image(lx, ly, "vx_glow").setTint(col).setBlendMode(ADD).setAlpha(0.4).setScale(s / 18).setScrollFactor(FS, 0).setDepth(31));
+    front.push(sc.add.particles(lx, ly + 3, "vx_px", { x: { min: -1.5, max: 1.5 }, speedY: { min: -30, max: -14 }, lifespan: 400, frequency: 45, scale: { start: 2, end: 0.2 }, tint: [0xfff0b0, 0xffc050, 0xff8020], blendMode: ADD }).setScrollFactor(FS, 0).setDepth(32));
   }
+  // 설정에서 앞 배경을 끄면 앞쪽 물건도 감춘다
+  const showFront = () => front.forEach((o) => o.setVisible(fgOn()));
+  showFront(), sc.events.on("update", showFront), sc.events.once("shutdown", () => sc.events.off("update", showFront));
   const glow = (x, y, s, col, a, dep = 7) => {
     const g = sc.add.image(x, y, "vx_glow").setBlendMode(ADD).setTint(col).setAlpha(a).setScale(s / 22).setDepth(dep);
     sc.tweens.add({ targets: g, alpha: a * 0.65, scale: (s / 22) * 0.94, duration: 500 + Math.random() * 700, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });

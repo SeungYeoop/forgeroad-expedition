@@ -4,6 +4,10 @@
 //   · 캐릭터 · 적 · 떨어진 물건과 겹치면 저절로 옅어진다
 import * as G3 from "./bg3d.js";
 import { mass, mix, hash, vn } from "./bgart.js";
+let R = null;
+export const bindFg = (r) => (R = r);
+// 설정의 "화면 가리는 앞 배경" (길드 홀 앞 물건 · atmo 위쪽 실루엣도 이 값을 본다)
+export const fgOn = () => R?.it?.data?.settings?.foreground !== false;
 const W = 640, H = 360;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const at4 = (S, t) => { t = clamp(t) * 3; const i = Math.min(2, Math.floor(t)); return mix(S[i], S[i + 1], t - i); };
@@ -209,6 +213,10 @@ const LANES = [["b", 1.34, 300, 0.72, 11], ["t", 1.24, 300, 0.6, 22], ["L", 1.5,
 function update(sc, dt) {
   const F = sc._spFg, world = sc.world, p = sc.player;
   if (!F || !world || !p) return;
+  if (!fgOn()) {
+    for (const o of F.pool.values()) o.im.destroy();
+    return F.pool.clear();
+  }
   const cam = sc.cameras.main, vw = cam.worldView, z = cam.zoom || 1;
   F.t -= dt;
   const check = F.t <= 0;

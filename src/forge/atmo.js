@@ -2,6 +2,7 @@
 import { undergroundState, CAVE_STYLES } from "./underground.js";
 import { FT } from "./natgen.js";
 import { moodOf } from "./scape.js";
+import { fgOn } from "./scapefg.js";
 let Z = null, ADD = 1, R = null;
 export function bindAtmo(refs) {
   R = refs;
@@ -280,7 +281,7 @@ export function parallax(sc, C, up = 0) {
   A.glow && (A.glow.y = Math.min(160, up));
   A.fg && ((A.fg.tilePositionX = C * 1.3), (A.fg.y = H - 20 + Math.min(80, up * 1.3)), A.fg.setVisible(up < 70));
   if (A.lowFog) for (const f of A.lowFog) (f.y = f.getData("y0") + Math.min(H, up * 1.1));
-  A.top && (A.top.tilePositionX = C * 1.15);
+  A.top && ((A.top.tilePositionX = C * 1.15), A.top.setVisible(fgOn()));
 }
 export function clear(sc) {
   const A = sc.frAtmo;

@@ -11,6 +11,7 @@
 //  하늘: 윗면은 평평하고 아래로 좁아지는 바위섬, 지역마다 모양 규칙이 다르다
 //  끝으로 길찾기 검사: 입구에서 모든 출구에 닿고, 빠져나올 수 없는 구덩이가 없을 때까지
 //        자연스러운 바위 턱·굴을 덧붙여 고친다 (사각형·45° 경사로 단순화하지 않는다)
+import { PKITS } from "./propkits.js";
 import { ARCHI, kit } from "./archi.js";
 import { dungeonArchi } from "./archi_dungeon.js";
 import { decoKinds, decoKey, decoHeight, decoWidth } from "./natdeco.js";
@@ -712,7 +713,7 @@ function placeProps(P) {
   // 그림 가짓수를 줄이려고 배율은 정해진 단계로만 (같은 그림을 여러 번 쓴다)
   const snapSc = (v) => SCS.reduce((b, c) => (Math.abs(c - v) < Math.abs(b - v) ? c : b), 1);
   const SCALED = ["p_stalag", "p_stalac", "p_crystal", "p_boulder", "p_bush", "p_shroom", "p_rubble", "p_brokencol", "p_moss", "p_roots", "p_fern", "p_flowers", "p_bones", "p_skulls"];
-  const CAP = { p_torch: 1, p_brazier: 1.25, p_candles: 1.25, p_altar: 1.25, p_rack: 1.25, p_urn: 1.5, p_crates: 1.5, p_skulls: 1.5, p_bones: 1.5, p_flowers: 1.25, p_fern: 1.5, p_bush: 1.8, p_log: 1.5, p_chain: 1.5, p_cage: 1.5, p_chand: 1.5, p_banner: 1.5, p_web: 1.5, p_shelf: 1.25, p_rubble: 1.8, p_sarcoph: 1.5, p_statue: 2.6 };
+  const CAP = { p_boulder: 1.25, p_torch: 1, p_brazier: 1.25, p_candles: 1.25, p_altar: 1.25, p_rack: 1.25, p_urn: 1.5, p_crates: 1.5, p_skulls: 1.5, p_bones: 1.5, p_flowers: 1.25, p_fern: 1.5, p_bush: 1.8, p_log: 1.5, p_chain: 1.5, p_cage: 1.5, p_chand: 1.5, p_banner: 1.5, p_web: 1.5, p_shelf: 1.25, p_rubble: 1.8, p_sarcoph: 1.5, p_statue: 2.6 };
   const pickSc = (k, room) => {
     const cap = Math.min(CAP[k] ?? 2.6, room);
     const c = SCS.map((v, i) => (v <= cap ? SCW[i] : 0));
@@ -757,9 +758,10 @@ function placeProps(P) {
   const LC = P.z?.reg?.look === "leafcrown";
   // 동굴 구역 짜임별 소품 (설계도 cave.style): 바닥·천장 소품표, 뒷벽 큰 소품, 수정·버섯 색
   const CS = P.bp?.cave?.style ?? null;
-  const CRY = CS === "drip" ? [0x80e0ff, 0xd8f4ff, 0x60c8e8] : CS === "mine" ? [0xc080ff, 0xffa040, 0xa070f0] : [0x60d0ff, 0xc080ff, 0xffd070];
-  const SHR = CS === "root" ? [0x60f0c0, 0xc070f0, 0xffb040, 0x80e0ff] : [0xc060e0, 0x40e0c0, 0xffa040];
-  const CAVE_FLOOR = {
+  const PK = PKITS[P.z?.id] ?? null;
+  const CRY = PK?.cry ?? (CS === "drip" ? [0x80e0ff, 0xd8f4ff, 0x60c8e8] : CS === "mine" ? [0xc080ff, 0xffa040, 0xa070f0] : [0x60d0ff, 0xc080ff, 0xffd070]);
+  const SHR = PK?.shr ?? (CS === "root" ? [0x60f0c0, 0xc070f0, 0xffb040, 0x80e0ff] : [0xc060e0, 0x40e0c0, 0xffa040]);
+  const CAVE_FLOOR = PK?.cave ?? {
     drip: [["p_stalag", 44], ["p_boulder", 16], ["p_crystal", 10], ["p_rubble", 8], ["p_bones", 5], ["p_shroom", 4]],
     mine: [["p_crates", 16], ["p_rubble", 18], ["p_ore", 14], ["p_boulder", 10], ["p_rack", 8], ["p_cart", 6], ["p_log", 6], ["p_bones", 5], ["p_anvil", 3]],
     root: [["p_shroom", 34], ["p_fern", 18], ["p_log", 10], ["p_boulder", 8], ["p_flowers", 6], ["p_stalag", 6], ["p_bones", 5]],
@@ -767,7 +769,7 @@ function placeProps(P) {
     grove: [["p_shroom", 22], ["p_fern", 20], ["p_log", 10], ["p_nest", 6], ["p_flowers", 10], ["p_bush", 8], ["p_hive", 3]],
     stone: [["p_rubble", 18], ["p_urn", 14], ["p_brokencol", 10], ["p_crates", 10], ["p_boulder", 8], ["p_statue", 5], ["p_candles", 5]],
   }[GS ? "green" : SB ? "stone" : LC ? "grove" : CS];
-  const CAVE_CEIL = { drip: [["p_stalac", 70], ["p_moss", 8], ["p_web", 6]], mine: [["p_chain", 24], ["p_web", 18], ["p_cage", 8], ["p_moss", 4]], root: [["p_roots", 50], ["p_moss", 26], ["p_web", 8], ["p_stalac", 6]], green: [["p_roots", 44], ["p_moss", 36], ["p_web", 6]], stone: [["p_chain", 24], ["p_web", 12], ["p_moss", 6]], grove: [["p_roots", 40], ["p_moss", 30], ["p_web", 10]] }[GS ? "green" : SB ? "stone" : LC ? "grove" : CS];
+  const CAVE_CEIL = PK?.ceil ?? { drip: [["p_stalac", 70], ["p_moss", 8], ["p_web", 6]], mine: [["p_chain", 24], ["p_web", 18], ["p_cage", 8], ["p_moss", 4]], root: [["p_roots", 50], ["p_moss", 26], ["p_web", 8], ["p_stalac", 6]], green: [["p_roots", 44], ["p_moss", 36], ["p_web", 6]], stone: [["p_chain", 24], ["p_web", 12], ["p_moss", 6]], grove: [["p_roots", 40], ["p_moss", 30], ["p_web", 10]] }[GS ? "green" : SB ? "stone" : LC ? "grove" : CS];
   const woodAt = (x, y) => (gAt(WL, x, y) & 2) > 0;
   // 구름 디딤돌: 위에도 아래에도 아무것도 두지 않는다
   const CL = (P.spec ?? []).filter((s) => s.t === 2);
@@ -783,10 +785,52 @@ function placeProps(P) {
     T.conv = 1;
   }
   P.trees = (P.trees ?? []).filter((T) => !T.conv);
-  const T_OPEN = GS ? [["p_flowers", 30], ["p_bush", 16], ["p_fern", 14], ["p_boulder", 12], ["p_cairn", 6], ["p_menhir", 3], ["p_sheep", 3]] : [["p_bush", 34], ["p_flowers", 26], ["p_boulder", 18], ["p_fern", 16], ["p_log", 6]];
-  const T_UGB = [["p_sarcoph", 12], ["p_skulls", 14], ["p_rubble", 16], ["p_brokencol", 10], ["p_urn", 10], ["p_brazier", 8], ["p_rack", 8], ["p_altar", 5], ["p_crates", 6], ["p_candles", 8]];
-  const T_SKB = GS ? [["p_candles", 16], ["p_urn", 12], ["p_lectern", 10], ["p_shelf", 10], ["p_statue", 8], ["p_brazier", 8], ["p_crates", 4]] : [["p_statue", 14], ["p_urn", 16], ["p_brazier", 12], ["p_candles", 12], ["p_altar", 8], ["p_shelf", 7], ["p_crates", 5], ["p_brokencol", 8], ["p_rubble", 6]];
+  const T_OPEN = PK?.open ?? (GS ? [["p_flowers", 30], ["p_bush", 16], ["p_fern", 14], ["p_boulder", 12], ["p_cairn", 6], ["p_menhir", 3], ["p_sheep", 3]] : [["p_bush", 34], ["p_flowers", 26], ["p_boulder", 18], ["p_fern", 16], ["p_log", 6]]);
+  const T_UGB = PK?.ugb ?? [["p_sarcoph", 12], ["p_skulls", 14], ["p_rubble", 16], ["p_brokencol", 10], ["p_urn", 10], ["p_brazier", 8], ["p_rack", 8], ["p_altar", 5], ["p_crates", 6], ["p_candles", 8]];
+  const T_SKB = PK?.skb ?? (GS ? [["p_candles", 16], ["p_urn", 12], ["p_lectern", 10], ["p_shelf", 10], ["p_statue", 8], ["p_brazier", 8], ["p_crates", 4]] : [["p_statue", 14], ["p_urn", 16], ["p_brazier", 12], ["p_candles", 12], ["p_altar", 8], ["p_shelf", 7], ["p_crates", 5], ["p_brokencol", 8], ["p_rubble", 6]]);
   const torchAt = [], bgAt = [];
+  // ── 큰 물건 (구역 꾸러미): 평평한 바닥을 훑어 띄엄띄엄, 가까운 곳에 같은 물건이 다시 서지 않게 ──
+  if (PK?.big && !P.z.duel) {
+    const bigs = [];
+    const NOSTEP = new Set(["p_oak", "p_dead", "p_mangrove", "p_glasstree", "p_bigshroom", "p_arch", "p_pine"]);
+    let gap = 0;
+    for (let x = 80; x < WP - 80; x += 16) {
+      let prev = solid(x, 0);
+      for (let y = 8; y < HP - 8; y += 8) {
+        const sd = solid(x, y);
+        if (sd === prev) continue;
+        prev = sd;
+        if (!sd) continue;
+        let yy = y;
+        while (yy > y - 8 && solid(x, yy - 1)) yy--;
+        if (!solid(x - 20, yy + 4) || !solid(x + 20, yy + 4) || solid(x - 20, yy - 4) || solid(x + 20, yy - 4)) continue;
+        let clear = 0;
+        for (let q = yy - 4; q > yy - 200 && !solid(x, q); q -= 4) clear += 4;
+        if (clear < 72) continue;
+        const brk = brickAt(x, yy + 6), inside = brk || wallAt(x, yy - 24) || (P.kind !== "sky" && yy > surf(x) + 24);
+        const L = inside ? PK.bigc : PK.big;
+        if (!L?.length || bigs.some((b) => Math.abs(b.x - x) < b.g && Math.abs(b.y - yy) < 110) || R() > 0.3) continue;
+        // 가까이(900px)에 이미 있는 종류는 빼고 고른다
+        const fresh = L.filter((k) => !bigs.some((b) => b.k === k && Math.hypot(b.x - x, (b.y - yy) * 1.6) < 900));
+        const k = (fresh.length ? fresh : L)[R.int(0, (fresh.length ? fresh : L).length - 1)];
+        for (const s of R() < 0.35 ? [2, 1, 0] : R() < 0.6 ? [1, 0] : [0]) {
+          const [w, h] = propSize(k, s);
+          if (h + 14 > clear || !free(x, yy, w * 0.8) || onCloud(x, yy)) continue;
+          const fw = NOSTEP.has(k) ? 0.5 : 0.9;
+          let ok = room(x, yy, w * 0.8);
+          for (const f of [-0.5, -0.25, 0, 0.25, 0.5]) ok = ok && solid(x + w * fw * f, yy + 5) && !solid(x + w * fw * f, yy - 3);
+          for (const f of [-0.4, 0, 0.4]) for (let q = yy - 8; ok && q > yy - h; q -= 8) ok = !solid(x + w * f, q);
+          if (!ok) continue;
+          gap = 150 + R.int(0, 240);
+          bigs.push({ x, y: yy, k, g: gap + w / 2 });
+          placed.push({ x, y: yy, w: w * 0.8 });
+          const shr = k === "p_bigshroom", cr = k === "p_crystal" || k === "p_obelisk";
+          out.push({ x, y: yy + 2, k, s, v: R.int(0, 3), sc: 1, acc: shr ? SHR[R.int(0, SHR.length - 1)] : cr ? CRY[R.int(0, CRY.length - 1)] : null, hang: 0, g: inside && P.kind !== "sky" ? 1 : 0 });
+          break;
+        }
+      }
+    }
+  }
   for (let x = 40; x < WP - 40; x += 8) {
     let prevSolid = solid(x, 0);
     for (let y = 4; y < HP - 4; y += 4) {
@@ -819,17 +863,17 @@ function placeProps(P) {
           out.push({ x, y: tap ? yy - clear + 6 : yy - 30 - R.int(0, 20), k: tap ? "p_tapestry" : "p_niche", s: 1, v: R.int(0, 1), sc: tap ? 1 : R() < 0.5 ? 1 : 1.25, acc: null, hang: tap ? 1 : 0, bg: 1, g: 1 });
         } else if (ctx === "cave" && !GS && !SB && !LC && !(CS === "mine" && woodAt(x, yy - 24)) && clear >= 150 && (!wallAt(x, yy - 24) || wallBox(x, yy - Math.min(clear, 200), yy - 8, Math.round(Math.min(2.6, clear / 70) * 18))) && !out.some((q) => q.bg && !q.hang && Math.abs(q.x - x) < 170 && Math.abs(q.y - yy) < 140) && R() < 0.85) {
           const big = Math.min(2.6, clear / 70);
-          const bk = CS === "root" ? (R() < 0.6 ? "p_shroom" : "p_stalag") : CS === "mine" ? "p_rockcol" : R() < (CS === "drip" ? 0.85 : 0.7) ? "p_stalag" : "p_crystal";
+          const bk = PK ? pickW(PK.back) : CS === "root" ? (R() < 0.6 ? "p_shroom" : "p_stalag") : CS === "mine" ? "p_rockcol" : R() < (CS === "drip" ? 0.85 : 0.7) ? "p_stalag" : "p_crystal";
           bk === "p_rockcol"
             ? clear >= 170 && clear < 316 && out.push({ x, y: yy + 2, k: "p_rockcol", s: Math.round((clear + 8) / 8) * 8, v: 18, acc: null, hang: 0, bg: 1, dim: 0.04, ext: 1, g: 1 })
-            : out.push({ x, y: yy + 2, k: bk, s: 2, v: R.int(0, 1), sc: snapSc(Math.max(1.25, big * (0.6 + R() * 0.4))), acc: bk === "p_shroom" ? SHR[R.int(0, SHR.length - 1)] : CRY[R.int(0, 2)], hang: 0, bg: 1, g: 1 });
+            : out.push({ x, y: yy + 2, k: bk, s: 2, v: R.int(0, 1), sc: snapSc(Math.max(1.25, big * (0.6 + R() * 0.4))), acc: bk === "p_shroom" ? SHR[R.int(0, SHR.length - 1)] : CRY[R.int(0, CRY.length - 1)], hang: 0, bg: 1, g: 1 });
         }
         const rate = ctx === "open" ? 0.075 : ctx === "cave" ? 0.15 : 0.12;
         if (R() > rate) continue;
         // 그린스텝 나무 벽 방 = 사람 사는 곳 (살림 소품)
         const home = GS && ctx === "cave" && woodAt(x, yy - 24);
         const k = home ? pickW([["p_crates", 18], ["p_hay", 16], ["p_urn", 14], ["p_wool", 8], ["p_cheese", 6], ["p_shelf", 6]]) : ctx === "open" ? pickW(T_OPEN) : ctx === "ugb" ? pickW(T_UGB) : ctx === "skb" ? pickW(T_SKB) : CAVE_FLOOR ? pickW(CAVE_FLOOR) : pickW([["p_stalag", 28], ["p_shroom", 16], ["p_crystal", deep ? 24 : 12], ["p_boulder", 14], ["p_bones", 7], ["p_rubble", 8], ["p_skulls", 3]]);
-        tryPut(x, yy, k, false, { room: clear, g: ug ? 1 : 0, acc: k === "p_crystal" ? CRY[R.int(0, 2)] : k === "p_shroom" ? SHR[R.int(0, SHR.length - 1)] : null });
+        tryPut(x, yy, k, false, { room: clear, g: ug ? 1 : 0, acc: k === "p_crystal" ? CRY[R.int(0, CRY.length - 1)] : k === "p_shroom" ? SHR[R.int(0, SHR.length - 1)] : null });
         // 벽돌 방: 뒷벽 횃불 (천장이 높은 방, 220px마다)
         //   뒷벽 층(bg)에 그린다: 앞 지형 층에 그리면 입체 깊이 차이로 벽에서 미끄러져 허공에 떠 보였다 (2026-11-28)
         const mineW = CS === "mine" && woodAt(x + 40, yy - 60);
@@ -5872,7 +5916,7 @@ export function drawChunk(P, z, S, r, l, s, o) {
   const R = rng((P.seed ^ Math.imul(S + 1, 0x85ebca6b)) >>> 0);
   const out = { clouds: [], chests: [], spawns: [], hazards: [], peak: null, deep: null, ug: null, natural: 1 };
   const inR = (r) => r.x1 > x0 - 40 && r.x0 < x0 + vt * TS + 40;
-  out.fine = { F, x0, kind: P.kind, pkey: P.pkey, render: P.prof.render, zone: z.id, ox: x0, mats: (P.mats ?? []).filter(inR), walls: (P.walls ?? []).filter(inR), spec: (P.spec ?? []).filter(inR), props: (P.props ?? []).filter((p) => p.x > x0 - 96 && p.x < x0 + vt * TS + 96) };
+  out.fine = { F, x0, kind: P.kind, pkey: P.pkey, render: P.prof.render, zone: z.id, ox: x0, mats: (P.mats ?? []).filter(inR), walls: (P.walls ?? []).filter((r) => r.x1 > x0 - 140 && r.x0 < x0 + vt * TS + 140), spec: (P.spec ?? []).filter(inR), props: (P.props ?? []).filter((p) => p.x > x0 - 96 && p.x < x0 + vt * TS + 96) };
   out.gy = gy;
   out.flat = flat;
   out.trees = (P.trees ?? []).filter((T) => T.x + T.w / 2 + 8 > x0 && T.x - T.w / 2 - 8 < x0 + vt * TS).map((T) => ({ key: T.key, x: (T.x - x0 - 8) / TS, py: T.y, row: Math.floor(T.y / TS), nat: 1 }));

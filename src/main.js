@@ -9222,12 +9222,8 @@ class Xn {
     }
     const p = [...i.decorHints];
     this.decorate(p, l, s, i, m, E);
-    // 자연 지형: 장식은 완만한 곳에만, 실제 지면 높이(px)에 세운다
-    if (gy)
-      for (let k = p.length - 1; k >= 0; k--) {
-        const t = p[k], a = gy[t.x - 1] ?? -1, b = gy[t.x + 1] ?? -1, c0 = gy[t.x];
-        c0 < 0 || a < 0 || b < 0 || Math.abs(a - b) > 8 ? p.splice(k, 1) : (t.py = c0);
-      }
+    // 자연 지형: 옛 공용 장식(흰 기둥·파란 수정·등불)은 쓰지 않는다 — 구역 소품은 생성기(natgen placeProps · terrfine)가 놓는다
+    if (gy) p.length = 0;
     // 자연 지형: 생성기가 고른 나무·폐허 그림 (실제 지면 높이에 선다)
     zg?.trees && p.push(...zg.trees);
     const g = [];

@@ -335,7 +335,7 @@ function lights(sc, p, dark) {
   const cam = sc.cameras.main, v = cam.worldView, z = cam.zoom || 1, L = [];
   const put = (x, y, r, col, a) => { const sx = (x - v.x) * z, sy = (y - v.y) * z; sx > -r && sx < W + r && sy > -r && sy < H + r && a > 0.01 && L.push([sx, sy, r * z, col, a]); };
   const b = sc.player?.body;
-  b && dark > 0.05 && put(b.x, b.y - 22, 120, 0xb8c8e8, 0.2 * dark);
+  b && dark > 0.05 && put(b.x, b.y - 22, 120, 0xb8c8e8, 0.13 * dark);
   for (const l of sc._na?.vis ?? []) put(l.x, l.y, l.r, l.tint, l.a);
   let n = 0;
   for (const P of sc.frv?.ps ?? []) if (!P.dead && n++ < 5) put(P.x, P.y, 84, palOf(P.el)?.[2] ?? 0xffffff, 0.9);

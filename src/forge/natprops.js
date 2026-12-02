@@ -20,6 +20,7 @@ const ramp = (b) => [mix(sh(b, 0.4), 0xfff0d4, 0.18), sh(b, 0.16), b, mix(sh(b, 
 // 원색을 흙빛 쪽으로 (레퍼런스 팔레트)
 const mute = (c, k = 0.22) => mix(c, 0x6e5e48, k);
 import { VEG, bufToRGBA, selOutRGBA } from "./proppaint.js";
+import { VEG2 } from "./proppaint2.js";
 import * as G3 from "./bg3d.js";
 function hash(a, b, c) {
   let h = (a * 374761393 + b * 668265263 + c * 1274126177) | 0;
@@ -972,7 +973,7 @@ const KINDS = {
     return { W: 50, H: 36, parts, mats: [{ c: 0x8a5a3a, gloss: 0.7, tex: (x, y) => (Math.abs(((x + 20) % 5) - 2.5) < 0.4 ? -0.25 : 0) }, { c: 0x3e3e48, gloss: 0.6 }, { c: 0x9a9aa8, gloss: 0.9 }, { c: 0xff8040, emit: [0xfff0c0, 0xffa050, 0xc05020] }], glow: 0xffa060 };
   },
 };
-Object.assign(KINDS, VEG);
+Object.assign(KINDS, VEG, VEG2);
 export const PROP_KINDS = Object.keys(KINDS);
 // 대략 크기 (자리 고를 때): [폭, 높이]
 export function propSize(kind, s) {

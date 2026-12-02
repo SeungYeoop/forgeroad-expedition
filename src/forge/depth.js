@@ -145,5 +145,5 @@ export function update(sc) {
     const rs = [[-2, -2, SW, t + 2], [-2, b2, SW, SH - b2], [-2, t, l + 2, b2 - t], [r, t, SW - r, b2 - t]];
     D.edge.forEach((e, i) => { const [x, y, w, h] = rs[i]; e.setVisible(la > 0.01 && w > 0 && h > 0).setPosition(x, y).setSize(Math.max(1, w), Math.max(1, h)).setAlpha(la); });
   }
-  D.glow.setTint(caveStyle.glow).setAlpha(deep * 0.3).setPosition(p.cx, p.cy);
+  D.glow.setTint(caveStyle.glow).setAlpha(deep * 0.13).setPosition(p.cx, p.cy);
 }

@@ -102,13 +102,15 @@ function frond(B, x, g, a, L, P, sd) {
 }
 // 바위 무더기: 덩어리 둘·셋, 넓은 면 + 붓 질감, 꼭대기 이끼, 아래 오른쪽 짙은 테, 금
 function boulder(B, cx, g, w, h, rock, moss, seed) {
-  const RP = R5(mute(rock, 0.15)), MP = R5(mute(moss, 0.25));
+  const RP = R5(sh(mute(rock, 0.22), -0.36)), MP = R5(sh(mix(mute(moss, 0.25), rock, 0.35), -0.34));
   for (const [lx, rx, ry] of [[cx - w * 0.28, w * 0.24, h * 0.62], [cx + w * 0.26, w * 0.26, h * 0.5], [cx - w * 0.04, w * 0.34, h]]) {
     for (let j = 0; j <= ry + 2; j++) for (let i = -rx - 2; i <= rx + 2; i++) {
       const X = Math.round(lx + i), Y = g - j, nx = i / rx, ny = -j / ry, e = 1 + (vn(X, Y, 8, seed) - 0.5) * 0.3, d2 = nx * nx + ny * ny;
       if (d2 > e * e) continue;
       const nz = Math.sqrt(Math.max(0, 1 - d2 / (e * e))), lam = (-0.55 * nx - 0.8 * ny) * 0.8 + nz * 0.35;
-      let v = (lam - 0.15) * 1.2 + tx(X, Y, 0.7, seed & 31) + (vn(X, Y, 16, seed + 3) - 0.5) * 0.5;
+      // 깎인 면: 뭉치마다 한 단씩 밝기가 튄다 + 면 경계 금
+      const fx = X + Y * 0.45 + (vn(X, Y, 9, seed + 2) - 0.5) * 7, fy = Y - X * 0.3 + (vn(X, Y, 9, seed + 6) - 0.5) * 6, fc = hash(Math.floor(fx / 8), Math.floor(fy / 6), seed), ed = fx - Math.floor(fx / 8) * 8 < 1 || fy - Math.floor(fy / 6) * 6 < 1;
+      let v = (lam - 0.32) * 1.05 + (fc - 0.5) * 0.75 + tx(X, Y, 0.55, seed & 31) - (ed && fc > 0.35 ? 0.4 : 0);
       d2 > e * e * 0.82 && lam < 0.1 && (v = -0.95);
       B.put(X, Y, ny < -0.55 && vn(X, Y, 8, seed + 7) > 0.55 ? T5(MP, v + 0.2) : T5(RP, v));
     }

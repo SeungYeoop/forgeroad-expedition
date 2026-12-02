@@ -1,0 +1,58 @@
+// 구역별 소품 꾸러미 (2026-12-03): 같은 덤불·바위·수정이 모든 구역에 깔리던 것을 구역마다 제 물건으로
+//   open 트인 바닥 · cave 동굴 바닥 · ceil 동굴 천장 · skb 하늘 벽돌 방 · ugb 땅속 벽돌 방
+//   big 트인 곳의 큰 물건(띄엄띄엄 한 번씩) · bigc 넓은 동굴·방의 큰 물건 · back 동굴 뒷벽의 흐릿한 큰 그림 · cry/shr 수정·버섯 빛깔
+const t = (s) => s.trim().split(/\s+/).map((q) => { const [k, w] = q.split(":"); return ["p_" + k, +w]; });
+const l = (s) => s.trim().split(/\s+/).map((q) => "p_" + q);
+export const PKITS = {
+  // ── 지상 ──
+  g1_0: { open: t("bush:24 flowers:26 boulder:8 fern:10 log:6 hay:5 cairn:3"), cave: t("boulder:14 fern:14 shroom:10 rubble:12 bones:5 urn:5 crates:5 stalag:8"), ceil: t("roots:34 moss:26 web:8 stalac:10"),
+    ugb: t("sarcoph:12 skulls:10 rubble:16 brokencol:10 urn:12 rack:6 candles:8 crates:6"), big: l("fence hay cart menhir well wallruin pennant arch windmill cairn"), bigc: l("wallruin brokencol statue cart obelisk"), back: t("rockcol:4 stalag:3"), cry: [0x8ab8d8, 0xd8b878], shr: [0xc88a50, 0x88b0c0, 0xb86a50] },
+  gm1_0: { open: t("fern:26 bush:20 log:12 shroom:12 boulder:12 flowers:6 nest:2"), cave: t("shroom:20 fern:18 log:10 boulder:12 bones:4 rubble:6"), ceil: t("roots:40 moss:34 web:6"),
+    ugb: t("rubble:18 urn:12 brokencol:10 skulls:8 candles:8 sarcoph:8 fern:10"), skb: t("urn:14 rubble:14 fern:12 statue:8 candles:8 brokencol:8"), big: l("mangrove menhir wallruin log bigshroom dead totem cairn arch campfire"), bigc: l("bigshroom wallruin obelisk log"), back: t("rockcol:3 stalag:2 shroom:2"), cry: [0x90d0a0, 0xc8d870], shr: [0xd89a50, 0x60c8a8, 0xc85a44] },
+  gm2_0: { open: t("log:20 dead:8 fern:14 shroom:12 bones:8 skulls:4 bush:8"), cave: t("bones:14 shroom:18 log:12 skulls:8 rubble:10 fern:8 urn:5"), ceil: t("roots:38 moss:30 web:12 chain:4"),
+    ugb: t("sarcoph:14 skulls:18 rubble:14 urn:8 candles:8 altar:4"), skb: t("rubble:16 skulls:10 urn:12 candles:10 brokencol:8"), big: l("dead mangrove totem wargrave campfire ribarch log cart wallruin"), bigc: l("ribarch wargrave totem giantskull"), back: t("rockcol:3 stalag:2"), cry: [0x9ac060, 0xc8a850], shr: [0xa8c860, 0xa08a40, 0x8a5a68] },
+  g2_0: { open: t("cactus:16 boulder:12 crystal:8 bones:10 urn:8 rubble:8 brokencol:6 log:4"), cave: t("crystal:14 bones:12 rubble:14 urn:10 stalag:12 boulder:8"), ceil: t("stalac:44 roots:10 web:8"),
+    ugb: t("sarcoph:16 urn:18 rubble:14 brokencol:12 skulls:8 brazier:5"), skb: t("urn:18 rubble:14 brokencol:12 statue:8 candles:6"), big: l("ribarch glasstree obelisk cactus wallruin giantskull cart tent brokencol"), bigc: l("ribarch obelisk glasstree statue"), back: t("stalag:4 rockcol:3 crystal:1"), cry: [0x80d8d8, 0xe8b870, 0xa8c8e8], shr: [0xc8a070, 0x90b0a0] },
+  // ── 하늘 ──
+  g0_m1: { open: t("flowers:26 bush:12 fern:10 boulder:8 cairn:6 menhir:3 sheep:4 log:4 hay:4"), cave: t("fern:16 boulder:14 rubble:10 crates:8 urn:8 flowers:4 wool:4"), ceil: t("roots:44 moss:34 web:6"),
+    skb: t("candles:16 urn:12 lectern:10 shelf:10 statue:8 brazier:6 crates:4"), big: l("menhir yurt flags cairn fence cart pennant hay oak"), bigc: l("crates cart cairn shelf"), back: t("rockcol:1"), cry: [0xe8b070], shr: [0xd89a60] },
+  g1_m1: { open: t("flowers:22 bush:18 rubble:12 urn:8 balus:6 brokencol:8 fern:6"), cave: t("rubble:18 urn:14 brokencol:10 crates:10 statue:5 candles:5"), ceil: t("chain:18 web:10 moss:14 roots:14"),
+    skb: t("statue:12 urn:16 candles:14 altar:6 shelf:8 crates:6 brokencol:8 brazier:8"), big: l("arch statue obelisk well pennant wallruin lamp font balus"), bigc: l("statue wallruin obelisk font"), back: t("rockcol:1"), cry: [0x80b8e8], shr: [0xa8b8c8] },
+  gm1_m1: { open: t("flowers:18 fern:20 bush:18 shroom:8 nest:6 log:6 foliage:8"), cave: t("shroom:20 fern:20 log:10 nest:6 flowers:10 bush:8 hive:4"), ceil: t("roots:38 moss:32 web:8"),
+    skb: t("urn:14 crates:12 shelf:10 candles:10 nest:6 fern:8"), big: l("oak hive foliage fence lamp pennant bigshroom well"), bigc: l("bigshroom hive shelf foliage"), back: t("shroom:2"), cry: [0xe8b850], shr: [0xe09a48, 0xc8b860] },
+  gm2_m1: { open: t("fern:20 log:14 shroom:14 bush:12 flowers:10 bones:3"), cave: t("shroom:22 fern:14 log:12 bones:6 boulder:6"), ceil: t("roots:38 moss:38 web:8"),
+    skb: t("rubble:16 urn:14 fern:12 candles:8 crates:8"), big: l("mangrove totem bigshroom campfire dead log pennant wallruin"), bigc: l("bigshroom totem mangrove"), back: t("shroom:2 stalag:1"), cry: [0xa8d070], shr: [0xb0d868, 0xc8a850] },
+  g2_m1: { open: t("cactus:12 urn:12 rubble:12 brokencol:10 bones:6 boulder:8 crystal:5"), cave: t("urn:18 rubble:16 bones:8 crystal:8 candles:6 crates:8"), ceil: t("stalac:28 roots:20 web:8 chain:4"),
+    skb: t("urn:20 statue:8 candles:12 brazier:8 shelf:6 rubble:10 altar:5"), big: l("tent arch obelisk brokencol well campfire cactus glasstree pennant statue"), bigc: l("obelisk statue arch tent"), back: t("rockcol:3 stalag:2"), cry: [0x78d8e8, 0xe8b0d8], shr: [0xc8a878] },
+  g0_m2: { open: t("flowers:24 crystal:16 bush:12 fern:10 foliage:6"), cave: t("crystal:26 flowers:8 shroom:8 stalag:8 candles:4"), ceil: t("stalac:16 moss:24 roots:14"),
+    skb: t("statue:12 candles:14 urn:14 altar:6 crystal:10 font:4"), big: l("glasstree arch font obelisk statue lamp mirror balus"), bigc: l("glasstree font statue obelisk"), back: t("crystal:4 rockcol:1"), cry: [0xb878e8, 0x68b0e8, 0xe888c8], shr: [0xb898e8, 0xe8a0d0] },
+  g1_m2: { open: t("dead:6 log:12 boulder:12 rubble:14 bones:10 skulls:4 brokencol:6"), cave: t("rubble:18 bones:12 skulls:8 boulder:10 urn:6 rack:6"), ceil: t("chain:18 roots:18 stalac:18 web:8"),
+    skb: t("rubble:18 rack:10 brazier:10 urn:8 skulls:8 brokencol:8"), big: l("basalt wargrave dead pennant wallruin campfire giantskull cart basalt"), bigc: l("basalt wargrave statue giantskull"), back: t("rockcol:3 stalag:3"), cry: [0xe87838, 0xc85038], shr: [0xb06a48] },
+  gm1_m2: { open: t("fern:22 bush:18 boulder:10 flowers:12 rubble:8 shroom:8 brokencol:5"), cave: t("fern:18 shroom:14 rubble:14 urn:10 boulder:10"), ceil: t("moss:40 roots:34 web:4"),
+    skb: t("statue:12 urn:14 fern:12 rubble:12 candles:8 altar:5"), big: l("obelisk arch statue totem wallruin menhir lamp oak"), bigc: l("statue obelisk wallruin"), back: t("rockcol:3 stalag:2"), cry: [0xe89a50, 0x90c890], shr: [0xe08a48, 0x80c098] },
+  gm2_m2: { open: t("shroom:34 fern:10 flowers:8 bush:6"), cave: t("shroom:40 fern:8 bones:4 stalag:6"), ceil: t("moss:20 roots:18 stalac:14"),
+    skb: t("shroom:14 urn:12 candles:8 rubble:10 crates:6"), big: l("bigshroom bigshroom lamp bigshroom tent campfire"), bigc: l("bigshroom totem bigshroom"), back: t("shroom:5"), cry: [0xb860b0, 0x60b8a0], shr: [0xc85098, 0x48b8a0, 0xd89048, 0x8a5ac8] },
+  g2_m2: { open: t("bush:14 flowers:16 urn:10 rubble:12 crystal:8 brokencol:6 boulder:4"), cave: t("rubble:16 urn:14 crystal:12 crates:8 candles:6 rack:5"), ceil: t("chain:18 web:8 roots:14 stalac:14"),
+    skb: t("rack:12 urn:14 crates:12 candles:10 brazier:10 shelf:8 statue:6"), big: l("pennant wallruin well obelisk arch hive cart statue lamp"), bigc: l("statue wallruin crates obelisk"), back: t("rockcol:3 crystal:1"), cry: [0xe89838, 0xd8b048], shr: [0xd8984a] },
+  // ── 땅속 ──
+  g0_1: { open: t("rubble:20 crates:14 ore:14 boulder:10 cart:5"), cave: t("crates:16 rubble:18 ore:14 boulder:10 rack:8 log:6 bones:5 anvil:3"), ceil: t("chain:26 web:18 cage:6 stalac:8"),
+    ugb: t("crates:16 rubble:16 rack:12 brazier:8 urn:6 anvil:5"), big: l("cart drill anvil wallruin"), bigc: l("cart drill wheel crates campfire"), back: t("rockcol:1"), cry: [0xa878d8, 0xe89a48], shr: [0xb89878] },
+  g1_1: { open: t("stalag:34 boulder:14 crystal:12"), cave: t("stalag:44 boulder:14 crystal:12 rubble:8 bones:5 shroom:4"), ceil: t("stalac:70 moss:6 web:4"),
+    ugb: t("rubble:18 urn:14 brokencol:12 candles:8 sarcoph:8 skulls:6"), big: l("crystal brokencol"), bigc: l("glasstree font ribarch obelisk"), back: t("stalag:6 crystal:1"), cry: [0x68c8e0, 0xa8d8e8, 0x58a8c8], shr: [0x78b8c8, 0xc8c8c0] },
+  gm1_1: { open: t("shroom:24 fern:18 log:10 boulder:8"), cave: t("shroom:34 fern:18 log:10 boulder:8 flowers:4 bones:5"), ceil: t("roots:52 moss:26 web:8"),
+    ugb: t("rubble:16 urn:12 shroom:12 skulls:8 candles:8 brokencol:8"), big: l("bigshroom totem log"), bigc: l("bigshroom totem mangrove campfire log"), back: t("shroom:4 stalag:2"), cry: [0x70d098, 0xa080d0], shr: [0x58c8a0, 0xa868d0, 0xd89a40, 0x70b8c8] },
+  gm2_1: { open: t("fern:16 shroom:16 log:14 bones:6"), cave: t("shroom:22 fern:14 log:16 bones:10 skulls:4 boulder:6"), ceil: t("roots:46 moss:34 web:8"),
+    ugb: t("skulls:14 rubble:16 urn:12 sarcoph:10 log:8"), big: l("mangrove totem"), bigc: l("mangrove totem ribarch campfire bigshroom wargrave"), back: t("stalag:2 rockcol:2 shroom:1"), cry: [0x80c888], shr: [0x88c878, 0xc8a050, 0xa86a78] },
+  g2_1: { open: t("urn:20 rubble:18 bones:8 brokencol:10"), cave: t("urn:20 rubble:18 bones:10 stalag:10 crates:8 skulls:4"), ceil: t("stalac:30 chain:12 web:10 roots:6"),
+    ugb: t("sarcoph:18 urn:20 brazier:10 rubble:12 skulls:8 altar:5 candles:8"), skb: t("urn:20 statue:10 rubble:12 candles:8"), big: l("hourglass obelisk statue"), bigc: l("hourglass obelisk statue ribarch arch giantskull"), back: t("rockcol:4 stalag:2"), cry: [0xe0a850, 0xd88858], shr: [0xb89068] },
+  g0_2: { open: t("rubble:18 skulls:14 candles:10 crystal:8"), cave: t("crystal:12 skulls:14 rubble:14 bones:10 candles:10 urn:6 stalag:8"), ceil: t("chain:30 stalac:24 cage:10 web:12"),
+    ugb: t("sarcoph:16 skulls:16 altar:8 candles:14 statue:10 rubble:10 brazier:5"), skb: t("statue:14 candles:14 altar:8 skulls:8 rubble:10"), big: l("obelisk statue arch"), bigc: l("obelisk statue arch wargrave lectern mirror"), back: t("rockcol:3 crystal:1 stalag:2"), cry: [0x7a60d8, 0x5878c8], shr: [0x7868c8, 0x5090c0] },
+  g1_2: { open: t("bones:30 skulls:14 boulder:12"), cave: t("bones:32 skulls:18 stalag:10 boulder:8 rubble:8 urn:4"), ceil: t("stalac:40 web:12 chain:6 moss:4"),
+    ugb: t("sarcoph:18 skulls:22 bones:12 rubble:10 candles:8 altar:5"), big: l("ribarch giantskull"), bigc: l("ribarch giantskull ribarch wargrave totem cairn"), back: t("stalag:4 rockcol:2"), cry: [0xc8b080, 0xb88a68], shr: [0xc8b088, 0xb07a60] },
+  gm1_2: { open: t("cocoons:10 bones:14 rubble:10 skulls:6"), cave: t("bones:14 cocoons:8 skulls:10 rubble:12 stalag:12 boulder:8"), ceil: t("web:60 stalac:16 chain:4"),
+    ugb: t("rubble:14 skulls:14 urn:10 sarcoph:12 candles:6"), big: l("cocoons wargrave"), bigc: l("cocoons wargrave wallruin cocoons giantskull"), back: t("stalag:3 rockcol:3"), cry: [0x88c898, 0x9898c0], shr: [0x9898b0] },
+  g2_2: { open: t("crystal:30 stalag:14 boulder:8"), cave: t("crystal:32 stalag:16 boulder:8 rubble:8 urn:4"), ceil: t("stalac:50 web:4"),
+    ugb: t("statue:12 urn:14 candles:12 rubble:10 altar:6 crystal:10"), skb: t("statue:14 urn:12 candles:12"), big: l("mirror glasstree"), bigc: l("mirror glasstree obelisk font arch statue"), back: t("crystal:4 stalag:2"), cry: [0x68a8e0, 0xa8c8e8, 0x7888d8], shr: [0x90b8d8] },
+  gm2_2: { open: t("fern:20 shroom:14 boulder:10 log:8 flowers:8"), cave: t("fern:20 shroom:16 boulder:12 log:8 bones:6 cairn:3"), ceil: t("moss:40 roots:30 web:6 stalac:8"),
+    ugb: t("rubble:14 candles:12 urn:12 sarcoph:8 statue:8 skulls:6"), big: l("menhir bell totem"), bigc: l("menhir bell totem mangrove cairn arch"), back: t("rockcol:3 stalag:2 shroom:1"), cry: [0x90c8b0, 0xb0c8c0], shr: [0xa8c8b0, 0x80b8a0] },
+};

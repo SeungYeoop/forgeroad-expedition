@@ -9,6 +9,8 @@
 // - 장식(풀·버섯·수정·종유석·덩굴)은 실제 윤곽 픽셀에 붙는다
 import { H, sh, mix, pack, CAP, ramp, BIOMES, lvq } from "./terrpal.js";
 import { paintProp } from "./natprops.js";
+import { makeDetail } from "./terrdetail.js";
+import { art } from "./detailart.js";
 
 const T = 16, COLS = 32, PW = COLS * T;
 export const FMARG = 8; // 좌우 여유 (격자 칸) = 32px
@@ -38,7 +40,7 @@ export function fineSlice(ch, band = -1) {
       d[p + k] = F.d[o + i];
     }
   }
-  return { d, LW: n, LH, y0, cropTop, cropH, render: f.render, kind: f.kind, pkey: f.pkey, mats: f.mats, walls: f.walls, spec: f.spec, props: f.props, ox: f.ox };
+  return { d, LW: n, LH, y0, cropTop, cropH, render: f.render, kind: f.kind, pkey: f.pkey, mats: f.mats, walls: f.walls, spec: f.spec, props: f.props, ox: f.ox, zid: f.zone };
 }
 // 그린 결과에서 띠 부분만 (여유 줄 빼기)
 export function cropBand(res, top, h) {
@@ -178,6 +180,11 @@ export function* pixFine(ch, base, region, S) {
   const MOSSR = STEP ? rampOf(mix(P.top, 0x2e5a22, 0.45)) : null;
   // 지역 팔레트가 땅속 바위·뒷벽 색을 정하면 생물군계 색보다 먼저 (동굴 구역마다 다른 바위색)
   const ugBase = P.ugRock ?? (BI ? BI.rock : mix(regionBase, 0x3a3448, 0.35));
+  // 구역 꾸러미: 바위 결 · 광물 얼룩 · 바닥/천장/뒷벽 잔디테일 (terrdetail.js)
+  const DT = makeDetail(S.zid, P, th, { surf: regionBase, ug: ugBase, wall: P.ugWall ?? (BI ? BI.wall : mix(regionBase, 0x0e0a14, 0.7)) });
+  const ALT = (b) => [b, ...DT.kit.alt.map((c) => mix(b, c, 0.5))];
+  const ALT_S = ALT(regionBase).map((c) => ramp(c)), ALT_U = ALT(ugBase).map((c) => ramp(c));
+  const [CRH, CRB, CRN] = DT.kit.crust, CRUST = ramp(CRB), SIDE = ramp(DT.kit.side[0]), SIDEK = DT.kit.side[1];
   // 종유석 끝 색: 지역 바위색을 따른다 (석회 동굴은 하얗게)
   const DRIP = P.ugRock ? [mix(ugBase, 0xffffff, 0.5), mix(ugBase, 0x101418, 0.45), mix(ugBase, 0xffffff, 0.15)] : [0xd8b088, 0x6a4a30, 0xa8845e];
   const SOIL = rampOf(mix(P.soilDark ?? sh(P.soil, -0.4), P.soil, 0.55));
@@ -389,11 +396,13 @@ export function* pixFine(ch, base, region, S) {
       const cTop = capT === "moss" ? BI.cap[0] : capT === "snow" ? 0xeef6ff : capT === "sand" ? P.topHi : P.top;
       const cHi = capT === "moss" ? BI.cap[1] : capT === "snow" ? 0xffffff : capT === "sand" ? 0xdcbc88 : P.topHi;
       const CR = rampOf(cTop);
-      const soft = capT === "grass" || capT === "moss" || capT === "snow" || capT === "sand";
+      const soft = capT === "grass" || (capT === "moss" && !1) || capT === "snow" || capT === "sand";
       const sw = s + OY;
       const capN = soft ? (capT === "snow" ? 6 : capT === "sand" ? 4 : 5) + Math.floor(H(wx >> 1, sw, 11) * 3) - (up < 0.75 ? 1 : 0) + (STEP ? 3 : 0) : 3;
       const drip = soft ? Math.floor(H(wx >> 1, sw >> 2, 12) * 3) + (H(wx >> 2, sw >> 2, 13) > 0.82 ? 3 : 0) : 0;
       const hasCap = realTop && up > (soft ? 0.5 : 0.42);
+      // 동굴·방 바닥의 겉 (흙먼지·이끼·자갈·모래…): 두께가 들쭉날쭉하고 아래로 번진다
+      const crN = !soft ? CRN + Math.floor(H(wx >> 1, sw >> 1, 18) * 2) + (H(wx >> 2, sw >> 2, 19) > 0.72 ? 2 : 0) : 0;
       const soilN = hasCap && soft && !ugTop && soilT > 0 ? soilT + Math.floor((vn1(wx / 40, 14) - 0.5) * 10) : 0;
       const RT = rampOf(ugTop ? ugBase : regionBase);
       for (let y = s; y < e; y++) {
@@ -406,10 +415,10 @@ export function* pixFine(ch, base, region, S) {
           }
         }
         const ugc = isUGp(x, y);
-        const R5 = ugc ? rampOf(ugBase) : rampOf(regionBase);
+        const R5 = (ugc ? ALT_U : ALT_S)[STEP && !ugc ? 0 : DT.tint(wx, yw)];
         const dt = realTop ? y - s : 9999;
         let col;
-        if (hasCap && dt < capN + drip) {
+        if (hasCap && dt < (soft ? capN + drip : crN)) {
           // 덮개 (윤곽을 따라)
           if (soft) {
             if (dt <= 1) col = cHi;
@@ -419,7 +428,7 @@ export function* pixFine(ch, base, region, S) {
             else col = CR[4];
             // 덮개 옆(낭떠러지 끝)은 테두리
             dd <= 3 && dt > 1 && (col = CR[3]);
-          } else col = dt === 0 ? RT[0] : dt === 1 ? RT[1] : RT[2];
+          } else col = dt === 0 ? CRH : dt === 1 ? (H(wx >> 1, yw, 20) > 0.5 ? CRH : CRUST[1]) : dt >= crN - 1 ? CRUST[4] : CRUST[H(wx >> 1, yw >> 1, 21) > 0.72 ? 1 : H(wx >> 1, yw >> 1, 22) < 0.2 ? 3 : 2];
           put(x, y, col);
           continue;
         }
@@ -451,8 +460,9 @@ export function* pixFine(ch, base, region, S) {
           // 바위: 지층 지역은 결 따라 납작해지고 층 사이 금이 간다
           const layered = strata > 0 && !(ugc && BI);
           const bwv = ugc ? bw : bws;
-          L = stoneL(wx, yw, ugc, layered && H(Math.floor((yw + bwv) / BH), 91) < strata * 0.55);
-          if (layered && L < 5) {
+          const rk = ugc ? DT.ugRock : DT.rock;
+          L = rk ? rk(wx, yw) : stoneL(wx, yw, ugc, layered && H(Math.floor((yw + bwv) / BH), 91) < strata * 0.55);
+          if (layered && !rk && L < 5) {
             // 층 사이 금은 군데군데 끊기고, 띠 밝기는 일부만 다르다 (벽돌 줄처럼 보이지 않게)
             const f = (yw + bwv) / BH, band = Math.floor(f), fr = f - band;
             if (fr < 1 / BH && H(wx >> 3, band, 92) < strata * (ugc ? 0.6 : 0.35)) L = Math.min(4, L + 2);
@@ -479,19 +489,40 @@ export function* pixFine(ch, base, region, S) {
             else if (lit < -0.1 && near) L = Math.min(4, L + 1);
           }
         }
+        // 옆벽·밑면에 자라는 것 (이끼·녹·서리·거미줄): 뭉치로 번지고 아래로 흘러내린다
+        if (dd <= 15 && SIDEK > 0 && dt > 5) {
+          const g = vn2(wx / 13, yw / 24, 101) * 0.7 + vn2(wx / 4, yw / 9, 102) * 0.3, thr = 1 - SIDEK * 0.42 + dd * 0.022;
+          if (g > thr) {
+            const n = normal(ex, y);
+            if (n && n[1] > -0.75) ((ramp5 = SIDE), (L = Math.max(0, Math.min(4, 2 + (n[0] < -0.3 ? -1 : n[0] > 0.3 ? 1 : 0) + (H(wx >> 1, yw >> 1, 103) > 0.72 ? -1 : H(wx >> 1, yw >> 1, 104) < 0.22 ? 1 : 0) + (g < thr + 0.04 ? 1 : 0)))));
+          }
+        }
         // 돌 틈 선은 옆 돌의 짙은 색 정도로만 (색칠 공부처럼 보이지 않게)
         col = L === 5 || (groove && dd > 9) ? mix(ramp5[4], ramp5[5], 0.38) : ramp5[L];
         // 용암 지대: 틈새가 빛난다
-        // 쇠맥 광산: 바위 속에 녹슨 쇠맥·광석 알갱이
-        if (BI && ugc && ug.biome === "mine" && L >= 2 && dd > 2) {
-          const v = H(wx >> 2, yw >> 2, 61);
-          if (v > 0.986) col = v > 0.997 ? 0xffc070 : H(wx, yw, 62) > 0.5 ? 0xb05a2a : 0x7a3a1e;
-        }
         if (BI && ugc && ug.biome === "magma" && L === 5 && dd > 3 && H(wx >> 3, yw >> 3, 51) > 0.7) col = mix(0xff6a20, 0xffd060, H(wx, yw, 52) * 0.5);
         put(x, y, col);
       }
     }
   }
+  // ── 4b) 땅속에 박힌 것: 돌·뼈·화석·광맥·뿌리 (겉에서 4px 넘게 안쪽에만, 깊을수록 어둠에 묻힌다) ──
+  yield;
+  DT.inclusions(X0, OY, X0 + PW, OY + PH, (cx, cy, get) => {
+    const x0 = cx - X0, y0 = cy - OY;
+    // 가운데가 바위 속이 아니면 건너뛴다 (화면 밖이면 걸친 부분만)
+    if (x0 >= -MP && x0 < PW + MP && y0 >= 0 && y0 < PH && D[y0 * EW + x0 + MP] < 24) return;
+    const A = get(S.kind === "cave"), bx = x0 - A.ax, by = y0 - A.ay;
+    if (bx + A.w < 0 || bx >= PW || by + A.h < 0 || by >= PH) return;
+    for (let j = Math.max(0, -by); j < A.h && by + j < PH; j++)
+      for (let i = Math.max(0, -bx); i < A.w && bx + i < PW; i++) {
+        const c = A.c[j * A.w + i];
+        if (c < 0) continue;
+        const x = bx + i, y = by + j, dd = D[y * EW + x + MP];
+        if (dd < 14 || (MM && MM[y * PW + x])) continue;
+        const t = Math.max(0, Math.min(0.5, (dd / 3 - 12) / 90)) + 0.1;
+        put(x, y, mix(c, 0x14101a, Math.round(t * 10) / 10));
+      }
+  });
   // 매달린 것(뿌리·덩굴 장식, 사다리·밧줄·덩굴 장치 …)이 칠한 픽셀: 입체 앞면 그림에서 뺀다
   const HANG = new Uint8Array(PW * PH), hang = (x, y, c) => (put(x, y, c), x >= 0 && y >= 0 && x < PW && y < PH && (HANG[y * PW + x] = 1));
   // ── 5) 밑면에 매달린 돌·뿌리·덩굴·고드름 ──
@@ -506,12 +537,12 @@ export function* pixFine(ch, base, region, S) {
       const ew = e + OY, r = ew >> 4, ugc = isUGp(x, e);
       const R5 = ugc ? rampOf(ugBase) : rampOf(regionBase);
       const hv = H(wx >> 2, ew >> 2, 9);
-      if (hv > 0.62) {
+      if (hv > 0.5 + (1 - vn1(wx / 34, 8)) * 0.5) {
         const L = Math.floor(H(wx >> 2, ew >> 2, 10) * 6) + 2 - Math.abs((wx & 3) - 1.5) * 1.6;
         for (let k = 0; k < L; k++) {
           if (!empty(x, e + k)) break;
           const edge = k >= Math.floor(L) - 1 || (wx & 3) === 0;
-          put(x, e + k, edge ? R5[5] : (wx & 3) === 1 ? R5[3] : R5[4]);
+          put(x, e + k, edge ? R5[4] : (wx & 3) === 1 ? R5[2] : R5[3]);
         }
       }
       if (!ugc && H(wx, r, 61) > 0.93) {
@@ -536,7 +567,7 @@ export function* pixFine(ch, base, region, S) {
   // ── 5b) 특수 블럭: 나무판·구름(한쪽만 막는 발판), 물(반투명) ──
   if (S.spec && S.spec.length) {
     const MX2 = S.ox ?? X0;
-    const PL = rampOf(mix(0x9a6c40, P.soil, 0.2)), CL = [0xfffaf0, 0xf6efe2, 0xdfe4ea, 0xb8c6d6, 0x8c9cb4, 0x6a7890], WA = mix(mix(0x2e6a78, P.sky ? P.sky[0] ?? 0x3a8ad8 : 0x3a8ad8, 0.3), 0x3a5a4a, 0.25);
+    const PL = rampOf(mix(0x9a6c40, P.soil, 0.2)), CL = [0xdce2ea, 0xbcc8d8, 0x9aa8c0, 0x7c8caa, 0x62708e, 0x4e5a76], WA = mix(mix(0x2e6a78, P.sky ? P.sky[0] ?? 0x3a8ad8 : 0x3a8ad8, 0.3), 0x3a5a4a, 0.25);
     const LAD = rampOf(mix(0x9a6a3a, P.soil, 0.15)), ROPE = rampOf(0xc8a870), VIN = rampOf(mix(P.top ?? 0x4a9a3a, 0x2e7a30, 0.4)), RAIL = rampOf(0x8a8c96);
     const ap = (k, c, al) => (buf[k] = ((al << 24) | ((c & 255) << 16) | (c & 0xff00) | ((c >> 16) & 255)) >>> 0);
     // 매달리는 장치(사다리·밧줄·덩굴·짚라인·바람·승강기·나룻 줄)가 칠한 픽셀: 입체 앞면 그림에서는 뺀다 (지형처럼 여러 겹 복제되지 않게)
@@ -639,7 +670,7 @@ export function* pixFine(ch, base, region, S) {
             if (dy >= 0 && (dx < 3 || dr < 3) && (dy < 2 - Math.min(dx, dr) || dy > hh2 - 3 + Math.min(dx, dr))) continue;
             // 붓 구름: 혹마다 위가 크림빛, 아래로 갈수록 하늘빛 그늘, 가장자리는 짙은 선 대신 한 단 그늘, 붓 뭉치
             const edge = dy === -bump || dx === 0 || dr === 0 || dy === r.y1 - r.y0 - 1, hb = H(wx >> 1, yw >> 1, 78);
-            let L = dy < -bump + 2 ? 0 : dy < 2 ? 1 : dy > 9 ? 3 : 2;
+            let L = dy < -bump + 1 ? 0 : dy < 2 ? 1 : dy < 5 + Math.round(3 * Math.sin(wx / 5 + r.y0)) ? 2 : dy > hh2 - 4 ? 4 : 3;
             if (hb > 0.88) L = Math.max(0, L - 1);
             else if (hb < 0.1) L = Math.min(4, L + 1);
             if (edge) L = Math.max(L, dy < 0 ? 2 : 4);
@@ -680,7 +711,7 @@ export function* pixFine(ch, base, region, S) {
   // ── 6) 지하 뒷벽: 지표 아래, 위가 바위로 덮인 공기에만 (바위 가까이는 더 어둡게) ──
   if (ug.top * T < OY + PH) {
     const wallBase = P.ugWall ?? (BI ? BI.wall : mix(regionBase, 0x0e0a14, 0.7));
-    const WR = rampOf(sh(wallBase, 0.08));
+    const WRA = [wallBase, ...DT.kit.alt.map((c) => mix(wallBase, mix(c, 0x100c14, 0.55), 0.5))].map((c) => ramp(sh(c, 0.08)));
     for (let x = 0; x < PW; x++) {
       if ((x & 31) === 0) yield;
       const ex = x + MP, wx = X0 + x;
@@ -697,7 +728,7 @@ export function* pixFine(ch, base, region, S) {
         if (y0 < b)
           for (let y = y0; y < b && (a <= 0 || y - a < 960 || S.kind === "cave"); y++) {
             // 뒷벽 (거점 화풍): 돌 면은 2~3단으로 낮은 대비, 틈은 4단(검은 선 대신), 큰 얼룩은 부드럽게, 붓 뭉치
-            const L0 = lvq(wx * 0.8 + 3000, (y + OY) * 0.8, 18);
+            const L0 = DT.ugRock ? DT.ugRock(Math.floor(wx * 0.75) + 3000, Math.floor((y + OY) * 0.75)) : lvq(wx * 0.8 + 3000, (y + OY) * 0.8, 18);
             let L = L0 === 5 ? 4 : L0 <= 1 ? 2 : 3;
             const hb = H((wx >> 1) + 9, (y + OY) >> 1, 145);
             if (hb > 0.9 && L > 2) L--;
@@ -709,7 +740,7 @@ export function* pixFine(ch, base, region, S) {
             fl < 0.16 && L < 5 && (L += 1);
             const da = DA[y * EW + ex];
             da <= 9 ? (L = 5) : da <= 18 && (L = Math.min(5, L + 1));
-            wallBuf[y * PW + x] = pack(WR[L]);
+            wallBuf[y * PW + x] = pack(WRA[DT.tint(wx + 5000, y + OY + 900)][L]);
           }
         prevEnd = q < n ? RUN[q + 1] : PH;
       }
@@ -797,7 +828,7 @@ export function* pixFine(ch, base, region, S) {
             ((yb % 9) + 9) % 9 < 1 && (L = Math.min(5, L + 1));
             H(Math.floor(wx / 3), Math.floor(yw / 40), 144) > 0.994 && ((yw % 40) + 40) % 40 < 14 && (L = Math.min(5, L + 1));
           } else {
-            const L0 = lvq(wx * 0.8 + 3000, yw * 0.8, 18);
+            const L0 = DT.ugRock ? DT.ugRock(Math.floor(wx * 0.75) + 3000, Math.floor(yw * 0.75)) : lvq(wx * 0.8 + 3000, yw * 0.8, 18);
             L = L0 === 5 ? 4 : L0 <= 1 ? 2 : 3;
             const hb = H((wx >> 1) + 9, yw >> 1, 146);
             if (hb > 0.9 && L > 2) L--;
@@ -810,12 +841,40 @@ export function* pixFine(ch, base, region, S) {
         }
     }
   }
+  // ── 6c) 뒷벽 무늬: 금·뿌리·벽화·화석·거미줄… (벽 재질마다 다른 그림, 같은 재질 위에만) ──
+  yield;
+  {
+    const W3 = { wood: 3, brick: 2 }, SW3 = S.walls ?? [];
+    const wkAt = (zx, zy) => { for (const r of SW3) if (zx >= r.x0 && zx < r.x1 && zy >= r.y0 && zy < r.y1) return r.m === "stem" || r.m === "leaf" || r.m === "inwood" ? 0 : W3[r.m] ?? 1; return 1; };
+    let WT = null;
+    if (SW3.length) {
+      WT = new Uint8Array(PW * PH).fill(1);
+      for (let q = SW3.length - 1; q >= 0; q--) {
+        const r = SW3[q], v = r.m === "stem" || r.m === "leaf" || r.m === "inwood" ? 0 : W3[r.m] ?? 1;
+        const x0 = Math.max(0, Math.floor(r.x0 - MX)), x1 = Math.min(PW, Math.ceil(r.x1 - MX)), y0 = Math.max(0, Math.floor(r.y0 - OY)), y1 = Math.min(PH, Math.ceil(r.y1 - OY));
+        for (let y = y0; y < y1; y++) x1 > x0 && WT.fill(v, y * PW + x0, y * PW + x1);
+      }
+    }
+    DT.walls(X0, OY, X0 + PW, OY + PH, (cx, cy, get) => {
+      const wk = wkAt(cx - X0 + MX, cy);
+      if (!wk) return;
+      const A = get(wk), bx = cx - X0 - A.ax, by = cy - OY - A.ay;
+      if (bx + A.w < 0 || bx >= PW || by + A.h < 0 || by >= PH) return;
+      for (let j = Math.max(0, -by); j < A.h && by + j < PH; j++)
+        for (let i = Math.max(0, -bx); i < A.w && bx + i < PW; i++) {
+          const c = A.c[j * A.w + i], k = (by + j) * PW + bx + i;
+          if (c < 0 || !wallBuf[k] || (WT && WT[k] !== wk)) continue;
+          wallBuf[k] = pack(mix(c, 0x120e18, DA[(by + j) * EW + bx + i + MP] < 18 ? 0.55 : 0.34));
+        }
+    });
+  }
   // ── 7) 장식 (실제 윤곽에) ──
   const onBrick = (x, y) => MM && x >= 0 && x < PW && y >= 0 && y < PH && (MM[y * PW + x] === 3 || MM[y * PW + x] === 9);
   const decoFloor = (x, y, wx, r) => {
     if (onBrick(x, y) || inIW(x, y - 2)) return;
     const h = H(wx, r, 21);
     if (isUGp(x, y) && BI) {
+      if (DT) return;
       switch (ug.biome) {
         case "lush":
           if (h > 0.93) {
@@ -900,7 +959,7 @@ export function* pixFine(ch, base, region, S) {
     } else if (cap === "snow" && h > 0.9) empty(x, y - 1) && put(x, y - 1, 0xffffff);
   };
   const decoCeil = (x, y, wx, r) => {
-    if (!(isUGp(x, y) && BI) || onBrick(x, y - 1)) return;
+    if (DT || !(isUGp(x, y) && BI) || onBrick(x, y - 1)) return;
     const h = H(wx, r, 81);
     switch (ug.biome) {
       case "lush":
@@ -942,18 +1001,58 @@ export function* pixFine(ch, base, region, S) {
         break;
     }
   };
-  for (let ex = MP - 6; ex < MP + PW + 6; ex++) {
+  // 바닥 잔디테일: 9px마다 한 자리, 폭만큼 평평한 곳에만, 빈 픽셀에만
+  const blit = (A, bx, by, hg) => {
+    for (let j = Math.max(0, -by); j < A.h && by + j < PH; j++)
+      for (let i = Math.max(0, -bx); i < A.w && bx + i < PW; i++) {
+        const c = A.c[j * A.w + i], k = (by + j) * PW + bx + i;
+        if (c >= 0 && buf[k] === 0) ((buf[k] = pack(c)), hg && (HANG[k] = 1));
+      }
+  };
+  const BRK = [["rubble", 0], ["pot", 0], ["pebbles", 0], ["candles", 0], ["moss", 0]];
+  const clutter = (x, ex, s, wx) => {
+    const cx = Math.floor(wx / 9), sw = s + OY;
+    if (wx - cx * 9 !== Math.floor(H(cx, sw >> 4, 401) * 9)) return;
+    const y = s - 1;
+    if (y < 0 || M[y * EW + ex]) return;
+    if (x >= 0 && x < PW && buf[y * PW + x] >>> 24 && buf[y * PW + x] >>> 24 < 250) return; // 물속
+    const ug0 = isUGp(x, s), room0 = inIW(x, s - 2), cave = ug0 || room0, m0 = MM && x >= 0 && x < PW ? MM[Math.min(PH - 1, s + 1) * PW + x] : 0, h = H(wx, sw >> 2, 402);
+    let A;
+    if (m0 === 3 || m0 === 9) {
+      if (h > 0.3) return;
+      const n = BRK[Math.floor(H(wx, sw, 403) * BRK.length)][0];
+      A = art("floor", n, Math.floor(H(wx, sw, 404) * 10), DT.ugK);
+    } else {
+      if (h > (cave ? 0.5 : 0.62) * (0.45 + vn1(wx / 60, 405) * 0.9) || (m0 === 7 || m0 === 8)) return;
+      A = DT.floor(wx, sw, cave, H(wx, sw >> 1, 406));
+    }
+    const hw = Math.min(12, Math.floor(A.w * 0.36));
+    if (hw > 3) { const l = topNear(ex - hw, s, 7), r = topNear(ex + hw, s, 7); if (l < 0 || r < 0 || Math.abs(l - s) > 4 || Math.abs(r - s) > 4) return; }
+    blit(A, x - A.ax, y - A.ay + 1, 1);
+  };
+  const hangers = (x, ex, e, wx) => {
+    const cx = Math.floor(wx / 13), ew = e + OY;
+    if (wx - cx * 13 !== Math.floor(H(cx, ew >> 4, 411) * 13)) return;
+    // 하늘 바깥(뒷벽 없는 섬 밑면)은 드물게, 덮인 곳은 자주
+    const in0 = x >= 0 && x < PW && e + 2 < PH ? wallBuf[(e + 2) * PW + x] !== 0 : isUGp(x, e);
+    if (H(wx, ew >> 2, 412) > (in0 ? 0.5 : 0.22) * (0.4 + vn1(wx / 70, 413)) || onBrick(x, e - 1)) return;
+    const A = DT.ceil(wx, ew, H(wx, ew >> 1, 414));
+    blit(A, x - A.ax, e - A.ay, 1);
+  };
+  for (let ex = MP - 28; ex < MP + PW + 28; ex++) {
     if ((ex & 15) === 0) yield;
     const x = ex - MP, wx = X0 + x;
     for (let q = runOff[ex]; q < runOff[ex + 1]; q += 2) {
       const s = RUN[q], e = RUN[q + 1];
-      if (s > 0) {
+      if (s > 0 && ex > MP - 7 && ex < MP + PW + 6) {
         const l = topNear(ex - 3, s), r = topNear(ex + 3, s);
         const sl = l >= 0 && r >= 0 ? (r - l) / 6 : 9;
         // 완만한 윗면에만 (가파른 비탈·벼랑 끝엔 안 자란다)
         Math.abs(sl) < 1.1 && decoFloor(x, s, wx, (s + OY) >> 4);
       }
       e < PH && decoCeil(x, e, wx, (e + OY) >> 4);
+      if (s > 0) clutter(x, ex, s, wx);
+      if (e < PH) hangers(x, ex, e, wx);
     }
   }
   // ── 8) 소품 (3D 픽셀 그림, 설계도 구역): 아무것도 안 그려진 공기 칸에만 ──
@@ -988,9 +1087,10 @@ export function* pixFine(ch, base, region, S) {
   }
   // ── 9) 빛 웅덩이: 횃불·화로·초·수정·버섯·창 둘레의 뒷벽과 바위를 은은하게 (단계를 점점이 섞는다) ──
   if (S.props && S.props.length) {
-    const LIT = { p_torch: [100, 0xffa848, 0.5], p_brazier: [130, 0xff9a40, 0.55], p_candles: [64, 0xffc070, 0.36], p_chand: [120, 0xffc070, 0.45], p_altar: [80, 0xffc070, 0.36], p_niche: [56, 0xffc070, 0.32], p_crystal: [90, 0, 0.36], p_shroom: [70, 0, 0.3], p_window: [110, 0xc8e8ff, 0.3] };
+    const LIT = { p_torch: [100, 0xffa848, 0.5], p_brazier: [130, 0xff9a40, 0.55], p_candles: [64, 0xffc070, 0.36], p_chand: [120, 0xffc070, 0.45], p_altar: [80, 0xffc070, 0.36], p_niche: [56, 0xffc070, 0.32], p_crystal: [80, 0, 0.2], p_shroom: [60, 0, 0.16], p_window: [110, 0xc8e8ff, 0.24], p_campfire: [110, 0xff9a40, 0.46], p_lamp: [70, 0xffc070, 0.3], p_bigshroom: [90, 0, 0.14], p_glasstree: [90, 0xc8a0ff, 0.16] };
     const unpack = (v) => ((v & 255) << 16) | (v & 0xff00) | ((v >> 16) & 255);
-    const lit = (v, tint, q) => pack(sh(mix(unpack(v), tint, q * 0.5), q * 0.45));
+    // 이미 밝은 칸은 덜 밝힌다 (불빛이 여럿 겹쳐도 하얗게 타지 않게)
+    const lit = (v, tint, q0) => { const c = unpack(v), lum = (((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11) / 255, q = q0 * Math.max(0.15, 1 - lum * 1.1); return pack(sh(mix(c, tint, q * 0.5), q * 0.45)); };
     let nL = 0;
     for (const p of S.props) {
       const Lp = LIT[p.k];
@@ -1003,7 +1103,7 @@ export function* pixFine(ch, base, region, S) {
         for (let x = x0; x <= x1; x++) {
           const d2 = (x - cx) * (x - cx) + (y - cy) * (y - cy);
           if (d2 > r * r) continue;
-          const t = 1 - Math.sqrt(d2) / r, q = Math.round((Lp[2] * t * t + (H((x + X0) >> 1, (y + OY) >> 1, 131) - 0.5) * 0.08) * 8) / 8;
+          const t = 1 - Math.sqrt(d2) / r, q = Math.round((Lp[2] * t * t + (H((x + X0) >> 1, (y + OY) >> 1, 131) - 0.5) * 0.02) * 20) / 20;
           if (q <= 0) continue;
           const k = y * PW + x;
           if (wallBuf[k]) wallBuf[k] = lit(wallBuf[k], tint, q);

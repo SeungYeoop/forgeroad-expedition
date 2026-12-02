@@ -182,3 +182,10 @@
 - 배경 겹: scape.js (구역마다 색 · 아주 먼 풍경 · 안개 장막 · 가까운 줄, 멀수록 옅고 명암 폭이 좁다), 앞 풍경: scapefg.js (주인공 · 적과 겹치면 옅어짐), 광원 요철: moon.js
 - 외곽선: 주인공 · 적 = 거의 검은 선(ink.js · char.js) / 소품 = 자기 재질의 가장 어두운 색, 땅에 닿는 아랫선만 두 도트 / 바닥 = 선 없음(terrfine.js)
 - 검사: tools/inkcheck.mjs (몬스터 344종 가장자리 반투명 0), tools/depthshot.mjs (구역 화면)
+
+## 전 구역 잔디테일 (2026-12-03)
+- 사용자: "모든 맵의 디테일 살려줘 최대로 흠 없이" · "진짜 게임처럼, AI 같지 않게".
+- 지형(그림만, 충돌 그대로): `detailkits.js` 구역 24곳 꾸러미 · `terrdetail.js` 바위 결 12종 · `detailart.js` 바닥/천장/박힌 것/뒷벽 그림 97종 → `terrfine.js`가 칠한다. 자리는 세계 좌표 해시라 조각·띠 경계 이음매가 없다.
+- 소품: `propkits.js` 구역별 소품표 + 큰 물건 · `proppaint2.js` 큰 물건 18종 · `natgen.js placeProps`가 같은 물건이 900px 안에 다시 서지 않게 놓는다. main.js `decorate`의 공용 장식(흰 기둥·파란 수정·등불)은 자연 지형에서 끔.
+- 빛: 수정·버섯·주인공 빛을 낮추고, 이미 밝은 칸은 덜 밝힌다. 흰 바위 → 깎인 어두운 바위. 배경 구름은 층구름(bg3d `cloud`), 구름 발판도 어두운 단.
+- 확인: `tools/detailsheet.mjs`(그림판) · `tools/depthshot.mjs`(구역 화면) — 24구역 60fps, 오류 0.

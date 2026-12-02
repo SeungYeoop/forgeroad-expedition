@@ -75,6 +75,7 @@ const pn2 = (x, y, sx, sy, period, seed) => {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 };
 
+const vn = (x, y, sc, seed) => pn2(x, y, sc, sc, 1e5, seed);
 // ── 하늘 그라데이션 (디더링으로 띠 없이) ──
 export function sky(B, top, bot, mid) {
   for (let y = 0; y < B.h; y++) {
@@ -89,30 +90,22 @@ export function sky(B, top, bot, mid) {
 // ── 뭉게구름 (거점 화풍): 덩어리 높이를 부드럽게 더한 높이장 → 기울기 음영 + 붓 질감,
 //    가장자리도 붓 질감으로 들쭉날쭉, 왼쪽 위(빛 쪽) 가장자리는 밝은 테, 아래는 평평하고 하늘에 풀린다
 export function cloud(B, x, y, s, light, shade, a = 255, seed = 1) {
-  const R5 = [mix(light, 0xfffaf0, 0.75), mix(light, 0xffffff, 0.4), light, mix(light, shade, 0.5), shade];
-  const P = [], n = 7 + Math.floor(hash(seed, 9) * 5);
-  for (let k = 0; k < n; k++) {
-    const u = (k / (n - 1)) * 2 - 1, env = Math.cos(u * 1.3);
-    P.push([u * 36 * s + (hash(k, seed, 3) - 0.5) * 6 * s, -env * 10 * s - hash(seed, k) * 9 * s, (8 + env * 13 + hash(k, seed) * 5) * s]);
-  }
-  const x0 = Math.floor(-52 * s), y0 = Math.floor(-44 * s), GW = Math.ceil(104 * s), GH = Math.ceil(56 * s), S = new Float32Array(GW * GH);
-  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
-    let v = 0;
-    for (const [cx, cy, r] of P) { const d2 = ((x0 + i - cx) ** 2 + (y0 + j - cy) ** 2) / (r * r); d2 < 1 && (v += (1 - d2) ** 2 * r); }
-    S[j * GW + i] = v;
-  }
-  const at = (i, j) => (i < 0 || j < 0 || i >= GW || j >= GH ? 0 : S[j * GW + i]), TH = 1.1 * s, bot = 8 * s;
-  for (let j = 1; j < GH - 1; j++) for (let i = 1; i < GW - 1; i++) {
-    const v = at(i, j), X = Math.round(x + x0 + i), Y = Math.round(y + y0 + j), lj = y0 + j;
-    const br = (hash(X >> 1, Y >> 1, seed) - 0.5) * 0.9;
-    if (v < TH * (1 + br * 0.6) || lj > bot + Math.sin(X * 0.21 + seed) * 1.2) continue;
-    const gx = (at(i + 1, j) - at(i - 1, j)) / 2, gy = (at(i, j + 1) - at(i, j - 1)) / 2, gm = Math.hypot(gx, gy) + 0.5;
-    const facing = (gx * 0.55 + gy * 0.8) / gm, low = (lj + 30 * s) / (40 * s);
-    let I = facing * 0.55 + 0.62 - low * 0.85 + br * 0.3;
-    v < TH * 2.3 && facing > 0.12 && (I = 1);
-    const L = I > 0.6 ? 0 : I > 0.2 ? 1 : I > -0.2 ? 2 : I > -0.6 ? 3 : 4;
-    const fade = lj > bot - 6 * s ? Math.max(0.35, (bot - lj) / (6 * s)) : 1;
-    B.put(X, Y, R5[L], Math.round(a * fade));
+  // 층구름 (2026-12-03): 둥근 덩어리 대신 가로로 길게 풀린 결 + 위쪽 작은 뭉게, 밑과 양 끝은 성긴 붓결로 하늘에 스민다
+  const R5 = [mix(light, 0xfffaf0, 0.6), mix(light, 0xffffff, 0.25), light, mix(light, shade, 0.5), shade];
+  const hw = 62 * s, hu = 26 * s, hd = 9 * s;
+  for (let j = Math.floor(-hu); j <= hd; j++) for (let i = Math.floor(-hw); i <= hw; i++) {
+    const u = i / hw, X = Math.round(x + i), Y = Math.round(y + j);
+    // 윗선: 큰 봉우리 하나 + 잔 봉우리 (가운데가 높고 비대칭)
+    const pk = (hash(seed, 11) - 0.5) * 0.5, env = Math.max(0, 1 - Math.pow(Math.abs(u - pk * (1 - Math.abs(u))), 1.7)), bump = 0.5 + 0.32 * (vn(i, seed * 13, 15 * s, seed) - 0.5) * 2 + 0.2 * (vn(i, seed * 17, 6 * s, seed + 1) - 0.5) * 2;
+    const top = -hu * env * Math.max(0.12, bump), v = j < 0 ? (j - top) / Math.max(2, -top) : 1;
+    if (j < top) continue;
+    const end = 1 - Math.pow(Math.abs(u), 2.2), str = vn(i * 0.45, j * 2.6, 9 * s, seed + 2), low = j > 0 ? j / hd : 0;
+    const den = end * 1.5 - low * 1.15 + (str - 0.5) * 1.1;
+    if (den < 0.12) continue;
+    const lump = vn(i, j * 1.5, 11 * s, seed + 3) - 0.5 + (vn(i, j * 1.4, 5 * s, seed + 4) - 0.5) * 0.5;
+    let I = 0.75 - v * 1.15 + lump * 0.9 - u * 0.18 + (j - top < 2 ? 0.35 : 0);
+    const L = I > 0.6 ? 0 : I > 0.25 ? 1 : I > -0.1 ? 2 : I > -0.5 ? 3 : 4;
+    B.put(X, Y, R5[L], Math.round(a * Math.min(1, den * 1.5) * (den < 0.3 ? 0.55 : 1) * 0.86));
   }
 }
 // ── 면이 깎인 산맥: 능선 + 안쪽 주름(빛 면/그늘 면) + 눈 + 안개 ──

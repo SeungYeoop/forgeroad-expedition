@@ -198,7 +198,7 @@ function buildWeaponDef(item) {
     status: void 0,
     combo,
     critBonus: (o.critBonus ?? 0) + (mods.crit ?? 0),
-    special: { ...o.special, name: String(b.special ?? o.special.name).split(":")[0].slice(0, 14), power: o.special.power * (item.power ?? 1) * IT.gradeMult(item) },
+    special: { ...o.special, name: String(b.special ?? o.special.name).split(":")[0].slice(0, 14), desc: b.special ? String(b.special).split(":").slice(1).join(":").trim() || b.special : o.special.desc, power: o.special.power * (item.power ?? 1) * IT.gradeMult(item) }, // 설명 = 아이템 특수 설명 (원형 옛 설명 대신)
     look: ec ? { blade: mixc(o.look.blade, ec, 0.55), hilt: o.look.hilt, accent: ec } : { ...o.look },
     upgrade: { ...o.upgrade, perks: [] },
     frItem: item,

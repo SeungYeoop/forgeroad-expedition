@@ -11039,10 +11039,16 @@ class qn {
         "player",
         { hit: m },
         {
-          pierce: this.mods.pierce + (this.evolved("bow") ? 1 : 0),
+          pierce: E !== T.projectile ? 99 : this.mods.pierce + (this.evolved("bow") ? 1 : 0),
           scale: E !== T.projectile ? 0.75 : void 0,
           tint: this.evolved() ? ke[this.id].color : void 0,
-          onDone: a
+          // 차크람: 끝까지 날아가거나 벽에 닿으면 손으로 돌아오며 다시 벤다 (설명 "갈 때 80%, 올 때 80%")
+          onDone: E !== T.projectile
+            ? (n) => {
+                const dx = C.cx - n.x, dy = C.cy - n.y, L = Math.hypot(dx, dy);
+                L > 14 && C.host.projectiles.spawn({ ...E, speed: 520, life: Math.min(1.2, L / 520), ignoreTerrain: !0 }, n.x, n.y, Math.atan2(dy, dx), "player", { hit: m }, { pierce: 99, scale: 0.75 });
+              }
+            : a
             ? (n) => {
                 (C.host.fx.anim("explode", n.x, n.y, { scale: 1.4, tint: 16756832 }),
                   j.play("explosion", 0.5),

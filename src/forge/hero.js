@@ -10,6 +10,7 @@ import { PARTS as C } from "./char.js";
 import { MOVES, STEPS } from "./heropose.js";
 import { FAMILIES, FAM_OF, HIT_PICK } from "./heroatk.js";
 import { SWING, SWING_LAST, DASH_ATK_WINDOW, STEP, STEP_HIT } from "./balance.js";
+import { isBowArt } from "./weaponart.js";
 export { FAM_OF, DASH_ATK_WINDOW };
 
 export const HW = 48, HH = 48, OX = 8, OY = 16;
@@ -854,6 +855,8 @@ export function drawBowString(W, p, wp, hx, hy) {
   if (!sc || W.id !== "bow") return;
   const g = (W.bowG ??= sc.add.graphics().setDepth(20.5));
   g.clear();
+  // 활 동작을 빌린 활 아닌 무기(차크람)는 시위 없이 원래 그림 그대로
+  if (!isBowArt(W.def)) { ws.texture.key !== "w_bow" && ws.setTexture("w_bow"); return; }
   const I = ws.visible && bowInfo(sc);
   const want = I ? "w_bow_ns" : "w_bow";
   ws.texture.key !== want && sc.textures.exists(want) && ws.setTexture(want);

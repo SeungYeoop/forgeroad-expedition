@@ -222,6 +222,7 @@ export function makeHubArt(scene, ht, lt) {
 
 // 무기 스프라이트 다듬기: 외곽선 + 윗면 빛
 export function polishWeapon(buf) {
+  if (buf._wart) return buf; // 새 무기 그림은 캐릭터와 같은 외곽선 · 빛을 이미 가졌다
   buf.outline(OUT);
   buf.rimLight(0xffffff, 0.25);
   return buf;

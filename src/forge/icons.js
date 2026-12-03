@@ -1,6 +1,7 @@
 // 아이템 아이콘 (24x24 픽셀). 종류마다 바탕판 색이 다르고, 아이템마다 그림이 다르다.
 import * as IT from "./items.js";
 import { PAL } from "./vfx.js";
+import { hasWeaponArt, drawWeaponIcon } from "./weaponart.js";
 
 export const KIND_COL = { weapon: 0xe8743a, skill: 0x3aa0ff, magic: 0xb060ff, armor: 0x4ac46a, rune: 0xf0c040 };
 export const KIND_CSS = { weapon: "#ff9a5a", skill: "#6ab8ff", magic: "#c890ff", armor: "#7ae09a", rune: "#ffd860" };
@@ -241,6 +242,12 @@ export function bootIcons(scene, ht, lt) {
       B = new ht(24, 24);
       bare || plate(b.kind);
       try {
+        // 무기: 손에 든 그림(weaponart.js)과 같은 칸 그림을 눕혀서 — 외곽선까지 그려 둔다
+        if (b.kind === "weapon" && hasWeaponArt(id)) {
+          drawWeaponIcon(ht, id, 24, B);
+          lt(scene, `${bare ? "fa" : "fi"}_${id}`, B);
+          continue;
+        }
         if (b.kind === "weapon") (WD[id] ?? WD.W01)();
         else if (b.kind === "skill") (SD[id] ?? SD.S01)();
         else if (b.kind === "magic") {

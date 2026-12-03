@@ -237,6 +237,7 @@ function overlay(equip, scene) {
     const wd = buildWeaponDef(w);
     arch = IT.weaponArch(weaponPrimary(w))[0];
     Object.assign(R.ae[arch], wd);
+    R.ae[arch].art = weaponPrimary(w); // 손에 든 그림 = 그 아이템 고유 그림 (weaponart.js)
     try {
       scene?.textures && redrawTex(scene, `w_${arch}`, HUBART.polishWeapon(R.fn(R.ae[arch])));
     } catch (e) {}

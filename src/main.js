@@ -11020,7 +11020,8 @@ class qn {
   }
   fireProjectile(S, T) {
     const C = this.p,
-      E = T.projectile,
+      // 활 동작을 빌린 차크람: 화살 대신 손에 든 차크람 그림이 돌며 곧게 날아감
+      E = this.id === "bow" && !FG.isBowArt(this.def) && C.host.ph.textures.exists("w_bow") ? { ...T.projectile, sprite: "w_bow", spin: !0, gravity: 0, speed: 460, life: 0.85, radius: 7 } : T.projectile,
       R = C.cx + Math.cos(S.angle) * 10,
       h = C.body.y - 14 + Math.sin(S.angle) * 8,
       m = this.hitParams(T.power, T, S.dir);
@@ -11039,6 +11040,7 @@ class qn {
         { hit: m },
         {
           pierce: this.mods.pierce + (this.evolved("bow") ? 1 : 0),
+          scale: E !== T.projectile ? 0.75 : void 0,
           tint: this.evolved() ? ke[this.id].color : void 0,
           onDone: a
             ? (n) => {

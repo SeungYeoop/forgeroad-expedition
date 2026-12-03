@@ -57,6 +57,7 @@ import * as HERO from "./hero.js";
 import * as SKF from "./skillfx.js";
 import * as HF from "./hitfeel.js";
 export { HERO, SKF };
+export { isBowArt } from "./weaponart.js"; // 활 동작을 빌린 활 아닌 무기(차크람) 구별
 import { makeMobs } from "./mobs.js";
 import * as HUBART from "./hubart.js";
 import { paintDeco } from "./natdeco.js";

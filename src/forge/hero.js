@@ -727,9 +727,43 @@ export function swingStep(wid, E, idx, n) {
 }
 // 지금 공격의 장 · 그 장 안 진행(u) · 무기 각도 열쇠(앞 장 → 이 장). 계열이 없거나 아직 안 구웠으면 null
 const ease = (u) => 1 - (1 - u) * (1 - u);
+// ── 스킬 동작 (품질 계획 ② 2-5) ──
+//   p.skPose = { t, seq: [[칸, 번호, 초], ...] } — 칸: h0·h1·h2(타 0~5) · ch 버팀 · rl 놓음 · jp 점프 · ds 내지름 · sp 특수 · up 가장 높이 든 장 · dn 가장 낮게 내려친 장
+//   t는 glue.js skillTick이 게임 시간으로 늘린다 (멈춤 동안 멈춤). 차례가 끝나면 null
+const UPDN = new Map();
+function upDown(F) {
+  let r = UPDN.get(F);
+  if (r) return r;
+  let up = F.all[0], dn = F.all[0], ua = 9, da = -9;
+  for (const f of F.all) {
+    const a = POSES[f]?.w?.a;
+    if (a == null || POSES[f]?.w?.aim) continue;
+    a < ua && a > -3.3 && ((ua = a), (up = f));
+    a > da && a < 1.6 && ((da = a), (dn = f));
+  }
+  UPDN.set(F, (r = { up, dn }));
+  return r;
+}
+function skPoseFrame(F, P) {
+  let t = P.t;
+  for (const [k, i, d] of P.seq) {
+    if (t < d) {
+      if (k === "up" || k === "dn") return upDown(F)[k];
+      const L = k === "jp" ? [F.jump] : k[0] === "h" ? F.hits[Math.min(+k[1], F.hits.length - 1)] : k === "ch" ? F.charge : k === "rl" ? F.release : k === "ds" ? F.dash : k === "sp" ? (F.special.length ? F.special : F.release) : null;
+      return L ? L[Math.min(i, L.length - 1)] : null;
+    }
+    t -= d;
+  }
+  return null;
+}
+export function skPose(p, seq) {
+  p.skPose = { t: 0, seq, T: seq.reduce((a, s) => a + s[2], 0) };
+}
 export function atkFrame(W, p) {
   const fam = FAM_OF[W.id], F = FAM_F[fam];
   if (!F || !famReady(p, fam)) return null;
+  // 스킬 동작 (2-5 skillfx.js): 스킬이 정한 장 차례가 무기 동작보다 먼저
+  if (p.skPose) { const f = skPoseFrame(F, p.skPose); if (f != null) return { f, u: 1, from: f, slot: "skill" }; }
   const fr = p.host?.fr;
   // 모으기: 버팀 4장을 90ms마다 떨며 돌림 · 놓은 뒤 0.22초 놓음 2장
   if ((p.relT ?? 0) > 0) { const f = F.release[p.relT > 0.11 ? 0 : 1]; return { f, u: 1, from: f, slot: "release" }; }

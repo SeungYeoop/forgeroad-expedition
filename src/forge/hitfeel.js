@@ -20,7 +20,7 @@ function st(sc) {
 
 // 이 타격의 멈춤 길이 (초) — 상한 안에서 늘어나는 만큼만
 export function stopFor(sc, C, crit) {
-  const S = st(sc), w = H[weightOf(C.weaponId)], now = performance.now();
+  const S = st(sc), w = H[(C.hfw ?? weightOf(C.weaponId))], now = performance.now();
   let d = crit ? w.crit : C.heavy ? w.heavy : w.base;
   S.log = S.log.filter((e) => now - e.t < H.win * 1000);
   const used = S.log.reduce((a, e) => a + e.d, 0), cur = Math.max(0, sc.fx.hitstop);
@@ -35,7 +35,7 @@ export function onHit(sc, T, C, crit, shakeOn, numArgs) {
   dur > 0 && sc.fx.stop(dur);
   const spr = T.sprite;
   spr && !S.frozen.some((f) => f.spr === spr) && S.frozen.push({ spr, x: spr.x, dir: C.dir || 1, T, tick: S.tick });
-  const w = H[weightOf(C.weaponId)], px = crit || C.heavy ? w.push[1] : w.push[0];
+  const w = H[(C.hfw ?? weightOf(C.weaponId))], px = crit || C.heavy ? w.push[1] : w.push[0];
   const ang = C.ang ?? (C.dir < 0 ? Math.PI : 0) + (C.dir < 0 ? 1 : -1) * 0.25;
   // 멈춤이 끝나면 할 일 (여럿을 같이 때리면 가장 센 카메라 밀림 하나)
   const mat = matOf(T), ev = { x: T.body.x - (C.dir || 1) * 2, y: T.body.y - T.body.h / 2, ang, mat, crit, ground: T.body.onGround ? T.body.y : null };
@@ -44,7 +44,7 @@ export function onHit(sc, T, C, crit, shakeOn, numArgs) {
   S.armed.evs.length < 6 && S.armed.evs.push(ev);
   shakeOn && px > S.armed.push && ((S.armed.push = px), (S.armed.dir = C.dir || 1));
   numArgs && S.nums.push({ T, args: numArgs, at: 0, hitT: performance.now() });
-  sc.__hfRec?.push({ k: "hit", w: weightOf(C.weaponId), weapon: C.weaponId, dur, crit, heavy: !!C.heavy, dir: C.dir || 1, t: performance.now() });
+  sc.__hfRec?.push({ k: "hit", w: (C.hfw ?? weightOf(C.weaponId)), weapon: C.weaponId, dur, crit, heavy: !!C.heavy, dir: C.dir || 1, t: performance.now() });
 }
 
 function post(S) {

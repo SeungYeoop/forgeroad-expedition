@@ -11620,7 +11620,7 @@ class qn {
     } else (this.ws.clearTint(), this.ws2.clearTint());
     if (
       (this.ws
-        .setVisible(!this.sheathed && !S.stow) // 귀환 중에는 무기를 집어넣는다 (glue sheathed) · 사다리·헤엄·상자 동작 중에도 숨김 (hero.js stow)
+        .setVisible(!this.sheathed && !S.stow && !S.wThrown) // 무기 투척(skillfx) 중 · 귀환 중에는 무기를 집어넣는다 (glue sheathed) · 사다리·헤엄·상자 동작 중에도 숨김 (hero.js stow)
         .setPosition(Math.round(v), Math.round(o))
         .setRotation(f(a))
         .setFlipY(T < 0)
@@ -11630,7 +11630,7 @@ class qn {
       // 쉴 때 둘째 무기는 뒷손에 (hero.js 뒷손 좌표)
       const c = d || this.sp || AP ? e : S.body.x + (T > 0 ? hb[0] - 24 : 23 - hb[0]);
       this.ws2
-        .setVisible(!this.sheathed && !S.stow)
+        .setVisible(!this.sheathed && !S.stow && !S.wThrown)
         .setPosition(Math.round(c), Math.round(d || this.sp || AP ? r : S.body.y - 48 + hb[1]))
         .setRotation(f(i))
         .setFlipY(T < 0)
@@ -18491,7 +18491,7 @@ class Er extends zt.Scene {
     const i = o ? "#a0a0a0" : t ? "#ffd84a" : (Yn[C.element] ?? "#ffffff");
     if (
       // 무기 · 특수 타격은 타격 순서(hitfeel.js): 무게별 멈춤 · 적 떨림 · 멈춤 끝 파편 · 카메라 밀림 · 숫자 +60ms
-      (C.source === "weapon" || C.source === "special"
+      (C.source === "weapon" || C.source === "special" || C.hfw
         ? HF.onHit(this, T, C, t, !!it.data.settings.shake, [0, 0, o ? `${n}` : t ? `${n}!` : `${n}`, i, t])
         : this.fx.number(T.body.x, T.body.y - T.body.h - 2, o ? `${n}` : t ? `${n}!` : `${n}`, i, t),
       o
@@ -18499,13 +18499,13 @@ class Er extends zt.Scene {
           this.fx.burst("spark", T.body.x - (C.dir * T.body.w) / 2, T.body.y - T.body.h / 2, 6, 13687039))
         : (j.play(t ? "crit" : "hit", C.heavy ? 1.3 : 1),
           // 무기 · 특수 타격의 섬광은 재질별 (hitfeel.js flash) — 그 밖의 피해만 옛 별빛
-          C.source === "weapon" || C.source === "special" ||
+          C.source === "weapon" || C.source === "special" || C.hfw ||
             this.fx.anim("hitspark", T.body.x - C.dir * 3, T.body.y - T.body.h / 2, {
               scale: t ? 1.6 : 1,
               tint: t ? 16769120 : void 0,
             }),
           // 사방 불티는 무기 · 특수가 아닐 때만 (무기 타격은 멈춤 끝에 벤 방향 파편 — hitfeel.js)
-          C.source === "weapon" || C.source === "special" || this.fx.burst("spark", T.body.x, T.body.y - T.body.h / 2, t ? 10 : 5, t ? 16769120 : 16777215)),
+          C.source === "weapon" || C.source === "special" || C.hfw || this.fx.burst("spark", T.body.x, T.body.y - T.body.h / 2, t ? 10 : 5, t ? 16769120 : 16777215)),
       C.shake && this.fx.shake(C.shake),
       t && R.armorId === "abyss")
     ) {
@@ -19108,6 +19108,7 @@ class Er extends zt.Scene {
     this.player.shift(T);
     SPX.shift(T);
     HF.shift(this, T);
+    FG.SKF?.shift(this, T);
     DE.shift(this, T);
     for (const E of this.enemies) E.shift(T);
     ((C = this.boss) == null || C.shift(T), this.projectiles.shift(T), this.gold.shift(T), this.fx.shift(T));

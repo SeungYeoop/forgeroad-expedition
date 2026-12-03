@@ -11047,6 +11047,7 @@ class qn {
         idx: this.combo,
         total: t,
         a0: this.lastA ?? (Qn[this.id] ?? { a: 0 }).a, // 휘두름 앞 장의 시작 각도 = 바로 전까지 보이던 각도
+        vn: (this.vn = (this.vn ?? -1) + 1), // 공격 횟수: 한 타짜리 무기(활·석궁·지팡이)는 이걸로 그림 차례를 돈다
         dashAtk: this.combo === 0 && T.body.onGround && (T.dashFollowT ?? 9) < Vt.dashTime + FG.HERO.DASH_ATK_WINDOW, // 대시 뒤 첫 타는 찌르기 자세
       }),
       (this.cd = t),
@@ -11124,6 +11125,12 @@ class qn {
     C.t += S * Math.max(1, R * 0.9);
     const h = E.windup,
       m = E.active;
+    // 휘두름이 시작될 때 앞으로 내딛는다 (balance.js STEP: 한손 6 · 두손 9 · 찌르기 10 … px, 활은 물러나며 쏘기)
+    if (C.t >= h && !C.stepped) {
+      C.stepped = !0;
+      const v = FG.HERO.stepVel(this, C, Vt.decelGround), b = T.body, d = C.dir;
+      v && b.onGround && (b.vx = v > 0 ? d * Math.max(d * b.vx, v) : d * v);
+    }
     if (E.projectile) {
       (!C.fired && C.t >= h && ((C.fired = !0), this.fireProjectile(C, E)), C.t > h + 0.12 && (this.cur = null));
       return;
@@ -11776,9 +11783,10 @@ class qn {
         .setDepth(18);
     } else this.ws2.setVisible(!1);
     !AP && T < 0 && (d || this.sp) && ((this.ws.x = Math.round(2 * s - v)), l && (this.ws2.x = Math.round(2 * s - e)));
+    C === "bow" && FG.HERO.drawBowString(this, S, AP, this.ws.x, this.ws.y); // 활 시위·걸린 화살 (무기 자리·각도가 정해진 뒤)
   }
   destroy() {
-    (this.ws.destroy(), this.ws2.destroy(), this.smearG?.destroy());
+    (this.ws.destroy(), this.ws2.destroy(), this.smearG?.destroy(), this.bowG?.destroy());
   }
 }
 class _n {

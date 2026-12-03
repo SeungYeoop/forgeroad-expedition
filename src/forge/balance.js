@@ -115,5 +115,8 @@ export const DG_RANK = (tier) => [[2, 2], [2, 2], [2, 3], [3, 3], [4, 4], [4, 5]
 //   → 초당 피해량은 바뀌지 않는다 (합격선 ±5%). 마지막 타는 앞 ×1.35 · 뒤 ×1.4
 export const SWING = { one: [90, 70, 140], quick: [50, 50, 80], two: [190, 80, 240], thrust: [110, 60, 160], bow: [160, 0, 150], staff: [120, 60, 180] };
 export const SWING_LAST = { wind: 1.35, rec: 1.4 };
+// 휘두름이 시작될 때 앞으로 내딛는 거리(px, 음수 = 뒤로). STEP_HIT은 무기마다 타별로 덮어씀 (활: 반걸음 물러나 쏘기 · 석궁: 반동)
+export const STEP = { one: 6, quick: 5, two: 9, thrust: 10, bow: 0, staff: 3 };
+export const STEP_HIT = { bow: [0, -3, 0], crossbow: [-2] };
 export const ATK_BUFFER = 0.15; // 다음 공격 누름을 미리 받아 두는 시간(초)
 export const DASH_ATK_WINDOW = 0.3; // 대시가 끝나고 이 안에 치면 1타 대신 찌르기 자세

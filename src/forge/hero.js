@@ -9,7 +9,7 @@
 import { PARTS as C } from "./char.js";
 import { MOVES, STEPS } from "./heropose.js";
 import { FAMILIES, FAM_OF, HIT_PICK } from "./heroatk.js";
-import { SWING, SWING_LAST, DASH_ATK_WINDOW } from "./balance.js";
+import { SWING, SWING_LAST, DASH_ATK_WINDOW, STEP, STEP_HIT } from "./balance.js";
 export { FAM_OF, DASH_ATK_WINDOW };
 
 export const HW = 48, HH = 48, OX = 8, OY = 16;
@@ -701,11 +701,16 @@ export function ghostTex(p) {
 const STEP_CACHE = new Map();
 export function swingStep(wid, E, idx, n) {
   const fam = FAM_OF[wid];
-  if (!fam || !FAMILIES[fam] || E.projectile) return E;
+  if (!fam || !FAMILIES[fam]) return E;
   const key = wid + ":" + idx;
   let q = STEP_CACHE.get(key);
   if (q && q.src === E) return q.step;
   const r = SWING[fam], last = n >= 2 && idx === n - 1;
+  if (E.projectile) {
+    const step = { ...E }; // 쏘는 무기는 원래 발사 시점 그대로 (앞당김을 늘리면 초당 피해가 준다)
+    STEP_CACHE.set(key, { src: E, step });
+    return step;
+  }
   const w = r[0] * (last ? SWING_LAST.wind : 1), a = r[1], rc = r[2] * (last ? SWING_LAST.rec : 1), I = E.interval;
   const step = { ...E, windup: (I * w) / (w + a + rc), active: Math.max(0.04, (I * a) / (w + a + rc)) };
   STEP_CACHE.set(key, { src: E, step });
@@ -738,15 +743,23 @@ export function atkFrame(W, p) {
   if (!C) {
     const K = W._pk;
     if (!K || K.fam !== fam || W.cd <= 0 || Math.abs(p.body.vx) > 30 || !p.body.onGround) return (W._pk = null), null;
+    // 쏜 뒤(투사체)는 쉬는 시간 동안 뒤 두 장으로 활을 내린다 · 근접은 마지막 뒤 장을 든다
+    if (K.proj) {
+      const u = 1 - W.cd / Math.max(0.01, K.cd), i = u < 0.4 ? 4 : 5, f = F.hits[K.k][i];
+      return { f, key: f, from: F.hits[K.k][i - 1], u: i === 4 ? u / 0.4 : (u - 0.4) / 0.6, i, slot: "hit", aim: K.aim };
+    }
     const f = F.hits[K.k][5];
-    return { f, key: f, from: f, u: 1, i: 5, slot: "hit" };
+    return { f, key: f, from: f, u: 1, i: 5, slot: "hit", aim: K.aim };
   }
-  const E = C.step, h = E.windup, m = E.active, end = Math.max(h + m + 0.08, C.total * 0.92), t = C.t;
-  const n = W.def.combo.length, pk = HIT_PICK[W.id], k = pk ? pk[C.idx % pk.length] : C.idx === n - 1 && n >= 2 ? 2 : C.idx % 2;
-  const H = F.hits[k];
-  W._pk = { fam, k, cd: W.cd };
+  const E = C.step, h = E.windup, m = E.active, end = Math.max(h + m + 0.08, Math.min(C.total * 0.92, h + m + 0.25)), t = C.t;
+  const k = hitK(W, C), H = F.hits[k];
+  W._pk = { fam, k, cd: W.cd, aim: relAim(p, C.angle), proj: !!E.projectile };
   let i, u;
-  if (t < h) (i = t < h / 2 ? 0 : 1), (u = i ? (t - h / 2) / (h / 2) : t / (h / 2));
+  if (E.projectile) {
+    // 쏘기: 앞 두 장 → 놓음 두 장(0.06초씩, 공격은 놓고 0.12초 뒤 끝남) → 뒤 두 장은 쉬는 시간(cd) 동안 (위 _pk)
+    if (t < h) (i = t < h / 2 ? 0 : 1), (u = i ? (t - h / 2) / (h / 2) : t / (h / 2));
+    else (i = t < h + 0.06 ? 2 : 3), (u = Math.min(1, (t - h - (i === 2 ? 0 : 0.06)) / 0.06));
+  } else if (t < h) (i = t < h / 2 ? 0 : 1), (u = i ? (t - h / 2) / (h / 2) : t / (h / 2));
   else if (t < h + m) (i = t < h + m / 2 ? 2 : 3), (u = i === 2 ? (t - h) / (m / 2) : (t - h - m / 2) / (m / 2));
   else { const rec = Math.max(0.01, end - h - m), r0 = rec * 0.4; (i = t < h + m + r0 ? 4 : 5), (u = i === 4 ? (t - h - m) / r0 : (t - h - m - r0) / (rec - r0)); }
   u = Math.max(0, Math.min(1, u));
@@ -755,14 +768,30 @@ export function atkFrame(W, p) {
   if (C.dashAtk && i < 4) (f = i < 2 ? F.dash[0] : F.dash[1]), (from = i === 2 ? F.dash[0] : i ? f : null);
   // 공중에서 휘두르면 다리를 접은 점프 공격 자세 (무기 각도는 그 타의 것을 그대로)
   const air = !p.body.onGround && (i === 2 || i === 3);
-  return { f: air ? F.jump : f, key: f, from, u, i, slot: "hit", air };
+  return { f: air ? F.jump : f, key: f, from, u, i, slot: "hit", air, aim: relAim(p, C.angle) };
+}
+// 겨눈 각도(오른쪽을 볼 때 기준으로 바꿈)
+const relAim = (p, a) => (a === void 0 ? 0 : p.facing > 0 ? a : Math.PI - a);
+// 지금 타가 계열의 몇 번째 타 그림인가 (HIT_PICK: 배열 = 콤보 타 차례 · {by:"vn"} = 공격 횟수 차례)
+function hitK(W, C) {
+  const n = W.def.combo.length, pk = HIT_PICK[W.id];
+  if (pk) return Array.isArray(pk) ? pk[C.idx % pk.length] : pk.list[(C.vn ?? 0) % pk.list.length];
+  return C.idx === n - 1 && n >= 2 ? 2 : C.idx % 2;
+}
+// 휘두름이 시작될 때 내딛는 속도 (px → 속도: 땅 감속으로 그 거리만큼 미끄러지게)
+export function stepVel(W, C, decel) {
+  const fam = FAM_OF[W.id];
+  if (!FAM_F[fam] || !famReady(W.p, fam)) return 0;
+  const k = hitK(W, C), d = STEP_HIT[W.id]?.[k % STEP_HIT[W.id].length] ?? STEP[fam] ?? 0;
+  return Math.sign(d) * Math.sqrt(2 * decel * Math.abs(d));
 }
 // 무기 자리·각도(오른쪽을 볼 때 기준) — updateVisual이 쓴다. 손 좌표는 지금 몸 장의 손
 export function weaponPose(W, p) {
   const A = atkFrame(W, p);
   if (!A) return null;
+  const AIM = A.aim ?? 0, wa = (q) => (q.aim ? AIM : 0) + (q.a ?? 0);
   const P1 = POSES[A.key ?? A.f]?.w ?? {}, P0 = A.from !== null && A.from !== void 0 ? POSES[A.from]?.w ?? P1 : null;
-  const a0 = P0 ? P0.a ?? 0 : W.cur?.a0 ?? P1.a ?? 0;
+  const a0 = P0 ? wa(P0) : W.cur?.a0 ?? wa(P1);
   const u = A.slot === "hit" ? (A.i === 2 || A.i === 3 ? ease(A.u) : A.u) : 1;
   const lerp = (x, y) => x + (y - x) * u;
   const b0 = P0 ? P0.a2 ?? 0 : P1.a2 ?? 0, s0 = P0 ? P0.sx ?? 1 : P1.sx ?? 1;
@@ -777,8 +806,75 @@ export function weaponPose(W, p) {
   };
   // 건틀릿은 주먹이라 무기 각도를 0.4배만 (쌍검과 같은 계열 장을 쓴다)
   const gk = W.id === "gauntlet" ? 0.4 : 1;
-  const a = ground(hand, lerp(a0, P1.a ?? 0) * gk), a2 = ground(handB, lerp(b0, P1.a2 ?? 0) * gk);
-  return { f: fi, a, a2, sx, back: !!P1.back, hand, handB, swing: A.slot === "hit" && (A.i === 2 || A.i === 3), aFrom: ground(hand, a0), i: A.i, u: A.u };
+  const a = ground(hand, lerp(a0, wa(P1)) * gk), a2 = ground(handB, lerp(b0, P1.a2 ?? 0) * gk);
+  return { f: fi, a, a2, sx, back: !!P1.back, hand, handB, swing: A.slot === "hit" && (A.i === 2 || A.i === 3), aFrom: ground(hand, a0), i: A.i, u: A.u, nock: P1.nock, draw: P1.draw, loose: P1.loose };
+}
+let BOWI = null;
+// 시위 없는 빈 활 그림(w_bow_ns): 시위(밝은 세로줄)와 그 외곽선, 시위와 활대 사이에 칠해진 어두운 칸을 지우고
+//   활대 안쪽 외곽선 한 칸만 남긴다. 시위는 drawBowString이 선으로 (당김·떨림)
+function bowInfo(sc) {
+  const T = sc.textures, src = T.exists("w_bow") && T.get("w_bow"), fr = src && src.get();
+  if (!fr) return null;
+  const img = fr.source.image;
+  if (BOWI && BOWI.img === img && T.exists("w_bow_ns")) return BOWI;
+  const cv = document.createElement("canvas");
+  cv.width = fr.cutWidth, cv.height = fr.cutHeight;
+  const g = cv.getContext("2d");
+  g.drawImage(img, fr.cutX, fr.cutY, fr.cutWidth, fr.cutHeight, 0, 0, fr.cutWidth, fr.cutHeight);
+  const D = g.getImageData(0, 0, cv.width, cv.height), W = cv.width, H = cv.height, k4 = (x, y) => (y * W + x) * 4;
+  const A = (x, y) => D.data[k4(x, y) + 3], lum = (x, y) => (D.data[k4(x, y)] + D.data[k4(x, y) + 1] + D.data[k4(x, y) + 2]) / 3;
+  // 시위 = 왼쪽 여섯 줄 중 밝은 칸이 가장 많은 세로줄
+  let col = 0, best = -1;
+  for (let x = 0; x < Math.min(6, W); x++) { let n = 0; for (let y = 0; y < H; y++) A(x, y) && lum(x, y) > 150 && n++; n > best && ((best = n), (col = x)); }
+  let top = 0, bot = H - 1;
+  while (top < H - 1 && !(A(col, top) && lum(col, top) > 150)) top++;
+  while (bot > 0 && !(A(col, bot) && lum(col, bot) > 150)) bot--;
+  const k = k4(col, Math.floor((top + bot) / 2)), color = (D.data[k] << 16) | (D.data[k + 1] << 8) | D.data[k + 2];
+  for (let y = top + 1; y < bot; y++) {
+    // 활대(밝은 칸)가 시작되는 곳 바로 앞 외곽선 한 칸만 남기고 왼쪽을 비운다
+    let limb = -1;
+    for (let x = col + 1; x < W; x++) if (A(x, y) && lum(x, y) > 60) { limb = x; break; }
+    if (limb < 0) continue;
+    for (let x = 0; x <= limb - 2; x++) D.data[k4(x, y) + 3] = 0;
+  }
+  g.putImageData(D, 0, 0);
+  T.exists("w_bow_ns") && T.remove("w_bow_ns");
+  T.addCanvas("w_bow_ns", cv);
+  return (BOWI = { img, col, top, bot, W, H, color: color || 0xd8d0c0 });
+}
+//   게임 속 활은 늘 빈 활 + 선 시위: 쉴 때 곧게 · 걸기 1칸 · 당김 = 뒷손까지 V자 + 화살 · 놓은 직후 떨림
+export function drawBowString(W, p, wp, hx, hy) {
+  const ws = W.ws, sc = ws?.scene;
+  if (!sc || W.id !== "bow") return;
+  const g = (W.bowG ??= sc.add.graphics().setDepth(20.5));
+  g.clear();
+  const I = ws.visible && bowInfo(sc);
+  const want = I ? "w_bow_ns" : "w_bow";
+  ws.texture.key !== want && sc.textures.exists(want) && ws.setTexture(want);
+  if (!I) return;
+  g.setDepth(ws.depth + 0.1);
+  const T = p.facing, ang = ws.rotation, c = Math.cos(ang), s = Math.sin(ang), fy = T < 0 ? -1 : 1, sx = ws.scaleX;
+  const pt = (lx, ly) => [hx + c * lx * sx - s * ly * fy, hy + s * lx * sx + c * ly * fy];
+  const lx = I.col + 0.5 - ws.originX * I.W, t = pt(lx, I.top + 0.5 - ws.originY * I.H), b = pt(lx, I.bot + 0.5 - ws.originY * I.H);
+  g.lineStyle(1, I.color, 1);
+  if (wp?.draw) {
+    const bx = p.body.x + (T > 0 ? wp.handB[0] - 24 : 23 - wp.handB[0]) + 0.5, by = p.body.y - 48 + wp.handB[1] + 0.5;
+    g.lineBetween(t[0], t[1], bx, by), g.lineBetween(bx, by, b[0], b[1]);
+    // 걸린 화살: 뒷손에서 활을 지나 6칸 더 (겨눈 방향)
+    const L = Math.hypot(hx - bx, hy - by) + 6, ux = c * sx, uy = s;
+    g.lineStyle(1, 0x8a6a44, 1).lineBetween(bx, by, bx + ux * L, by + uy * L);
+    g.fillStyle(0xe6e8ee, 1).fillRect(Math.round(bx + ux * L) - 1, Math.round(by + uy * L) - 1, 2, 2);
+    g.fillStyle(0xd8d0c0, 1).fillRect(Math.round(bx + ux * 2) - 1, Math.round(by + uy * 2) - 1, 2, 1);
+    return;
+  }
+  const mx = (t[0] + b[0]) / 2, my = (t[1] + b[1]) / 2, j = wp?.loose ? (Math.floor(sc.time.now / 40) % 2 ? 1 : -1) : wp?.nock ? -1 : 0;
+  const ox = -c * sx * j, oy = -s * j;
+  g.lineBetween(t[0], t[1], mx + ox, my + oy), g.lineBetween(mx + ox, my + oy, b[0], b[1]);
+  if (wp?.nock) {
+    const L = 16;
+    g.lineStyle(1, 0x8a6a44, 1).lineBetween(mx + ox, my + oy, mx + ox + c * sx * L, my + oy + s * L);
+    g.fillStyle(0xe6e8ee, 1).fillRect(Math.round(mx + ox + c * sx * L) - 1, Math.round(my + oy + s * L) - 1, 2, 2);
+  }
 }
 // 휘두름 잔상: 휘두름 두 장 동안, 앞 장 각도 → 지금 각도 사이를 칼끝 쪽 초승달로 메운다 (화면에 0.07초 남음)
 export function drawSmear(W, p, wp, hx, hy) {
@@ -793,8 +889,8 @@ export function drawSmear(W, p, wp, hx, hy) {
   if (Math.abs(a1 - a0) < 0.15) return;
   const N = 10, pts = [];
   for (let k = 0; k <= N; k++) { const a = a0 + ((a1 - a0) * k) / N, r = r0 + (r1 - r0) * Math.sin((k / N) * Math.PI * 0.5 + 0.2); pts.push([hx + Math.cos(a) * r1, hy + Math.sin(a) * r1, hx + Math.cos(a) * Math.min(r1 - 1, r), hy + Math.sin(a) * Math.min(r1 - 1, r)]); }
-  const fade = wp.i === 3 ? 1 - wp.u : 1;
-  g.fillStyle(0xfff2dc, 0.42 * fade);
+  const fade = wp.i === 3 ? 1 - wp.u : 1, staff = FAM_OF[W.id] === "staff";
+  g.fillStyle(staff ? W.def?.look?.accent ?? 0xffc080 : 0xfff2dc, (staff ? 0.5 : 0.42) * fade);
   g.beginPath();
   pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y)));
   for (let k = N; k >= 0; k--) g.lineTo(pts[k][2], pts[k][3]);

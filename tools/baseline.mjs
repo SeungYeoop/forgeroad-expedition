@@ -104,14 +104,16 @@ try {
         let tot = 0, gt0 = sc.run.time;
         // 주인공 자리·방향 고정: 콤보의 앞 내딛음으로 허수아비를 지나쳐 반대쪽을 보고 헛치는 일을 막는다
         const px0 = p.body.x;
-        const onU = (t, C) => { tot += Math.min(0.05, C / 1e3) * sc.timeScale; p.body.x = px0; p.body.vx = 0; p.facing = 1; };
+        // 다른 적은 계속 지우고 경험치를 막는다: 빗나간 화살이 뒤쪽 몬스터를 잡아 레벨이 오르면 한 발 피해가 무기 순서마다 달라진다
+        sc.__gx ??= sc.gainXp; sc.gainXp = () => {};
+        const onU = (t, C) => { tot += Math.min(0.05, C / 1e3) * sc.timeScale; p.body.x = px0; p.body.vx = 0; p.facing = 1; for (const x of sc.enemies) x !== e && !x.dead && x.remove?.(); };
         sc.events.on("update", onU);
         window.__B.aim = e; window.__B.attack = 1;
         const t0 = performance.now();
         while (sc.run.time - gt0 < ${Number(process.env.DUR ?? 20)} && performance.now() - t0 < 180000) await new Promise((r) => setTimeout(r, 100));
         window.__B.attack = 0; window.__B.aim = null;
         const g = sc.run.time - gt0;
-        sc.events.off("update", onU); sc.hitTarget = sc.__hT; e.remove?.();
+        sc.events.off("update", onU); sc.hitTarget = sc.__hT; sc.gainXp = sc.__gx; e.remove?.();
         return { weapon: ${JSON.stringify(wid)}, gameSec: Math.round(g * 100) / 100, withStopSec: Math.round(tot * 100) / 100, hits: R.hits, dps: Math.round((R.dmg / g) * 10) / 10, dpsWithStop: Math.round((R.dmg / tot) * 10) / 10, perHit: Math.round((R.dmg / Math.max(1, R.hits)) * 10) / 10 };
       })()`);
       console.log(JSON.stringify(r));

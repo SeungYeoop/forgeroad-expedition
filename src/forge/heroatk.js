@@ -253,9 +253,124 @@ const THRUST = {
   ]),
 };
 
-export const FAMILIES = { one: ONE, quick: QUICK, two: TWO, thrust: THRUST };
+// ── 활 (활·석궁): 무기 각도 = 겨눈 방향 (w.aim). 시위는 hero.js drawBowString이 그린다 ──
+//   w.nock = 화살을 걸고 아직 안 당김 · w.draw = 끝까지 당김(뺨까지) · w.loose = 놓은 직후(시위 떨림)
+//   w.free = 겨눈 방향과 상관없이 이 각도 (석궁을 내려 장전)
+//   타: 0 = 빠른 쏘기 · 1 = 반걸음 물러나 쏘기 · 2 = 무릎 꿇고 강하게 (활은 쏠 때마다 차례로) · 3 = 석궁(어깨에 대고 쏨 → 튀어 오름 → 내려 장전)
+const BW_B = { ff: [4, 0], bf: [-4, 0], dy: 1, sb: 2, w: { aim: 1, a: 0 } };
+const KN = { dy: 5, sq: 1, lean: 1, ff: [4, 0], bf: [-6, 0], bt: 0 };
+const BOW = {
+  hits: [
+    seq(BW_B, [
+      { fa: [7, 0], ba: [5, 0], w: { nock: 1 } },
+      { lean: -1, hd: [-1, 0], fa: [8, -1], ba: [-2, -3], w: { draw: 1 } },
+      { lean: -1, fa: [8, -1], ba: [-4, -3], w: { loose: 1 } },
+      { fa: [8, -1], ba: [-3, -1], w: { loose: 1 } },
+      { fa: [7, 0], ba: [1, 2] },
+      { fa: [5, 2], ba: [1, 4], w: { aim: 0, free: 1, a: 0.25 } },
+    ]),
+    seq(BW_B, [
+      { lean: -1, dy: 2, fa: [6, 1], ba: [4, 1], bf: [-6, 0], w: { nock: 1 } },
+      { lean: -2, dy: 2, hd: [-1, 0], fa: [8, -1], ba: [-2, -3], bf: [-7, 0], ff: [2, 0], w: { draw: 1 } },
+      { lean: -2, dy: 1, fa: [8, -1], ba: [-4, -3], bf: [-7, 0], ff: [2, 0], w: { loose: 1 } },
+      { lean: -2, dy: 1, fa: [8, -1], ba: [-3, -1], bf: [-7, 0], ff: [2, 0], w: { loose: 1 } },
+      { lean: -1, dy: 1, fa: [7, 0], ba: [1, 2], bf: [-6, 0] },
+      { fa: [5, 2], ba: [1, 4], w: { aim: 0, free: 1, a: 0.25 } },
+    ]),
+    seq(BW_B, [
+      { ...KN, dy: 3, sq: 0, bt: 1, fa: [6, 0], ba: [4, 0], w: { nock: 1 } },
+      { ...KN, hd: [-1, 0], fa: [8, -2], ba: [-2, -4], w: { draw: 1 } },
+      { ...KN, fa: [8, -2], ba: [-5, -3], w: { loose: 1 } },
+      { ...KN, fa: [8, -2], ba: [-4, -1], w: { loose: 1 } },
+      { ...KN, fa: [7, 0], ba: [1, 2] },
+      { ...KN, dy: 3, sq: 0, bt: 1, fa: [5, 2], ba: [1, 4], w: { aim: 0, free: 1, a: 0.25 } },
+    ]),
+    // 석궁: 개머리를 어깨에 대고(앞손 = 손잡이) 뒷손이 바로 뒤를 받친다
+    seq2(-3, { ff: [4, 0], bf: [-5, 0], dy: 1, w: { aim: 1, a: 0 } }, [
+      { fa: [5, 0], w: { a: 0.1 } },
+      { lean: -1, hd: [-1, 0], fa: [6, -1] },
+      { lean: -2, hd: [-1, -1], fa: [4, -2], bf: [-6, 0], w: { a: -0.28 } },
+      { lean: -1, fa: [5, -1], w: { a: -0.12 } },
+      { fa: [5, 1], w: { aim: 0, free: 1, a: 0.35 } },
+      { dy: 2, lean: 1, hd: [1, 1], fa: [4, 3], w: { aim: 0, free: 1, a: 0.7 } },
+    ]),
+  ],
+  jump: seq(BW_B, [{ dy: -1, fa: [8, -1], ba: [-2, -3], ff: [4, 4], bf: [-1, 3], ft: 0, bt: 0, w: { draw: 1 } }]),
+  dash: seq(BW_B, [
+    { lean: 1, dy: 3, fa: [7, 1], ba: [4, 1], bf: [-6, 0], w: { nock: 1 } },
+    { lean: 2, dy: 2, fa: [8, -1], ba: [-2, -3], ff: [6, 0], bf: [-6, 0], w: { draw: 1 } },
+  ]),
+  charge: seq(BW_B, [
+    { lean: -1, hd: [-1, 0], fa: [8, -1], ba: [-2, -3], w: { draw: 1 } },
+    { lean: -1, ty: 1, hd: [-1, 0], fa: [8, -1], ba: [-2, -3], w: { draw: 1 } },
+    { lean: -1, hd: [-1, 1], fa: [8, -2], ba: [-3, -3], w: { draw: 1 } },
+    { lean: -1, ty: 1, hd: [-1, 1], fa: [8, -2], ba: [-3, -3], w: { draw: 1 } },
+  ]),
+  release: seq(BW_B, [
+    { lean: -2, fa: [8, -1], ba: [-4, -3], bf: [-6, 0], w: { loose: 1 } },
+    { lean: -1, fa: [8, -1], ba: [-4, -1], w: { loose: 1 } },
+  ]),
+  special: [],
+};
+
+// ── 지팡이: 1타 앞으로 밀기(겨눈 방향) · 2타 아래에서 쓸어 올리기 · 3타 두 손으로 땅 찍기. 머리의 빛이 궤적을 남긴다 ──
+const ST_B = { ff: [4, 0], bf: [-4, 0], dy: 1 };
+const STAFF = {
+  hits: [
+    seq(ST_B, [
+      { lean: -1, fa: [3, 1], w: { a: -0.6 } },
+      { lean: -2, hx: 1, fa: [1, 0], bf: [-5, 0], w: { a: -0.5 } },
+      { lean: 2, fa: [7, -1], ff: [6, 1], w: { aim: 1, a: -0.05 } },
+      { lean: 3, fa: [8, -1], ff: [6, 0], w: { aim: 1, a: 0 } },
+      { lean: 2, fa: [7, 0], ff: [5, 0], w: { aim: 1, a: 0.05 } },
+      { fa: [4, 2], w: { a: -0.9 } },
+    ]),
+    seq(ST_B, [
+      { dy: 3, fa: [2, 5], w: { a: 1.2 } },
+      { dy: 3, lean: -1, hx: 1, fa: [0, 6], bf: [-5, 0], w: { a: 1.7, back: 1 } },
+      { lean: 2, fa: [6, -2], ff: [6, 1], w: { a: -0.8 } },
+      { lean: 2, ty: -1, fa: [5, -6], ff: [6, 0], w: { a: -1.4 } },
+      { lean: 1, fa: [4, -6], w: { a: -1.5 } },
+      { fa: [4, 1], w: { a: -1.0 } },
+    ]),
+    seq2(-4, ST_B, [
+      { ty: -1, fa: [1, -7], w: { a: -1.9 } },
+      { ty: -2, lean: -2, hx: 1, fa: [-1, -7], bf: [-5, 0], w: { a: -2.3 } },
+      { lean: 2, dy: 2, fa: [5, -3], ff: [6, 1], w: { a: -0.2 } },
+      { lean: 3, dy: 4, sq: 1, fa: [7, 2], ff: [7, 0], bf: [-6, 0], w: { a: 1.1 } },
+      { lean: 3, dy: 4, sq: 1, fa: [7, 3], ff: [7, 0], bf: [-6, 0], w: { a: 1.2 } },
+      { lean: 1, dy: 2, fa: [4, 1], w: { a: -0.6 } },
+    ]),
+  ],
+  jump: seq(ST_B, [{ dy: -1, fa: [7, 0], ff: [4, 4], bf: [-1, 3], ft: 0, bt: 0, w: { aim: 1, a: 0 } }]),
+  dash: seq(ST_B, [
+    { lean: 1, dy: 3, fa: [2, 3], bf: [-6, 0], w: { a: 0.3 } },
+    { lean: 4, fa: [8, 0], ff: [8, 0], bf: [-6, 0], w: { aim: 1, a: 0 } },
+  ]),
+  charge: seq(ST_B, [
+    { ty: -1, fa: [2, -7], w: { a: -1.5 } },
+    { fa: [2, -6], w: { a: -1.5 } },
+    { ty: -1, hd: [0, -1], fa: [2, -7], w: { a: -1.55 } },
+    { hd: [0, -1], fa: [2, -6], w: { a: -1.55 } },
+  ]),
+  release: seq(ST_B, [
+    { lean: 3, fa: [8, -1], ff: [6, 0], w: { aim: 1, a: 0 } },
+    { lean: 2, fa: [7, 0], ff: [6, 0], w: { aim: 1, a: 0.05 } },
+  ]),
+  // 특수(폭발): 0 = 높이 치켜듦 · 1 = 겨눈 곳으로 내지름
+  special: seq(ST_B, [
+    { ty: -1, lean: -1, fa: [1, -7], w: { a: -1.6 } },
+    { lean: 3, fa: [8, -1], ff: [6, 0], w: { aim: 1, a: 0 } },
+  ]),
+};
+
+const overshoot = (F) => (F.hits.forEach((H) => (H[4] = { ...H[4], x: Math.max(H[4].x, H[3].x + 1) })), F);
+export const FAMILIES = Object.fromEntries(Object.entries({ one: ONE, quick: QUICK, two: TWO, thrust: THRUST, bow: BOW, staff: STAFF }).map(([k, F]) => [k, overshoot(F)]));
 // 무기마다 콤보 타 → 계열 타 (없으면 처음 타들은 0·1을 번갈아, 마지막 타는 2)
-export const HIT_PICK = { scythe: [1, 2] };
+//   by: "vn" 이면 콤보 타가 아니라 공격 횟수로 차례를 돈다 (한 타짜리 무기)
+export const HIT_PICK = { scythe: [1, 2], bow: { by: "vn", list: [0, 1, 2] }, crossbow: [3], staff: { by: "vn", list: [0, 1, 2] } };
+// 휘두름이 시작될 때 앞으로 내딛는 거리(px, 음수 = 뒤로) — 계열 기본값은 balance.js STEP, 여기는 타마다 덮어쓰기
+export const STEP_HIT = { bow: [0, -3, 0, -2] };
 // 두 손으로 쥐는 계열: 뒷손이 앞손에서 무기 방향으로 몇 칸에 있나 (검사 도구가 쓴다)
 export const GRIP2 = { two: G2, thrust: GT };
 // 무기 → 계열 (1-7에서 나머지를 채운다)

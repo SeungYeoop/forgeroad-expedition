@@ -115,7 +115,7 @@ export function bind(refs) {
 
 // ── 저장 ─────────────────────────────────────────────
 export const STARTER = {
-  weapon: [["W01", 60], ["W02", 150], ["W03", 150], ["W14", 180]],
+  weapon: BAL.SHOP_WEAPONS, // 기본 무기 16종 전부 (12/03)
   armor: [["A01", 60], ["A02", 140], ["A04", 120], ["A08", 160]],
   skill: [["S01", 50], ["S02", 120], ["S04", 120], ["S15", 140], ["S05", 160]],
   magic: [["M01", 50], ["M05", 140], ["M09", 140], ["M13", 140], ["M17", 140], ["M21", 140], ["M25", 160], ["M29", 160]],
@@ -5892,7 +5892,7 @@ function makeHubPanelsOld() {
     }
     list() {
       const k = this.kinds[this.tab];
-      return [...STARTER[k], ...(sd().shop ?? []).filter((x) => kindOf(x.key) === k).map((x) => [x.key, x.price])];
+      return [...STARTER[k], ...(sd().shop ?? []).filter((x) => kindOf(x.key) === k && !STARTER[k].some((y) => y[0] === x.key)).map((x) => [x.key, x.price])];
     }
     count() {
       return this.list().length;

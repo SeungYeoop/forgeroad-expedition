@@ -204,7 +204,7 @@ export function makeScreens(R, D) {
     // [저장 키, 골드, 기본 id]
     list() {
       const g = 1;
-      const ids = [...STARTER[this.kind].map((x) => x[0]), ...(sd().shop ?? []).filter((x) => kindOf(x.key) === this.kind).map((x) => x.key)];
+      const base = STARTER[this.kind].map((x) => x[0]), ids = [...base, ...(sd().shop ?? []).filter((x) => kindOf(x.key) === this.kind && !base.includes(x.key)).map((x) => x.key)]; // 발견해서 등록된 것과 겹치지 않게
       return ids.map((id) => [gkey(id, g), g === 1 && FREE.has(id) ? 0 : shopPrice(id, g), id]);
     }
     canPay(price) {

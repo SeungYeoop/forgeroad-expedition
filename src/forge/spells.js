@@ -1,13 +1,15 @@
 // 융합 마법 528종 전용 주문 — 설명에 적힌 그대로 움직이도록 하나하나 짠 연출.
 // 각 주문은 (A) => {...}. A는 아래 mk()가 만드는 주문 도구 묶음.
 import * as V from "./vfx.js";
+import * as SKF from "./skillfx.js";
+import * as PFX from "./pfx.js";
 import * as IT from "./items.js";
 import { BOOK1 } from "./book1.js";
 import { BOOK2 } from "./book2.js";
 import { BOOK3 } from "./book3.js";
 import { BOOK4 } from "./book4.js";
 
-const ADD = 1;
+const ADD = 0; // ② 2-7: 융합 마법도 빛 더하기 없이 보통 섞기 (도트 묶음과 같은 방식)
 const rnd = (a, b) => a + Math.random() * (b - a);
 const now = () => Date.now();
 const PI = Math.PI;
@@ -79,6 +81,17 @@ export function killHook(sc, T) {
 }
 
 // ── 주문 도구 ────────────────────────────────────────
+// 점선 타원 (② 2-7): 둘레를 2칸 칠 · 2칸 비움으로, 위 반은 밝은 색 · 아래 반은 짙은 색. 옛 굵은 빛 고리 대신
+function dots(g, x, y, r, c1, c2, rot = 0, sy = 0.75) {
+  const n = Math.max(12, Math.round(r * 0.9));
+  for (let i = 0; i < n; i++) {
+    if (i % 2) continue;
+    const a = rot + (i / n) * PI * 2, px = Math.round(x + Math.cos(a) * r), py = Math.round(y + Math.sin(a) * r * sy);
+    g.fillStyle(Math.sin(a) < 0 ? c1 : c2, 1).fillRect(px, py, 2, 1);
+  }
+  return g;
+}
+const PFX_BODY = new Set(["vp_orb", "vp_ball", "vp_flame"]);
 export function mkA(K) {
   const sc = K.sc, p = K.p;
   const d = p.facing;
@@ -107,7 +120,7 @@ export function mkA(K) {
   };
   A.snd = (k, v) => K.snd(k, v);
   A.shake = (n, ms) => sc.fx.shake(n, ms);
-  A.cam = (ms = 90, r = 255, g = 255, b = 255) => sc.cameras.main.flash(ms, r, g, b);
+  A.cam = (ms = 90) => ms >= 200 && SKF.dim(sc, 0.32, Math.min(260, ms)); // ② 2-7: 흰 섬광 대신 한순간 어둡게 (긴 것만)
   A.text = (x, y, s, col = "#ffffff") => sc.fx.text(x, y, s, col);
   A.puff = (type, x, y, n = 8, el) => V.puff(sc, type, A.E(el), x, y, n);
   A.imp = (x, y, s = 1, el) => V.impact(sc, A.E(el), x, y, s);
@@ -120,15 +133,35 @@ export function mkA(K) {
   A.trail = (x, y, el) => V.trailEl(sc, A.E(el), x, y);
   A.slash = (x, y, r, a0, a1, el, w = 7, dur = 220) => V.slash(sc, x, y, r, a0, a1, A.E(el), w, dur);
   A.img = (key, x, y, o = {}) => {
-    const s = V.track(sc, sc.add.image(x, y, sprOf(key)).setDepth(o.depth ?? 28), o.life ?? 12);
+    const k = sprOf(key);
+    // ② 2-7: 둥근 구 · 불덩이 · 공 몸 그림은 속성 도트 발사체(6장 반복)로 — 물들이지 않고 제 색
+    if (PFX_BODY.has(k)) {
+      const sz = (o.scale ?? 1) >= 2.4 ? 2 : (o.scale ?? 1) >= 1.3 ? 1 : 0;
+      const sp = V.track(sc, PFX.play(sc, V.pfxEl(A.E(o.el)), "proj", sz, x, y, { depth: o.depth ?? 28, dur: o.life ?? 12 }), o.life ?? 12);
+      sp.setScale = function () { return this; }; // 늘리지 않는다 (크기 3단계는 다시 그린 장)
+      o.alpha !== void 0 && sp.setAlpha(o.alpha);
+      return sp;
+    }
+    const s = V.track(sc, sc.add.image(x, y, k).setDepth(o.depth ?? 28), o.life ?? 12);
+    (k === "vx_glow" || k === "vx_soft") && s.setVisible(!1); // 둥근 빛 번짐은 그리지 않는다 (자리 · 크기 계산만 남김)
     o.tint !== 0 && s.setTint(o.tint ?? A.c(o.el)[o.shade ?? 2]);
-    o.add && s.setBlendMode(ADD);
+    if (k === "vx_ring") {
+      // 빛 고리 그림 → 같은 자리 · 크기 · 투명도를 따라가는 점선 고리 (그림은 숨김)
+      s.setVisible(!1);
+      const cc = A.c(o.el), c1 = o.tint ?? cc[1], g = sc.add.graphics().setDepth(s.depth);
+      const up = () => {
+        if (!s.active) return void (sc.events.off("postupdate", up), g.destroy());
+        const rx = 28 * Math.abs(s.scaleX), ry = 28 * Math.abs(s.scaleY);
+        dots(g.clear().setAlpha(s.alpha), s.x, s.y, rx, c1, cc[3] ?? cc[2], s.rotation, ry / Math.max(1, rx));
+      };
+      sc.events.on("postupdate", up);
+    }
     o.scale && s.setScale(o.scale);
     o.alpha !== void 0 && s.setAlpha(o.alpha);
     o.origin && s.setOrigin(...o.origin);
     return s;
   };
-  A.glow = (x, y, s = 1, el, a = 0.5) => A.img("glow", x, y, { add: 1, scale: s, alpha: a, el, shade: 2 });
+  A.glow = (x, y, s = 1, el, a = 0.5) => A.img("glow", x, y, { scale: s, alpha: a, el, shade: 2 }); // 숨긴 자리표시 (옛 호출이 위치 · 크기를 만짐)
   A.dark = (ms = 900, a = 0.55) => {
     const r = sc.add.rectangle(0, 0, 640, 360, 0x05020c, 0).setOrigin(0).setScrollFactor(0).setDepth(40);
     sc.tweens.add({ targets: r, fillAlpha: a, duration: 200, yoyo: !0, hold: ms, onComplete: () => r.destroy() });
@@ -172,7 +205,7 @@ export function mkA(K) {
   A.stCount = stCount;
   const freeze = (t, dur) => {
     t.statuses.apply({ type: "freeze", chance: 1, dur }, 0);
-    sc.fx.anim("iceburst", t.body.x, t.body.y - t.body.h / 2, { scale: 0.9 });
+    PFX.play(sc, "ice", "burst", 1, t.body.x, t.body.y - t.body.h / 2), SKF.spike(sc, t.body.x, t.body.y, 14, { ice: !0 });
   };
   A.st = (t, S, dmg = 0) => {
     if (!t || t.dead || !S) return;
@@ -260,7 +293,7 @@ export function mkA(K) {
     const el = A.E(o.el);
     const c = A.c(el), s = r / 40;
     V.impact(sc, el, x, y, Math.min(3, s));
-    sc.fx.anim("explode", x, y, { scale: (r / 22) * 0.7, tint: c[1], blend: !0 });
+    SKF.dust(sc, x, A.gy(x, y), Math.min(10, 3 + Math.round(s * 2)), { sp: Math.min(2, 0.8 + s * 0.4) });
     V.ring(sc, x, y, r * 1.25, c[1], 400);
     V.flash(sc, x, y, r * 1.1, c[2], 280);
     sc.fx.shake(Math.min(9, 1.5 + s * 2));
@@ -368,7 +401,7 @@ export function mkA(K) {
     const c = A.c(el);
     const go = () => {
       const R = o.r ?? 70;
-      const warn = o.warn === 0 ? null : A.img("vt_sigil", x, gy, { tint: c[2], add: 1, depth: 9, alpha: 0.7, life: 4 }).setScale((R / 40) * K.size, (R / 160) * K.size);
+      const warn = o.warn === 0 ? null : A.img("vt_sigil", x, gy, { tint: c[2], depth: 9, alpha: 0.5, life: 4 }).setScale((R / 40) * K.size, (R / 160) * K.size);
       warn && sc.tweens.add({ targets: warn, angle: 360, duration: 1200 });
       const dx = o.dx ?? (o.spr === "spear" || o.spr === "crystal" || o.spr === "wall" || o.spr === "tomb" ? 0 : -d * 150);
       const sx = x + dx, sy = gy - (o.h ?? 330);
@@ -394,7 +427,7 @@ export function mkA(K) {
     const c = A.c(el);
     const gy = o.gy ?? A.gy(x, o.y);
     const w = (o.w ?? 14) * K.size, H = o.h ?? 320;
-    const warn = o.warn === 0 ? null : A.img("vt_sigil", x, gy, { tint: c[1], add: 1, depth: 9, alpha: 0.8, life: 4 }).setScale(w / 16, w / 60);
+    const warn = o.warn === 0 ? null : A.img("vt_sigil", x, gy, { tint: c[2], depth: 9, alpha: 0.55, life: 4 }).setScale(w / 16, w / 60);
     warn && sc.tweens.add({ targets: warn, angle: 180, duration: o.delay ?? 320 });
     A.later(o.delay ?? 320, () => {
       warn?.destroy();
@@ -519,7 +552,7 @@ export function mkA(K) {
       e.a += dt * (o.spd ?? 4.5);
       const C = o.center ? o.center(e) : { x: p.cx, y: p.cy };
       const R = (typeof o.R === "function" ? o.R(e) : o.R ?? 42) * K.size;
-      ringG && ringG.clear().lineStyle(3, c[2], 0.5).strokeEllipse(C.x, C.y, R * 2, R * 1.6).lineStyle(1, c[1], 0.9).strokeEllipse(C.x, C.y, R * 2, R * 1.6);
+      ringG && dots(ringG.clear(), C.x, C.y, R, c[1], c[3] ?? c[2], e.a * 0.5, 0.8);
       orbs.forEach((s, i) => {
         if (!s.active || e.gone[i]) return;
         const a = e.a * (o.rev && i % 2 ? -1 : 1) + (i / n) * PI * 2 + (o.phase ?? 0);
@@ -594,9 +627,7 @@ export function mkA(K) {
       g.clear();
       for (let k = 0; k < (o.layers ?? 1); k++) {
         const rr = R * (1 - k * 0.22);
-        g.lineStyle(6, c[3] ?? c[2], 0.25).strokeEllipse(C.x, C.y, rr * 2, rr * 1.5);
-        g.lineStyle(3, c[2], 0.7).strokeEllipse(C.x, C.y, rr * 2, rr * 1.5);
-        g.lineStyle(1, c[0], 0.9).strokeEllipse(C.x, C.y, rr * 2, rr * 1.5);
+        dots(g, C.x, C.y, rr, k ? c[2] : c[1], c[3] ?? c[2], e.a * (k % 2 ? -0.6 : 0.6), 0.75);
       }
       for (let k = 0; k < 4; k++) {
         const a = e.a * (k % 2 ? -1 : 1) + rnd(0, PI * 2);
@@ -665,7 +696,7 @@ export function mkA(K) {
       A.later(i * (o.step ?? 60), () => {
         const x = x0 + dir * i * (o.gap ?? 22);
         const gy = A.gy(x, o.y);
-        sc.fx.anim(ice ? "icespike" : "rockspike", x, gy - 16 * (o.s ?? 1.3), { scale: (o.s ?? 1.3) * K.size, tint: o.tint ?? c[1], depth: 24 });
+        SKF.spike(sc, x, gy, Math.round(22 * (o.s ?? 1.3) * K.size), { ice, el });
         A.puff(ice ? "shard" : "rock", x, gy, 5, el);
         A.puff("smoke", x, gy, 2, el);
         for (const t of K.trect(x - 14, x + 14, gy - 46, gy + 4, o.multi ? null : seen)) (seen.add(t), A.hit(t, o.m ?? 0.7, { up: 260, kb: 50, ...o }), o.hit?.(t, x, gy));
@@ -703,15 +734,17 @@ export function mkA(K) {
     const c = A.c(el);
     const R0 = (o.r ?? 100) * K.size;
     const core = V.track(sc, sc.add.circle(x, y, (o.core ?? 9) * K.size, o.coreCol ?? 0x000000).setDepth(29), 30);
-    const halo = A.img("vx_ring", x, y, { tint: c[2], add: 1, scale: 0.6 * K.size, life: 30 });
+    const halo = A.img("vx_ring", x, y, { tint: c[2], scale: 0.6 * K.size, life: 30 }).setVisible(!1);
+    const hg = V.track(sc, sc.add.graphics().setDepth(28), 30);
     const e = { dur: o.dur ?? 3, x, y, tk: 0, upd: (e, dt) => {
       o.move?.(e, dt);
       core.setPosition(e.x, e.y);
       halo.setPosition(e.x, e.y).setRotation(halo.rotation + dt * 4).setScale((0.6 + Math.sin(sc.time.now / 90) * 0.06) * K.size * (o.hs ?? 1));
+      dots(hg.clear(), e.x, e.y, 18 * halo.scaleX, c[1], c[3] ?? c[2], halo.rotation);
       for (let k = 0; k < 3; k++) {
         const a = rnd(0, 6.28), r = rnd(30, R0);
-        const s = sc.add.image(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r * 0.7, "vx_soft").setTint(k % 2 ? c[1] : c[2]).setBlendMode(ADD).setDepth(28).setScale(0.6);
-        sc.tweens.add({ targets: s, x: e.x, y: e.y, scale: 0.1, duration: 380, ease: "Quad.easeIn", onComplete: () => s.destroy() });
+        const s = sc.add.image(Math.round(e.x + Math.cos(a) * r), Math.round(e.y + Math.sin(a) * r * 0.7), "vx_px").setTint(k % 2 ? c[1] : c[2]).setDepth(28);
+        sc.tweens.add({ targets: s, x: e.x, y: e.y, duration: 380, ease: "Quad.easeIn", onComplete: () => s.destroy() });
       }
       for (const t of K.tin(e.x, e.y, R0)) t.kind !== "boss" && ((t.body.vx += Math.sign(e.x - t.body.x) * (o.force ?? 1000) * dt), o.lift && (t.body.vy = Math.min(t.body.vy, (e.y - t.body.y) * 3)));
       e.tk -= dt;
@@ -725,6 +758,7 @@ export function mkA(K) {
     }, end: (e) => {
       core.destroy();
       halo.destroy();
+      hg.destroy();
       if (o.boom) A.boom(e.x, e.y, o.boom, o.bm ?? 1.6, { el, cam: 1 });
       o.end?.(e.x, e.y, e);
     } };
@@ -749,7 +783,7 @@ export function mkA(K) {
       g.clear();
       for (let k = 0; k < 10; k++) {
         const u = k / 10, yy = gy - u * H, w = 6 + u * 22 * sz, a = e.t2 * 14 + k;
-        g.lineStyle(2, k % 2 ? c[1] : c[2], 0.7).strokeEllipse(e.x + Math.sin(a * 0.5) * 3, yy, w * 2, 6 + u * 4);
+        dots(g, e.x + Math.sin(a * 0.5) * 3, yy, w, k % 2 ? c[1] : c[2], c[3] ?? c[2], a * 0.4, (3 + u * 2) / w); // ② 2-7: 점선 고리
       }
       for (let k = 0; k < 3; k++) {
         const u = Math.random();
@@ -774,7 +808,7 @@ export function mkA(K) {
     const dd = o.dir ?? p.facing, w = (o.w ?? 130) * K.size;
     const x0 = o.x ?? p.cx, y0 = o.y ?? p.cy;
     for (let i = 0; i < 30; i++) {
-      const s = A.img("vx_streak", x0 + rnd(0, 24) * dd, y0 + rnd(-28, 18), { add: 1, el, shade: i % 2 ? 1 : 2, life: 2 }).setFlipX(dd < 0).setScale(rnd(1, 2.2), 1);
+      const s = A.img("vx_px", x0 + rnd(0, 24) * dd, y0 + rnd(-28, 18), { el, shade: i % 2 ? 1 : 2, life: 2 }).setOrigin(dd > 0 ? 1 : 0, 0.5).setScale(Math.round(rnd(3, 9)), 0.5);
       sc.tweens.add({ targets: s, x: s.x + dd * rnd(w * 0.6, w * 1.1), alpha: 0, duration: rnd(260, 480), onComplete: () => s.destroy() });
     }
     for (let i = 0; i < 12; i++) A.puff(o.fx ?? "leaf", x0 + dd * rnd(10, w), y0 + rnd(-24, 16), 1, o.fxEl ?? el);
@@ -790,7 +824,7 @@ export function mkA(K) {
     const x = o.x ?? p.cx, gy = o.gy ?? p.body.y;
     o.self !== 0 && (p.body.vy = o.vy ?? -600);
     for (let i = 0; i < 24; i++) {
-      const s = A.img("vx_streak", x + rnd(-30, 30), gy - rnd(0, 20), { add: 1, el, shade: i % 2 ? 1 : 2, life: 2 }).setAngle(-90).setScale(1.6, 1);
+      const s = A.img("vx_px", x + rnd(-30, 30), gy - rnd(0, 20), { el, shade: i % 2 ? 1 : 2, life: 2 }).setOrigin(0.5, 0).setScale(0.5, Math.round(rnd(3, 8)));
       sc.tweens.add({ targets: s, y: s.y - rnd(90, 180), alpha: 0, duration: rnd(300, 600), onComplete: () => s.destroy() });
     }
     o.fx && A.rep(6, 50, () => A.puff(o.fx, x + rnd(-24, 24), gy - rnd(0, 60), 3, o.fxEl ?? el));
@@ -804,7 +838,7 @@ export function mkA(K) {
     const el = A.E(o.el);
     const c = A.c(el);
     sc.fx.shake(o.shake ?? 9, 500);
-    A.cam(90, 200, 160, 100);
+    SKF.shock(sc, p.cx, p.body.y, 90, { d: 0.5 });
     const g = V.track(sc, sc.add.graphics().setDepth(25));
     const gy = p.body.y;
     for (const dir of [-1, 1]) {
@@ -827,7 +861,7 @@ export function mkA(K) {
     const el = A.E(o.el);
     const c = A.c(el);
     const x = o.x ?? p.cx, y = o.y ?? p.cy;
-    A.cam(o.ms ?? 300, 255, 255, 240);
+    SKF.dim(sc, 0.4, o.ms ?? 300);
     V.rays(sc, x, y, 200, c[1], 16);
     V.flash(sc, x, y, 120, c[1], 400);
     const ts = o.r ? K.tin(x, y, o.r) : A.screen();
@@ -896,8 +930,8 @@ export function mkA(K) {
     const col = A.c(el)[1];
     fr.absorb = { v: p.maxHp * f + Math.max(0, fr.absorb?.until > now() ? fr.absorb.v : 0), until: now() + dur * 1000, col };
     p.buff("dmgReduce", Math.min(dur, 3), 0.1, "shield", "보호막");
-    const bub = A.img("vx_ring", p.cx, p.cy, { tint: col, add: 1, scale: 1.1, alpha: 0.7, life: dur + 1 });
-    K.ent({ dur, upd: () => (bub.setPosition(p.cx, p.cy).setAlpha(fr.absorb?.v > 0 ? 0.45 + Math.sin(sc.time.now / 120) * 0.15 : 0)), end: () => bub.destroy() });
+    const bub = V.track(sc, sc.add.graphics().setDepth(27), dur + 1);
+    K.ent({ dur, upd: () => (bub.clear(), fr.absorb?.v > 0 && dots(bub, p.cx, p.cy - 2, 26, col, A.c(el)[3] ?? A.c(el)[2], sc.time.now / 900, 0.8)), end: () => bub.destroy() });
     A.text(p.cx, p.body.y - 36, "보호막", "#c0f0ff");
   };
   A.haste = (dur = 5, pw = 0.3) => {
@@ -995,11 +1029,14 @@ export function mkA(K) {
     }
     return out;
   };
+  A.spikeAt = (x, gy, h = 18, ice) => SKF.spike(sc, x, gy, h, { ice, el: A.E() });
   A.fade = (o, ms = 600, delay = 0) => {
     sc.tweens.add({ targets: o, alpha: 0, delay, duration: delay ? Math.max(100, ms - delay) : ms, onComplete: () => o.destroy() });
     return o;
   };
   A.crack = (x, gy, len = 120, el, dir) => {
+    for (const s2 of dir ? [dir] : [-1, 1]) SKF.crack(sc, x, gy, len, s2, { d: 1.1 });
+    return;
     const c = A.c(el);
     const g = V.track(sc, sc.add.graphics().setDepth(25).setBlendMode(ADD));
     for (const s of dir ? [dir] : [-1, 1]) {
@@ -1028,7 +1065,6 @@ export function mkA(K) {
     A.bolt(A.hx, A.hy, x1, y1, el, 3, 220);
     V.flash(sc, x1, y1, 24, A.c(el)[1]);
     A.puff("spark", x1, y1, 16, el);
-    A.cam(40, 255, 255, 200);
     K.snd("lightning");
     hit && A.hit(hit, o.m ?? 1, { kb: 80, stag: 0.3, ...o });
     return { x: x1, y: y1, t: hit };

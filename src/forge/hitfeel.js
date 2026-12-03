@@ -59,8 +59,14 @@ function post(S) {
       S.tick > f.tick && !f.unwhite && ((f.unwhite = !0), f.T.flashT > 0 && !f.T.statuses?.has?.("freeze") && ((f.T.flashT = 0), f.spr.clearTint()));
     }
   } else {
-    for (const f of S.frozen) f.spr.active && Math.abs(f.spr.x - f.x) <= 1 && (f.spr.x = f.x);
-    S.frozen.length = 0;
+    // 멈춤이 한 장보다 짧은 타격(마법 · 장판 틱)도 하얗게는 한 장만 (② 2-6): 맞은 뒤 한 번 그려지면 흰색을 걷는다
+    S.frozen = S.frozen.filter((f) => {
+      if (!f.spr.active) return !1;
+      Math.abs(f.spr.x - f.x) <= 1 && (f.spr.x = f.x);
+      if (S.tick <= f.tick + 1) return !0;
+      !f.unwhite && f.T.flashT > 0 && !f.T.statuses?.has?.("freeze") && ((f.T.flashT = 0), f.spr.clearTint());
+      return !1;
+    });
     if (S.armed) {
       const A = S.armed;
       S.armed = null;

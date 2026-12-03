@@ -195,7 +195,7 @@ export function onHit(sc, T, C, dealt) {
   }
   const heavy = C.heavy || dealt >= (sc.player?.stats?.atk ?? 10) * 3;
   // 무기 · 특수 · 기술 타격은 재질 섬광 · 파편(hitfeel.js)이 대신한다 — 흰 빛 줄기 · 별 · 확대는 그 밖의 피해만
-  if (C.source === "weapon" || C.source === "special" || C.hfw) return;
+  if (C.source === "weapon" || C.source === "special" || C.hfw || C.source === "dot") return;
   // 타격 방향 섬광 줄기
   const x = T.body.x, y = T.body.y - T.body.h / 2;
   const dir = C.dir ?? (x < sc.player.cx ? -1 : 1);

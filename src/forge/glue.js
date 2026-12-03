@@ -55,8 +55,10 @@ import { makeTiles } from "./tiles.js";
 import { makeNpc } from "./char.js";
 import * as HERO from "./hero.js";
 import * as SKF from "./skillfx.js";
+import * as PFX from "./pfx.js";
 import * as HF from "./hitfeel.js";
-export { HERO, SKF };
+import * as LFX from "./legendfx.js";
+export { HERO, SKF, PFX, IT }; // IT · PFX: 사진 도구가 빌드 묶음에서도 씀
 export { isBowArt } from "./weaponart.js"; // 활 동작을 빌린 활 아닌 무기(차크람) 구별
 import { makeMobs } from "./mobs.js";
 import * as HUBART from "./hubart.js";
@@ -825,6 +827,7 @@ export function hurtMod(player, S, C) {
   const a = fr.equip.armor;
   if (a && (a.cat === "MA" || (a.legend && a.kind === "armor")) && fr.auraCd <= 0) {
     fr.auraCd = 4;
+    a.legend && LFX.cast(sc, a, { impact: (x, y) => VFX.impact(sc, a.el, x, y, 1.6) });
     const mid = [a.primary, a.secondary, a.third].find((x) => IT.BASE[x]?.kind === "magic");
     mid && payAt(sc, a, a.el, [VFX.payloadOf(mid)], player.cx, player.cy, 1.2, 0.9);
   }
@@ -945,6 +948,11 @@ function castNow(sk, S, T) {
   p.weapons.attacking() || (p.facing = dir);
   const prim = it.tier === 0 ? it.id : it.primary;
   const opts = { mult: 1, el: it.el, ang, aimX: T.aimX, aimY: T.aimY };
+  castBody(sc, it, opts, prim, dir);
+}
+// 시전 본체 (castNow에서 마나 · 쿨타임 · 방향을 정한 뒤). 사진 도구도 이것으로 융합 · 전설을 바로 시전한다
+export function castBody(sc, it, opts, prim = it.tier === 0 ? it.id : it.primary, dir = sc.player.facing) {
+  const p = sc.player, fr = sc.fr, cm = castMods(it);
   cm.lowHpDmg && p.hp < p.maxHp * 0.5 && (opts.mult *= 1 + cm.lowHpDmg);
   cm.bloodCast && (opts.mult *= 1.6);
   if (cm.castStack) {
@@ -977,6 +985,8 @@ function castNow(sk, S, T) {
       parryWindow(sc, it, 0.6);
       break;
     case "LG": {
+      // ② 2-8: 전설마다 고유 문양 · 화면 0.2초 어둡게 · 발밑 속성 터짐
+      LFX.cast(sc, it, { impact: (x, y) => VFX.impact(sc, it.el, x, y, 1.6) });
       const ids = [it.primary, it.secondary, it.third].filter(Boolean);
       const mags = ids.filter((x) => IT.BASE[x]?.kind === "magic");
       const sks = ids.filter((x) => IT.BASE[x]?.kind === "skill");
@@ -1068,47 +1078,27 @@ function groundY(sc, x, y) {
 }
 
 // 그래픽 효과
+// (② 2-7) 옛 빛 번짐 선 · 기둥 · 고리 → 도트판 (vfx.js) — 흰 심 굵은 덧칠 없음
 function flashLine(sc, x0, y0, x1, y1, color, w = 6, dur = 220) {
-  const g = sc.add.graphics().setDepth(46).setBlendMode(R.zt.BlendModes.ADD);
-  g.lineStyle(w * 2.2, color, 0.35).lineBetween(x0, y0, x1, y1);
-  g.lineStyle(w, color, 0.9).lineBetween(x0, y0, x1, y1);
-  g.lineStyle(Math.max(1, w / 3), 0xffffff, 1).lineBetween(x0, y0, x1, y1);
-  sc.tweens.add({ targets: g, alpha: 0, duration: dur, onComplete: () => g.destroy() });
-  trackGfx(sc, g);
-  return g;
+  VFX.beam(sc, x0, y0, x1, y1, PFX.pal5Of(color), w, dur);
 }
 function skyPillar(sc, x, y, color, w = 14, dur = 380) {
-  const g = sc.add.graphics().setDepth(46).setBlendMode(R.zt.BlendModes.ADD);
-  const top = y - 300;
-  g.fillStyle(color, 0.25).fillRect(x - w, top, w * 2, y - top);
-  g.fillStyle(color, 0.7).fillRect(x - w / 2, top, w, y - top);
-  g.fillStyle(0xffffff, 0.95).fillRect(x - w / 6, top, w / 3, y - top);
-  g.fillStyle(color, 0.5).fillEllipse(x, y, w * 4, w);
-  sc.tweens.add({ targets: g, alpha: 0, scaleX: 1, duration: dur, ease: "Cubic.easeIn", onComplete: () => g.destroy() });
-  trackGfx(sc, g);
+  // 가장 밝은 단계를 빼고 한 단계 어둡게 (흰 기둥으로 보이지 않게) · 높이 220
+  VFX.pillar(sc, x, y, PFX.pal5Of(color).slice(1), w, dur, 220);
 }
 function ringFx(sc, x, y, r, color, dur = 360) {
-  const g = sc.add.graphics().setDepth(45).setBlendMode(R.zt.BlendModes.ADD);
-  const o = { r: r * 0.2, a: 1 };
-  sc.tweens.add({
-    targets: o,
-    r,
-    a: 0,
-    duration: dur,
-    ease: "Cubic.easeOut",
-    onUpdate: () => {
-      g.clear();
-      g.lineStyle(4, color, o.a * 0.9).strokeCircle(x, y, o.r);
-      g.lineStyle(10, color, o.a * 0.25).strokeCircle(x, y, o.r * 0.92);
-    },
-    onComplete: () => g.destroy(),
-  });
+  VFX.ring(sc, x, y, r, color, dur);
 }
 function trackGfx(sc, g) {
   sc.fr && sc.fr.ents.push({ gfx: g, life: 2, kind: "gfx" });
 }
+// 속성 도트 터짐 (② 2-7): 섞인 속성은 전용 터짐 · 순수/기본은 그 속성 · 없으면 물리. n = 옛 빛 알갱이 수 → 크기 단계
+function elBurst(sc, el, size, x, y) {
+  const E = el ? IT.ELEMS[el] : null, k = E?.base ?? E?.parts?.[0] ?? el;
+  return el && PFX.MIX[el] ? PFX.playMix(sc, el, size, x, y) : PFX.play(sc, k && PFX.PAL5[k] ? k : "phys", "burst", size, x, y);
+}
 function burstEl(sc, x, y, el, n = 12) {
-  sc.fx.burst("glow", x, y, n, elColor(el));
+  elBurst(sc, el, n >= 30 ? 2 : n >= 12 ? 1 : 0, x, y);
 }
 
 // ── 동작 ─────────────────────────────────────────────
@@ -1142,7 +1132,7 @@ function makeK(sc, it, o, isMagic) {
   cm.chain && (ex.frChain = cm.chain);
   const K = {
     sc, p, it, el, B, ang: o.ang, size: 1 + (cm.size ?? 0), pays: [], payAt: () => {}, spec: o.spec ?? null,
-    hit: (t, m, extra = {}) => (t.dead ? 0 : sc.hitTarget(t, params(sc, it, B * m, { el, dir: t.body.x < p.cx ? -1 : 1, ...ex, ...extra }))),
+    hit: (t, m, extra = {}) => (t.dead ? 0 : sc.hitTarget(t, params(sc, it, B * m, { el, dir: t.body.x < p.cx ? -1 : 1, hfw: isMagic ? "magic" : HF.weightOf(p.weapons?.id), ...ex, ...extra }))), // hfw: 마법 · 융합 명중도 타격 순서로 (옛 흰 줄 대신 재질 섬광)
     tin: (x, y, r, set) => targetsIn(sc, x, y, r, set),
     trect: (x0, x1, y0, y1, set) => targetsRect(sc, x0, x1, y0, y1, set),
     near: (x, y, r, n, exc) => nearest(sc, x, y, r, n, exc),
@@ -1717,7 +1707,7 @@ export function runAction(sc, actId, it, o = {}) {
           warn.destroy();
           boom(sc, tx, ty - 10, a.r * size, B * a.p, el, it, 2.6);
           sc.fx.burst("chunk", tx, ty, 16, 0x806050);
-          sc.cameras.main.flash(120, 255, 200, 140);
+          SKF.dim(sc, 0.25, 120); // ② 2-6: 흰 섬광 대신 한순간 어둡게
         },
       });
       R.j.play("magic");
@@ -1731,10 +1721,9 @@ export function runAction(sc, actId, it, o = {}) {
       }
       for (const t of targetsIn(sc, p.cx, p.cy, a.r * size)) H(t, a.p, { knock: 220, stagger: 0.5, frStacks: a.stacks ?? 0 });
       ringFx(sc, p.cx, p.cy, a.r * size, col, 420);
-      fx.anim(el === "ice" ? "iceburst" : "explode", p.cx, p.cy, { scale: (a.r * size) / (a.big ? 22 : 40), tint: col, blend: !0 });
       burstEl(sc, p.cx, p.cy, el, a.big ? 40 : 20);
       fx.shake(a.big ? 6 : 2);
-      a.big && sc.cameras.main.flash(160, 255, 160, 80);
+      a.big && SKF.dim(sc, 0.3, 160);
       R.j.play(a.big ? "explosion" : el === "ice" ? "ice" : "magic");
       break;
     }
@@ -1742,7 +1731,7 @@ export function runAction(sc, actId, it, o = {}) {
       const x = p.cx + dir * 34;
       const y = groundY(sc, x, p.body.y - 4);
       addZone(sc, { kind: "wall", x, y, r: 16, t: a.dur, it, el, dmg: B * a.p, tick: 0.5, h: 54 });
-      fx.anim("icespike", x, y - 16, { scale: 1.8, tint: col });
+      SKF.spike(sc, x - 6, y, 22, { ice: !0 }), SKF.spike(sc, x + 7, y, 15, { ice: !0 });
       R.j.play("ice");
       break;
     }
@@ -1761,7 +1750,7 @@ export function runAction(sc, actId, it, o = {}) {
           sc.effects.bolt([{ x: x + rnd(-20, 20), y: y - 240 }, { x, y }]);
           skyPillar(sc, x, t ? t.body.y : groundY(sc, x, y), el ? col : 0xfff070, 6, 260);
           for (const u of targetsIn(sc, x, y, 26 * size)) H(u, a.p, { stagger: 0.5, knock: 80 });
-          fx.anim("explode", x, y, { scale: 1.2, tint: col, blend: !0 });
+          elBurst(sc, el ?? "lightning", 1, x, y);
           R.j.play("lightning");
         }),
       );
@@ -1827,7 +1816,7 @@ export function runAction(sc, actId, it, o = {}) {
       for (const t of targetsRect(sc, p.cx - 330, p.cx + 330, p.body.y - 140, p.body.y + 120)) t.def?.flying || H(t, a.p, { knockUp: 200, stagger: 0.6, frStacks: a.stacks });
       for (let k = 0; k < 10; k++) sc.fx.burst("chunk", p.cx + rnd(-300, 300), p.body.y, 3, 0x9a8060);
       fx.shake(8, 400);
-      sc.cameras.main.flash(80, 200, 160, 100);
+      SKF.shock(sc, p.cx, p.body.y, 80, { d: 0.45 });
       R.j.play("explosion");
       break;
     }
@@ -1865,7 +1854,7 @@ export function runAction(sc, actId, it, o = {}) {
       R.j.play("heal");
       break;
     case "flash":
-      sc.cameras.main.flash(260, 255, 255, 240);
+      SKF.dim(sc, 0.4, 260); // 빛은 화면을 하얗게 하지 않는다 — 어둡게 하고 빛살만 남김
       for (const t of targetsRect(sc, sc.cameras.main.scrollX, sc.cameras.main.scrollX + R.ot, -9999, 9999)) (t.statuses.apply({ type: "stun", chance: 1, dur: a.stun }, 0), H(t, a.p, { knock: 0 }));
       R.j.play("levelup");
       break;
@@ -1928,9 +1917,9 @@ function parryWindow(sc, it, dur, dmg, el) {
   R.j.play("block");
 }
 function boom(sc, x, y, r, dmg, el, it, scale = 1) {
-  sc.fx.anim("explode", x, y, { scale: (r / 22) * Math.min(1.6, scale * 0.6), tint: el ? elColor(el) : 0xffb060, blend: !0 });
+  el ? burstEl(sc, x, y, el, r > 40 ? 40 : 14) : PFX.play(sc, "fire", "burst", r > 40 ? 2 : 1, x, y);
   ringFx(sc, x, y, r, el ? elColor(el) : 0xffb060, 360);
-  burstEl(sc, x, y, el, 14);
+  SKF.dust(sc, x, groundY(sc, x, y), 6, { sp: 1.2 });
   sc.fx.shake(Math.min(6, 2 + scale));
   R.j.play("explosion", 0.8);
   for (const t of targetsIn(sc, x, y, r)) sc.hitTarget(t, params(sc, it, dmg, { el, dir: t.body.x < x ? -1 : 1, knock: 240, stagger: 0.5, source: "aoe" }));
@@ -1954,7 +1943,16 @@ function gather(sc, x, y, r) {
 
 // ── 지대 ─────────────────────────────────────────────
 function addZone(sc, z) {
-  z.g = sc.add.graphics().setDepth(z.kind === "cloud" || z.kind === "vortex" ? 26 : 9).setBlendMode(R.zt.BlendModes.ADD);
+  // ② 2-6: 장판은 보통 섞기 도트로 — 빛 더하기 그래픽이 적 위에 겹쳐 적이 하얗게 뜨던 것을 없앰
+  z.g = sc.add.graphics().setDepth(z.kind === "cloud" || z.kind === "vortex" ? 26 : 9);
+  z.seed = Math.random() * 99;
+  // 웅덩이 · 불 장판: 속성 도트 장판(pfx.js field, 8장 반복)을 너비만큼 이어 깐다
+  if ((z.kind === "pool" || z.kind === "fire") && z.el) {
+    const sz = z.r > 70 ? 2 : z.r > 36 ? 1 : 0, W = [28, 48, 76][sz], n = Math.max(1, Math.round((z.r * 2) / (W * 0.82)));
+    z.fx = [...Array(n)].map((_, i) => PFX.play(sc, VFX.pfxEl(z.el), "field", sz, z.x, z.y, { depth: 9.8, dur: 999, flip: i % 2 === 1 }));
+    z.fx.forEach((sp, i) => (sp.__dx = (i - (n - 1) / 2) * W * 0.82));
+    z.g.once("destroy", () => z.fx.forEach((sp) => sp.destroy()));
+  }
   z.life = z.t;
   z.tk = 0;
   z.hits = new Set();
@@ -1965,40 +1963,48 @@ function drawZone(sc, z, T) {
   const c = z.el ? elColor(z.el) : 0xd0d0d0;
   const fade = Math.min(1, z.t / 0.4) * Math.min(1, (z.life - z.t) / 0.2 + 0.3);
   g.clear();
+  const P = z.el ? VFX.pal5(z.el) : [0xe8e8e8, 0xc8c8c8, 0x9a9a9a, 0x6a6a6a, 0x3a3a3a], RR = Math.round, h = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7 + z.seed * 7.3) * 43758.5; return v - Math.floor(v); };
   switch (z.kind) {
     case "pool":
-      g.fillStyle(c, 0.28 * fade).fillEllipse(z.x, z.y - 2, z.r * 2, 14);
-      g.fillStyle(c, 0.5 * fade).fillEllipse(z.x, z.y - 2, z.r * 1.4, 8);
-      for (let i = 0; i < 4; i++) {
-        const a = T * 2 + i * 1.7;
-        g.fillStyle(0xffffff, 0.4 * fade).fillCircle(z.x + Math.cos(a) * z.r * 0.6, z.y - 4 - ((T * 20 + i * 9) % 14), 1.5);
+    case "fire":
+      // 도트 장판 (addZone에서 깐 것) — 자리 · 옅어짐만
+      z.fx?.forEach((sp) => sp.setPosition(RR(z.x + sp.__dx), RR(z.y + 1)).setAlpha(fade));
+      z.fx || g.fillStyle(P[3], 0.7 * fade).fillRect(RR(z.x - z.r), RR(z.y - 2), RR(z.r * 2), 2);
+      break;
+    case "cloud": {
+      // 도트 구름: 2칸 덩이를 성기게(밀도 35%) — 적 몸동작이 비쳐 보이게. 위는 밝은 색 · 아래는 짙은 색, 천천히 흐름
+      const rx = z.r, ry = z.r * 0.55, dx = T * 6, step = 2;
+      for (let y = -ry; y <= ry; y += step) for (let x = -rx; x <= rx; x += step) {
+        const q = (x / rx) ** 2 + (y / ry) ** 2;
+        if (q > 1) continue;
+        const i = Math.floor((x + dx) / 6), j = Math.floor(y / 6), n = h(i, j) * 0.6 + h(Math.floor((x + dx) / 2), Math.floor(y / 2)) * 0.4;
+        if (n < 0.62 + q * 0.3) continue;
+        g.fillStyle(y < -ry * 0.3 ? P[1] : y < ry * 0.3 ? P[2] : P[3], (0.75 - q * 0.35) * fade).fillRect(RR(z.x + x), RR(z.y + y), step, step);
+      }
+      if (z.float) {
+        g.fillStyle(P[4], fade).fillRect(RR(z.x) - 4, RR(z.y) - 3, 8, 6).fillRect(RR(z.x) - 3, RR(z.y) - 4, 6, 8);
+        g.fillStyle(P[2], fade).fillRect(RR(z.x) - 3, RR(z.y) - 2, 6, 4).fillRect(RR(z.x) - 2, RR(z.y) - 3, 4, 6);
+        g.fillStyle(P[0], fade).fillRect(RR(z.x) - 1, RR(z.y) - 2, 2, 2);
       }
       break;
-    case "cloud":
-      for (let i = 0; i < 6; i++) {
-        const a = T * 0.8 + i;
-        g.fillStyle(c, 0.12 * fade).fillCircle(z.x + Math.cos(a) * z.r * 0.4, z.y + Math.sin(a * 1.3) * z.r * 0.25, z.r * 0.55);
+    }
+    case "vortex": {
+      // 점선 고리 셋이 안으로 조여듦 + 검은 심
+      for (let k = 0; k < 3; k++) {
+        const r = z.r * (1 - ((T * 1.4 + k / 3) % 1)), n = Math.max(8, Math.round(r * 0.7));
+        for (let i = 0; i < n; i += 2) { const a = (i / n) * Math.PI * 2 + T * 3; g.fillStyle(k ? P[2] : P[1], fade).fillRect(RR(z.x + Math.cos(a) * r), RR(z.y + Math.sin(a) * r * 0.7), 2, 1); }
       }
-      z.float && g.fillStyle(0xffffff, 0.7 * fade).fillCircle(z.x, z.y, 5 + Math.sin(T * 12) * 2);
-      z.float && g.lineStyle(2, c, 0.8 * fade).strokeCircle(z.x, z.y, 9);
+      g.fillStyle(P[4], fade).fillRect(RR(z.x) - 5, RR(z.y) - 4, 10, 8).fillRect(RR(z.x) - 4, RR(z.y) - 5, 8, 10);
+      g.fillStyle(0x08060c, fade).fillRect(RR(z.x) - 3, RR(z.y) - 3, 6, 6);
       break;
-    case "vortex":
-      for (let i = 0; i < 3; i++) g.lineStyle(3, c, (0.6 - i * 0.15) * fade).strokeCircle(z.x, z.y, (z.r * (1 - ((T * 1.4 + i / 3) % 1))));
-      g.fillStyle(0x000000, 0.35 * fade).fillCircle(z.x, z.y, 12);
-      g.fillStyle(c, 0.6 * fade).fillCircle(z.x, z.y, 6);
-      break;
+    }
     case "wall":
-      g.fillStyle(c, 0.35 * fade).fillRect(z.x - 7, z.y - z.h, 14, z.h);
-      g.fillStyle(0xffffff, 0.5 * fade).fillRect(z.x - 2, z.y - z.h, 3, z.h);
-      break;
+      break; // 빙벽은 그림(vt_icewall)이 있다 — 겹쳐 그리던 빛 막대는 뺌
     case "trap":
       // 쇠 덫 (skillfx.js drawTrap): 펼친 이빨 → 밟으면 턱이 서며 맞물림
       g.blendMode !== 0 && g.setBlendMode(0);
       z.shutAt != null && (z.shutT = (T - z.shutAt) * 14);
       SKF.drawTrap(g, z, T, z.el ? SKF.palOf(sc, z.el) : null);
-      break;
-    case "fire":
-      g.fillStyle(c, 0.25 * fade).fillEllipse(z.x, z.y - 2, z.r * 2, 12);
       break;
   }
 }
@@ -2097,7 +2103,7 @@ function updateEnts(sc, dt) {
       if (e.tick <= 0) {
         e.tick = e.every;
         for (const t of targetsIn(sc, e.s.x, e.s.y, e.r)) sc.hitTarget(t, params(sc, e.it, e.dmg, { el: e.el, knock: 30, stagger: 0.1, noCrit: !0, source: "aoe", dir: t.body.x < e.s.x ? -1 : 1 }));
-        sc.fx.burst("glow", e.s.x, e.s.y, 3, e.el ? elColor(e.el) : 0xffffff);
+        elBurst(sc, e.el, 0, e.s.x, e.s.y);
       }
       if (e.t <= 0) {
         sc.tweens.add({ targets: e.s, alpha: 0, scale: 0.2, duration: 200, onComplete: () => e.s.destroy() });
@@ -2327,6 +2333,7 @@ export function onHit(sc, T, C, dealt) {
         if (fr.charge >= need) {
           fr.charge = 0;
           sc.fx.text(p.cx, p.body.y - 40, IT.BASE[sid].name + "!", "#ffd84a");
+          w.legend && LFX.cast(sc, w, { impact: (x, y) => VFX.impact(sc, w.el, x, y, 1.6) });
           runAction(sc, sid, w, { mult: 1, el: w.el });
         }
       }
@@ -2403,7 +2410,7 @@ function baseStatus(sc, T, k, dmg, pm, stacks) {
       if (T._frIce >= 5) {
         T._frIce = 0;
         st.apply({ type: "freeze", chance: 1, dur: 1.5 * pm }, 0);
-        sc.fx.anim("iceburst", T.body.x, T.body.y - T.body.h / 2, { scale: 0.9 });
+        PFX.play(sc, "ice", "burst", 1, T.body.x, T.body.y - T.body.h / 2);
         sc.fx.text(T.body.x, T.body.y - T.body.h - 10, "빙결", "#90e0ff");
       }
       break;
@@ -2456,20 +2463,20 @@ function reaction(sc, T, E, dmg) {
   const D = Math.max(dmg, p.stats.atk * p.atkMult()) * (1 + (p.host.fr.wmods?.reactDmg ?? 0));
   const c = E.color;
   sc.fx.text(x, T.body.y - T.body.h - 16, `${E.name}!`, E.css);
-  sc.fx.burst("glow", x, y, 14, c);
+  PFX.MIX[E.id] ? PFX.playMix(sc, E.id, 1, x, y) : PFX.play(sc, PFX.PAL5[E.base ?? E.parts[0]] ? E.base ?? E.parts[0] : "arcane", "burst", 1, x, y);
   const prm = (m, extra = {}) => params(sc, null, D * m, { el: null, element: dispEl(E.id), knock: 160, stagger: 0.4, source: "aoe", noReact: !0, ...extra });
   const area = (r, m, extra) => {
     for (const t of targetsIn(sc, x, y, r)) sc.hitTarget(t, prm(m, { dir: t.body.x < x ? -1 : 1, ...extra }));
   };
   switch (E.fx) {
     case "blast":
-      sc.fx.anim("explode", x, y, { scale: 2.2, tint: c, blend: !0 });
+      PFX.playMix(sc, "steam", 2, x, y), SKF.dust(sc, x, groundY(sc, x, T.body.y - 4), 6, { sp: 1.4 });
       area(54, 1.5);
       sc.fx.shake(3);
       R.j.play("explosion", 0.8);
       break;
     case "blastPoison":
-      sc.fx.anim("explode", x, y, { scale: 2, tint: c, blend: !0 });
+      PFX.playMix(sc, "sulfur", 2, x, y);
       for (const t of targetsIn(sc, x, y, 54)) (t.statuses.apply({ type: "burn", chance: 1, dur: 3, power: 0.25 }, D), t.statuses.apply({ type: "poison", chance: 1, dur: 4, power: 0.2 }, D));
       area(54, 1.2);
       R.j.play("explosion", 0.7);
@@ -2499,19 +2506,20 @@ function reaction(sc, T, E, dmg) {
     case "shatter":
       if (T.statuses.has("freeze") || T.statuses.has("chill")) {
         T.statuses.clear("freeze");
-        sc.fx.anim("iceburst", x, y, { scale: 1.6, tint: c });
+        reactFx(sc, "shatter", x, y, T.body.y);
         sc.hitTarget(T, prm(3, { knock: 120 }));
         R.j.play("ice");
       }
       break;
     case "blizzard":
       for (const t of targetsIn(sc, x, y, 90)) t.statuses.apply({ type: "chill", chance: 1, dur: 3, power: 0.6 }, 0);
-      for (let k = 0; k < 14; k++) sc.fx.burst("glow", x + rnd(-80, 80), y + rnd(-50, 30), 1, 0xffffff);
+      VFX.spiral(sc, x, y, 80, c);
+      for (let k = 0; k < 6; k++) sc.time.delayedCall(k * 45, () => PFX.play(sc, "ice", "burst", 0, x + rnd(-70, 70), y + rnd(-40, 20)));
       area(90, 0.6);
       break;
     case "root":
       for (const t of targetsIn(sc, x, y, 60)) (t.statuses.apply({ type: "stun", chance: 1, dur: 1.5 }, 0), t.statuses.apply({ type: "chill", chance: 1, dur: 3, power: 0.5 }, 0));
-      sc.fx.anim("icespike", x, T.body.y - 16, { scale: 1.4, tint: c });
+      SKF.spike(sc, x - 8, T.body.y, 18, { ice: !0 }), SKF.spike(sc, x + 9, T.body.y, 13, { ice: !0 });
       break;
     case "frostbite":
       T.statuses.apply({ type: "poison", chance: 1, dur: 6, power: 0.4 }, D);
@@ -2519,7 +2527,7 @@ function reaction(sc, T, E, dmg) {
       break;
     case "shield":
       p.buff("dmgReduce", 4, 0.35, "shield", E.name);
-      sc.fx.anim("ring", p.cx, p.cy, { scale: 1.2, tint: c, blend: !0 });
+      VFX.ring(sc, p.cx, p.cy, 26, c, 380);
       break;
     case "reflect":
       p.buff("dmgReduce", 4, 0.25, "shield", E.name);
@@ -2549,20 +2557,20 @@ function reaction(sc, T, E, dmg) {
       T.statuses.apply({ type: "poison", chance: 1, dur: 4, power: 0.36 }, D);
       break;
     case "bigBolt":
-      skyPillar(sc, x, T.body.y, 0xfff8c0, 22, 500);
+      skyPillar(sc, x, T.body.y, c, 18, 500);
       sc.effects.bolt([{ x, y: y - 260 }, { x, y }]);
       area(50, 2.6, { heavy: !0 });
       sc.fx.shake(5);
-      sc.cameras.main.flash(120, 255, 255, 200);
+      SKF.dim(sc, 0.3, 120);
       R.j.play("lightning");
       break;
     case "trueDmg":
       sc.hitTarget(T, prm(1.2, { frTrue: !0, knock: 60 }));
-      sc.fx.anim("ring", x, y, { scale: 0.9, tint: c, blend: !0 });
+      VFX.ring(sc, x, y, 20, c, 300);
       break;
     case "blind":
       for (const t of targetsIn(sc, x, y, 90)) t.statuses.apply({ type: "stun", chance: 0.5, dur: 0.8 }, 0);
-      for (let k = 0; k < 10; k++) sc.fx.burst("dust", x + rnd(-70, 70), y + rnd(-30, 20), 1, 0xe0c080);
+      SKF.dust(sc, x - 30, groundY(sc, x, T.body.y - 4), 5, { sp: 1.6 }), SKF.dust(sc, x + 30, groundY(sc, x, T.body.y - 4), 5, { sp: 1.6 });
       break;
     case "spreadPoison":
       for (const t of targetsIn(sc, x, y, 90)) t.statuses.apply({ type: "poison", chance: 1, dur: 5, power: 0.25 }, D);
@@ -2683,7 +2691,7 @@ export function onKill(sc, T) {
   // 마무리 한 방: 짧게 멈춤
   sc.fx.stop(T.isElite ? 0.14 : 0.1);
   if (T.statuses.has("erode")) {
-    sc.fx.anim("explode", x, y, { scale: 1.4, tint: 0x9050e0, blend: !0 });
+    PFX.play(sc, "dark", "burst", 2, x, y);
     for (const t of targetsIn(sc, x, y, T._frPitch ? 70 : 46)) t !== T && sc.hitTarget(t, params(sc, null, p.stats.atk * p.atkMult() * 1.2, { el: null, element: "dark", source: "aoe", noReact: !0 }));
   }
   SP.killHook(sc, T);
@@ -7068,6 +7076,25 @@ function setInputLock(sc, on) {
 export const _loadDbg = (sc, zid, p = 0.4) => { const L = startLoad(sc, ZN.BY_ID[zid], null, { instant: 1 }); L.t = 9; L.p = L.shownP = p; return !!L; };
 export const inputLocked = (sc) => !!sc?.frInputLocked;
 // 게임 장면 update 맨 앞에서 부른다. 로딩 중이면 true (나머지 진행을 건너뛴다)
+// 속성 이펙트 미리 굽기 (② 2-6): 구역을 불러오는 동안 장착한 무기 · 기술 · 마법의 속성 묶음(pfx.js)을 한 장에 둘씩 굽는다
+//   남은 것은 처음 쓸 때 굽는다. 속성 하나 = 터짐 3 · 발사체 3 · 장판 1
+function pfxWarm(sc, L) {
+  if (!L.pfxQ) {
+    const els = new Set(), fr = sc.fr;
+    const mixes = new Set();
+    // 섞인 속성(증기 등)은 전용 터짐 + 재료 속성 둘의 묶음, 순수 · 기본 속성은 그 묶음 (vfx.pfxEl과 같은 규칙)
+    const add = (el) => el && (PFX.MIX[el] && mixes.add(el), (IT.ELEMS[el]?.kind === "pure" ? [IT.ELEMS[el].base] : IT.ELEMS[el]?.parts ?? String(el).split(/[+_]/)).forEach((e) => PFX.PAL5[e] && els.add(e)));
+    add(fr?.equip?.weapon?.el ?? fr?.equip?.weapon?.element);
+    for (const it of Object.values(fr?.slotItems ?? {})) add(it?.el);
+    L.pfxQ = [];
+    for (const m of mixes) for (const sz of [1, 0, 2]) L.pfxQ.push([m, "mix", sz]);
+    for (const e of els) for (const [part, sz] of [["burst", 1], ["proj", 1], ["burst", 0], ["burst", 2], ["proj", 0], ["proj", 2], ["field", 1]]) L.pfxQ.push([e, part, sz]);
+  }
+  for (let i = 0; i < 2 && L.pfxQ.length; i++) {
+    const [e, part, sz] = L.pfxQ.shift();
+    try { part === "mix" ? PFX.ensureMix(sc, e, sz) : PFX.ensure(sc, e, part, sz); } catch (err) { console.warn("pfx warm", err); }
+  }
+}
 export function loadGate(sc, dt) {
   const L = sc.frLoad;
   if (!L) {
@@ -7086,6 +7113,7 @@ export function loadGate(sc, dt) {
   if (L.stage === "paint" && sc.world) {
     sc.world.update(p.x);
     prepaintStep(8);
+    pfxWarm(sc, L);
     sc.updateCamera(1);
     sc.updateParallax();
     let pend = 0, bands = 0;
@@ -7627,3 +7655,80 @@ export const toggleMapHud = (hud) => toggleMap(hud);
 export const zoneNameOf = (sc) => zoneOfPlayer(sc)?.name ?? null;
 // 도구용 (tools/baltest.mjs)
 export const _rollChest = rollChest, _lootValue = LT.lootValue;
+
+// ── 원소 반응 연출 (② 2-7) ── 옛 explode · iceburst 덧칠 애니 대신 도트 묶음. 반응마다 다른 그림:
+//   증기 폭발 = 증기 전용 터짐(큰) + 흙먼지 · 과부하 = 플라스마 터짐 + 땅 충격 · 초전도 = 결정 터짐 · 부식 = 독 터짐 + 끓는 방울
+//   파쇄 = 얼음 터짐 + 얼음 가시 + 얼음 조각 · 출혈 = 피 터짐 + 짙은 방울
+export function reactFx(sc, kind, x, y, gy) {
+  const G = gy ?? groundY(sc, x, y + 10);
+  switch (kind) {
+    case "steam": PFX.playMix(sc, "steam", 2, x, y); SKF.dust(sc, x, G, 6, { sp: 1.4 }); break;
+    case "overload": PFX.playMix(sc, "plasma", 2, x, y); SKF.shock(sc, x, G, 60, { d: 0.4 }); break;
+    case "superconduct": PFX.playMix(sc, "crystal", 1, x, y); break;
+    case "corrode": PFX.play(sc, "poison", "burst", 2, x, y); VFX.puff(sc, "bubble", "poison", x, y, 6); break;
+    case "shatter": PFX.play(sc, "ice", "burst", 2, x, y); SKF.spike(sc, x, G, 16, { ice: !0 }); HF.spawnBits(sc, x, y, -Math.PI / 2, Math.PI * 0.8, { cols: PFX.PAL5.ice.slice(1, 4), sp: [60, 160], g: 700, life: [0.4, 0.9], wh: [[2, 2], [1, 2], [2, 1]], bounce: 0.3, rest: 1 }, 10); break;
+    case "hemorrhage": PFX.play(sc, "phys", "burst", 1, x, y); break;
+  }
+}
+
+// ── 몬스터 투사체 · 터짐 (② 2-9) ── 옛 빛 구슬 그림 대신 속성 도트 묶음(pfx.js). 속성 없는 구슬은 구역 색 5단계로 같은 그림을 굽는다
+//   돌 · 가시 · 화살 · 점액 덩이 · 모래 · 눈덩이 같은 '물건' 투사체는 그대로 (이미 도트 물건 그림)
+const FOE_PROJ_EL = { p_fire: "fire", p_icicle: "ice", p_ebolt: "lightning", p_bolt: "lightning", p_bigbolt: "lightning", p_spore: "poison", p_void: "dark", p_shadow: "dark", p_arcane: "arcane" };
+const ELMAP = { fire: "fire", ice: "ice", lightning: "lightning", poison: "poison", dark: "dark", light: "light", earth: "earth", wind: "wind", arcane: "arcane" };
+function foeEl(host, key, ehit) {
+  const e = FOE_PROJ_EL[key] ?? (key === "p_orb" ? ELMAP[ehit?.element] ?? "zone" : null);
+  return e;
+}
+const zonePal = (host) => { const c = host?.__zoneCol; return c != null ? [PFX.pal5Of(c), `z${c.toString(16)}`] : [PFX.PAL5.arcane, null]; };
+export function foeProj(host, key, ehit, radius = 6) {
+  const sc = host; // host.ph === 장면 자신
+  const el = foeEl(sc, key, ehit);
+  if (!el) return null;
+  const sz = radius < 6 ? 0 : radius < 11 ? 1 : 2;
+  if (el === "zone") { const [P, tag] = zonePal(sc); return PFX.ensure(sc, "arcane", "proj", sz, P, tag); }
+  return PFX.ensure(sc, el, "proj", sz);
+}
+export function foeBoom(host, x, y, aoe, element) {
+  const sc = host, sz = aoe < 26 ? 0 : aoe < 48 ? 1 : 2;
+  const el = ELMAP[element];
+  if (el) PFX.play(sc, el, "burst", sz, x, y);
+  else { const [P, tag] = zonePal(sc); const k = PFX.ensure(sc, "earth", "burst", sz, P, tag); const sp = sc.add.sprite(x, y, k, 0).setDepth(29); sp.play(k); sp.once("animationcomplete", () => sp.destroy()); }
+  SKF.dust(sc, x, groundY(sc, x, y), Math.min(8, 2 + Math.round(aoe / 12)), { sp: 1 });
+}
+// 몬스터 도트 발사체 꼬리: 빛 번짐 대신 1~2칸 도트가 뒤에 남았다 흩어짐 (구슬 색 둘째 · 셋째 단계)
+export function foeTrail(host, E) {
+  const sc = host, k = E.pfx, P = /_z[0-9a-f]+$/.test(k) ? PFX.pal5Of(sc.__zoneCol ?? 0x8a88f0) : PFX.PAL5[k.split("_")[1]] ?? PFX.PAL5.arcane;
+  const o = sc.add.rectangle(Math.round(E.x - E.vx * 0.02), Math.round(E.y - E.vy * 0.02), 2, Math.random() < 0.5 ? 2 : 1, P[1 + Math.floor(Math.random() * 2)]).setDepth(24.9);
+  sc.tweens.add({ targets: o, alpha: 0, y: o.y + (Math.random() - 0.3) * 4, duration: 220, onComplete: () => o.destroy() });
+}
+
+// ── 옛 고리 · 터짐 애니를 도트판으로 (② 2-9) ── 몬스터 · 보스 · 무기 쪽 fx.anim("ring" | "explode") 80여 곳을 한 곳에서 바꾼다
+//   고리: 흰 3칸 굵은 원(물들여 덧칠) 대신 점선 도트 고리, 색 5단계로 밝음 → 어두움 · scaleY 그대로(납작한 땅 고리) · follow 따라감
+//   터짐: 흰 원 + 둥근 알갱이 대신 pfx 터짐(물들인 색이 있으면 그 색 5단계로 구움) · 큰 것은 도트 고리를 덧붙임
+export function pxAnim(sc, key, x, y, o = {}) {
+  if (!sc?.add || !sc.textures) return !1;
+  const sx = o.scale ?? 1, sy = o.scaleY ?? sx, F = o.follow;
+  if (key === "ring") {
+    const P = PFX.pal5Of(o.tint ?? 0xe8e0d0), seed = Math.random() * 6;
+    SKF.add(sc, 0.26, (S, u) => {
+      const cx = F ? F.x : x, cy = F ? F.y : y, k = 1 - (1 - u) ** 2, rx = (8 + 22.5 * k) * sx, ry = (8 + 22.5 * k) * sy;
+      // 둘레를 1칸 간격으로 촘촘히 찍고 4칸마다 하나 비움 (점선 고리 — 듬성듬성하면 떠다니는 먼지처럼 보인다)
+      const n = Math.max(16, Math.min(260, Math.round(Math.PI * (rx + ry)))), th = u < 0.45 && sx > 1.4 ? 2 : 1, c = u < 0.3 ? P[1] : u < 0.7 ? P[2] : P[3], ph = Math.floor(u * 8);
+      for (let i = 0; i < n; i++) {
+        if ((i + ph) % 4 === 3) continue;
+        const a = (i / n) * Math.PI * 2 + seed;
+        S.front.fillStyle(c, 1).fillRect(Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry), th, th);
+      }
+    });
+    return !0;
+  }
+  if (key === "explode") {
+    const r = 27 * sx, size = r < 14 ? 0 : r < 32 ? 1 : 2, t = o.tint;
+    const k = t == null ? PFX.ensure(sc, "fire", "burst", size) : PFX.ensure(sc, "fire", "burst", size, PFX.pal5Of(t), "t" + t.toString(16));
+    const sp = sc.add.sprite(x, y, k, 0).setDepth(o.depth ?? 29);
+    sp.play(k), sp.once("animationcomplete", () => sp.destroy());
+    r > 40 && pxAnim(sc, "ring", x, y, { scale: r / 34, tint: t ?? 0xff8a24 });
+    return !0;
+  }
+  return !1;
+}

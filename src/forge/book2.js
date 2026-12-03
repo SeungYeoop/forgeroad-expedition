@@ -4,7 +4,7 @@ const shatter = (A, t, x, y, m = 2.4) => {
   if (!t.statuses.has("freeze")) return !1;
   t.statuses.clear("freeze");
   A.hit(t, m, { kb: 160 });
-  A.sc.fx.anim("iceburst", x, y, { scale: 1.5 });
+  A.imp(x, y, 1.5, "ice");
   A.text(x, y - 18, "파쇄!", "#c0f0ff");
   A.puff("shard", x, y, 18, "ice");
   return !0;
@@ -24,14 +24,14 @@ export const BOOK2 = {
   "M06+M13": (A) => (A.nova(A.px, A.py, 70, 0.6, { st: { chill: 2 } }), A.radial(10, { spr: "blade", el: "blizzard", x: A.px, y: A.py, speed: 420, life: 0.8, pierce: 3, scale: 1.3, noTerrain: 1, m: 0.8, st: { chill: 1 } })),
   "M06+M14": (A) => {
     const x = A.px + A.d * 40;
-    A.cloud(x, A.py - 10, 150, 6, { m: 0.12, tick: 0.4, st: { chill: 1 }, fx: "star", fxEl: "ice", frame: (z) => { for (let k = 0; k < 2; k++) { const s = A.img("vx_streak", z.x + (Math.random() - 0.5) * z.r * 2, z.y + (Math.random() - 0.5) * z.r * 0.8, { add: 1, el: "ice", shade: 1 }).setAngle(160); A.sc.tweens.add({ targets: s, x: s.x - 40, y: s.y + 20, alpha: 0, duration: 400, onComplete: () => s.destroy() }); } } });
+    A.cloud(x, A.py - 10, 150, 6, { m: 0.12, tick: 0.4, st: { chill: 1 }, fx: "star", fxEl: "ice", frame: (z) => { for (let k = 0; k < 2; k++) { const s = A.img("vx_px", z.x + (Math.random() - 0.5) * z.r * 2, z.y + (Math.random() - 0.5) * z.r * 0.8, { el: "ice", shade: 1 }).setOrigin(1, 0.5).setScale(5, 0.5).setAngle(160); A.sc.tweens.add({ targets: s, x: s.x - 40, y: s.y + 20, alpha: 0, duration: 400, onComplete: () => s.destroy() }); } } });
     A.snd("dash");
   },
   "M06+M15": (A) => A.gust({ w: 160, m: 1.1, st: { chill: 3 }, fx: "star", fxEl: "ice" }),
   "M06+M16": (A) => { const gy = A.fy; A.updraft({ vy: -640, m: 0.6, fx: "star", fxEl: "ice" }); A.rep(3, 250, () => { const px = A.p.cx, py = A.p.cy; A.nova(px, (py + gy) / 2 + 20, 90, 0.6, { st: { chill: 2 } }); A.radial(6, { spr: "shard", x: px, y: py + 10, speed: 300, life: 0.5, scale: 1.4, m: 0.3, st: { chill: 1 } }, PI / 6); }); },
   "M06+M17": (A) => { A.nova(A.px, A.py, 90, 0.8, { el: "permafrost", st: { chill: 2 } }); for (let i = 0; i < 12; i++) A.shot({ spr: "rock", el: "permafrost", x: A.px + (Math.random() - 0.5) * 60, y: A.fy - 6, ang: -PI / 2 + (Math.random() - 0.5) * 2.2, speed: 220 + Math.random() * 160, grav: 640, scale: 0.9, spin: 10, m: 0.4, st: { chill: 1 } }); },
   "M06+M18": (A) => { const x = A.px; A.nova(x, A.py, 100, 0.8, { st: { chill: 2 } }); [40, 75, 105].forEach((r, i) => A.later(120 + i * 120, () => A.spikeRing(x, r, 6, { ice: 1, m: 0.6, st: { chill: 1 } }))); },
-  "M06+M19": (A) => A.quake({ el: "permafrost", m: 1, st: { chill: 3, root: 1.6 }, fx: "star", fxEl: "ice", each: (t) => (t.kind !== "boss" && (t.body.vx += (Math.random() < 0.5 ? -1 : 1) * 300), A.sc.fx.anim("icespike", t.body.x, t.body.y - 16, { tint: 0xc0f0ff })) }),
+  "M06+M19": (A) => A.quake({ el: "permafrost", m: 1, st: { chill: 3, root: 1.6 }, fx: "star", fxEl: "ice", each: (t) => (t.kind !== "boss" && (t.body.vx += (Math.random() < 0.5 ? -1 : 1) * 300), A.spikeAt(t.body.x, t.body.y, 18, !0)) }),
   "M06+M20": (A) => { const x = A.px; const ts = A.nova(x, A.py, 110, 0.7, { el: "permafrost", st: { chill: 2 } }); A.later(250, () => { ts.forEach((t, i) => A.later(i * 80, () => A.hand(t.body.x, { t, tint: 0xa0e0ff, m: 0.6, grab: 2, st: { chill: 2 } }))); ts.length < 2 && [-60, 60].forEach((dx) => A.hand(x + dx, { tint: 0xa0e0ff, m: 0.6 })); }); },
   "M06+M21": (A) => (A.nova(A.px, A.py, 90, 0.7, { el: "frostbite", st: { chill: 2 } }), A.radial(12, { spr: "needle", el: "frostbite", x: A.px, y: A.py, speed: 420, life: 0.7, scale: 1.3, m: 0.35, st: { frost: 1, poison: 1 } })),
   "M06+M22": (A) => (A.nova(A.px, A.py, 120, 0.4, { el: "frostbite", st: { chill: 1 } }), A.cloud(A.px, A.py, 130, 6, { m: 0.14, st: { frost: 1, chill: 1, poison: 0.8 }, fx: "star", fxEl: "ice" })),
@@ -104,7 +104,7 @@ export const BOOK2 = {
   "M08+M27": (A) => A.shot({ spr: "orb", el: "aurora", speed: 160, life: 2.2, pierce: 99, noTerrain: 1, scale: 1.8, m: 0.5, st: { chill: 2 }, end: (x, y) => A.flashAll({ x, y, r: 120, stun: 1.5, m: 0.8, st: { chill: 5 }, ms: 200 }) }),
   "M08+M28": (A) => {
     const x0 = A.px + A.d * 20, x1 = A.px + A.d * 200, gy = A.fy;
-    const g = A.sc.add.graphics().setDepth(30).setBlendMode(1);
+    const g = A.sc.add.graphics().setDepth(30);
     const c = A.c("aurora");
     A.K.ent({ dur: 2, t2: 0, upd: (e, dt) => { e.t2 += dt; g.clear(); for (let i = 0; i < 24; i++) { const x = x0 + ((x1 - x0) * i) / 23 + Math.sin(e.t2 * 3 + i) * 6; const h = 120 + Math.sin(e.t2 * 2 + i * 0.7) * 30; g.fillStyle(i % 2 ? c[1] : c[2], 0.2 * Math.min(1, e.t * 2)).fillRect(x - 4, gy - h - 60, 8, h); } }, end: () => g.destroy() });
     A.rep(4, 400, () => A.rect(Math.min(x0, x1), Math.max(x0, x1), gy - 200, gy + 4, 0.5, { kb: 0, st: { chill: 2 } }));
@@ -166,7 +166,7 @@ export const BOOK2 = {
       const cam = A.sc.cameras.main;
       for (let i = 0; i < 9; i++) { const x = cam.scrollX + 40 + i * 70; A.bolt(x + (Math.random() - 0.5) * 20, cam.scrollY - 10, x, A.gy(x, A.p.body.y - 40), "judgment", 8, 400); }
       A.cam(250, 255, 255, 220); A.shake(12, 600); A.snd("lightning");
-      A.screen().forEach((t) => (A.hit(t, 12, { kb: 200, heavy: 1 }), A.sc.fx.anim("iceburst", t.body.x, t.body.y - t.body.h / 2, { scale: 1.2, tint: 0xfff8a0 })));
+      A.screen().forEach((t) => (A.hit(t, 12, { kb: 200, heavy: 1 }), A.imp(t.body.x, t.body.y - t.body.h / 2, 1.2, "light")));
     });
   },
   "M10+M29": (A) => A.TX(3, 380, 60).forEach(({ x, y }, i) => A.shot({ spr: "orb", el: "blackbolt", x: x - A.d * 40, y: (y ?? A.py) - 220, ang: PI / 2, speed: 280, homing: 6, life: 3, noTerrain: 1, delay: i * 150, scale: 1.8, spin: 8, m: 1.4, true: 1, tick: (P) => Math.random() < 0.5 && A.bolt(P.x, P.y, P.x + (Math.random() - 0.5) * 30, P.y + (Math.random() - 0.5) * 30, "blackbolt", 1, 100), end: (ex, ey) => A.boom(ex, ey, 40, 0.8, { el: "blackbolt" }) })),

@@ -17,11 +17,16 @@ export const PAL5 = {
   phys: [0xe8c8b8, 0xb84a3a, 0x8a2a26, 0x5a1418, 0x2a0a0c],
 };
 export const ELS = Object.keys(PAL5);
+// 한 색 → 5단계 [가장 밝음, 밝음, 본색, 어둠, 가장 어두움] (구역 색 구슬 등)
+export function pal5Of(col) {
+  const m = (a, b, k) => { const f = (sh) => Math.round(((a >> sh) & 255) * (1 - k) + ((b >> sh) & 255) * k); return (f(16) << 16) | (f(8) << 8) | f(0); };
+  return [m(col, 0xffffff, 0.75), m(col, 0xffffff, 0.35), col, m(col, 0x101018, 0.45), m(col, 0x08080c, 0.78)];
+}
 const SMOKE = [0x6a5e56, 0x4a403a, 0x2e2622];
 const RS = [10, 17, 28]; // 크기 3단계: 터짐 반지름
 
 // ── 도트 버퍼 ──
-class Buf {
+export class Buf {
   constructor(w, h) { this.w = w; this.h = h; this.d = new Uint32Array(w * h); }
   px(x, y, c, a = 1) {
     x = Math.round(x), y = Math.round(y);
@@ -445,8 +450,8 @@ const SPEC = {
   proj: (s) => ({ w: [14, 20, 28][s], h: [7, 9, 13][s], n: 6, fps: 14, loop: -1 }),
 };
 export const keyOf = (el, part, size) => `pfx_${el}_${part}_${size}`;
-export function frames(el, part, size) {
-  const S = SPEC[part](size), P = PAL5[el] ?? PAL5.phys, out = [];
+export function frames(el, part, size, pal) {
+  const S = SPEC[part](size), P = pal ?? PAL5[el] ?? PAL5.phys, out = [];
   for (let f = 0; f < S.n; f++) {
     const B = new Buf(S.w, S.h);
     if (part === "burst") BURST[el](B, f, S.n, RS[size], P, S.w / 2, S.h / 2);
@@ -456,11 +461,12 @@ export function frames(el, part, size) {
   }
   return { S, out };
 }
-export function ensure(sc, el, part, size = 1) {
+// pal · tag: 다른 색 5단계로 같은 그림을 굽는다 (② 2-9 몬스터 구슬 = 구역 색). 키에 tag가 붙는다
+export function ensure(sc, el, part, size = 1, pal, tag) {
   el = PAL5[el] ? el : "phys";
-  const key = keyOf(el, part, size);
+  const key = keyOf(el, part, size) + (tag ? `_${tag}` : "");
   if (sc.textures.exists(key)) return key;
-  const { S, out } = frames(el, part, size);
+  const { S, out } = frames(el, part, size, pal);
   const c = document.createElement("canvas");
   c.width = S.w * S.n, c.height = S.h;
   const g = c.getContext("2d"), img = g.createImageData(c.width, c.height), v = new Uint32Array(img.data.buffer);
@@ -486,4 +492,126 @@ export function coreShare(el, part, size) {
   let n = 0, k = 0;
   for (const B of out) for (const v of B.d) if (v >>> 24) (n++, (v & 0xffffff) === C && k++);
   return n ? k / n : 0;
+}
+
+// ── 섞인 속성 전용 터짐 28종 (품질 계획 ② 2-7) ──
+//   두 속성의 터짐을 그대로 겹치지 않고: 섞인 색(5단계)으로 그린 주 속성 터짐 + 2장 늦게 작게 터지는 둘째 속성 + 그 조합만의 덧그림 하나
+//   덧그림 8가지: 김(오르는 뭉게) · 호(짧은 전류 고리) · 덩이(포물선으로 떨어지는 무거운 방울) · 결정(바깥으로 튀는 모난 조각)
+//                 빛살(세로 · 방사) · 소용돌이(세 갈래 나선) · 촉수(안으로 말리는 검은 줄) · 반짝(네 갈래 별)
+const ACC = {
+  steam(B, f, n, R, P, cx, cy, seed) {
+    if (f < 2) return;
+    const r = srnd(seed), k = (f - 2) / (n - 2);
+    for (let i = 0; i < 6; i++) {
+      const px = cx + (r() - 0.5) * R * 1.4, py = cy - k * R * (0.6 + r() * 0.6), rr = R * (0.12 + 0.18 * k) * (0.7 + r() * 0.6);
+      for (let y = Math.floor(py - rr); y <= py + rr; y++) for (let x = Math.floor(px - rr); x <= px + rr; x++) {
+        const d = Math.hypot(x - px, y - py) / rr;
+        d <= 1 && dither(x, y, (1 - k * 0.85) * (1.2 - d)) && B.px(x, y, d < 0.5 ? P[1] : P[2]);
+      }
+    }
+  },
+  arcs(B, f, n, R, P, cx, cy, seed) {
+    if (f > n - 3) return;
+    const r = srnd(seed + f * 7);
+    for (let i = 0; i < 3; i++) {
+      const a = r() * Math.PI * 2, d0 = R * (0.4 + r() * 0.4), d1 = d0 + R * 0.35;
+      zig(B, cx + Math.cos(a) * d0, cy + Math.sin(a) * d0, cx + Math.cos(a + 0.5) * d1, cy + Math.sin(a + 0.5) * d1, 0.8, seed + f * 13 + i, P[0], P[2], 3);
+    }
+  },
+  blobs(B, f, n, R, P, cx, cy, seed) {
+    if (f < 1) return;
+    const r = srnd(seed), t = f / (n - 1);
+    for (let i = 0; i < 7; i++) {
+      const vx = (r() - 0.5) * 2.2, vy = -0.8 - r() * 1.1, x = cx + vx * R * t, y = cy + (vy * t + 1.9 * t * t) * R, s = Math.max(1, R * 0.09 * (1.2 - t));
+      B.disc(x, y, s, P[2]);
+      B.px(x - 1, y - 1, P[1]);
+    }
+  },
+  shards(B, f, n, R, P, cx, cy, seed) {
+    const r = srnd(seed), t = eo(f / (n - 1));
+    for (let i = 0; i < 8; i++) {
+      const a = r() * Math.PI * 2, d = R * (0.2 + 0.9 * t) * (0.6 + r() * 0.5), L = R * 0.18 * (1 - t * 0.6), x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
+      if (f > n - 2) continue;
+      B.tri(x, y, x + Math.cos(a) * L, y + Math.sin(a) * L, x + Math.cos(a + 1.6) * L * 0.4, y + Math.sin(a + 1.6) * L * 0.4, P[1]);
+      B.px(x + Math.cos(a) * L, y + Math.sin(a) * L, P[0]);
+    }
+  },
+  rays(B, f, n, R, P, cx, cy, seed) {
+    if (f > n - 4) return;
+    const k = Math.sin((Math.PI * f) / (n - 3)), r = srnd(seed);
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + r() * 0.2, L = R * (i % 2 ? 0.7 : 1.15) * k;
+      B.line(cx + Math.cos(a) * R * 0.3, cy + Math.sin(a) * R * 0.3, cx + Math.cos(a) * L, cy + Math.sin(a) * L, i % 2 ? P[2] : P[1]);
+    }
+    for (let y = 0; y < R * 1.4 * k; y++) dither(cx, y, 1 - y / (R * 1.4)) && (B.px(cx, cy - y, P[0]), B.px(cx + 1, cy - y, P[1]));
+  },
+  swirl(B, f, n, R, P, cx, cy, seed) {
+    const t = f / (n - 1);
+    for (let k = 0; k < 3; k++) for (let i = 2; i < 18; i++) {
+      const v = i / 18, a = k * 2.09 + v * 4 + t * 7, rr = R * v * (0.5 + t * 0.8);
+      (i + f) % 2 && t < 0.9 && B.px(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.6, v > 0.6 ? P[1] : P[2]);
+    }
+  },
+  tendrils(B, f, n, R, P, cx, cy, seed) {
+    const r = srnd(seed), t = f / (n - 1);
+    for (let i = 0; i < 5; i++) {
+      const a0 = r() * Math.PI * 2, d0 = R * (1.1 - t * 0.7);
+      let x = cx + Math.cos(a0) * d0, y = cy + Math.sin(a0) * d0;
+      for (let s = 0; s < 8; s++) { const a = a0 + Math.PI + Math.sin(s * 0.8 + i) * 0.7, nx = x + Math.cos(a) * R * 0.08, ny = y + Math.sin(a) * R * 0.08; B.line(x, y, nx, ny, s < 3 ? P[4] : P[3]); (x = nx), (y = ny); }
+    }
+  },
+  sparkle(B, f, n, R, P, cx, cy, seed) {
+    const r = srnd(seed + Math.floor(f / 2));
+    for (let i = 0; i < 6; i++) {
+      const x = cx + (r() - 0.5) * R * 1.8, y = cy + (r() - 0.5) * R * 1.6, L = 1 + Math.floor(r() * 2);
+      if (r() < 0.3) continue;
+      B.line(x - L, y, x + L, y, P[1]), B.line(x, y - L, x, y + L, P[1]), B.px(x, y, P[0]);
+    }
+  },
+};
+// 조합 → [주 속성, 둘째 속성, 덧그림, 섞인 색 비율(0 = 주 속성 색 · 1 = 둘째 색)]
+export const MIX = {
+  steam: ["fire", "ice", "steam", 0.6], plasma: ["lightning", "fire", "arcs", 0.4], heatwave: ["fire", "wind", "swirl", 0.3], lava: ["earth", "fire", "blobs", 0.65],
+  sulfur: ["fire", "poison", "steam", 0.55], solar: ["light", "fire", "rays", 0.45], hellfire: ["fire", "dark", "tendrils", 0.55], crystal: ["ice", "lightning", "shards", 0.35],
+  blizzard: ["wind", "ice", "swirl", 0.6], permafrost: ["earth", "ice", "shards", 0.6], frostbite: ["ice", "poison", "blobs", 0.45], aurora: ["light", "ice", "sparkle", 0.5],
+  abyssice: ["ice", "dark", "tendrils", 0.55], storm: ["wind", "lightning", "arcs", 0.5], magnet: ["earth", "lightning", "arcs", 0.45], neurotoxin: ["poison", "lightning", "arcs", 0.4],
+  judgment: ["light", "lightning", "rays", 0.4], blackbolt: ["lightning", "dark", "tendrils", 0.55], sandstorm: ["wind", "earth", "swirl", 0.55], miasma: ["poison", "wind", "steam", 0.35],
+  divinewind: ["wind", "light", "rays", 0.5], wraithwind: ["wind", "dark", "tendrils", 0.55], bog: ["poison", "earth", "blobs", 0.5], crystalE: ["earth", "light", "sparkle", 0.45],
+  grave: ["earth", "dark", "tendrils", 0.5], transmute: ["poison", "light", "sparkle", 0.55], curse: ["dark", "poison", "tendrils", 0.4], void: ["dark", "light", "rays", 0.35],
+};
+const mixPal = (a, b, k) => a.map((c, i) => {
+  const f = (s) => Math.round(((c >> s) & 255) * (1 - k) + ((b[i] >> s) & 255) * k);
+  return (f(16) << 16) | (f(8) << 8) | f(0);
+});
+export function mixFrames(id, size) {
+  const [a, b, acc, k] = MIX[id], R = RS[size], S = SPEC.burst(size), Pa = PAL5[a], Pb = PAL5[b], Pm = mixPal(Pa, Pb, k), out = [], seed = [...id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) | 0;
+  for (let f = 0; f < S.n; f++) {
+    const B = new Buf(S.w, S.h), cx = S.w / 2, cy = S.h / 2;
+    BURST[a](B, f, S.n, R * 0.9, Pm, cx, cy);
+    f >= 2 && BURST[b](B, Math.min(S.n - 1, Math.round((f - 2) * 1.2)), S.n, R * 0.55, Pb, cx + (seed % 3) - 1, cy - R * 0.15);
+    ACC[acc](B, f, S.n, R, mixPal(Pm, Pb, 0.3), cx, cy, seed);
+    out.push(B);
+  }
+  return { S, out };
+}
+export function ensureMix(sc, id, size = 1) {
+  const key = `pfx_mix_${id}_${size}`;
+  if (sc.textures.exists(key)) return key;
+  const { S, out } = mixFrames(id, size);
+  const c = document.createElement("canvas");
+  (c.width = S.w * S.n), (c.height = S.h);
+  const g = c.getContext("2d"), img = g.createImageData(c.width, c.height), v = new Uint32Array(img.data.buffer);
+  out.forEach((B, f) => { for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) v[y * c.width + f * S.w + x] = B.d[y * S.w + x]; });
+  g.putImageData(img, 0, 0);
+  sc.textures.addSpriteSheet(key, c, { frameWidth: S.w, frameHeight: S.h });
+  sc.anims.exists(key) || sc.anims.create({ key, frames: sc.anims.generateFrameNumbers(key, { start: 0, end: S.n - 1 }), frameRate: S.fps, repeat: 0 });
+  return key;
+}
+export function playMix(sc, id, size, x, y, o = {}) {
+  if (!MIX[id]) return null;
+  const key = ensureMix(sc, id, size);
+  const sp = sc.add.sprite(x, y, key, 0).setDepth(o.depth ?? 29);
+  sp.play(key);
+  sp.once("animationcomplete", () => sp.destroy());
+  return sp;
 }

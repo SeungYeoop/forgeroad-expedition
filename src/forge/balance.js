@@ -152,6 +152,7 @@ export const HITFEEL = {
   quick: { base: 0.03, crit: 0.05, heavy: 0.06, push: [1, 2] },
   one: { base: 0.04, crit: 0.065, heavy: 0.085, push: [2, 3] },
   two: { base: 0.065, crit: 0.095, heavy: 0.12, push: [4, 5] },
+  magic: { base: 0.015, crit: 0.035, heavy: 0.05, push: [0, 1] }, // 마법 명중 (② 2-6): 짧게 · 장판 틱이 쌓여도 cap 안
   win: 0.4, cap: 0.16, // 멈춤 합계 상한
   numDelay: 60, // 멈춤 끝 → 피해 숫자 (ms)
   camBack: 150, // 카메라 복귀 (ms)

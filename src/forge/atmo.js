@@ -142,6 +142,7 @@ export function regionFx(sc, reg) {
   const c = CFG[id];
   if (!c) return;
   const A = (sc.frAtmo = { objs: [], t: 0, c, reg, critT: 0, flashT: rnd(2, 5) });
+  sc.__zoneCol = c.glow ?? c.flashes ?? c.rays ?? c.fog?.[0] ?? null; // 구역 색 (② 2-9: 속성 없는 몬스터 구슬 · 터짐 색)
   const add = (o) => (A.objs.push(o), o);
   const dark = (col, f) => {
     const r = (col >> 16) & 255, g = (col >> 8) & 255, b = col & 255;

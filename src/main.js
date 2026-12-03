@@ -12564,12 +12564,12 @@ class Hs {
         },
         15,
       ),
-      T("glow", "soft", {
+      // (② 2-7) 빛 알갱이: 번지는 둥근 빛(덧칠) 대신 2칸 도트가 줄어들며 사라짐
+      T("glow", "px1", {
         speed: { min: 20, max: 90 },
         lifespan: { min: 300, max: 700 },
-        alpha: { start: 1, end: 0 },
-        scale: { start: 1.2, end: 0 },
-        blendMode: "ADD",
+        alpha: { start: 1, end: 0.2 },
+        scale: { start: 2, end: 1 },
         maxAliveParticles: 220,
       }),
       T("rise", "px1", {
@@ -12635,6 +12635,8 @@ class Hs {
         .setBlendMode(E.blend ? zt.BlendModes.ADD : zt.BlendModes.NORMAL),
       E.tint !== void 0 ? h.setTint(E.tint) : h.clearTint(),
       h.play(S, !0),
+      // ② 2-9: 옛 고리 · 터짐은 도트판으로 그리고 이 그림은 숨긴 채 끝까지 돌린다 (풀 자리 반납은 그대로)
+      (S === "ring" || S === "explode") && FG.pxAnim(this.scene, S, T, C, E) && h.setVisible(!1),
       h
     );
   }
@@ -12747,6 +12749,8 @@ class ks {
         .setFlipX(!1),
       m.tint !== void 0 ? t.sprite.setTint(m.tint) : t.sprite.clearTint(),
       v.frameTotal > 2 ? t.sprite.play(S.sprite + "_anim", !0) : t.sprite.stop(),
+      // ② 2-9: 몬스터 빛 구슬 → 속성 도트 발사체 (속성 없으면 구역 색). 늘리지 않고 크기 3단계 그림 · 물들이지 않음
+      (t.pfx = R === "enemy" ? FG.foeProj(this.host, S.sprite, h.ehit, S.radius * (m.scale ?? 1)) : null) && t.sprite.setTexture(t.pfx, 0).setScale(1).clearTint().play(t.pfx, !0),
       t.ground
         ? (t.sprite.setRotation(0), t.sprite.setFlipX(t.vx < 0), t.sprite.setOrigin(0.5, 1))
         : t.sprite.setOrigin(0.5, 0.5),
@@ -12765,10 +12769,9 @@ class ks {
     var C;
     const T = this.host;
     if (
-      (T.fx.anim("explode", S.x, S.y, {
-        scale: S.aoe / 22,
-        tint: S.owner === "enemy" && ((C = S.ehit) == null ? void 0 : C.element) === "fire" ? 16752736 : void 0,
-      }),
+      (S.owner === "enemy"
+        ? FG.foeBoom(T, S.x, S.y, S.aoe, (C = S.ehit) == null ? void 0 : C.element)
+        : FG.foeBoom(T, S.x, S.y, S.aoe, ((C = S.hit) == null ? void 0 : C.element) ?? "fire"),
       T.fx.shake(1.5),
       S.owner === "player" && S.hit)
     )
@@ -12840,7 +12843,7 @@ class ks {
         if (
           (E.sprite.setPosition(E.x, E.y),
           E.spin ? (E.sprite.rotation += S * 16) : E.rotate && E.sprite.setRotation(Math.atan2(E.vy, E.vx)),
-          E.trail && ((E.trailT -= S), E.trailT <= 0 && ((E.trailT = 0.03), T.fx.burst("glow", E.x, E.y, 1, E.trail))),
+          E.trail && ((E.trailT -= S), E.trailT <= 0 && ((E.trailT = 0.03), E.pfx ? FG.foeTrail(T, E) : T.fx.burst("glow", E.x, E.y, 1, E.trail))),
           E.owner === "player" && E.hit)
         ) {
           const R = E.ground ? 12 : E.radius;
@@ -18454,6 +18457,8 @@ class Er extends zt.Scene {
   hitTarget(T, C) {
     var r, l;
     if (T.dead || ((r = T.invulnerable) != null && r.call(T))) return 0;
+    // ② 2-7: 반응 · 연쇄 · 장판 등 그 밖의 주인공 피해도 타격 순서(짧은 마법 무게)로 — 옛 흰 빛 줄기 · 별빛 · 사방 불티를 쓰지 않음. 지속 피해(dot)만 숫자만
+    C = C.source !== "dot" && C.source !== "weapon" && C.source !== "special" && C.hfw == null ? { ...C, hfw: "magic" } : C;
     const E = this.player,
       R = E.stats;
     if (T.kind === "object") return T.receive(C.dmg, !1, C);
@@ -18508,13 +18513,13 @@ class Er extends zt.Scene {
           this.fx.burst("spark", T.body.x - (C.dir * T.body.w) / 2, T.body.y - T.body.h / 2, 6, 13687039))
         : (j.play(t ? "crit" : "hit", C.heavy ? 1.3 : 1),
           // 무기 · 특수 타격의 섬광은 재질별 (hitfeel.js flash) — 그 밖의 피해만 옛 별빛
-          C.source === "weapon" || C.source === "special" || C.hfw ||
+          C.source === "weapon" || C.source === "special" || C.hfw || C.source === "dot" ||
             this.fx.anim("hitspark", T.body.x - C.dir * 3, T.body.y - T.body.h / 2, {
               scale: t ? 1.6 : 1,
               tint: t ? 16769120 : void 0,
             }),
           // 사방 불티는 무기 · 특수가 아닐 때만 (무기 타격은 멈춤 끝에 벤 방향 파편 — hitfeel.js)
-          C.source === "weapon" || C.source === "special" || C.hfw || this.fx.burst("spark", T.body.x, T.body.y - T.body.h / 2, t ? 10 : 5, t ? 16769120 : 16777215)),
+          C.source === "weapon" || C.source === "special" || C.hfw || C.source === "dot" || this.fx.burst("spark", T.body.x, T.body.y - T.body.h / 2, t ? 10 : 5, t ? 16769120 : 16777215)),
       C.shake && this.fx.shake(C.shake),
       t && R.armorId === "abyss")
     ) {
@@ -18583,27 +18588,23 @@ class Er extends zt.Scene {
       i = n.stats.atk * n.atkMult() * n.stats.dmgMult * (1 + t.reactPct),
       e = T.body.x,
       r = T.body.y - T.body.h / 2;
-    (this.fx.text(e, T.body.y - T.body.h - 16, `${o.name}!`, o.text), this.fx.burst("glow", e, r, 16, o.color));
+    (this.fx.text(e, T.body.y - T.body.h - 16, `${o.name}!`, o.text), FG.reactFx(this, v, e, r, T.body.y));
     const l = { noReact: !0 };
     switch (v) {
       case "steam":
         (T.statuses.clear("burn"),
           T.statuses.clear("chill"),
-          this.fx.anim("explode", e, r, { scale: 2, tint: 15267071 }),
-          this.fx.burst("dust", e, r, 14, 16777215),
           j.play("explosion", 0.8),
           this.effects.aoe(e, r, 52, i * 1.6, "fire", { ...l, knock: 220, stagger: 0.4 }));
         break;
       case "overload":
         (T.statuses.clear("burn"),
-          this.fx.anim("explode", e, r, { scale: 1.8, tint: 16756800, blend: !0 }),
           this.fx.shake(3),
           j.play("explosion"),
           this.effects.aoe(e, r, 46, i * 1.5, "fire", { ...l, knock: 320, knockUp: 180, stagger: 0.5 }));
         break;
       case "superconduct":
         (T.statuses.apply({ type: "armorBreak", chance: 1, dur: 5, power: 0.5 }, 0),
-          this.fx.anim("iceburst", e, r, { scale: 0.8, tint: 10535167 }),
           j.play("lightning", 0.7),
           this.hitTarget(T, {
             dmg: i * 1,
@@ -18621,7 +18622,6 @@ class Er extends zt.Scene {
         const s = T.statuses.get("poison"),
           u = s ? s.power * s.stacks * Math.max(0, s.t) * 2 : 0;
         (T.statuses.clear("poison"),
-          this.fx.anim("explode", e, r, { scale: 1.5, tint: 10551104 }),
           j.play("explosion", 0.6));
         for (const d of this.targets())
           d.dead ||
@@ -18633,8 +18633,6 @@ class Er extends zt.Scene {
       }
       case "shatter":
         (T.statuses.clear("freeze"),
-          this.fx.anim("iceburst", e, r, { scale: 1.4 }),
-          this.fx.burst("chunk", e, r, 14, 12644607),
           j.play("ice"),
           this.fx.shake(3),
           this.hitTarget(T, {
@@ -18651,8 +18649,6 @@ class Er extends zt.Scene {
         break;
       case "hemorrhage":
         (T.statuses.clear("bleed"),
-          this.fx.burst("spark", e, r, 20, 16724032),
-          this.fx.anim("fx_heavy", e, r, { tint: 16724032, scale: 1.3 }),
           j.play("crit"),
           n.heal(n.maxHp * 0.02, !1),
           this.hitTarget(T, {

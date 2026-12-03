@@ -46,7 +46,7 @@ try {
   await sleep(2000);
   await ev(`(async () => {
     const sc = window.__run, p = sc.player;
-    window.__IT = await import("/src/forge/items.js");
+    window.__IT = window.__FG.IT ?? await import("/src/forge/items.js");
     sc.__origRI ??= sc.readInput;
     sc.readInput = function () { sc.__origRI.call(this); const h = this.inp; h.left = h.right = !1; h.attackHeld = h.attack = !1; h.dash = h.jump = !1; h.skills = [!1, !1, !1, !1]; h.special = !1; };
     p.hurt = () => {};
@@ -62,7 +62,7 @@ try {
       const sc = window.__run, p = sc.player, W = p.weapons;
       for (const e of sc.enemies) e.remove?.();
       sc.enemies = [];
-      for (const z of sc.fr.zones) z.g?.destroy();
+      for (const z of sc.fr.zones) (z.g?.destroy(), z.onEnd?.());
       sc.fr.zones = [];
       W.ids = [${JSON.stringify(process.env.W ?? "sword")}, null]; W.slot = 0; W.load(); W.cd = 0;
       p.body.vx = p.body.vy = 0; p.facing = 1; p.iframes = 0; p.skPose = null;
@@ -80,8 +80,18 @@ try {
     })()`);
     await sleep(900);
     process.env.PROBE && await ev(`(() => { window.__dl0 = new Set(window.__run.children.list); return 1; })()`);
-    const t0 = await ev(`(() => { const sc = window.__run, it = window.__IT.makeBase(${JSON.stringify(sid)}, 1); ${process.env.EL ? `it.el = ${JSON.stringify(process.env.EL)};` : ""}
-      window.__FG.runAction(sc, ${JSON.stringify(sid)}, it, { ang: 0, el: it.el }); return sc.run.time; })()`);
+    // "M08+M23" = 융합 마법(두 기본 아이템을 fuse1), "F-LG-14" = 전설(레시피 재료 셋을 fuseLegend) — castBody로 바로 시전
+    const t0 = await ev(`(() => { const sc = window.__run, IT = window.__IT, sid = ${JSON.stringify(sid)};
+      let it;
+      if (sid.startsWith("F-LG")) { const rec = IT.LEGENDS.find((r) => r.id === sid); it = IT.fuseLegend(rec.mats.map((m) => IT.makeBase(m, 1))).item; }
+      else if (sid.includes("+")) { const [a, b] = sid.split("+"); it = IT.fuse1(IT.makeBase(a, 1), IT.makeBase(b, 1)).item; }
+      else it = IT.makeBase(sid, 1);
+      if (!it) return "no item " + sid;
+      ${process.env.EL ? `it.el = ${JSON.stringify(process.env.EL)};` : ""}
+      sc.fr.mana = 1e6;
+      if (it.tier > 0) window.__FG.castBody(sc, it, { mult: 1, el: it.el, ang: 0, aimX: sc.player.cx + 200, aimY: sc.player.cy });
+      else window.__FG.runAction(sc, sid, it, { ang: 0, el: it.el });
+      return sc.run.time; })()`);
     if (typeof t0 !== "number") { errors.push(`${sid}: ${t0}`); continue; }
     if (process.env.PROBE) { await sleep(150); console.log(sid, await ev(`JSON.stringify(window.__run.children.list.filter((o) => !window.__dl0.has(o) && o.visible).map((o) => [o.type, o.texture?.key, o.frame?.name, Math.round(o.displayWidth ?? 0), Math.round(o.x), o.blendMode, o.depth]).slice(0, 30))`)); }
     const T = TIMES[sid] ?? [0.05, 0.15, 0.3, 0.45, 0.6, 0.8];

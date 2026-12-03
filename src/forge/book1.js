@@ -2,14 +2,14 @@
 const PI = Math.PI;
 const tgt = (A, t) => (t ? [t.body.x, t.body.y - t.body.h / 2] : [A.px + A.d * 100, A.py]);
 const stuckBoom = (A, t, ms, fn) => {
-  const s = A.img("glow", ...A.tp(t), { add: 1, scale: 0.7, el: "fire", alpha: 0.85 });
+  const s = A.img("orb", ...A.tp(t), { scale: 1, el: "fire" });
   A.K.ent({ dur: ms / 1000, upd: () => t.dead || s.setPosition(t.body.x, t.body.y - t.body.h / 2), end: () => { const x = s.x, y = s.y; s.destroy(); fn(x, y); } });
 };
 const shatter = (A, t, x, y, m = 2.5) => {
   if (!t.statuses.has("freeze")) return !1;
   t.statuses.clear("freeze");
   A.hit(t, m, { kb: 160 });
-  A.sc.fx.anim("iceburst", x, y, { scale: 1.5 });
+  A.imp(x, y, 1.5, "ice");
   A.text(x, y - 18, "파쇄!", "#c0f0ff");
   A.puff("shard", x, y, 18, "ice");
   return !0;
@@ -107,7 +107,7 @@ export const BOOK1 = {
   "M01+M31": (A) =>
     A.T(3, 320).forEach((t) => {
       A.st(t, { curse: 0.4, curseDur: 4 });
-      const g = A.img("glow", ...A.tp(t), { add: 1, scale: 0.5, el: "hellfire" });
+      const g = A.img("orb", ...A.tp(t), { scale: 1, el: "hellfire" });
       A.K.ent({ dur: 4, upd: () => { if (!t.dead) { g.setPosition(t.body.x, t.body.y - t.body.h / 2); Math.random() < 0.3 && A.puff("ember", g.x, g.y, 1, "fire"); } }, end: () => { g.destroy(); A.boom(g.x, g.y, 70, 2.4, { cam: 1 }); } });
     }),
   "M01+M32": (A) => {

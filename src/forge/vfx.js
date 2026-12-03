@@ -2,6 +2,8 @@
 // 각 마법 = 전달 방식(del) + 착탄 효과(pay). 융합 마법은 A의 전달 방식에 B의 착탄 효과를 실어 하나로 나간다.
 import * as IT from "./items.js";
 import { PROJ as EPROJ } from "./interp.js";
+import * as PFX from "./pfx.js";
+import * as SKF from "./skillfx.js";
 
 let Z = null; // Phaser
 let ADD = 1;
@@ -162,12 +164,44 @@ export function bootVfx(sc, ht, lt) {
     b.poly([[0, 60], [2, 40], [6, 60]], L);
     b.poly([[16, 60], [20, 44], [22, 60]], L);
   });
-  px("vt_hand", 30, 38, (b) => {
-    b.poly([[8, 38], [8, 18], [22, 18], [22, 38]], D);
-    for (let i = 0; i < 4; i++) b.rect(7 + i * 4, 4 + Math.abs(i - 1.5) * 3, 3.5, 16, M);
-    b.rect(22, 16, 6, 4, M);
-    b.rect(26, 10, 3, 8, M);
-    b.rect(9, 20, 12, 2, L);
+  // 대지의 손 (② 2-6 다시 그림): 땅에서 솟아 움켜쥐는 바위 손 — 마디 셋 손가락 넷이 안으로 굽고, 엄지가 옆에서 감싼다.
+  //   회색조 5단(물들임용) + 짙은 외곽선 · 손등 금 · 손목 둘레 부서진 돌. 30×38, 아래가 땅
+  canvas("vt_hand", 30, 38, (g, w, h) => {
+    const G = new Uint8Array(w * h), put = (x, y, v) => { x = Math.round(x), y = Math.round(y); x >= 0 && y >= 0 && x < w && y < h && (G[y * w + x] = v); };
+    const disc = (cx, cy, r, v) => { for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) (x - cx) ** 2 + (y - cy) ** 2 <= r * r && put(x, y, v); };
+    const seg = (x0, y0, x1, y1, r0, r1, v) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2); for (let k = 0; k <= n; k++) { const t = k / n; disc(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, r0 + (r1 - r0) * t, v); } };
+    // 손목 · 손바닥 (왼쪽은 그늘)
+    for (let y = 18; y < h; y++) { const hw = 7.5 + (y - 18) * 0.12; for (let x = Math.round(15 - hw); x <= 15 + hw; x++) put(x, y, x < 15 - hw + 3 ? 2 : 3); }
+    // 손가락 넷: 밑마디 → 가운데 마디 → 끝(발톱), 가운데로 굽음
+    const F = [[8.5, 3.5, 2.1], [12.5, 0.5, 2.3], [16.8, 0.8, 2.3], [21, 4, 2]];
+    F.forEach(([bx, ty, r], i) => {
+      const k = (15 - bx) / 7, mx = bx + k * 1.2, my = 10 + Math.abs(i - 1.5) * 1.2, tx = bx + k * 4.2;
+      seg(bx, 19, mx, my, r, r * 0.95, i ? 3 : 2);
+      seg(mx, my, tx, ty + 2, r * 0.95, r * 0.7, i === 3 ? 2 : 3);
+      seg(tx, ty + 2, tx + k * 1.6, ty, r * 0.6, 0.4, 4);
+      put(mx - 1, my, 4), put(mx, my - 1, 4); // 마디 빛
+      put(bx - 1, 20, 1), put(bx, 20, 1); // 밑마디 홈
+    });
+    // 엄지: 오른쪽 손바닥에서 나와 안으로
+    seg(23, 25, 27.5, 18, 2.4, 2, 3);
+    seg(27.5, 18, 25.5, 12, 2, 1.2, 3);
+    seg(25.5, 12, 23.8, 10.5, 1, 0.4, 4);
+    put(27, 18, 4);
+    // 손등 금 · 손바닥 빛
+    for (const [x, y] of [[13, 24], [14, 25], [14, 26], [15, 27], [17, 23], [18, 24], [11, 30], [12, 31], [19, 31], [20, 32]]) put(x, y, 1);
+    for (let x = 11; x <= 19; x++) G[21 * w + x] && put(x, 21, 4);
+    // 부서진 돌 (손목 둘레)
+    for (const [x, y, r] of [[4, 36, 2.2], [8, 37, 1.6], [24, 36, 2.4], [27, 37, 1.4], [2, 37, 1], [20, 37.5, 1.2]]) disc(x, y, r, 2), put(x - 1, y - 1, 3);
+    const C = [0, 0x5a5a5a, 0x7c7c7c, 0xa8a8a8, 0xdcdcdc], O = 0x2e2e2e, img = g.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let v = G[y * w + x], col;
+      if (v) col = C[v];
+      else if ((x > 0 && G[y * w + x - 1]) || (x < w - 1 && G[y * w + x + 1]) || (y > 0 && G[(y - 1) * w + x]) || (y < h - 1 && G[(y + 1) * w + x])) col = O;
+      else continue;
+      const q = (y * w + x) * 4;
+      (img.data[q] = col >> 16), (img.data[q + 1] = (col >> 8) & 255), (img.data[q + 2] = col & 255), (img.data[q + 3] = 255);
+    }
+    g.putImageData(img, 0, 0);
   });
   px("vt_sigil", 40, 40, (b) => {
     b.ring(20, 20, 19, 1.4, L);
@@ -208,22 +242,25 @@ export function bootVfx(sc, ht, lt) {
 }
 
 // ── 입자 발생기 (씬마다 재사용) ─────────────────────
+// 도트 입자 (품질 계획 ② 2-6): 흐린 빛 덩이(vx_soft · vx_glow)와 빛 더하기를 버리고 2칸 네모(vx_px)를 보통 섞기로.
+//   크기는 0.5~1.5배(1~3칸), 색은 속성 단계를 따라 어두워지며 사라짐. 안개는 반투명 원 대신 떠도는 작은 알갱이
+const PXK = "vx_px";
 const EM_CFG = {
-  flame: (c) => ({ key: "vx_soft", speed: { min: 15, max: 70 }, gravityY: -150, lifespan: { min: 260, max: 560 }, scale: { start: 0.8, end: 0 }, alpha: { start: 0.9, end: 0.2 }, color: [c[1], c[2], c[3]], colorEase: "quad.out", blendMode: ADD }),
-  ember: (c) => ({ key: "vx_px", speed: { min: 40, max: 170 }, gravityY: -60, lifespan: { min: 500, max: 1100 }, scale: { start: 1, end: 0.3 }, color: [c[1], c[2]], blendMode: ADD }),
-  spark: (c) => ({ key: "vx_px", speed: { min: 90, max: 280 }, lifespan: { min: 140, max: 360 }, scale: { start: 1.4, end: 0 }, color: [c[0], c[1], c[2]], blendMode: ADD }),
-  smoke: (c) => ({ key: "vx_smoke", speed: { min: 8, max: 40 }, gravityY: -28, lifespan: { min: 700, max: 1300 }, alpha: { start: 0.55, end: 0 }, scale: { start: 0.5, end: 1.8 }, color: [c[3], mixc(c[3], 0x202020, 0.6)] }),
-  mist: (c) => ({ key: "vx_soft", speed: { min: 4, max: 34 }, lifespan: { min: 500, max: 1000 }, alpha: { start: 0.28, end: 0 }, scale: { start: 0.8, end: 2.6 }, color: [c[2], c[3]], blendMode: ADD }),
-  shard: (c) => ({ key: "vx_shard", speed: { min: 90, max: 260 }, gravityY: 520, lifespan: { min: 450, max: 900 }, rotate: { min: 0, max: 360 }, scale: { start: 1.1, end: 0.5 }, color: [c[0], c[1], c[2]] }),
-  leaf: (c) => ({ key: "vx_leaf", speed: { min: 60, max: 210 }, gravityY: 50, lifespan: { min: 600, max: 1200 }, rotate: { min: 0, max: 360 }, scale: { start: 1.1, end: 0.6 }, color: [c[1], c[2], c[3]] }),
-  rock: (c) => ({ key: "vx_rock", speed: { min: 90, max: 260 }, gravityY: 760, lifespan: { min: 550, max: 1000 }, rotate: { min: 0, max: 360 }, scale: { start: 1.2, end: 0.8 }, color: [c[1], c[2], c[3]] }),
-  drop: (c) => ({ key: "vx_drop", speed: { min: 40, max: 170 }, gravityY: 520, lifespan: { min: 400, max: 800 }, scale: { start: 1, end: 0.6 }, color: [c[0], c[1], c[2]] }),
-  bubble: (c) => ({ key: "vx_bubble", speedY: { min: -60, max: -18 }, speedX: { min: -14, max: 14 }, lifespan: { min: 500, max: 1000 }, scale: { start: 0.5, end: 1.2 }, alpha: { start: 1, end: 0 }, color: [c[1], c[2]] }),
-  star: (c) => ({ key: "vx_star", speed: { min: 20, max: 130 }, lifespan: { min: 350, max: 800 }, rotate: { min: 0, max: 90 }, scale: { start: 1.3, end: 0 }, color: [c[0], c[1], c[2]], blendMode: ADD }),
-  wisp: (c) => ({ key: "vx_soft", speed: { min: 8, max: 50 }, gravityY: -24, lifespan: { min: 500, max: 1000 }, scale: { start: 0.7, end: 0 }, alpha: { start: 0.8, end: 0 }, color: [c[2], c[3]], blendMode: ADD }),
-  dark: (c) => ({ key: "vx_smoke", speed: { min: 6, max: 30 }, gravityY: -12, lifespan: { min: 600, max: 1100 }, alpha: { start: 0.75, end: 0 }, scale: { start: 0.6, end: 1.6 }, color: [c[3], 0x080010] }),
-  streak: (c) => ({ key: "vx_streak", speed: { min: 140, max: 320 }, lifespan: { min: 200, max: 420 }, scale: { start: 1.2, end: 0.2 }, alpha: { start: 0.9, end: 0 }, color: [c[0], c[1], c[2]], blendMode: ADD, rotate: { onEmit: (p) => (Math.atan2(p.velocityY, p.velocityX) * 180) / Math.PI, onUpdate: (p) => (Math.atan2(p.velocityY, p.velocityX) * 180) / Math.PI } }),
-  glowp: (c) => ({ key: "vx_glow", speed: 0, lifespan: 260, scale: { start: 0.6, end: 1.4 }, alpha: { start: 0.8, end: 0 }, color: [c[1], c[2]], blendMode: ADD }),
+  flame: (c) => ({ key: PXK, speed: { min: 15, max: 70 }, gravityY: -170, lifespan: { min: 220, max: 480 }, scale: { start: 1.5, end: 0.5 }, color: [c[0], c[1], c[2], c[3]], colorEase: "quad.out" }),
+  ember: (c) => ({ key: PXK, speed: { min: 40, max: 170 }, gravityY: -60, lifespan: { min: 400, max: 900 }, scale: 0.5, color: [c[1], c[2], c[3]] }),
+  spark: (c) => ({ key: PXK, speed: { min: 90, max: 280 }, lifespan: { min: 120, max: 300 }, scale: { start: 1, end: 0.5 }, color: [c[0], c[1], c[2]] }),
+  smoke: (c) => ({ key: PXK, speed: { min: 8, max: 34 }, gravityY: -26, lifespan: { min: 500, max: 900 }, scale: { start: 1, end: 2 }, alpha: { start: 0.85, end: 0 }, color: [mixc(c[3], 0x302a26, 0.5), 0x24201e] }),
+  mist: (c) => ({ key: PXK, speed: { min: 6, max: 30 }, lifespan: { min: 400, max: 800 }, scale: 0.5, alpha: { start: 1, end: 0 }, color: [c[1], c[2], c[3]] }),
+  shard: (c) => ({ key: PXK, speed: { min: 90, max: 240 }, gravityY: 560, lifespan: { min: 400, max: 800 }, scaleX: { start: 1.5, end: 1 }, scaleY: 0.5, rotate: { min: 0, max: 360 }, color: [c[0], c[1], c[2]] }),
+  leaf: (c) => ({ key: PXK, speed: { min: 50, max: 180 }, gravityY: 40, lifespan: { min: 500, max: 1000 }, scaleX: 1.5, scaleY: 0.5, rotate: { min: 0, max: 360 }, color: [c[1], c[2], c[3]] }),
+  rock: (c) => ({ key: PXK, speed: { min: 90, max: 240 }, gravityY: 760, lifespan: { min: 500, max: 900 }, scale: { start: 1.5, end: 1 }, color: [c[1], c[2], c[3]] }),
+  drop: (c) => ({ key: PXK, speed: { min: 40, max: 160 }, gravityY: 560, lifespan: { min: 350, max: 700 }, scaleX: 0.5, scaleY: { start: 1.5, end: 1 }, color: [c[1], c[2], c[3]] }),
+  bubble: (c) => ({ key: PXK, speedY: { min: -50, max: -16 }, speedX: { min: -12, max: 12 }, lifespan: { min: 400, max: 800 }, scale: { start: 0.5, end: 1.5 }, color: [c[1], c[2]] }),
+  star: (c) => ({ key: PXK, speed: { min: 20, max: 120 }, lifespan: { min: 300, max: 650 }, scale: { start: 1, end: 0.5 }, color: [c[0], c[1], c[2]] }),
+  wisp: (c) => ({ key: PXK, speed: { min: 8, max: 40 }, gravityY: -30, lifespan: { min: 400, max: 800 }, scale: 0.5, color: [c[2], c[3]] }),
+  dark: (c) => ({ key: PXK, speed: { min: 6, max: 28 }, gravityY: -14, lifespan: { min: 500, max: 900 }, scale: { start: 1.5, end: 0.5 }, color: [c[3], 0x0c0612] }),
+  streak: (c) => ({ key: PXK, speed: { min: 140, max: 300 }, lifespan: { min: 160, max: 320 }, scaleX: { start: 4, end: 1 }, scaleY: 0.5, color: [c[0], c[1], c[2]], rotate: { onEmit: (p) => (Math.atan2(p.velocityY, p.velocityX) * 180) / Math.PI, onUpdate: (p) => (Math.atan2(p.velocityY, p.velocityX) * 180) / Math.PI } }),
+  glowp: (c) => ({ key: PXK, speed: { min: 10, max: 40 }, lifespan: 260, scale: 1, color: [c[1], c[2], c[3]] }),
 };
 function em(sc, type, el) {
   const V = sc.frv ?? (sc.frv = { ems: new Map(), ps: [], items: [] });
@@ -233,7 +270,7 @@ function em(sc, type, el) {
     const cfg = EM_CFG[type](palOf(el));
     const key = cfg.key;
     delete cfg.key;
-    e = sc.add.particles(0, 0, key, { ...cfg, emitting: !1 }).setDepth(type === "smoke" || type === "dark" ? 27 : 29);
+    e = sc.add.particles(0, 0, key, { ...cfg, emitting: !1, maxParticles: 160 }).setDepth(type === "smoke" || type === "dark" ? 27 : 29);
     V.ems.set(k, e);
   }
   return e;
@@ -257,26 +294,30 @@ export function trailEl(sc, el, x, y) {
     }
   }
 }
-// 속성별 착탄 폭발
-export function impact(sc, el, x, y, s = 1) {
+// 속성별 착탄 폭발 (② 2-6): 도트로 구운 속성 터짐(pfx.js) 하나 + 속성 알갱이 조금. 옛 흐린 빛 · 별 · 고리는 뺌
+export const pfxEl = (el) => { const p = parts(el)[0]; return PFX.PAL5[p] ? p : "arcane"; };
+const sizeOf = (s) => (s < 0.7 ? 0 : s < 1.6 ? 1 : 2);
+// 5단계 색: 기본 속성은 pfx.js 색, 섞인 · 순수 속성은 옛 4색 + 가장 어두움
+export function pal5(el) {
+  const ps = parts(el);
+  if (ps.length === 1 && !PAL_PURE[el] && PFX.PAL5[ps[0]]) return PFX.PAL5[ps[0]];
   const c = palOf(el);
-  flash(sc, x, y, 26 * s, c[2]);
-  if (s >= 0.5) {
-    const st = track(sc, sc.add.image(x, y, "vx_star").setTint(c[0]).setBlendMode(ADD).setDepth(31).setScale(2.4 * s).setRotation(rnd(0, 1)));
-    sc.tweens.add({ targets: st, scale: 0.3, angle: 60, alpha: 0, duration: 200, onComplete: () => st.destroy() });
-  }
-  ring(sc, x, y, 34 * s, c[1], 320);
+  return [c[0], c[1], c[2], c[3], mixc(c[3], 0x000000, 0.55)];
+}
+export function impact(sc, el, x, y, s = 1) {
+  // ② 2-7: 두 속성이 섞인 속성(증기 · 용암 · 공허 …)은 전용 터짐 28종 (pfx.js MIX) — 두 터짐을 겹치지 않고 섞인 색 + 그 조합만의 덧그림
+  PFX.MIX[el] ? PFX.playMix(sc, el, sizeOf(s), x, y) : PFX.play(sc, pfxEl(el), "burst", sizeOf(s), x, y);
+  const n = Math.max(2, Math.round(5 * s));
   for (const p of parts(el)) {
-    const n = Math.round(10 * s);
     switch (p) {
-      case "fire": puff(sc, "flame", el, x, y, n * 2); puff(sc, "ember", el, x, y, n); puff(sc, "smoke", el, x, y - 6, Math.ceil(n / 2)); break;
-      case "ice": puff(sc, "shard", el, x, y, n); puff(sc, "mist", el, x, y, n); puff(sc, "star", el, x, y, Math.ceil(n / 2)); break;
-      case "lightning": puff(sc, "spark", el, x, y, n * 2); for (let i = 0; i < 3 + s * 2; i++) { const a = rnd(0, 6.28), r = rnd(20, 46) * s; bolt(sc, x, y, x + Math.cos(a) * r, y + Math.sin(a) * r, c, 2, 140); } break;
-      case "wind": puff(sc, "streak", el, x, y, n); puff(sc, "leaf", el, x, y, n); spiral(sc, x, y, 30 * s, c[2]); break;
-      case "earth": puff(sc, "rock", el, x, y, n); puff(sc, "smoke", el, x, y, n); break;
-      case "poison": puff(sc, "drop", el, x, y, n); puff(sc, "bubble", el, x, y, Math.ceil(n / 2)); puff(sc, "mist", el, x, y, n); break;
-      case "light": puff(sc, "star", el, x, y, n); rays(sc, x, y, 40 * s, c[1], 8); break;
-      case "dark": implodeFx(sc, x, y, 34 * s, el); puff(sc, "dark", el, x, y, n); break;
+      case "fire": puff(sc, "flame", el, x, y, n); puff(sc, "ember", el, x, y, Math.ceil(n / 2)); puff(sc, "smoke", el, x, y - 6, Math.ceil(n / 3)); break;
+      case "ice": puff(sc, "shard", el, x, y, n); break;
+      case "lightning": puff(sc, "spark", el, x, y, n); for (let i = 0; i < 2; i++) { const a = rnd(0, 6.28), r = rnd(14, 30) * s; bolt(sc, x, y, x + Math.cos(a) * r, y + Math.sin(a) * r, palOf(el), 1, 140, !1); } break;
+      case "wind": puff(sc, "streak", el, x, y, n); puff(sc, "leaf", el, x, y, Math.ceil(n / 2)); break;
+      case "earth": puff(sc, "rock", el, x, y, n); puff(sc, "smoke", el, x, y, Math.ceil(n / 3)); break;
+      case "poison": puff(sc, "drop", el, x, y, n); puff(sc, "bubble", el, x, y, Math.ceil(n / 2)); break;
+      case "light": puff(sc, "star", el, x, y, n); break;
+      case "dark": puff(sc, "dark", el, x, y, n); break;
       default: puff(sc, "spark", el, x, y, n);
     }
   }
@@ -287,97 +328,91 @@ export function track(sc, o, life = 3) {
   (sc.frv ?? (sc.frv = { ems: new Map(), ps: [], items: [] })).items.push({ o, life });
   return o;
 }
+// ── 도트 그리기 도우미 (② 2-6) ── 모두 skillfx.js 그리기 판에 보통 섞기로. 옛 vx_glow · vx_ring · 빛 더하기 그래픽은 뺌
+const dk = (c, k = 0.5) => mixc(c, 0x000000, k);
+// 반짝: 네 갈래 별 (손 · 착탄)
 export function flash(sc, x, y, r, col, dur = 220) {
-  const g = track(sc, sc.add.image(x, y, "vx_glow").setTint(col).setBlendMode(ADD).setDepth(30).setScale(r / 24).setAlpha(0.6));
-  sc.tweens.add({ targets: g, scale: (r / 24) * 1.5, alpha: 0, duration: dur, onComplete: () => g.destroy() });
+  SKF.glint(sc, { x, y }, { pal: [0xffffff, col, col, dk(col)], s: Math.max(2, Math.min(10, Math.round(r * 0.35))), d: Math.min(0.3, dur / 1000) });
 }
+// 고리: 끊긴 짧은 획 16개가 퍼짐 (굵기 2 → 1, 마지막엔 어두운 색)
 export function ring(sc, x, y, r, col, dur = 340, w = 1) {
-  const g = track(sc, sc.add.image(x, y, "vx_ring").setTint(col).setBlendMode(ADD).setDepth(30).setScale(0.1).setAlpha(1));
-  sc.tweens.add({ targets: g, scale: r / 28, alpha: 0, duration: dur, ease: "Cubic.easeOut", onComplete: () => g.destroy() });
-}
-export function bolt(sc, x0, y0, x1, y1, c, w = 3, dur = 200, branch = !0) {
-  const g = track(sc, sc.add.graphics().setDepth(31).setBlendMode(ADD));
-  const pts = [[x0, y0]];
-  const n = Math.max(3, Math.round(Math.hypot(x1 - x0, y1 - y0) / 14));
-  for (let i = 1; i < n; i++) {
-    const t = i / n;
-    pts.push([x0 + (x1 - x0) * t + rnd(-9, 9), y0 + (y1 - y0) * t + rnd(-9, 9)]);
-  }
-  pts.push([x1, y1]);
-  const stroke = (lw, col, a) => {
-    g.lineStyle(lw, col, a).beginPath().moveTo(pts[0][0], pts[0][1]);
-    for (const p of pts) g.lineTo(p[0], p[1]);
-    g.strokePath();
-  };
-  stroke(w * 4, c[3] ?? c[2], 0.3);
-  stroke(w * 2, c[2], 0.7);
-  stroke(Math.max(1, w * 0.6), c[0], 1);
-  if (branch)
-    for (let i = 1; i < pts.length - 1; i++)
-      if (Math.random() < 0.35) {
-        const [bx, by] = pts[i];
-        const a = rnd(0, 6.28), l = rnd(10, 24);
-        g.lineStyle(1, c[1], 0.9).lineBetween(bx, by, bx + Math.cos(a) * l, by + Math.sin(a) * l);
-      }
-  sc.tweens.add({ targets: g, alpha: 0, duration: dur, ease: "Quad.easeIn", onComplete: () => g.destroy() });
-}
-export function beam(sc, x0, y0, x1, y1, c, w = 8, dur = 300) {
-  const g = track(sc, sc.add.graphics().setDepth(31).setBlendMode(ADD));
-  g.lineStyle(w * 3, c[3] ?? c[2], 0.25).lineBetween(x0, y0, x1, y1);
-  g.lineStyle(w * 1.6, c[2], 0.7).lineBetween(x0, y0, x1, y1);
-  g.lineStyle(w * 0.7, c[1], 1).lineBetween(x0, y0, x1, y1);
-  g.lineStyle(Math.max(1, w * 0.25), c[0], 1).lineBetween(x0, y0, x1, y1);
-  sc.tweens.add({ targets: g, alpha: 0, duration: dur, ease: "Quad.easeIn", onComplete: () => g.destroy() });
-}
-export function pillar(sc, x, y, c, w = 14, dur = 420, h = 320) {
-  const g = track(sc, sc.add.graphics().setDepth(31).setBlendMode(ADD));
-  g.fillStyle(c[3] ?? c[2], 0.25).fillRect(x - w * 1.2, y - h, w * 2.4, h);
-  g.fillStyle(c[2], 0.6).fillRect(x - w / 2, y - h, w, h);
-  g.fillStyle(c[1], 0.9).fillRect(x - w / 4, y - h, w / 2, h);
-  g.fillStyle(c[0], 1).fillRect(x - w / 10, y - h, w / 5, h);
-  g.fillStyle(c[1], 0.6).fillEllipse(x, y, w * 5, w * 1.2);
-  sc.tweens.add({ targets: g, alpha: 0, duration: dur, ease: "Cubic.easeIn", onComplete: () => g.destroy() });
-  flash(sc, x, y, w * 2.4, c[1]);
-}
-export function rays(sc, x, y, r, col, n = 8) {
-  const g = track(sc, sc.add.graphics().setDepth(31).setBlendMode(ADD));
-  const o = rnd(0, 1);
-  for (let i = 0; i < n; i++) {
-    const a = o + (i / n) * Math.PI * 2, l = r * (i % 2 ? 0.6 : 1.1);
-    g.lineStyle(i % 2 ? 1 : 2, col, 0.9).lineBetween(x, y, x + Math.cos(a) * l, y + Math.sin(a) * l);
-  }
-  g.setScale(0.4);
-  g.x = x * 0.6;
-  g.y = y * 0.6;
-  sc.tweens.add({ targets: g, scale: 1, x: 0, y: 0, alpha: 0, duration: 380, ease: "Cubic.easeOut", onComplete: () => g.destroy() });
-}
-export function spiral(sc, x, y, r, col) {
-  const g = track(sc, sc.add.graphics().setDepth(31).setBlendMode(ADD));
-  const o = { t: 0 };
-  sc.tweens.add({
-    targets: o, t: 1, duration: 420,
-    onUpdate: () => {
-      g.clear();
-      for (let k = 0; k < 3; k++) {
-        g.lineStyle(2, col, (1 - o.t) * 0.9).beginPath();
-        for (let i = 0; i <= 20; i++) {
-          const u = i / 20, a = k * 2.09 + u * 4 + o.t * 6, rr = r * u * (0.5 + o.t);
-          i ? g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.6) : g.moveTo(x, y);
-        }
-        g.strokePath();
-      }
-    },
-    onComplete: () => g.destroy(),
+  SKF.add(sc, dur / 1000, (S, u) => {
+    const rr = r * (0.15 + 0.85 * (1 - (1 - u) ** 3)), th = u < 0.5 ? 2 : 1, n = 16;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, a2 = a + 0.26;
+      S.front.lineStyle(th, u > 0.65 ? dk(col) : col, 1).lineBetween(Math.round(x + Math.cos(a) * rr), Math.round(y + Math.sin(a) * rr), Math.round(x + Math.cos(a2) * rr), Math.round(y + Math.sin(a2) * rr));
+    }
   });
 }
+// 번개: 0.05초마다 새로 꺾이는 두 겹 선(어두운 바깥 · 밝은 심) + 가지. 끝으로 갈수록 가늘어짐
+export function bolt(sc, x0, y0, x1, y1, c, w = 3, dur = 200, branch = !0) {
+  let pts = null, br = [], k = -1;
+  const mk = () => {
+    const n = Math.max(3, Math.round(Math.hypot(x1 - x0, y1 - y0) / 12));
+    pts = [[x0, y0]];
+    for (let i = 1; i < n; i++) { const t = i / n; pts.push([x0 + (x1 - x0) * t + rnd(-7, 7), y0 + (y1 - y0) * t + rnd(-7, 7)]); }
+    pts.push([x1, y1]);
+    br = branch ? pts.slice(1, -1).filter(() => Math.random() < 0.35).map(([bx, by]) => { const a = rnd(0, 6.28), l = rnd(8, 18); return [bx, by, bx + Math.cos(a) * l, by + Math.sin(a) * l]; }) : [];
+  };
+  SKF.add(sc, dur / 1000, (S, u, t) => {
+    const kk = Math.floor(t / 0.05);
+    kk !== k && ((k = kk), mk());
+    const g = S.front, ww = Math.max(1, Math.round(w * (1 - u * 0.7)));
+    const line = (lw, col) => { g.lineStyle(lw, col, 1).beginPath().moveTo(pts[0][0], pts[0][1]); for (const q of pts) g.lineTo(Math.round(q[0]), Math.round(q[1])); g.strokePath(); };
+    line(ww + 2, c[3] ?? c[2]);
+    line(ww, c[2]);
+    u < 0.6 && line(1, c[0]);
+    for (const [a, b2, c2, d] of br) g.lineStyle(1, c[1], 1).lineBetween(Math.round(a), Math.round(b2), Math.round(c2), Math.round(d));
+  });
+}
+// 곧은 빛줄기 (베기 줄과 같은 결)
+export function beam(sc, x0, y0, x1, y1, c, w = 8, dur = 300) {
+  SKF.cut(sc, x0, y0, x1, y1, { pal: [c[0], c[1], c[2], c[3] ?? c[2], dk(c[3] ?? c[2])], w: Math.max(2, w * 0.6), d: dur / 1000, reveal: 0.08 });
+}
+// 기둥: 띠 네 겹 세로 기둥, 옆이 1칸씩 들쭉날쭉 · 위는 한 줄 걸러 비어 흩어짐 · 가늘어지며 사라짐 + 발밑 고리
+export function pillar(sc, x, y, c, w = 14, dur = 420, h = 320) {
+  // 빛기둥 (② 2-6 다듬음): 위로 갈수록 가늘고 성기게 · 가장자리 3칸마다 들쭉날쭉 · 흰 심은 처음 0.35에만 1칸 (밝은 중심 15% 이하)
+  const P5 = [c[0], c[1], c[2], c[3] ?? c[2]], seed = rnd(0, 99);
+  SKF.add(sc, dur / 1000, (S, u) => {
+    const k = u < 0.15 ? u / 0.15 : 1 - ((u - 0.15) / 0.85) ** 1.5, g = S.front, fr = Math.floor(u * 24);
+    [[P5[3], 1], [P5[2], 0.62], [P5[1], 0.3], [P5[0], 0.07]].forEach(([col, f], bi) => {
+      if (bi === 3 && u > 0.35) return;
+      for (let yy = 0; yy < h; yy += 3) {
+        const up = yy / h, ww = Math.max(bi === 3 ? 1 : 0, w * f * k * (1 - up * 0.55));
+        if (ww < 0.8) continue;
+        if (up > 0.45 && Math.sin(yy * 0.37 + seed + fr) > 1.4 - up * 1.6) continue; // 위쪽은 성기게
+        const j = bi === 0 ? Math.round(Math.sin(yy * 1.7 + fr * 2.1 + seed) * 1.2) : 0;
+        g.fillStyle(col, 1).fillRect(Math.round(x - ww / 2) + j, Math.round(y - yy - 3), Math.max(1, Math.round(ww)), 3);
+      }
+    });
+  });
+  SKF.shock(sc, x, y, w * 2.6, { pal: [c[0], c[1], c[2], c[3] ?? c[2]], d: dur / 1000 });
+}
+// 빛살: 짧은 선이 바깥으로 뻗었다 사라짐
+export function rays(sc, x, y, r, col, n = 8) {
+  const o = rnd(0, 1);
+  SKF.add(sc, 0.32, (S, u) => {
+    for (let i = 0; i < n; i++) {
+      const a = o + (i / n) * Math.PI * 2, l = r * (i % 2 ? 0.6 : 1), r0 = l * (0.2 + 0.6 * u), r1 = l * (0.4 + 0.6 * u) * (1 - u * 0.3);
+      S.front.lineStyle(1, u > 0.6 ? dk(col) : col, 1).lineBetween(Math.round(x + Math.cos(a) * r0), Math.round(y + Math.sin(a) * r0), Math.round(x + Math.cos(a) * r1), Math.round(y + Math.sin(a) * r1));
+    }
+  });
+}
+// 소용돌이: 세 갈래 점선 나선이 돌며 퍼짐
+export function spiral(sc, x, y, r, col) {
+  SKF.add(sc, 0.42, (S, u) => {
+    for (let k = 0; k < 3; k++)
+      for (let i = 2; i <= 16; i++) {
+        const v = i / 16, a = k * 2.09 + v * 4 + u * 6, rr = r * v * (0.5 + u);
+        (i + k) % 2 && S.front.fillStyle(v > 0.6 ? col : dk(col, 0.3), 1).fillRect(Math.round(x + Math.cos(a) * rr), Math.round(y + Math.sin(a) * rr * 0.6), 1, 1);
+      }
+  });
+}
+// 빨아들임: 바깥에서 모여드는 획 → 속성 터짐
 export function implodeFx(sc, x, y, r, el) {
-  const c = palOf(el);
-  for (let i = 0; i < 14; i++) {
-    const a = rnd(0, 6.28);
-    const s = track(sc, sc.add.image(x + Math.cos(a) * r, y + Math.sin(a) * r, "vx_soft").setTint(i % 2 ? c[2] : c[1]).setBlendMode(ADD).setDepth(30).setScale(0.8));
-    sc.tweens.add({ targets: s, x, y, scale: 0.1, duration: 260, ease: "Quad.easeIn", onComplete: () => s.destroy() });
-  }
-  sc.time.delayedCall(240, () => (ring(sc, x, y, r * 1.2, c[2], 300), flash(sc, x, y, r * 0.8, c[1])));
+  const P = pal5(el);
+  SKF.converge(sc, () => ({ x, y }), { pal: P, d: 0.26, n: 12, r: r / 32 });
+  sc.time.delayedCall(240, () => (PFX.play(sc, pfxEl(el), "burst", r > 40 ? 1 : 0, x, y), ring(sc, x, y, r * 1.1, P[2], 300)));
 }
 
 // ── 투사체 ───────────────────────────────────────────
@@ -385,9 +420,12 @@ export function implodeFx(sc, x, y, r, el) {
 export function proj(K, o) {
   const sc = K.sc;
   const c = palOf(o.el ?? K.el);
-  const s = sc.add.image(o.x, o.y, o.spr).setTint(c[2]).setDepth(28).setScale(o.scale ?? 1);
-  const core = sc.add.image(o.x, o.y, "vx_soft").setTint(c[1]).setBlendMode(ADD).setDepth(29).setScale((o.scale ?? 1) * 0.45).setAlpha(0.9);
-  const glow = sc.add.image(o.x, o.y, "vx_glow").setTint(c[2]).setBlendMode(ADD).setDepth(27).setAlpha(0.35).setScale(((o.glow ?? 1) * (o.scale ?? 1)) / 2.2);
+  // 투사체 그림 (② 2-6): 작은 조각(바늘 · 파편 · 돌)은 그 그림, 나머지는 속성 발사체(pfx.js, 도트 6장 반복) — 흐린 핵 · 빛 번짐은 없음
+  const small = o.spr === "vp_needle" || o.spr === "vx_shard" || o.spr === "vx_rock";
+  const sz = (o.scale ?? 1) >= 2.4 ? 2 : (o.scale ?? 1) >= 1.25 ? 1 : 0;
+  const s = small ? sc.add.image(o.x, o.y, o.spr).setTint(c[2]).setDepth(28).setScale(o.scale ?? 1) : PFX.play(sc, pfxEl(o.el ?? K.el), "proj", sz, o.x, o.y, { depth: 28, dur: 99 });
+  const core = sc.add.image(o.x, o.y, "vx_px").setVisible(!1);
+  const glow = sc.add.image(o.x, o.y, "vx_px").setVisible(!1);
   const P = {
     K, s, core, glow, x: o.x, y: o.y,
     vx: Math.cos(o.ang) * o.speed, vy: Math.sin(o.ang) * o.speed,
@@ -433,11 +471,11 @@ export function updateVfx(sc, dt) {
     const rot = P.spin ? P.s.rotation + P.spin * dt : Math.atan2(P.vy, P.vx);
     P.s.setPosition(P.x, P.y).setRotation(rot);
     P.core.setPosition(P.x, P.y);
-    P.glow.setPosition(P.x, P.y).setAlpha(0.3 + Math.sin(P.tt * 30) * 0.08);
+    P.glow.setPosition(P.x, P.y);
     P.tt += dt;
     P.tick?.(P, dt);
     if (P.dead) continue;
-    if (P.trail) trailEl(sc, P.el, P.x - P.vx * 0.012, P.y - P.vy * 0.012);
+    if (P.trail && (P.tf = (P.tf ?? 0) + 1) % 2) trailEl(sc, P.el, P.x - P.vx * 0.012, P.y - P.vy * 0.012);
     for (const t of P.K.tin(P.x, P.y, P.r)) {
       if (P.hits.has(t)) continue;
       P.hits.add(t);
@@ -480,7 +518,6 @@ export const PAY = {
     for (const t of K.tin(x, y, 76 * s * K.size)) K.hit(t, 1.5 * s, { knock: 300, knockUp: 180, stagger: 0.7, source: "aoe", heavy: !0 });
     K.zone({ kind: "pool", x, y: K.gy(x, y), r: 50 * s, t: 2.6, el: K.el, dmg: K.B * 0.25, tick: 0.4 });
     K.sc.fx.shake(6);
-    K.sc.cameras.main.flash(110, 255, 210, 160);
   },
   shards(K, x, y, s) {
     const n = Math.round(5 * s + 1);
@@ -494,7 +531,7 @@ export const PAY = {
       K.hit(t, 0.6 * s, { knock: 30 });
       t.statuses.apply({ type: "chill", chance: 1, dur: 3, power: 0.55 }, 0);
       t._frIce = (t._frIce ?? 0) + 3;
-      K.sc.fx.anim("icespike", t.body.x, t.body.y - 16, { scale: 1.2, tint: palOf(K.el)[1] });
+      SKF.spike(K.sc, t.body.x, t.body.y, 16, { ice: !0 });
     }
   },
   shock(K, x, y, s) {
@@ -552,7 +589,7 @@ export const PAY = {
     for (let i = -1; i <= 1; i++) {
       const sx = x + i * 20;
       K.sc.time.delayedCall(Math.abs(i) * 70, () => {
-        K.sc.fx.anim(parts(K.el)[0] === "ice" ? "icespike" : "rockspike", sx, gy - 16, { scale: 1.2 * s, tint: palOf(K.el)[1], depth: 24 });
+        SKF.spike(K.sc, sx, gy, 18 * s, { ice: parts(K.el)[0] === "ice", el: K.el });
         puff(K.sc, "rock", K.el, sx, gy, 4);
         for (const t of K.trect(sx - 12, sx + 12, gy - 44, gy + 4)) K.hit(t, 0.5 * s, { knockUp: 260 });
       });
@@ -640,14 +677,14 @@ export const PAY = {
 };
 export function sigil(K, t, s = 1) {
   const c = palOf(K.el);
-  const sg = track(K.sc, K.sc.add.image(t.body.x, t.body.y - t.body.h - 14, "vt_sigil").setTint(c[1]).setBlendMode(ADD).setDepth(30).setScale(0.2 * s));
+  const sg = track(K.sc, K.sc.add.image(t.body.x, t.body.y - t.body.h - 14, "vt_sigil").setTint(c[1]).setDepth(30).setScale(0.2 * s));
   K.sc.tweens.add({ targets: sg, scale: 0.8 * s, angle: 180, duration: 400, ease: "Back.easeOut" });
   K.sc.tweens.add({ targets: sg, alpha: 0, delay: 900, duration: 300, onComplete: () => sg.destroy() });
   puff(K.sc, "dark", K.el, t.body.x, t.body.y - t.body.h / 2, 8);
 }
 export function tether(K, t, dur) {
   const sc = K.sc, c = palOf(K.el);
-  const g = track(sc, sc.add.graphics().setDepth(31).setBlendMode(ADD));
+  const g = track(sc, sc.add.graphics().setDepth(31));
   const o = { k: 0 };
   sc.tweens.add({
     targets: o, k: 1, duration: dur,
@@ -666,8 +703,8 @@ export function tether(K, t, dur) {
     onComplete: () => g.destroy(),
   });
   for (let i = 0; i < 10; i++) {
-    const s = track(sc, sc.add.image(t.body.x + rnd(-8, 8), t.body.y - t.body.h / 2 + rnd(-8, 8), "vx_soft").setTint(c[1]).setBlendMode(ADD).setDepth(30));
-    sc.tweens.add({ targets: s, x: K.p.cx, y: K.p.cy, scale: 0.2, duration: 260 + i * 30, ease: "Quad.easeIn", onComplete: () => s.destroy() });
+    const s = track(sc, sc.add.image(t.body.x + rnd(-8, 8), t.body.y - t.body.h / 2 + rnd(-8, 8), "vx_px").setTint(c[1]).setDepth(30));
+    sc.tweens.add({ targets: s, x: K.p.cx, y: K.p.cy, scale: 0.5, duration: 260 + i * 30, ease: "Quad.easeIn", onComplete: () => s.destroy() });
   }
 }
 
@@ -737,15 +774,17 @@ export const DEL = {
     const c = palOf(K.el);
     const n = K.evo ? 8 : 6, R0 = 38 * K.size;
     const orbs = [];
-    for (let i = 0; i < n; i++) orbs.push(K.sc.add.image(K.p.cx, K.p.cy, "vx_glow").setTint(c[2]).setBlendMode(ADD).setDepth(28).setScale(0.35));
-    const ringG = K.sc.add.graphics().setDepth(27).setBlendMode(ADD);
+    // 도는 불덩이 = 속성 발사체 그림 · 고리 = 끊긴 점선 타원 (위 반은 몸 뒤)
+    for (let i = 0; i < n; i++) orbs.push(PFX.play(K.sc, pfxEl(K.el), "proj", 0, K.p.cx, K.p.cy, { depth: 28, dur: 99 }));
+    const ringG = K.sc.add.graphics().setDepth(27);
     K.ent({ dur: 4, upd: (e, dt) => {
       e.a = (e.a ?? 0) + dt * 4.5;
-      ringG.clear().lineStyle(3, c[2], 0.5).strokeEllipse(K.p.cx, K.p.cy, R0 * 2, R0 * 1.6).lineStyle(1, c[1], 0.8).strokeEllipse(K.p.cx, K.p.cy, R0 * 2, R0 * 1.6);
+      ringG.clear();
+      for (let k = 0; k < 28; k++) { const a = e.a * 0.5 + (k / 28) * Math.PI * 2; k % 2 && ringG.fillStyle(k % 4 === 1 ? c[1] : c[3], 1).fillRect(Math.round(K.p.cx + Math.cos(a) * R0), Math.round(K.p.cy + Math.sin(a) * R0 * 0.8), 2, 1); }
       orbs.forEach((o, i) => {
         const a = e.a + (i / n) * Math.PI * 2, x = K.p.cx + Math.cos(a) * R0, y = K.p.cy + Math.sin(a) * R0 * 0.8;
-        o.setPosition(x, y);
-        trailEl(K.sc, K.el, x, y);
+        o.setPosition(x, y).setRotation(a + Math.PI / 2);
+        Math.random() < 0.5 && trailEl(K.sc, K.el, x, y);
       });
       e.tk = (e.tk ?? 0) - dt;
       if (e.tk <= 0) {
@@ -779,7 +818,7 @@ export const DEL = {
       const t = ts[i];
       const tx = t ? t.body.x : K.p.cx + K.p.facing * (150 + i * 60);
       const ty = K.gy(tx, (t ? t.body.y : K.p.body.y) - 10);
-      const warn = track(sc, sc.add.image(tx, ty, "vt_sigil").setTint(c[2]).setBlendMode(ADD).setDepth(9).setScale(1.6 * K.size, 0.4 * K.size).setAlpha(0.6));
+      const warn = track(sc, sc.add.image(tx, ty, "vt_sigil").setTint(c[3]).setDepth(9).setScale(1.6 * K.size, 0.4 * K.size).setAlpha(0.7));
       sc.tweens.add({ targets: warn, angle: 360, duration: 900 });
       const P = proj(K, { spr: "vp_ball", x: tx - 160, y: ty - 320, ang: Math.atan2(320, 160), speed: 560, life: 2, r: 4, scale: 3.4 * K.size, glow: 3, noTerrain: !0, pierce: 99 });
       P.onEnd = null;
@@ -814,9 +853,10 @@ export const DEL = {
     flash(sc, K.p.cx, K.p.cy, R0 * 0.6, c[1]);
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2, x = K.p.cx + Math.cos(a) * R0 * 0.75;
-      sc.time.delayedCall(60 + i * 18, () => (sc.fx.anim(parts(K.el)[0] === "ice" ? "icespike" : "rockspike", x, K.gy(x, K.p.body.y - 10) - 16, { tint: c[1], depth: 24 }), puff(sc, "shard", K.el, x, K.p.body.y - 8, 3)));
+      sc.time.delayedCall(60 + i * 18, () => (SKF.spike(sc, x, K.gy(x, K.p.body.y - 10), rnd(12, 20), { ice: parts(K.el)[0] === "ice", el: K.el }), puff(sc, "shard", K.el, x, K.p.body.y - 8, 3)));
     }
-    puff(sc, "mist", K.el, K.p.cx, K.p.cy, 24);
+    puff(sc, "mist", K.el, K.p.cx, K.p.cy, 12);
+    PFX.play(sc, pfxEl(K.el), "burst", 2, K.p.cx, K.p.cy);
     for (const t of K.tin(K.p.cx, K.p.cy, R0)) (K.hit(t, 1.5, { knock: 220, frStacks: 3 }), K.payAt(t, 0.6));
     sc.fx.shake(3);
     K.snd("ice");
@@ -825,7 +865,8 @@ export const DEL = {
     const sc = K.sc, c = palOf(K.el);
     const x = K.p.cx + K.p.facing * 36, gy = K.gy(x, K.p.body.y - 4);
     const w = track(sc, sc.add.image(x, gy + 60, "vt_icewall").setOrigin(0.5, 1).setTint(c[1]).setDepth(24).setScale(K.size), 7);
-    const gl = track(sc, sc.add.image(x, gy - 30, "vx_glow").setTint(c[2]).setBlendMode(ADD).setDepth(23).setScale(1.6, 2.6).setAlpha(0.4), 7);
+    const gl = track(sc, sc.add.image(x, gy - 30, "vx_px").setVisible(!1), 7);
+    SKF.dust(sc, x, gy, 6, { sp: 1.2 });
     sc.tweens.add({ targets: w, y: gy + 2, duration: 180, ease: "Back.easeOut" });
     puff(sc, "shard", K.el, x, gy, 12);
     for (const t of K.trect(x - 20, x + 20, gy - 60, gy + 4)) (K.hit(t, 0.8, { knock: 360, knockUp: 160 }), K.payAt(t));
@@ -865,7 +906,6 @@ export const DEL = {
       puff(sc, "spark", K.el, x1, y1, 16);
       hit && (K.hit(hit, 1, { knock: 80, stagger: 0.3 }), payAll(K, x1, y1));
     }
-    sc.cameras.main.flash(40, 255, 255, 200);
     K.snd("lightning");
   },
   thunder(K) {
@@ -916,12 +956,12 @@ export const DEL = {
     const sc = K.sc, c = palOf(K.el);
     const t0 = K.near(K.p.cx + K.p.facing * 80, K.p.cy, 220, 1)[0];
     const x = t0 ? t0.body.x : K.p.cx + K.p.facing * 80, y = (t0 ? t0.body.y - t0.body.h : K.p.cy) - 30;
-    const core = track(sc, sc.add.image(x, y, "vp_orb").setTint(c[2]).setDepth(28).setScale(1.8 * K.size), 7);
-    const gl = track(sc, sc.add.image(x, y, "vx_glow").setTint(c[2]).setBlendMode(ADD).setDepth(27).setScale(2), 7);
+    const core = track(sc, PFX.play(sc, pfxEl(K.el), "proj", 2, x, y, { depth: 28, dur: 99 }), 7);
+    const gl = track(sc, sc.add.image(x, y, "vx_px").setVisible(!1), 7);
     K.ent({ dur: K.evo ? 7 : 5, x, upd: (e, dt) => {
       const xx = e.x;
       core.setX(xx).setRotation(core.rotation + dt * 6);
-      gl.setX(xx).setAlpha(0.5 + Math.random() * 0.3);
+      gl.setX(xx);
       puff(sc, "spark", K.el, xx + rnd(-8, 8), y + rnd(-8, 8), 1);
       e.tk = (e.tk ?? 0) - dt;
       if (e.tk <= 0) {
@@ -947,7 +987,7 @@ export const DEL = {
   tornado(K) {
     const sc = K.sc, c = palOf(K.el);
     const x0 = K.p.cx + K.p.facing * 24;
-    const g = sc.add.graphics().setDepth(27).setBlendMode(ADD);
+    const g = sc.add.graphics().setDepth(27);
     const vx = K.p.facing * 110;
     K.ent({ dur: K.evo ? 3.6 : 2.6, x: x0, upd: (e, dt) => {
       e.x += vx * dt;
@@ -957,7 +997,8 @@ export const DEL = {
       const H = 70 * K.size;
       for (let k = 0; k < 9; k++) {
         const u = k / 9, yy = gy - u * H, w = 6 + u * 22 * K.size, a = e.t2 * 14 + k;
-        g.lineStyle(2, k % 2 ? c[1] : c[2], 0.65).strokeEllipse(e.x + Math.sin(a * 0.5) * 3, yy, w * 2, 6 + u * 4);
+        // 끊긴 타원 획 (반투명 원 대신): 도는 각도에서 반 바퀴만
+        for (let j = 0; j < 10; j++) { const b = a + j * 0.32; Math.sin(b) > -0.2 && g.fillStyle(j % 3 ? c[2] : c[1], 1).fillRect(Math.round(e.x + Math.sin(a * 0.5) * 3 + Math.cos(b) * w), Math.round(yy + Math.sin(b) * (3 + u * 2)), 2, 1); }
       }
       for (let k = 0; k < 3; k++) {
         const u = Math.random();
@@ -990,10 +1031,10 @@ export const DEL = {
     const sc = K.sc, c = palOf(K.el);
     K.p.body.vy = K.evo ? -680 : -580;
     const gy = K.p.body.y;
-    for (let i = 0; i < 20; i++) {
-      const s = track(sc, sc.add.image(K.p.cx + rnd(-30, 30), gy - rnd(0, 20), "vx_streak").setTint(i % 2 ? c[1] : c[2]).setBlendMode(ADD).setDepth(29).setAngle(-90).setScale(1.4));
-      sc.tweens.add({ targets: s, y: s.y - rnd(80, 160), alpha: 0, duration: rnd(300, 600), onComplete: () => s.destroy() });
-    }
+    // 바람 기둥: 발밑에서 솟는 회오리 + 흙먼지
+    const x0 = K.p.cx;
+    SKF.twister(sc, () => ({ x: x0, y: gy }), 70, 0.6, { el: K.el });
+    SKF.dust(sc, x0, gy, 8, { sp: 1.4 });
     spiral(sc, K.p.cx, gy - 10, 50, c[2]);
     for (const t of K.tin(K.p.cx, gy - 10, 56 * K.size)) (K.hit(t, 0.8, { knockUp: 400, knock: 20 }), K.payAt(t));
     K.snd("jump");
@@ -1015,7 +1056,7 @@ export const DEL = {
       sc.time.delayedCall(i * 60, () => {
         const x = K.p.cx + d * (24 + i * 22);
         const gy = K.gy(x, K.p.body.y - 16);
-        sc.fx.anim(parts(K.el)[0] === "ice" ? "icespike" : "rockspike", x, gy - 16, { scale: 1.3 * K.size, tint: c[1], depth: 24 });
+        SKF.spike(sc, x, gy, rnd(18, 26) * K.size, { ice: parts(K.el)[0] === "ice", el: K.el });
         puff(sc, "rock", K.el, x, gy, 5);
         puff(sc, "smoke", K.el, x, gy, 2);
         for (const t of K.trect(x - 14, x + 14, gy - 46, gy + 4, seen)) (seen.add(t), K.hit(t, 0.7, { knockUp: 260, knock: 50 }), K.payAt(t, 0.5));
@@ -1026,16 +1067,11 @@ export const DEL = {
   quake(K) {
     const sc = K.sc, c = palOf(K.el);
     sc.fx.shake(9, 500);
-    sc.cameras.main.flash(90, 200, 160, 100);
-    const g = track(sc, sc.add.graphics().setDepth(25));
+    // 땅이 양쪽으로 길게 갈라지고 충격파 두 겹
     const gy = K.p.body.y;
-    for (const dir of [-1, 1]) {
-      let x = K.p.cx, y = gy;
-      g.lineStyle(2, c[2], 1).beginPath().moveTo(x, y);
-      for (let i = 0; i < 22; i++) ((x += dir * rnd(10, 18)), (y = gy + rnd(-3, 3)), g.lineTo(x, y));
-      g.strokePath();
-    }
-    sc.tweens.add({ targets: g, alpha: 0, delay: 400, duration: 500, onComplete: () => g.destroy() });
+    for (const dir of [-1, 1]) SKF.crack(sc, K.p.cx + dir * 4, gy, 300, dir, { el: K.el, reveal: 0.35, d: 1.6 });
+    SKF.shock(sc, K.p.cx, gy, 160, { d: 0.6 });
+    SKF.shock(sc, K.p.cx, gy, 90, { d: 0.45, rot: 0.7 });
     for (let i = 0; i < 16; i++) {
       const x = K.p.cx + rnd(-320, 320);
       sc.time.delayedCall(rnd(0, 300), () => (puff(sc, "rock", K.el, x, K.gy(x, gy - 30), 5), puff(sc, "smoke", K.el, x, K.gy(x, gy - 30), 3)));
@@ -1103,18 +1139,18 @@ export const DEL = {
     K.p.statuses.clear("burn");
     pillar(sc, K.p.cx, K.p.body.y, c, 20, 600);
     ring(sc, K.p.cx, K.p.body.y - 4, 70, c[1], 500);
-    for (let i = 0; i < 14; i++) {
-      const s = track(sc, sc.add.image(K.p.cx + rnd(-20, 20), K.p.body.y - rnd(0, 10), "vx_star").setTint(c[1]).setBlendMode(ADD).setDepth(30));
-      sc.tweens.add({ targets: s, y: s.y - rnd(40, 90), alpha: 0, angle: 90, duration: rnd(500, 900), onComplete: () => s.destroy() });
-    }
+    PFX.play(sc, "light", "burst", 1, K.p.cx, K.p.cy - 6);
+    puff(sc, "star", K.el ?? "light", K.p.cx, K.p.body.y - 6, 10);
     for (const t of K.tin(K.p.cx, K.p.cy, 130)) (K.applyEl(t, "light"), K.payAt(t, 0.5));
     K.snd("heal");
   },
   flashBang(K) {
     const sc = K.sc, c = palOf(K.el ?? "light");
-    sc.cameras.main.flash(300, 255, 255, 240);
-    rays(sc, K.p.cx, K.p.cy, 200, c[1], 16);
-    flash(sc, K.p.cx, K.p.cy, 120, c[1], 400);
+    // 섬광: 화면을 하얗게 덮지 않고 — 손에서 화면 끝까지 뻗는 빛살 24줄 + 큰 빛 터짐 + 고리 둘
+    rays(sc, K.p.cx, K.p.cy - 6, 320, c[1], 24);
+    PFX.play(sc, "light", "burst", 2, K.p.cx, K.p.cy - 6);
+    ring(sc, K.p.cx, K.p.cy - 6, 120, c[1], 420);
+    ring(sc, K.p.cx, K.p.cy - 6, 70, c[2], 320);
     const cam = sc.cameras.main;
     for (const t of K.trect(cam.scrollX, cam.scrollX + 640, -9999, 9999)) (t.statuses.apply({ type: "stun", chance: 1, dur: K.evo ? 2.2 : 1.5 }, 0), K.hit(t, 0.5, { knock: 0 }), K.payAt(t, 0.4));
     K.snd("levelup");
@@ -1127,7 +1163,7 @@ export const DEL = {
       const t = ts[i];
       const x = t ? t.body.x : K.p.cx + K.p.facing * (50 + i * 40);
       const gy = K.gy(x, (t ? t.body.y : K.p.body.y) - 8);
-      const warn = track(sc, sc.add.image(x, gy, "vt_sigil").setTint(c[1]).setBlendMode(ADD).setDepth(9).setScale(0.9, 0.25).setAlpha(0.8));
+      const warn = track(sc, sc.add.image(x, gy, "vt_sigil").setTint(c[2]).setDepth(9).setScale(0.9, 0.25).setAlpha(0.8));
       sc.tweens.add({ targets: warn, angle: 180, duration: 400 + i * 120 });
       sc.time.delayedCall(360 + i * 120, () => {
         warn.destroy();
@@ -1171,14 +1207,15 @@ export const DEL = {
     const t0 = K.near(K.p.cx + K.p.facing * 110, K.p.cy, 260, 1)[0];
     const x = t0 ? t0.body.x : K.p.cx + K.p.facing * 110, y = t0 ? t0.body.y - t0.body.h / 2 : K.p.cy - 10;
     const core = track(sc, sc.add.circle(x, y, 9 * K.size, 0x000000).setDepth(29), 6);
-    const halo = track(sc, sc.add.image(x, y, "vx_ring").setTint(c[2]).setBlendMode(ADD).setDepth(28).setScale(0.6 * K.size), 6);
+    const halo = track(sc, sc.add.image(x, y, "vx_ring").setTint(c[3]).setDepth(28).setScale(0.6 * K.size), 6);
     const R0 = 100 * K.size;
     K.ent({ dur: K.evo ? 4 : 3, upd: (e, dt) => {
       halo.setRotation(halo.rotation + dt * 4).setScale((0.6 + Math.sin(sc.time.now / 90) * 0.06) * K.size);
-      for (let k = 0; k < 3; k++) {
+      // 빨려드는 알갱이 (도트 2칸)
+      for (let k = 0; k < 2; k++) {
         const a = rnd(0, 6.28), r = rnd(40, R0);
-        const s = sc.add.image(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7, "vx_soft").setTint(k % 2 ? c[1] : c[2]).setBlendMode(ADD).setDepth(28).setScale(0.6);
-        sc.tweens.add({ targets: s, x, y, scale: 0.1, duration: 380, ease: "Quad.easeIn", onComplete: () => s.destroy() });
+        const s = sc.add.image(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7, "vx_px").setTint(k % 2 ? c[1] : c[2]).setDepth(28).setScale(1).setRotation(a);
+        sc.tweens.add({ targets: s, x, y, scaleX: 3, scaleY: 0.5, duration: 380, ease: "Quad.easeIn", onComplete: () => s.destroy() });
       }
       for (const t of K.tin(x, y, R0)) t.kind !== "boss" && (t.body.vx += Math.sign(x - t.body.x) * 1000 * dt);
       e.tk = (e.tk ?? 0) - dt;
@@ -1248,7 +1285,7 @@ function orbitEmit(K, mid, n, dur) {
   const c = palOf(K.el);
   const orbs = [];
   for (let i = 0; i < n; i++) orbs.push(K.sc.add.image(K.p.cx, K.p.cy, P?.spr && !P.bolt ? P.spr : "vp_orb").setTint(c[2]).setDepth(28).setScale(1.1));
-  const glows = orbs.map(() => K.sc.add.image(K.p.cx, K.p.cy, "vx_glow").setTint(c[2]).setBlendMode(ADD).setDepth(27).setAlpha(0.35).setScale(0.6));
+  const glows = orbs.map(() => K.sc.add.image(K.p.cx, K.p.cy, "vx_px").setVisible(!1));
   const cd = new Map();
   K.ent({ dur, upd: (e, dt) => {
     e.a = (e.a ?? 0) + dt * 5;
@@ -1356,8 +1393,10 @@ function ballAt(K, x, y) {
 
 // ── 베기 궤적 ───────────────────────────────────────
 export function slash(sc, x, y, r, a0, a1, el, w = 7, dur = 200) {
+  // ② 2-6: 융합 스킬 칼빛도 새 칼빛(skillfx.js)으로 — 날 재질 색 · 속성 5단계 · 띠 네 겹
+  return SKF.slash(sc, x, y, r, a0, a1, { pal: el ? pal5(el) : void 0, w: Math.max(4, w), d: dur / 1000 });
   const c = el ? palOf(el) : [0xffffff, 0xf4f0ff, 0xc8c8f0, 0x5a5878];
-  const g = track(sc, sc.add.graphics().setDepth(30).setBlendMode(ADD).setPosition(x, y));
+  const g = track(sc, sc.add.graphics().setDepth(30).setPosition(x, y));
   const n = 22;
   const W = w * 1.6;
   const band = (rr, ww, col, alpha, taper = 1) => {

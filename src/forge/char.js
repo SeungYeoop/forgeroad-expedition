@@ -188,19 +188,33 @@ function mantle(b, tx, ty, P, L) {
 }
 // ── 머리 (10×10 픽셀 설계): 결이 보이는 머리 · 짙은 눈썹 · 눈 · 우뚝한 코 · 광대 빛 · 귀 · 귀밑털과 이어진 수염 · 투구/두건/띠/왕관 ──
 const BONE = [0xf0e6cc, 0xd0c4a4, 0x9a8e74];
-function head(b, ox, oy, P, L, id) {
+// 뒷머리 · 땋은 머리 (어깨까지): sway = 끝이 뒤로 밀린 칸(음수면 앞으로) · lift = 끝이 들린 칸
+//   hero.js는 이걸 몸 그림과 따로 그려 관성으로 흔든다. 뿌리(6줄)는 그대로, 아래로 갈수록 더 밀린다
+function backHair(b, ox, oy, P, sway = 0, lift = 0, seed = ox) {
+  const H = P.hair, put = (x, y, c) => b.px(ox + x, oy + y, c);
+  const hairOff = (y) => { const t = ((y - 6) / 4) ** 1.6; return [-Math.round(sway * t), -Math.round(lift * t)]; };
+  const braidOff = (k) => [-Math.round(sway * (1 + (k + 1) * 0.32)), -Math.round(lift * (1 + (k + 1) * 0.25))];
+  for (let y = 6; y < 11; y++) for (let x = 0; x < 3; x++) {
+    if (!(y < 10 || hash(x, 3, seed) > 0.4)) continue;
+    const [dx, dy] = hairOff(y);
+    put(x + dx, y + dy, T3(H, -0.15 - (y - 6) * 0.08 + (x === 1 ? 0.25 : 0) + ((x + y) % 3 === 0 ? -0.4 : 0)));
+  }
+  if (P.braid) {
+    for (let k = 0; k < 4; k++) { const [dx, dy] = braidOff(k); put(dx, 11 + k + dy, k % 2 ? H[2] : H[1]), put(1 + dx, 11 + k + dy, k % 2 ? H[1] : H[0]); }
+    const [dx, dy] = braidOff(4);
+    put(dx, 15 + dy, LEATHER[1]), put(1 + dx, 15 + dy, LEATHER[0]);
+  }
+}
+function head(b, ox, oy, P, L, id, o = {}) {
   const H = P.hair, helm = L.helm, hood = helm === "hood";
   const metal = helm === "helm" || helm === "helmet" || helm === "cap" || helm === "horned" || helm === "horns" || id === "steel" || id === "guardian";
   const put = (x, y, c) => b.px(ox + x, oy + y, c);
   const cap = (x, y) => ((x - 4.2) / 4.4) ** 2 + ((y - 4.3) / 4.3) ** 2 <= 1;
   const face = (x, y) => y >= 3 && ((x - 6.3) / 2.7) ** 2 + ((y - 5.8) / 3.1) ** 2 <= 1;
   const HP = hood ? [sh(P.hood, 0.2), P.hood, sh(P.hood, -0.32)] : H;
-  // 뒤로 늘어진 것: 어깨까지 오는 뒷머리(물결 끝) · 땋은 머리 / 두건 자락
+  // 뒤로 늘어진 것: 어깨까지 오는 뒷머리(물결 끝) · 땋은 머리 / 두건 자락 (o.noBack이면 뒷머리는 따로 그린다)
   if (hood) for (let y = 6; y < 13; y++) for (let x = -1; x < 4 - (y - 6) * 0.35; x++) put(x, y, T3(HP, -0.15 - (x + 1) * 0.08 - (y - 6) * 0.07));
-  else {
-    for (let y = 6; y < 11; y++) for (let x = 0; x < 3; x++) (y < 10 || hash(x, 3, ox) > 0.4) && put(x, y, T3(H, -0.15 - (y - 6) * 0.08 + (x === 1 ? 0.25 : 0) + ((x + y) % 3 === 0 ? -0.4 : 0)));
-    if (P.braid) { for (let k = 0; k < 4; k++) put(0, 11 + k, k % 2 ? H[2] : H[1]), put(1, 11 + k, k % 2 ? H[1] : H[0]); put(0, 15, LEATHER[1]), put(1, 15, LEATHER[0]); }
-  }
+  else if (!o.noBack) backHair(b, ox, oy, P, 0, 0, ox);
   // 머리 덩어리: 위·앞이 밝고 사선 결, 가장자리는 들쭉날쭉
   for (let y = -1; y < 10; y++) for (let x = -1; x < 10; x++) {
     const edge = !cap(x, y) && (cap(x + 1, y) || cap(x, y + 1)) && hash(x, y, 21) > 0.7;
@@ -282,7 +296,7 @@ function paint(L, id) {
 
 export { frame as charFrame, selOut as charOutline };
 // 주인공 관절 그림(hero.js)이 같은 부위 그림을 쓴다
-export const PARTS = { sh, mix, hash, nz, R5, T5, T3, SKIN, SKIN_L, SKIN_M, SKIN_D, OUT, LEATHER, IRON, GOLD, HAND, cloak, legJ, armJ, torso, skirt, mantle, head, paint, selOut };
+export const PARTS = { sh, mix, hash, nz, R5, T5, T3, SKIN, SKIN_L, SKIN_M, SKIN_D, OUT, LEATHER, IRON, GOLD, HAND, cloak, legJ, armJ, torso, skirt, mantle, head, backHair, paint, selOut };
 function frame(b, A, L, id) {
   const P = paint(L, id);
   if (A.lying) {

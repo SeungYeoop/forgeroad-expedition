@@ -50,6 +50,24 @@ try {
     ${armor ? `p.stats.armorId = ${JSON.stringify(armor)}; p.applyStats(p.stats);` : ""}
     return 1;
   })()`);
+  // SEQ=cloth: 달리다 멈춤(망토 감김) · 점프(상승 당김 · 낙하 부풂) 연속 사진 + 망토 상태
+  if (process.env.SEQ === "cloth") {
+    const st = async (name) => { await shot(name); console.log(name, await ev(`(() => { const p = window.__run.player; return JSON.stringify({ cape: p.cloth?.state, k: p.cloth?.k, capeF: p.capeF, hairF: p.hairF, anim: p.hanim?.name, vx: Math.round(p.body.vx), vy: Math.round(p.body.vy) }); })()`)); };
+    await ev(`(() => { const p = window.__run.player, W = p.weapons; W.ids = [${JSON.stringify(wl.split(",")[0])}, null]; W.slot = 0; W.load(); return 1; })()`);
+    await sleep(1500);
+    await st("c0_rest");
+    await ev("window.__B.right = 1");
+    await sleep(250); await st("c1_run_start");
+    await sleep(700); await st("c2_run");
+    await ev("window.__B.right = 0");
+    for (const [ms, n] of [[60, "c3_stop"], [250, "c4_wait"], [130, "c5_wrap"], [130, "c6_wrap"], [130, "c7_wrap"], [400, "c8_rest"]]) { await sleep(ms); await st(n); }
+    await ev("window.__B.jump = 1");
+    await sleep(120); await st("c9_rise");
+    await ev("window.__B.jump = 0");
+    await sleep(380); await st("c10_apex");
+    await sleep(250); await st("c11_fall");
+    await sleep(1200);
+  } else
   // 게임 속도를 느리게 해서 공격 중간 장을 잡는다
   for (const wid of wl.split(",")) {
     await ev(`(() => { const p = window.__run.player, W = p.weapons; W.ids = [${JSON.stringify(wid)}, null]; W.slot = 0; W.load(); window.__B = { right: 0, attack: 0, jump: 0 }; return 1; })()`);

@@ -50,6 +50,7 @@ export function solve(P) {
     hipF: hF, hipB: hB, kF: rr(lF.j), kB: rr(lB.j),
     fF: [R(lF.end[0] - 0.5), R(lF.end[1] + 3)], fB: [R(lB.end[0] - 0.5), R(lB.end[1] + 3)],
     ft: P.ft ?? 1, bt: P.bt ?? 1, cape: P.cape ?? 0, lying: P.lying, w: P.w, ready: P.ready,
+    rot: P.rot, piv: P.piv, ck: P.ck, cs: P.cs, dim: P.dim,
   };
 }
 
@@ -190,8 +191,40 @@ export function drawHair(ht, state, k, P, L, id) {
 // 포즈의 망토 날림 값(옛 cape: 0 늘어짐 · 1~2 약하게 · 3 이상 강하게) → 합친 그림(창·잔상)에 쓸 망토 상태
 const poseCape = (J) => (J.cape >= 3 ? "strong" : J.cape >= 1 ? "weak" : "rest");
 // 장마다 어깨 고리 · 머리 원점 (48 그림판). 누운 장은 null (누운 몸이 망토·머리를 같이 그린다)
-export const capeAt = (J) => (J.lying ? null : [J.x + 1, J.y]);
-export const headAt = (J) => (J.lying ? null : [J.x - 1 + J.hd[0], J.y - 11 + J.hd[1]]);
+//   돌린 장(rot)도 null: 망토·뒷머리·앞팔을 몸 겹에 합쳐 같이 돌려 굽는다
+export const capeAt = (J) => (J.lying || J.rot ? null : [J.x + 1, J.y]);
+export const headAt = (J) => (J.lying || J.rot ? null : [J.x - 1 + J.hd[0], J.y - 11 + J.hd[1]]);
+const capeAtRaw = (J) => [J.x + 1, J.y], headAtRaw = (J) => [J.x - 1 + J.hd[0], J.y - 11 + J.hd[1]];
+
+// ── 장 돌리기 (헤엄 · 쓰러짐): 2배 키우기(EPX)를 세 번 → 8배 그림에서 가장 가까운 칸 → 원래 크기 ──
+//   그냥 돌리면 외곽선이 끊기고 칸이 빠지는데, 8배에서 고르면 선이 이어진다 (RotSprite 방식)
+function scale2x(src, w, h) {
+  const o = new Uint32Array(w * h * 4), W = w * 2, g = (x, y) => src[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const P = src[y * w + x], A = g(x, y - 1), B = g(x + 1, y), Cc = g(x - 1, y), D = g(x, y + 1);
+    let p1 = P, p2 = P, p3 = P, p4 = P;
+    Cc === A && Cc !== D && A !== B && (p1 = A);
+    A === B && A !== Cc && B !== D && (p2 = B);
+    D === Cc && D !== B && Cc !== A && (p3 = Cc);
+    B === D && B !== A && D !== Cc && (p4 = D);
+    const i = y * 2 * W + x * 2;
+    o[i] = p1, o[i + 1] = p2, o[i + W] = p3, o[i + W + 1] = p4;
+  }
+  return o;
+}
+function rotBuf(ht, src, deg, px, py) {
+  let big = src.buf, w = src.w, h = src.h;
+  for (let k = 0; k < 3; k++) (big = scale2x(big, w, h)), (w *= 2), (h *= 2);
+  const out = new ht(src.w, src.h), a = deg * DEG, c = Math.cos(a), sn = Math.sin(a);
+  for (let y = 0; y < out.h; y++) for (let x = 0; x < out.w; x++) {
+    const dx = x + 0.5 - px, dy = y + 0.5 - py, sx = px + dx * c + dy * sn, sy = py - dx * sn + dy * c;
+    const X = Math.floor(sx * 8), Y = Math.floor(sy * 8);
+    if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+    out.buf[y * out.w + x] = big[Y * w + X];
+  }
+  return out;
+}
+const rotPt = (p, deg, piv) => { const a = deg * DEG, c = Math.cos(a), sn = Math.sin(a), dx = p[0] - piv[0], dy = p[1] - piv[1]; return [R(piv[0] + dx * c - dy * sn), R(piv[1] + dx * sn + dy * c)]; };
 
 // 한 장 → 세 겹 + 손 좌표 (+ 합친 그림용 망토·뒷머리: 포즈에 맞는 상태로 제자리에)
 export function drawHero(ht, pose, L, id) {
@@ -203,8 +236,8 @@ export function drawHero(ht, pose, L, id) {
     return { cape, body, arm, hair, J, hand: [R(J.x + 8), 44], handB: [R(J.x + 4), 44] };
   }
   const { x, y, sq, hip } = J;
-  const ca = capeAt(J), ha = headAt(J);
-  bare || cape.drawCanvas(drawCape(ht, poseCape(J), 0, P), ca[0] - CA[0], ca[1] - CA[1]);
+  const ca = capeAtRaw(J), ha = headAtRaw(J);
+  bare || cape.drawCanvas(drawCape(ht, J.rot ? J.cs ?? "water" : poseCape(J), J.rot ? J.ck ?? 0 : 0, P), ca[0] - CA[0], ca[1] - CA[1]);
   C.armJ(body, J.sB[0], J.sB[1], J.eB[0], J.eB[1], J.hBp[0], J.hBp[1], P, !0);
   C.legJ(body, J.hipB[0], J.hipB[1], J.kB[0], J.kB[1], J.fB[0], J.fB[1], P, !0, J.bt);
   C.torso(body, x, y, 9 - sq, P, L, id);
@@ -216,6 +249,18 @@ export function drawHero(ht, pose, L, id) {
   hair.drawCanvas(drawHair(ht, "rest", 0, P, L, id), ha[0] - HA[0], ha[1] - HA[1]);
   C.selOut(body), body.rimLight(0xffe8c8, 0.2);
   armOut(arm, body), arm.rimLight(0xffe8c8, 0.2);
+  if (J.rot) {
+    // 네 겹을 합쳐 돌린다 (돌린 장은 실행 중에도 망토·머리·앞팔 겹을 숨긴다)
+    const all = composite(ht, { cape, body, arm, hair });
+    const E = new ht(HW, HH);
+    const rb = rotBuf(ht, all, J.rot, J.piv[0], J.piv[1]);
+    // 숨이 멎은 장: 어둡게 (옛 누운 그림과 같은 0.72)
+    if (J.dim) for (let i = 0; i < rb.buf.length; i++) {
+      const v = rb.buf[i];
+      v >>> 24 && (rb.buf[i] = ((v & 0xff000000) | (R(((v >> 16) & 255) * J.dim) << 16) | (R(((v >> 8) & 255) * J.dim) << 8) | R((v & 255) * J.dim)) >>> 0);
+    }
+    return { cape: E, body: rb, arm: new ht(HW, HH), hair: new ht(HW, HH), J, hand: rotPt(J.hFp, J.rot, J.piv), handB: rotPt(J.hBp, J.rot, J.piv) };
+  }
   return { cape, body, arm, hair, J, hand: J.hFp, handB: J.hBp };
 }
 // 겹 합치기 (망토 · 몸 · 뒷머리 · 앞팔)
@@ -240,14 +285,10 @@ export function setPoses(As) {
   for (const [name, [list, ms, loop, next]] of Object.entries(MOVES)) {
     ANIM[name] = { f: list.map((p) => POSES.push(p) - 1), ms, loop: !!loop, next };
   }
-  // 아직 새로 만들지 않은 옛 장: 피격 16 · 죽음 17~20 · 시전 21·22 · 상호작용 23 · 무기 13~15
-  for (const i of [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]) LEG[i] = POSES.push(fromOld(As[i])) - 1;
+  // 아직 새로 만들지 않은 옛 장: 무기 동작 13~15 · 쏘기 21·22 (1-5~1-7에서 바꾼다)
+  for (const i of [13, 14, 15, 21, 22]) LEG[i] = POSES.push(fromOld(As[i])) - 1;
   LEG[12] = ANIM.dash.f[1];
   AFTER_FRAME = ANIM.dash.f[1];
-  ANIM.hurt = { f: [LEG[16]], ms: 1000, loop: !0 };
-  ANIM.death = { f: [LEG[17], LEG[18], LEG[19], LEG[20]], ms: 200, loop: !1 };
-  ANIM.cast = { f: [LEG[21], LEG[22]], ms: 125, loop: !0 };
-  ANIM.interact = { f: [LEG[23]], ms: 1000, loop: !0 };
 }
 export const leg = (i) => LEG[i] ?? i;
 
@@ -283,7 +324,8 @@ export function computeHands() {
   HANDS = [], HANDS_B = [], CAPE_AT = [], HEAD_AT = [];
   for (const pose of POSES) {
     const J = solve(pose);
-    HANDS.push(J.lying ? [R(J.x + 8), 44] : J.hFp), HANDS_B.push(J.lying ? [R(J.x + 4), 44] : J.hBp);
+    const hf = J.lying ? [R(J.x + 8), 44] : J.rot ? rotPt(J.hFp, J.rot, J.piv) : J.hFp, hb = J.lying ? [R(J.x + 4), 44] : J.rot ? rotPt(J.hBp, J.rot, J.piv) : J.hBp;
+    HANDS.push(hf), HANDS_B.push(hb);
     CAPE_AT.push(capeAt(J)), HEAD_AT.push(headAt(J));
   }
 }
@@ -396,6 +438,8 @@ export class HeroAnim {
 //   땅·공중·속도·떨어진 높이·적과의 거리로 동작을 고르고, 장이 바뀌는 순간 발 먼지 같은 일을 일으킨다
 const GROUNDED_REST = new Set(["idle", "cidle", "fida", "fidb", "stop", "landl", "landh"]);
 const AIR = new Set(["jprep", "rise", "apex", "fall", "djump", "drop"]);
+// 무기를 숨기는 동작 (사다리·매달림·헤엄·상자·귀환)
+const STOW = new Set(["ladder", "hang", "swim", "tread", "chest", "recall", "recallh"]);
 export function pick(p, dt, poseFrame) {
   const A = p.hanim, b = p.body, I = p._inp ?? {}, st = (p.hst ??= { ground: !0, airMin: null, land: null, combatT: 0, scanT: 0, fid: 0, jumps: p.airJumps ?? 1 });
   const mov = !!(I.left || I.right);
@@ -422,16 +466,29 @@ export function pick(p, dt, poseFrame) {
     near && (st.combatT = 2);
   }
   st.combatT = Math.max(0, st.combatT - dt);
-  let name;
+  let name, speed = 1;
+  const host = p.host, fr = host?.fr, G = fr?.guard, Wd = fr?.windup;
+  p.interactT = Math.max(0, (p.interactT ?? 0) - dt);
+  p.chestT = Math.max(0, (p.chestT ?? 0) - dt);
+  // 시전 준비: 손에 빛이 모이면 얼굴이 그 색으로 밝아진다
+  p.faceLight = Wd && !p.dead ? { col: Wd.col, a: Math.min(1, Wd.t / Math.max(0.01, Wd.w)) * 0.45 } : null;
+  const fixed = (f) => (A.fix(f), (st.land = null), (p.stow = !1), tickCloth(p, dt, A.frame), A.frame);
   if (p.dead) name = "death";
-  else if (p.hurtT > 0) name = "hurt";
-  else if (p.dashT > 0) name = "dash";
-  else if (poseFrame !== null && poseFrame !== void 0) {
-    A.fix(leg(poseFrame));
-    st.land = null;
-    tickCloth(p, dt, A.frame);
-    return A.frame;
-  } else if (p.castT > 0) name = "cast";
+  else if (p.hurtT > 0) {
+    // 맞은 방향 · 세기: 앞에서 맞으면 뒤로 젖히고 뒤에서 맞으면 앞으로 꺾인다
+    name = p.hurtBig ? (p.hurtFwd ? "hurtBF" : "hurtB") : p.hurtFwd ? "hurtSF" : "hurtS";
+    p.hurtN !== st.hurtN && ((st.hurtN = p.hurtN), A.set(name, !0));
+  } else if (p.dashT > 0) name = "dash";
+  else if (G) return fixed(ANIM.block.f[G.kick > 0.35 ? 2 : G.raise < 0.75 ? 0 : 1]);
+  else if (poseFrame !== null && poseFrame !== void 0) return fixed(leg(poseFrame));
+  else if (p.zip || p.swing) name = "hang";
+  else if (p.climb) (name = "ladder"), (speed = Math.abs(b.vy) > 10 || Math.abs(b.vx) > 10 ? 1 : 0); // 멈춰 있으면 그 장에서 멈춘다
+  else if (host?.frRecall) name = A.name === "recallh" ? "recallh" : "recall";
+  else if (p.chestT > 0) name = "chest";
+  else if (p.interactT > 0) name = "interact";
+  else if (Wd) (name = "castp"), (speed = 0.4 / Math.max(0.1, Wd.w)); // 준비 4장을 준비 시간에 맞춘다
+  else if (p.castT > 0) name = "castr";
+  else if (b.inWater && !b.onGround) name = Math.abs(b.vx) > 40 || Math.abs(b.vy) > 80 ? "swim" : "tread";
   else if (!b.onGround) {
     if (st.dj) (name = "djump"), A.name === "djump" && (st.dj = !1);
     else if (A.name === "djump" && !A.done) name = "djump";
@@ -464,7 +521,8 @@ export function pick(p, dt, poseFrame) {
     }
   }
   A.set(name);
-  A.speed = name === "run" ? Math.max(0.6, Math.min(1.6, Math.abs(b.vx) / 150)) : 1;
+  A.speed = name === "run" ? Math.max(0.6, Math.min(1.6, Math.abs(b.vx) / 150)) : speed;
+  p.stow = STOW.has(A.name);
   const f = A.update(dt);
   // 발 먼지: 달리기 디딤 장 · 방향 전환 첫 장
   if (A.entered >= 0 || A._last !== A.name) {
@@ -490,6 +548,8 @@ export function attachLayers(scene, p) {
   p.capeS = mk("capes", -0.2);
   p.hairS = mk("hair", 0.05);
   p.armS = mk("arm", 0.7);
+  // 얼굴 빛 (시전 준비): 더하기 섞기 빛 공을 얼굴 위에
+  p.faceS = scene.textures.exists("vx_glow") ? scene.add.image(p.sprite.x, p.sprite.y, "vx_glow").setBlendMode(1).setScale(0.16).setAlpha(0).setDepth(p.sprite.depth + 0.8) : null;
   const copy = (L, s) => {
     L.flipX = s.flipX, L.alpha = s.alpha, L.scaleX = s.scaleX, L.scaleY = s.scaleY;
     L.tintFill = s.tintFill;
@@ -525,6 +585,15 @@ export function attachLayers(scene, p) {
       ha && ((Hh.x = s.x + (ha[0] - HA[0]) * fl * s.scaleX), (Hh.y = s.y + (ha[1] - HA[1]) * s.scaleY));
       Hh.setDepth(s.depth + 0.05);
     }
+    const Fs = p.faceS, L = p.faceLight;
+    if (Fs?.scene) {
+      Fs.visible = !!(L && ha && s.visible && L.a > 0.01);
+      if (Fs.visible) {
+        // 머리 원점에서 얼굴 가운데(앞쪽으로 6, 아래로 6)
+        Fs.x = s.x + (ha[0] + 6.5 - 24) * fl, Fs.y = s.y - 48 + ha[1] + 6;
+        Fs.setTint(L.col).setAlpha(L.a).setDepth(s.depth + 0.8);
+      }
+    }
   };
   scene.events.on("prerender", sync);
   p._heroSync = sync;
@@ -539,8 +608,21 @@ export function setLayerTex(p) {
 }
 export function detachLayers(p) {
   p._heroScene?.events?.off("prerender", p._heroSync);
-  p.capeS?.destroy(), p.hairS?.destroy(), p.armS?.destroy();
-  p.capeS = p.hairS = p.armS = null;
+  p.capeS?.destroy(), p.hairS?.destroy(), p.armS?.destroy(), p.faceS?.destroy();
+  p.capeS = p.hairS = p.armS = p.faceS = null;
+}
+// 죽을 때 무기를 놓친다: 손에 든 무기 그림을 떼어 땅에 떨어뜨리고(눕히며 한 번 튐) 6초 뒤 사라진다
+export function dropWeapon(p) {
+  const ws = p.weapons?.ws, sc = p.host?.ph ?? ws?.scene;
+  if (!ws || !ws.visible || !ws.scene || !sc?.tweens) return;
+  const img = ws.scene.add.image(ws.x, ws.y, ws.texture.key, ws.frame.name).setOrigin(ws.originX, ws.originY).setRotation(ws.rotation).setFlipY(ws.flipY).setFlipX(ws.flipX).setDepth(19.5);
+  const gy = p.body.y - 2, flat = Math.abs(Math.cos(ws.rotation)) > 0.3 ? (Math.cos(ws.rotation) > 0 ? 0 : Math.PI) : p.facing > 0 ? 0 : Math.PI;
+  let rot = flat;
+  while (rot - ws.rotation > Math.PI) rot -= 2 * Math.PI;
+  while (ws.rotation - rot > Math.PI) rot += 2 * Math.PI;
+  ws.scene.tweens.add({ targets: img, y: gy, x: img.x - p.facing * 6, rotation: rot, duration: 300, ease: "Quad.easeIn",
+    onComplete: () => img.scene && ws.scene.tweens.add({ targets: img, y: gy - 3, duration: 90, yoyo: !0, ease: "Quad.easeOut",
+      onComplete: () => img.scene && ws.scene.tweens.add({ targets: img, alpha: 0, delay: 6000, duration: 600, onComplete: () => img.destroy() }) }) });
 }
 // 잔상·분신용: 지금 장의 합친 그림
 export function ghostTex(p) {

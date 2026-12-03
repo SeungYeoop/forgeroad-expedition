@@ -2618,6 +2618,7 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
       const p = sc.player;
       if (!p || p.dead || !sc.frPickHeld || Math.abs(p.cx - ch.px) > 6 || Math.abs(p.cx - x) > 44 || p.hp < ch.hp) return void (stop(), R.j.play("error", 0.4));
       ch.t += dt;
+      p.chestT = 0.15; // 주인공 상자 여는 동작 (hero.js)
       const f = Math.min(1, ch.t / ch.dur), W = 34;
       bar.clear();
       bar.fillStyle(0x0a0808, 0.85).fillRect(x - W / 2 - 1, y - 40, W + 2, 5);

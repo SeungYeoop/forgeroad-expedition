@@ -19,7 +19,7 @@ const ev = async (e) => { const r = (await send("Runtime.evaluate", { expression
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 try {
   await send("Runtime.enable");
-  for (let i = 0; i < 160 && !(await ev("!!(window.__game && window.__FG && window.__FG.HERO_R && window.__FG.HERO_R())")); i++) await sleep(500);
+  for (let i = 0; i < 160 && !(await ev("!!(window.__game && window.__FG && window.__FG.HERO_R && window.__FG.HERO_R() && window.__FG.HERO.POSES.length)")); i++) await sleep(500);
   await sleep(1500);
   const r = await ev(`(async () => {
     const R0 = window.__FG.HERO_R(), H = window.__FG.HERO, S = ${Number(scale)};

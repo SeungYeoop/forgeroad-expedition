@@ -11732,7 +11732,7 @@ class qn {
     } else (this.ws.clearTint(), this.ws2.clearTint());
     if (
       (this.ws
-        .setVisible(!this.sheathed) // 귀환 중에는 무기를 집어넣는다 (glue sheathed)
+        .setVisible(!this.sheathed && !S.stow) // 귀환 중에는 무기를 집어넣는다 (glue sheathed) · 사다리·헤엄·상자 동작 중에도 숨김 (hero.js stow)
         .setPosition(Math.round(v), Math.round(o))
         .setRotation(f(a))
         .setFlipY(T < 0)
@@ -11742,7 +11742,7 @@ class qn {
       // 쉴 때 둘째 무기는 뒷손에 (hero.js 뒷손 좌표)
       const c = d || this.sp ? e : S.body.x + (T > 0 ? hb[0] - 24 : 23 - hb[0]);
       this.ws2
-        .setVisible(!this.sheathed)
+        .setVisible(!this.sheathed && !S.stow)
         .setPosition(Math.round(c), Math.round(d || this.sp ? r : S.body.y - 48 + hb[1]))
         .setRotation(f(i))
         .setFlipY(T < 0)
@@ -12429,6 +12429,10 @@ class Ws {
       ((this.body.vx = S.dir * Vt.hurtKnock * E * (S.knock > 0 ? 1 : 0.4)),
       (this.body.vy = -170 * Math.max(0.3, E)),
       (this.hurtT = 0.22 * Math.max(0.3, E)),
+      // 주인공 피격 동작: 세기(최대 체력 10% 이상 = 크게) · 방향(밀린 쪽이 보는 쪽이면 뒤에서 맞음)
+      (this.hurtBig = S.dmg >= this.maxHp * 0.1),
+      (this.hurtFwd = Math.sign(S.dir || 0) === this.facing),
+      (this.hurtN = (this.hurtN ?? 0) + 1),
       this.weapons.interrupt()),
       this.sprite.setTintFill(16777215),
       this.host.ph.time.delayedCall(70, () => this.sprite.clearTint()));
@@ -12437,6 +12441,7 @@ class Ws {
     this.dead ||
       ((this.dead = !0),
       (this.body.vx = 0),
+      FG.HERO.dropWeapon(this),
       this.weapons.hide(),
       this.skills.clearEffects(),
       j.play("death"),
@@ -19081,7 +19086,7 @@ class Er extends zt.Scene {
     if (
       (it.tick(performance.now()),
       this.readInput(),
-      this.inp.interact && (this.evm.interact(), j.play("click")),
+      this.inp.interact && (this.evm.interact(), j.play("click"), this.player && (this.player.interactT = 0.21)),
       this.fx.hitstop > 0)
     ) {
       ((this.fx.hitstop -= E), this.fx.update(E * 0.3));

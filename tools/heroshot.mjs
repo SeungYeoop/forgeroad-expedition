@@ -43,6 +43,7 @@ try {
   await ev(`(() => {
     const sc = window.__run, p = sc.player;
     for (const e of sc.enemies) e.remove?.(); sc.enemies = [];
+    p.__h ??= p.hurt;
     p.hurt = () => {};
     window.__B = { right: 0, attack: 0, jump: 0 };
     sc.__origRI ??= sc.readInput;
@@ -67,6 +68,37 @@ try {
     await sleep(380); await st("c10_apex");
     await sleep(250); await st("c11_fall");
     await sleep(1200);
+  } else if (process.env.SEQ === "m14") {
+    // 1-4: 피격(작게·크게) · 시전 준비(얼굴 빛) · 상자 · 상호작용 · 죽음(무기 놓침)
+    const st = async (name) => { await shot(name); console.log(name, await ev(`(() => { const p = window.__run.player; return JSON.stringify({ anim: p.hanim?.name, f: p.sprite.frame.name, cape: p.capeS?.visible, hair: p.hairS?.visible, face: p.faceS?.visible, stow: !!p.stow }); })()`)); };
+    await ev(`(() => { const p = window.__run.player, W = p.weapons; W.ids = [${JSON.stringify(wl.split(",")[0])}, null]; W.slot = 0; W.load(); return 1; })()`);
+    await sleep(1500);
+    await ev("window.__run.timeScale = 0.25");
+    await ev(`(() => { const p = window.__run.player; p.iframes = 0; p.__h.call(p, { dmg: Math.round(p.maxHp * 0.04), dir: -p.facing, knock: 1 }); p.hp = p.maxHp; return 1; })()`);
+    await sleep(150); await st("m0_hurtS");
+    await sleep(1500);
+    await ev(`(() => { const p = window.__run.player; p.iframes = 0; p.__h.call(p, { dmg: Math.round(p.maxHp * 0.2), dir: p.facing, knock: 1 }); p.hp = p.maxHp; return 1; })()`);
+    await sleep(150); await st("m1_hurtBF");
+    await ev("window.__run.timeScale = 1");
+    await sleep(1500);
+    await ev(`(() => { const sc = window.__run; sc.fr.windup = { t: 0, w: 99, col: 0x60c0ff, g: sc.add.graphics().setDepth(12), fxT: 0, big: !1 }; return 1; })()`);
+    await sleep(500); await st("m2_castp");
+    await ev(`(() => { const sc = window.__run; sc.fr.windup.t = 80; return 1; })()`);
+    await sleep(300); await st("m3_castp_lit");
+    await ev(`(() => { const sc = window.__run; sc.fr.windup.g.destroy(); sc.fr.windup = null; sc.player.castT = 0.3; return 1; })()`);
+    await sleep(60); await st("m4_castr");
+    await sleep(900);
+    await ev(`(() => { window.__chT = setInterval(() => (window.__run.player.chestT = 0.15), 50); return 1; })()`);
+    await sleep(500); await st("m5_chest");
+    await ev("clearInterval(window.__chT)");
+    await sleep(600);
+    await ev("window.__run.player.interactT = 0.21");
+    await sleep(80); await st("m6_interact");
+    await sleep(800);
+    await ev("window.__run.timeScale = 0.3");
+    // 결과 화면으로 넘어가지 않게(검사용): 죽음 연출만 남긴다
+    await ev(`(() => { const sc = window.__run, p = sc.player; sc.beginDeath = function () { this.dying = !0; this.timeScale = 0.35; }; p.hp = 0; p.die(); return 1; })()`);
+    for (const [ms, n] of [[200, "m7_death"], [500, "m8_death"], [900, "m9_death"], [1500, "m10_dead"]]) { await sleep(ms); await st(n); }
   } else
   // 게임 속도를 느리게 해서 공격 중간 장을 잡는다
   for (const wid of wl.split(",")) {

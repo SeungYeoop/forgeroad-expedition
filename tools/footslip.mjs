@@ -12,7 +12,7 @@ const AIR = new Set(["jprep", "rise", "apex", "fall", "djump", "drop"]);
 let fail = 0;
 const rows = [];
 for (const [name, an] of Object.entries(ANIM)) {
-  if (AIR.has(name) || ["hurt", "death", "cast", "interact"].includes(name)) continue;
+  if (AIR.has(name) || /^(hurt|death|swim|tread|ladder|hang|cast)/.test(name)) continue;
   const J = an.f.map((i) => solve(POSES[i]));
   const pairs = [];
   for (let k = 0; k + 1 < J.length + (an.loop ? 1 : 0); k++) pairs.push([J[k], J[(k + 1) % J.length], k]);

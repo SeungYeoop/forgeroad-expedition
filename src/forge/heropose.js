@@ -5,6 +5,7 @@
 //     fa/ba: 앞·뒤 손 = 어깨에서 [dx, dy] · ff/bf: 앞·뒤 발 = [가운데(24)에서 dx, 들림]
 //     fe/be: 팔꿈치(1 = 사람 팔 방향) · fk/bk: 무릎 · ft/bt: 발끝(1 앞 · 0 세움 · -1 뒤)
 //     hd: 머리 [dx,dy] · cape: 망토 날림(음수 = 앞으로 감김) · ready: 무기를 앞으로 든 자세
+//     cs: 망토 상태를 정함(hero.js CAPE_STATES) · rot: 장 전체를 piv 둘레로 돌린 각도(도, + = 시계 방향) · ck: 돌린 장에 굽는 망토 장
 //   발 좌표는 같은 동작 안에서 디딘 발이 움직이지 않게 맞췄다 (tools/footslip.mjs로 검사)
 export function pz(o) {
   const lean = o.lean ?? 0, dy = o.dy ?? 0, sq = o.sq ?? 0;
@@ -18,6 +19,7 @@ export function pz(o) {
     ff: [24 + ff[0], 47 - ff[1]], bf: [24 + bf[0], 47 - bf[1]],
     fe: o.fe, be: o.be, fk: o.fk, bk: o.bk, ft: o.ft, bt: o.bt,
     cape: o.cape ?? 0, ready: o.ready, lying: o.lying,
+    cs: o.cs, rot: o.rot, piv: o.piv, ck: o.ck, dim: o.dim,
   };
 }
 const seq = (base, list) => list.map((o) => pz({ ...base, ...o }));
@@ -116,6 +118,101 @@ const DROP = seq({}, [
   { ff: [2, 3], bf: [-3, 3], fa: [3, 2], ba: [-2, 3], cape: 2 },
 ]);
 
+// ── 1-4 ──
+// 피격: 작게(2장) · 크게(3장, 발이 뜬다). 앞에서 맞으면 뒤로 젖히고(b), 뒤에서 맞으면 앞으로 꺾인다(f)
+const HURT_S = seq({ ff: [3, 0], bf: [-3, 0] }, [
+  { lean: -2, hx: 1, hd: [-1, -1], fa: [-1, 4], ba: [-3, 3] },
+  { lean: -1, hx: 1, dy: 1, hd: [-1, 0], fa: [0, 6], ba: [-2, 5] },
+]);
+const HURT_SF = seq({ ff: [4, 0], bf: [-4, 0] }, [
+  { lean: 3, hx: -1, hd: [1, 1], fa: [-3, 4], ba: [-4, 2], bt: 0 },
+  { lean: 2, dy: 1, hd: [1, 0], fa: [-1, 6], ba: [-2, 5] },
+]);
+const HURT_B = seq({}, [
+  { lean: -3, hx: 2, dy: -1, hd: [-2, -1], ff: [4, 2], bf: [-2, 1], bt: 0, fa: [-2, -1], ba: [-4, 1] },
+  { lean: -3, hx: 2, dy: -1, hd: [-2, 0], ff: [5, 3], bf: [-1, 2], bt: 0, fa: [-1, -3], ba: [-4, -1] },
+  { lean: -1, hx: 1, hd: [-1, 0], ff: [3, 1], bf: [-3, 0], fa: [1, 4], ba: [-2, 4] },
+]);
+const HURT_BF = seq({}, [
+  { lean: 4, hx: -2, dy: -1, hd: [2, 1], ff: [3, 1], bf: [-5, 2], bt: 0, fa: [-4, 1], ba: [-5, -1] },
+  { lean: 4, hx: -2, dy: -1, hd: [2, 2], ff: [4, 2], bf: [-5, 3], bt: 0, fa: [-3, -1], ba: [-5, -2] },
+  { lean: 2, hx: -1, hd: [1, 0], ff: [3, 0], bf: [-4, 1], fa: [0, 5], ba: [-1, 5] },
+]);
+// 막기: 들기 · 버티기 · 맞음 (방패는 glue.js가 앞손 자리에 띄운다)
+const BLOCK = seq({ ff: [4, 0], bf: [-5, 0] }, [
+  { dy: 1, lean: 1, fa: [4, 4], ba: [3, 5] },
+  { dy: 2, lean: 1, hx: -1, ff: [5, 0], fa: [5, 1], ba: [4, 3] },
+  { dy: 2, hd: [-1, 0], fa: [4, 1], ba: [3, 3] },
+]);
+// 죽음 8장: 휘청 → 무릎이 꺾임 → 무릎 꿇음 → 뒷손을 짚음 → 늘어짐 → 옆으로 기욺 → 누움 → 숨이 멎음
+const DEATH = seq({ ff: [3, 0], bf: [-3, 0] }, [
+  { lean: -2, hx: 1, hd: [-1, 0], fa: [-1, 5], ba: [-3, 4] },
+  { dy: 3, hd: [1, 1], fa: [1, 8], ba: [0, 8] },
+  { dy: 5, sq: 1, lean: 1, hd: [1, 2], bf: [-5, 0], bt: 0, fa: [1, 9], ba: [0, 9] },
+  { dy: 6, sq: 2, lean: -1, hd: [-1, 2], bf: [-5, 0], bt: 0, fa: [1, 8], ba: [-4, 9] },
+  { dy: 6, sq: 2, lean: -2, hd: [-2, 3], ff: [4, 1], bf: [-5, 0], bt: 0, fa: [0, 8], ba: [-5, 9] },
+  { dy: 6, sq: 2, lean: -2, hd: [-2, 3], ff: [4, 1], bf: [-5, 0], bt: 0, fa: [0, 8], ba: [-5, 9], rot: -42, piv: [19, 46], cs: "down", ck: 1 },
+  // 등을 대고 눕는다: 선 자세를 -90도 돌리면 앞(+x)이 위, 등이 땅(47줄). 돌림 중심 = 몸이 그림판 가운데 오도록
+  { lean: -1, hd: [-1, 1], fa: [-2, 7], ba: [-3, 6], ff: [3, 0], bf: [0, 0], rot: -90, piv: [27, 37], cs: "down", ck: 2 },
+  { lean: -1, hd: [-1, 2], fa: [-1, 7], ba: [-3, 6], ff: [3, 0], bf: [0, 0], rot: -90, piv: [27, 37], cs: "down", ck: 0, dim: 0.72 },
+]);
+// 헤엄 6장: 선 자세로 팔을 젓고 발을 찬 뒤 장 전체를 75도 눕힌다(머리가 앞) · 망토는 물속 장을 같이 굽는다
+const SWIM = seq({ ff: [1, 0], bf: [-1, 0], ft: 0, bt: 0, rot: 75, piv: [24, 37] }, [
+  { fa: [2, -8], ba: [0, 8], ff: [2, 1], bf: [-2, 0], ck: 0 },
+  { fa: [5, -4], ba: [-3, 4], ff: [1, 0], bf: [-1, 1], ck: 1 },
+  { fa: [5, 3], ba: [-4, -3], ff: [-1, 1], bf: [1, 0], ck: 2 },
+  { fa: [1, 8], ba: [-2, -8], ff: [-2, 0], bf: [2, 1], ck: 0 },
+  { fa: [-3, 4], ba: [4, -5], ff: [-1, 1], bf: [1, 0], ck: 1 },
+  { fa: [-4, -3], ba: [5, 2], ff: [1, 0], bf: [-1, 1], ck: 2 },
+]);
+// 물속 정지 4장: 선 채로 손을 젓고 발을 찬다
+const TREAD = seq({ cs: "water", ft: 0, bt: 0 }, [
+  { fa: [4, 4], ba: [3, 5], ff: [2, 2], bf: [-3, 1] },
+  { ty: 1, fa: [5, 2], ba: [4, 3], ff: [0, 3], bf: [-2, 2] },
+  { ty: 1, fa: [4, 4], ba: [3, 5], ff: [-1, 2], bf: [0, 1] },
+  { fa: [3, 6], ba: [2, 6], ff: [1, 1], bf: [-3, 2] },
+]);
+// 사다리 4장(팔다리 번갈아) · 매달려 멈춤 1장(줄·그네도)
+const LADDER = seq({ lean: 1, ft: 0, bt: 0, cs: "down" }, [
+  { fa: [3, -7], ba: [2, -3], ff: [3, 1], bf: [2, 4] },
+  { fa: [3, -5], ba: [2, -5], ff: [3, 2], bf: [2, 3] },
+  { fa: [3, -3], ba: [2, -7], ff: [3, 4], bf: [2, 1] },
+  { fa: [3, -5], ba: [2, -5], ff: [3, 3], bf: [2, 2] },
+]);
+const HANG = seq({ cs: "down", ft: 0, bt: 0 }, [{ fa: [1, -8], ba: [0, -8], ff: [1, 1], bf: [-1, 0] }]);
+// 시전 준비 4장(준비 시간에 맞춰 늘인다) · 발사 3장
+const CASTP = seq({ dy: 1, ff: [3, 0], bf: [-4, 0] }, [
+  { fa: [3, 2], ba: [3, 3] },
+  { fa: [4, 0], ba: [4, 1] },
+  { ty: -1, fa: [5, -1], ba: [4, 0] },
+  { fa: [5, 0], ba: [4, 1] },
+]);
+const CASTR = seq({ ff: [4, 0], bf: [-5, 0] }, [
+  { lean: 2, fa: [8, -1], ba: [-2, 4] },
+  { lean: 2, fa: [8, 0], ba: [-3, 4] },
+  { lean: 1, ff: [3, 0], bf: [-4, 0], fa: [6, 2], ba: [-1, 5] },
+]);
+// 귀환: 무릎 꿇고 손을 땅에 → 그대로 숨 쉬며 기다림
+const RECALL = seq({ ff: [3, 0] }, [
+  { dy: 2, lean: 1, bf: [-4, 0], fa: [2, 6], ba: [1, 6] },
+  { dy: 4, sq: 1, lean: 2, hd: [1, 1], bf: [-5, 0], bt: 0, fa: [3, 8], ba: [1, 7] },
+  { dy: 5, sq: 1, lean: 2, hd: [1, 2], bf: [-6, 0], bt: 0, fa: [4, 10], ba: [0, 6] },
+  { dy: 5, sq: 1, lean: 2, ty: -1, hd: [1, 1], bf: [-6, 0], bt: 0, fa: [4, 10], ba: [0, 6] },
+]);
+const RECALLH = [RECALL[2], RECALL[3]];
+// 상호작용 3장 · 상자 열기 4장(누르고 있는 동안 반복: 뚜껑을 밀어 올림)
+const INTERACT = seq({ ff: [3, 0], bf: [-4, 0] }, [
+  { lean: 1, fa: [4, 4] },
+  { lean: 2, dy: 1, hd: [1, 1], fa: [7, 3] },
+  { lean: 1, fa: [4, 5] },
+]);
+const CHEST = seq({ dy: 4, sq: 1, lean: 3, ff: [4, 0], bf: [-4, 0] }, [
+  { hd: [1, 1], fa: [6, 6], ba: [6, 7] },
+  { hd: [1, 1], fa: [6, 5], ba: [6, 6] },
+  { dy: 3, hd: [1, 0], fa: [7, 3], ba: [7, 4] },
+  { hd: [1, 1], fa: [6, 5], ba: [6, 6] },
+]);
+
 // 동작 이름 → [포즈 목록, 한 장 ms, 반복, 다음 동작]
 export const MOVES = {
   idle: [IDLE, 150, 1],
@@ -135,6 +232,22 @@ export const MOVES = {
   landh: [LANDH, 55, 0],
   dash: [DASH, 35, 0],
   drop: [DROP, 45, 0, "fall"],
+  hurtS: [HURT_S, 55, 0],
+  hurtSF: [HURT_SF, 55, 0],
+  hurtB: [HURT_B, 55, 0],
+  hurtBF: [HURT_BF, 55, 0],
+  block: [BLOCK, 50, 0],
+  death: [DEATH, 90, 0],
+  swim: [SWIM, 100, 1],
+  tread: [TREAD, 100, 1],
+  ladder: [LADDER, 90, 1],
+  hang: [HANG, 1000, 1],
+  castp: [CASTP, 100, 0],
+  castr: [CASTR, 50, 0],
+  recall: [RECALL, 120, 0, "recallh"],
+  recallh: [RECALLH, 300, 1],
+  interact: [INTERACT, 70, 0],
+  chest: [CHEST, 110, 1],
 };
 // 동작 안에서 발이 땅에 닿는 장(먼지): 달리기 디딤 두 장
 export const STEPS = { run: [0, 4] };

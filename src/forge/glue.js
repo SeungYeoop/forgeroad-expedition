@@ -287,6 +287,8 @@ function fistBuf() {
 function redrawTex(scene, key, buf) {
   const tex = scene.textures.exists(key) ? scene.textures.get(key) : null;
   const cv = tex?.canvas;
+  // 크기가 다른 그림(같은 원형의 다른 무기 — 레이피어 54칸 · 창 58칸)이면 캔버스 크기부터 맞춘다. 전에는 아무것도 안 해서 옛 그림이 남았다
+  cv && (cv.width !== buf.w || cv.height !== buf.h) && tex.setSize?.(buf.w, buf.h);
   if (cv && cv.width === buf.w && cv.height === buf.h) {
     const g = tex.context;
     g.clearRect(0, 0, cv.width, cv.height);

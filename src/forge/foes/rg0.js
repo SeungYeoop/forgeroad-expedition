@@ -632,16 +632,150 @@ register("gm_goblin", {
   },
 });
 
-// ════ 초원 회색늑대 ════ 처음 보면 울부짖어 근처 늑대를 깨운다. 거리를 두고 맴돌다 낮게 웅크려 덮친다
+// ════ 초원 회색늑대 ════ 긴장과 속도 (품질 계획 ③ 4-3, 2026-12-04)
+//   처음 보면 울부짖어 근처 늑대를 깨운다. 맴돌기(90~130px, 등을 보이면 바로 문다) · 목 물기(앞발 낮춤·귀 젖힘 0.38/0.12/0.8)
+//   · 스쳐 할퀴기(달려와 옆을 지나감, 지나간 뒤가 빈틈 0.34/0.1/0.5) · 하는 척(튀어나오다 멈춤) · 발목 물고 늘어지기(배를 땅에 붙임 0.5/0.2/1.1, 맞으면 0.6초 느려짐)
+//   반응: 내 3타째에 뒤로 뜀 · 체력 30%: 울부짖어 늑대 하나를 부름(끊으면 실패) — 혼자면 더 빨라짐. 무리면 한 마리가 앞을 막을 때 뒤로 돈다
 register("gm_wolf", {
   atkMul: 1.1,
   ...pxWolf, speed: 150, sight: 260,
   *brain(e, A) {
     const M = e.fz.mem;
-    M.cd = 0.8 + Math.random();
-    M.side = Math.random() < 0.5 ? -1 : 1;
+    const F = () => (M.fast ? 1.3 : 1);
+    const dust = (n = 1) => A.burst("dust", -8, -1, n, 0xb8b0a0);
+    function* landW() {
+      yield 0.06;
+      for (let t = 0; !A.ground && t < 2; t += DT) yield 0;
+      dust(4);
+      A.sound("land", 0.35);
+    }
+    // ── 맴돌기: 내 쪽(무리가 앞을 막고 있으면 뒤쪽)에서 거리를 재며 낮게 걷는다. 등을 보이면 그만두고 문다 ──
+    function* circle(T) {
+      for (let t = 0; t < T; t += DT) {
+        const c = read(e, A);
+        // 등을 보였다: 목 물기가 준비돼 있으면 바로 (휘청이는 사람을 연달아 물지는 않는다)
+        if (c.pBack && !c.pStun && c.d < 150 && c.ay < 40 && t > 0.2 && ready(e, "throat") && ready(e, "backBite")) return "back";
+        const side = flankSide(e, A), want = A.p.cx + side * (M.keep ?? 110), dx = want - e.cx;
+        if (Math.abs(dx) > 12) A.play(Math.abs(dx) > 120 ? "move" : "prowl"), A.walk(Math.sign(dx), Math.abs(dx) > 120 ? e.speed * F() : e.speed * 0.42), A.face();
+        else (A.play("snarl"), A.stop(), A.face());
+        yield 0;
+      }
+      return null;
+    }
+    // ── 목 물기 ──
+    function* throat(fast) {
+      used(e, "throat");
+      A.face(), A.stop(1);
+      A.tele(fast ? 0.32 : 0.38);
+      A.sound("growl", 0.4);
+      yield A.once("lowW", fast ? 12.5 : 10.5);
+      if (!A.ground) return;
+      armor(e, 0.35);
+      const d = Math.abs(A.dx);
+      hop(e, e.facing, Math.min(320, Math.max(120, (d - 14) / 0.32)), 170);
+      A.once("bite");
+      A.sound("dash", 0.5);
+      let hit = !1;
+      for (let t = 0; t < 0.5 && !(A.ground && t > 0.12); t += DT) {
+        !hit && A.melee(26, 22, 1.15, { knock: 1 }) && ((hit = !0), A.fxSlash(18, -14, 0.7, 0xffe0c0), A.sound("bite", 0.6));
+        yield 0;
+      }
+      yield* landW();
+      A.stop(1);
+      A.once("rec", 7);
+      yield 0.8 / F();
+      cool(e, "throat", 1.6 / F(), 2.6 / F());
+    }
+    // ── 스쳐 할퀴기: 달려와 옆을 지나쳐 반대편으로. 지나간 뒤 미끄러지며 돌아서는 동안이 빈틈 ──
+    function* claw() {
+      used(e, "claw");
+      A.face(), A.stop(1);
+      A.tele(0.34);
+      A.hold("claw", 0);
+      yield 0.34;
+      const dir = e.facing, x0 = A.p.cx;
+      A.once("claw", 12);
+      A.sound("dash", 0.55);
+      armor(e, 0.5);
+      let hit = !1;
+      for (let t = 0; t < 0.8; t += DT) {
+        e.body.vx = dir * 330 * F();
+        !hit && A.melee(24, 20, 0.9, { knock: 0.7 }) && ((hit = !0), A.fxSlash(14, -12, 0.6, 0xffe0c0));
+        Math.random() < 0.4 && dust(1);
+        if ((e.cx - x0) * dir > 60 || (A.ground && e.host.world.wallAhead(e.body, dir))) break;
+        yield 0;
+      }
+      // 미끄러지며 멈춰 돌아섬
+      A.play("prowl");
+      for (let t = 0; t < 0.5; t += DT) (A.stop(0.12), Math.random() < 0.5 && dust(1), yield 0);
+      A.face();
+      cool(e, "claw", 2 / F(), 3 / F());
+    }
+    // ── 하는 척: 튀어나오다 멈추고 물러선다 (10번에 한두 번) ──
+    function* feint() {
+      used(e, "feint");
+      A.face(), A.stop(1);
+      A.tele(0.3);
+      yield A.once("lowW", 14);
+      A.once("feint");
+      A.ground && hop(e, e.facing, 120, 90);
+      yield* landW();
+      A.stop(1);
+      A.play("snarl");
+      A.sound("growl", 0.5);
+      yield 0.35;
+      cool(e, "feint", 3.5, 6);
+    }
+    // ── 발목 물고 늘어지기 ──
+    function* ankle() {
+      used(e, "ankle");
+      A.face(), A.stop(1);
+      A.tele(0.5);
+      yield A.once("belly");
+      A.once("ankle");
+      armor(e, 0.3);
+      A.sound("dash", 0.45);
+      let hit = !1;
+      for (let t = 0; t < 0.2; t += DT) {
+        e.body.vx = e.facing * 260;
+        !hit && A.melee(28, 12, 0.85, { knock: 0.2, st: { type: "chill", chance: 1, dur: 0.6, power: 0.55 } }) && ((hit = !0), A.sound("bite", 0.6), A.burst("spark", 18, -4, 5, 0xffe0c0));
+        yield 0;
+      }
+      A.stop(1);
+      // 물고 늘어짐 → 놓고 숨 고르기 (빈틈 1.1초)
+      yield (hit ? 0.35 : 0.15);
+      A.play("pant");
+      yield 1.1 - (hit ? 0.35 : 0.15);
+      cool(e, "ankle", 2.6 / F(), 3.6 / F());
+    }
+    // ── 반응: 뒤로 뛰기 ──
+    function* back() {
+      used(e, "back");
+      const dir = -Math.sign(A.dx) || 1;
+      A.once("back");
+      armor(e, 0.3);
+      A.ground && hop(e, dir, 230, 230);
+      e.facing = -dir;
+      yield* landW();
+      A.face();
+      cool(e, "back", 2.2, 3.2);
+    }
+    // ── 체력 30%: 울부짖어 하나를 부름 (끊으면 실패) · 혼자면 빨라짐 ──
+    function* desp() {
+      M.desp = 1;
+      used(e, "howl");
+      const ok = yield* callPack(e, A, { anim: "howl", tele: 0.8, sound: "warn", spawn: "gm_wolf", n: 1, key: `wolfcall:${e.opts?.camp ?? Math.round(e.homeX / 400)}` });
+      if (!ok) {
+        M.fast = 1;
+        e.speed *= 1.25;
+        A.play("snarl");
+        A.sound("growl", 0.6);
+        yield 0.4;
+      }
+    }
+    M.keep = 90 + Math.random() * 40;
+    cool(e, "throat", 0.4, 1), cool(e, "claw", 0.8, 1.6), cool(e, "feint", 2, 4), cool(e, "ankle", 1.5, 2.5);
     for (;;) {
-      M.cd -= DT;
       if (!e.aggro) {
         A.play("idle"), A.stop();
         yield 0.15;
@@ -652,41 +786,63 @@ register("gm_wolf", {
         A.stop(1), A.face();
         yield A.once("howl");
         A.sound("warn", 0.4);
-        for (const o of e.host.enemies) o !== e && !o.dead && o.def.id === "gm_wolf" && Math.abs(o.cx - e.cx) < 360 && ((o.aggro = !0), o.fz && (o.fz.mem.howled = 1));
+        for (const o of e.host.enemies) o !== e && live(o) && o.def.id === "gm_wolf" && Math.abs(o.cx - e.cx) < 360 && ((o.aggro = !0), o.fz && (o.fz.mem.howled = 1));
         yield 0.2;
       }
-      const d = Math.abs(A.dx);
-      if (d < 130 && Math.abs(A.dy) < 40 && M.cd <= 0 && A.ground) {
-        // 덮치기: 낮게 웅크림(경고선) → 높이 뛰어 물기
-        A.face(), A.stop(1);
-        A.tele(0.4, { bar: [e.cx + e.facing * 70, 110] });
-        yield A.once("wind");
-        A.once("atk");
-        hop(e, e.facing, 270, 250);
-        A.sound("dash", 0.5);
-        for (let t = 0; t < 0.5; t += DT) {
-          if (A.melee(26, 22, 1.1, { knock: 1.2 })) {
-            A.fxSlash(18, -14, 0.8, 0xffe0c0);
-            break;
-          }
-          yield 0;
-        }
-        while (!A.ground) yield 0;
-        A.burst("dust", 0, -1, 5, 0xb8b0a0);
-        A.sound("land", 0.4);
-        yield A.once("rec");
-        // 물고 뒤로 빠졌다가 다시 맴돈다
-        A.play("move");
-        for (let t = 0; t < 0.45; t += DT) (A.walk(-Math.sign(A.dx) || 1, e.speed), yield 0);
-        M.cd = 1.4 + Math.random() * 0.8;
-        M.side = -M.side;
+      if (!A.ground) {
+        yield 0;
         continue;
       }
-      // 맴돌기: 플레이어 앞뒤 120px 언저리를 오가며 틈을 본다
-      const want = A.p.cx + M.side * 115, dx = want - e.cx;
-      if (Math.abs(dx) > 14) (A.play("move"), A.walk(Math.sign(dx), d > 220 ? e.speed : e.speed * 0.6));
-      else (A.play("idle"), A.stop(), A.face(), Math.random() < 0.02 && (M.side = -M.side));
-      yield 0;
+      if (M.afterBrk) {
+        M.afterBrk = 0;
+        if (A.chance(0.6)) {
+          yield* back();
+          continue;
+        }
+      }
+      const c = read(e, A);
+      if (!M.desp && c.hp < 0.3) {
+        yield* desp();
+        continue;
+      }
+      if (ready(e, "back") && ((c.spam >= 2 && c.pAtk && c.d < 60) || (c.spam >= 3 && A.chance(0.7)))) {
+        yield* back();
+        continue;
+      }
+      // 맴돌기 → (등을 보이거나 휘청이면 바로) 공격
+      const r = yield* circle(M.circled ? 0.05 : 0.6 + Math.random() * 1.6 / F());
+      M.circled = 1;
+      if (!turn(e, "melee")) {
+        M.circled = 0;
+        continue;
+      }
+      const c2 = read(e, A), close = c2.ay < 40;
+      if (r === "back") {
+        cool(e, "backBite", 3, 4.5);
+        yield* throat(!0);
+        free(e), (M.circled = 0);
+        continue;
+      }
+      const pick = choose(e, {
+        throat: close && c2.d < 140 && ready(e, "throat") && !c2.pStun ? 1.8 : 0,
+        claw: close && c2.d < 200 && ready(e, "claw") ? 2.4 + (c2.d > 70 ? 1 : 0) : 0,
+        feint: close && c2.d > 30 && c2.d < 160 && ready(e, "feint") ? 1.6 : 0,
+        ankle: close && c2.d < 130 && ready(e, "ankle") ? 2.2 + (c2.pAtk ? 1 : 0) : 0,
+      });
+      if (pick === "throat") yield* throat(!1);
+      else if (pick === "claw") yield* claw();
+      else if (pick === "feint") yield* feint();
+      else if (pick === "ankle") yield* ankle();
+      else {
+        // 아직 쓸 수가 없다: 쫓아가거나 으르렁
+        if (c2.d > 140) A.play("move"), A.walk(dirTo(A), e.speed * F());
+        else A.play("snarl"), A.stop(), A.face();
+        yield 0;
+        free(e);
+        continue;
+      }
+      free(e);
+      M.circled = 0;
     }
   },
 });

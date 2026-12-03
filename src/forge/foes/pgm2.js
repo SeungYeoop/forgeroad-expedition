@@ -48,7 +48,7 @@ const L = (a, b, t) => a + (b - a) * t;
 //   p: bob · pitch(+ 앞이 들림) · crouch 웅크림 · legs {fn,ff,bn,bf: [발 x 이동, 들림]} · head 고개 들기 · jaw 입 벌림 · tail 꼬리 각
 export function wolfFrame(p = {}) {
   const W = 62, H = 38, G = H - 1, C = board(W, H);
-  const b = (p.bob ?? 0) + (p.crouch ?? 0) * 3.5, pt = p.pitch ?? 0, jw = p.jaw ?? 0, hu = p.head ?? 0, tl = p.tail ?? 0;
+  const b = (p.bob ?? 0) + (p.crouch ?? 0) * 3.5, pt = p.pitch ?? 0, jw = p.jaw ?? 0, hu = p.head ?? 0, tl = p.tail ?? 0, ea = p.ear ?? 0;
   const lg = { fn: [0, 0], ff: [0, 0], bn: [0, 0], bf: [0, 0], ...(p.legs ?? {}) };
   const R = rot([30, 22], -pt), P = (x, y) => R([x, y + b]);
   // 다리 하나: 앞다리 = 어깨→팔꿈치(뒤로)→발, 뒷다리 = 엉덩이→무릎(앞)→발목(뒤)→발
@@ -85,7 +85,7 @@ export function wolfFrame(p = {}) {
   C.part(polyF([[40, 13], [43, 10.5], [44.5, 12], [47, 10], [48, 13], [50.5, 15], [49, 20], [50, 24], [47, 23], [46.5, 26.5], [44, 24.5], [42, 27.5], [40.5, 23], [37.5, 21], [38, 16]].map(([x, y]) => P(x, y - hu * 0.6))), GRAY, { shine: 1 });
   // 머리 (고개 들기: 위로 돌림)
   const Hr = rot(P(47, 17), -hu * 0.9 - pt * 0.3), Q = (x, y) => Hr(P(x, y));
-  C.part(polyF([Q(49.5, 11), Q(51.5, 4.5), Q(53, 10.5)]), GRAYF);
+  C.part(polyF([Q(49.5, 11), Q(51.5 - ea * 5, 4.5 + ea * 4.5), Q(53 - ea * 1.5, 10.5)]), GRAYF);
   C.part(U(ellR(...Q(50.5, 14.5), 5.4, 4.8, 0.15 - hu * 0.9), capF(Q(53, 15.5), Q(59.5, 18), 3, 1.9)), GRAY, { shine: 1 });
   const ja = rot(Q(52, 19.5), jw * 0.5 - hu * 0.9 - pt * 0.3);
   C.part(capF(Q(51, 19.5), ja(Q(57.5, 20.6 + 0)), 2, 1.2), GRAY, { lv: 0.12 });
@@ -96,7 +96,8 @@ export function wolfFrame(p = {}) {
   strokes(C, [[...Q(54, 15.6), ...Q(56.5, 16.2)]], GRAY[2]);
   dots(C, [Q(51, 12.6), Q(52, 12.8), Q(53, 13.2), Q(54, 13.6)], GRAY[1]);
   if (!p.blink) { const e0 = Q(52, 13.8), e1 = Q(53, 14); C.over(...e0, 0xe0a030).over(...e1, 0xfff0a0); }
-  C.part(polyF([Q(46, 12), Q(47.5, 4), Q(50.5, 10.5)]), GRAY, { shine: 1 });
+  // 귀 (ear 1 = 뒤로 납작 젖힘: 물기 직전)
+  C.part(polyF([Q(46, 12), Q(47.5 - ea * 5.5, 4 + ea * 5), Q(50.5 - ea * 1.5, 10.5)]), GRAY, { shine: 1 });
   back(!1, lg.bn);
   front(!1, lg.fn);
   C.selout();
@@ -108,7 +109,13 @@ const wolfRun = (f, n, A, lift) => {
 };
 export const pxWolf = {
   fw: 62, fh: 38, w: 30, h: 18,
-  anims: { idle: [6, 8], move: [8, 16], wind: [4, 12, !1], atk: [3, 14, !1], rec: [3, 10, !1], hurt: [2, 10, !1], howl: [5, 8, !1] },
+  anims: {
+    idle: [6, 8], move: [8, 16], wind: [4, 12, !1], atk: [3, 14, !1], rec: [3, 10, !1], hurt: [2, 10, !1], howl: [5, 8, !1],
+    // 결투 (품질 계획 ③ 3-2): 맴돌기(낮은 걸음) · 목 물기 준비(앞발 낮춤 · 귀 젖힘) · 물기 · 스쳐 할퀴기 · 하는 척(튀다 멈춤)
+    //   · 배 붙이기(발목 물기 준비) · 발목 물고 늘어지기 · 뒤로 뛰기 · 으르렁 · 헐떡임 · 비틀거림 · 나뒹굴기
+    prowl: [8, 10], lowW: [4, 10.5, !1], bite: [3, 14, !1], claw: [4, 14, !1], feint: [4, 13, !1],
+    belly: [4, 8, !1], ankle: [4, 10, !1], back: [4, 12, !1], snarl: [4, 10], pant: [6, 8], stagger: [5, 7, !1], down: [6, 5, !1],
+  },
   px(nm, f, n) {
     const t = f / Math.max(1, n - 1), ph = (f / n) * T2;
     let P = {};
@@ -119,6 +126,29 @@ export const pxWolf = {
     if (nm === "rec") P = { pitch: -0.05 * (1 - t), crouch: 0.5 * (1 - t), jaw: 0.5, legs: { fn: [2, 0], ff: [2, 0], bn: [-2, 0], bf: [-2, 0] } };
     if (nm === "hurt") P = { hurt: f === 0, pitch: -0.1, crouch: 0.3, jaw: 0.6, blink: 1, tail: -0.4 };
     if (nm === "howl") P = { head: Math.min(1, f * 0.45), pitch: 0.12 * Math.min(1, f * 0.5), jaw: f >= 2 ? 1 : 0.4, tail: 0.3, legs: { bn: [-1, 0], bf: [-1, 0] } };
+    if (nm === "prowl") P = { ...wolfRun(f, n, 3, 1.4), crouch: 0.45, pitch: -0.04, head: -0.25, tail: -0.25 + Math.sin(ph) * 0.08, ear: 0.3, jaw: 0.3 };
+    if (nm === "lowW") P = { crouch: L(0.3, 0.9, t), pitch: L(-0.05, -0.16, t), head: L(-0.2, -0.45, t), ear: L(0.4, 1, t), jaw: L(0.4, 0.8, t), tail: -0.4, legs: { fn: [L(2, 5, t), 0], ff: [L(2, 4, t), 0], bn: [-3, 0], bf: [-3, 0] } };
+    if (nm === "bite") P = [{ bob: -2, pitch: 0.12, jaw: 1, ear: 1, head: -0.1, tail: 0.4, legs: { fn: [8, 4], ff: [7, 3], bn: [-7, 1], bf: [-6, 1] } },
+      { bob: -2.5, pitch: 0.18, jaw: 1, ear: 1, head: 0, tail: 0.5, legs: { fn: [9, 5], ff: [8, 4], bn: [-8, 2], bf: [-7, 2] } },
+      { bob: -1, pitch: 0.06, jaw: 0.1, ear: 0.6, head: -0.15, tail: 0.3, legs: { fn: [7, 2], ff: [6, 1.5], bn: [-6, 0], bf: [-5, 0] } }][f];
+    if (nm === "claw") P = [{ ...wolfRun(1, 8, 6, 3.5), ear: 0.8, jaw: 0.6 }, { bob: -1.5, pitch: 0.14, ear: 0.8, jaw: 0.8, legs: { fn: [10, 9], ff: [4, 2], bn: [-7, 0], bf: [-6, 1] } },
+      { bob: -1, pitch: 0.08, ear: 0.7, jaw: 0.5, legs: { fn: [7, 2], ff: [9, 5], bn: [-6, 0], bf: [-5, 0] } }, { ...wolfRun(5, 8, 6, 3.5), ear: 0.4, jaw: 0.4 }][f];
+    if (nm === "feint") P = [{ crouch: 0.7, pitch: -0.12, ear: 1, jaw: 0.6, legs: { fn: [4, 0], ff: [3, 0], bn: [-3, 0], bf: [-3, 0] } }, { bob: -1, pitch: 0.1, ear: 1, jaw: 1, legs: { fn: [7, 3], ff: [6, 2], bn: [-4, 0], bf: [-4, 0] } },
+      { pitch: -0.06, ear: 0.4, jaw: 0.8, head: 0.1, legs: { fn: [5, 0], ff: [4, 0], bn: [-2, 0], bf: [-2, 0] } }, { crouch: 0.3, ear: 0.2, jaw: 0.5, head: 0.05 }][f];
+    if (nm === "belly") P = { crouch: L(0.6, 1.5, t), pitch: L(0, -0.06, t), head: L(-0.3, -0.7, t), ear: 1, jaw: 0.3, tail: -0.55, legs: { fn: [L(3, 7, t), 0], ff: [L(3, 6, t), 0], bn: [-4, 0], bf: [-4, 0] } };
+    if (nm === "ankle") P = [{ crouch: 1.2, pitch: 0.06, head: -0.55, ear: 1, jaw: 1, legs: { fn: [9, 1], ff: [8, 0.5], bn: [-6, 0], bf: [-5, 0] } }, { crouch: 1.1, pitch: 0.1, head: -0.6, ear: 1, jaw: 0.1, legs: { fn: [10, 0], ff: [9, 0], bn: [-7, 0], bf: [-6, 0] } },
+      { crouch: 1, pitch: 0.06, head: -0.5, ear: 0.8, jaw: 0.1, tail: -0.2, legs: { fn: [9, 0], ff: [8, 0], bn: [-8, 0], bf: [-7, 0] } }, { crouch: 0.9, pitch: 0.04, head: -0.4, ear: 0.6, jaw: 0.2, legs: { fn: [7, 0], ff: [6, 0], bn: [-7, 0], bf: [-6, 0] } }][f];
+    if (nm === "back") P = [{ crouch: 0.5, pitch: 0.1, ear: 0.8, jaw: 0.4, legs: { fn: [3, 0], ff: [2, 0], bn: [-2, 0], bf: [-2, 0] } }, { bob: -3, pitch: -0.2, ear: 0.9, jaw: 0.6, tail: 0.3, legs: { fn: [5, 6], ff: [4, 5], bn: [1, 3], bf: [1, 2] } },
+      { bob: -1.5, pitch: -0.12, ear: 0.7, jaw: 0.4, legs: { fn: [3, 3], ff: [2, 2], bn: [-1, 2], bf: [-1, 1] } }, { crouch: 0.5, ear: 0.5, jaw: 0.5, head: -0.2, legs: { fn: [3, 0], ff: [2, 0], bn: [-3, 0], bf: [-3, 0] } }][f];
+    if (nm === "snarl") P = { crouch: 0.4, head: -0.3, ear: 0.9, jaw: 0.5 + (f % 2) * 0.25, tail: -0.3, pitch: -0.03 };
+    if (nm === "pant") P = { bob: Math.sin(ph) * 0.4, crouch: 0.2, head: -0.35, jaw: 0.6 + Math.max(0, Math.sin(ph * 2)) * 0.4, ear: -0.1, tail: -0.6 };
+    if (nm === "stagger") P = [{ hurt: 1, pitch: -0.22, crouch: 0.2, jaw: 1, blink: 1, ear: 0.6, tail: -0.5, legs: { fn: [5, 3], ff: [4, 2], bn: [-5, 0], bf: [-4, 0] } },
+      { pitch: -0.15, crouch: 0.5, jaw: 0.8, blink: 1, ear: 0.4, tail: -0.5, legs: { fn: [-2, 0], ff: [3, 1], bn: [-6, 0], bf: [-3, 0] } }, { pitch: 0.06, crouch: 0.7, jaw: 0.6, blink: 1, ear: 0.2, legs: { fn: [3, 0], ff: [-1, 0], bn: [-4, 0], bf: [-5, 0] } },
+      { pitch: -0.04, crouch: 0.5, jaw: 0.5, ear: 0.2, legs: { fn: [1, 0], ff: [2, 0], bn: [-3, 0], bf: [-3, 0] } }, { crouch: 0.3, jaw: 0.4, ear: 0.3 }][f];
+    if (nm === "down") P = [{ hurt: 1, pitch: -0.3, bob: -1, jaw: 1, blink: 1, ear: 0.6, legs: { fn: [6, 6], ff: [5, 5], bn: [-3, 2], bf: [-3, 1] } },
+      { crouch: 1.6, pitch: -0.05, head: -0.5, jaw: 0.8, blink: 1, ear: 0.2, tail: -0.6, legs: { fn: [9, 0], ff: [8, 0], bn: [-9, 0], bf: [-8, 0] } }, { crouch: 1.7, pitch: -0.05, head: -0.6, jaw: 0.6, blink: 1, tail: -0.6, legs: { fn: [9, 0], ff: [8, 0], bn: [-9, 0], bf: [-8, 0] } },
+      { crouch: 1.6, head: -0.5, jaw: 0.6, ear: 0.1, tail: -0.5, legs: { fn: [9, 0], ff: [8, 0], bn: [-9, 0], bf: [-8, 0] } }, { crouch: 1.1, pitch: 0.08, head: -0.2, jaw: 0.5, ear: 0.3, legs: { fn: [5, 0], ff: [4, 0], bn: [-6, 0], bf: [-5, 0] } },
+      { crouch: 0.4, jaw: 0.4, ear: 0.3 }][f];
     return wolfFrame(P);
   },
 };

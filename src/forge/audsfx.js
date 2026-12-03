@@ -241,6 +241,52 @@ export const SFX = {
     const o = out(E, 1, { verb: 0.15, pan: sideR(E, 0.15) });
     for (let i = 0; i < 4; i++) tn(E, o, t + i * 0.085, { w: "sawtooth", f0: (720 - i * 40) * h, f1: (560 - i * 30) * h, dur: 0.06, a: 0.005, g: 0.07 * a, bp: 1600, q: 3 });
   },
+  // ── 그래스메어 짐승 소리 (품질 계획 ③ 3-2) ──
+  // 으르렁: 낮게 떨리는 목울림
+  growl(E, t, a, h) {
+    const o = out(E, 1, { verb: 0.1, pan: sideR(E, 0.12) });
+    for (let i = 0; i < 5; i++) tn(E, o, t + i * 0.07, { w: "sawtooth", f0: (92 + (i % 2) * 14) * h, f1: (80 + (i % 2) * 10) * h, dur: 0.09, a: 0.01, g: 0.07 * a, lp: 520 });
+    nz(E, o, t, { type: "lowpass", dur: 0.38, a: 0.06, hold: 0.2, dec: 0.08, g: 0.06 * a, f0: 420, f1: 300, q: 1.2 });
+  },
+  // 물기: 이빨 딱 + 짧은 숨
+  bite(E, t, a, h) {
+    const o = out(E, 1, { verb: 0.06 });
+    nz(E, o, t, { dur: 0.03, g: 0.22 * a, f0: 3400 * h, q: 2 });
+    tn(E, o, t, { w: "triangle", f0: 520 * h, f1: 180, dur: 0.05, g: 0.16 * a });
+    nz(E, o, t + 0.02, { type: "lowpass", dur: 0.1, g: 0.08 * a, f0: 900, f1: 400, q: 0.8 });
+  },
+  // 울부짖음: 길게 올라갔다 내려오는 울음
+  howl(E, t, a, h) {
+    const o = out(E, 1, { verb: 0.4 });
+    tn(E, o, t, { w: "sawtooth", f0: 300 * h, f1: 520 * h, dur: 0.5, a: 0.18, hold: 0.25, dec: 0.1, g: 0.05 * a, bp: 900, q: 4 });
+    tn(E, o, t + 0.45, { w: "sawtooth", f0: 520 * h, f1: 330 * h, dur: 0.55, a: 0.02, hold: 0.25, dec: 0.25, g: 0.05 * a, bp: 800, q: 4 });
+    tn(E, o, t, { f0: 600 * h, f1: 1040 * h, dur: 0.95, a: 0.2, hold: 0.4, dec: 0.3, g: 0.02 * a });
+  },
+  // 콧김: 짧게 뿜는 숨 (멧돼지 · 말)
+  snort(E, t, a, h) {
+    const o = out(E, 1, { verb: 0.08 });
+    nz(E, o, t, { dur: 0.16, a: 0.01, g: 0.16 * a, f0: 1200 * h, f1: 500, q: 1.4 });
+    tn(E, o, t, { w: "sawtooth", f0: 110 * h, f1: 80 * h, dur: 0.14, g: 0.06 * a, lp: 600 });
+  },
+  // 날갯소리: 떨리는 웅웅 (말벌)
+  buzz(E, t, a, h) {
+    const o = out(E, 1, { verb: 0.05, pan: sideR(E, 0.2) });
+    tn(E, o, t, { w: "sawtooth", f0: 190 * h, f1: 230 * h, dur: 0.4, a: 0.05, hold: 0.25, dec: 0.08, g: 0.045 * a, bp: 700, q: 2 });
+    tn(E, o, t, { w: "square", f0: 380 * h, f1: 460 * h, dur: 0.4, a: 0.05, hold: 0.25, dec: 0.08, g: 0.015 * a, lp: 1600 });
+  },
+  // 비명: 찢어지는 높은 소리 (맨드레이크)
+  shriek(E, t, a, h) {
+    const o = out(E, 1, { verb: 0.3 });
+    tn(E, o, t, { w: "sawtooth", f0: 1300 * h, f1: 2100 * h, dur: 0.42, a: 0.02, hold: 0.25, dec: 0.12, g: 0.06 * a, bp: 2200, q: 3 });
+    tn(E, o, t, { w: "square", f0: 1720 * h, f1: 2500 * h, dur: 0.42, a: 0.02, hold: 0.25, dec: 0.12, g: 0.025 * a, bp: 2800, q: 5 });
+    nz(E, o, t, { type: "highpass", dur: 0.4, a: 0.02, hold: 0.2, dec: 0.1, g: 0.05 * a, f0: 3500 });
+  },
+  // 말 울음 (켄타우로스)
+  neigh(E, t, a, h) {
+    const o = out(E, 1, { verb: 0.25 });
+    for (let i = 0; i < 6; i++) tn(E, o, t + i * 0.06, { w: "sawtooth", f0: (900 - i * 70) * h, f1: (820 - i * 70) * h, dur: 0.07, a: 0.01, g: 0.05 * a, bp: 1400, q: 3 });
+    nz(E, o, t + 0.3, { dur: 0.15, g: 0.08 * a, f0: 1000, f1: 500, q: 1.2 });
+  },
   // 큰 기술 신호: 낮게 긁히는 숨 + 쇠 스치는 소리 (등 뒤에서 와도 알 수 있게)
   bigTell(E, t, a, h) {
     const o = out(E, 1, { verb: 0.22 });

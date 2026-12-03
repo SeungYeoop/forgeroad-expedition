@@ -10830,6 +10830,8 @@ const ke = {
       },
     },
   ],
+  // 전투 대기 자세의 무기 각도 (hero.js 포즈 ready)
+  READY = { sword: -0.55, greatsword: -1.0, dual: -0.35, spear: -0.2, bow: -0.15, staff: -1.05, hammer: -1.15, scythe: -1.25, crossbow: 0.05 },
   Qn = {
     sword: { a: 0.7 },
     greatsword: { a: -2.35, behind: !0, dx: -4, dy: -4 },
@@ -11627,8 +11629,14 @@ class qn {
       r = t + 1,
       l = C === "dual" || C === "gauntlet";
     const s = S.body.x + T * 2,
-      u = S.body.y - 15;
-    (E.behind && !this.cur && !this.sp && ((v = S.body.x - T * 3 + T * (E.dx ?? 0)), (o = S.body.y - 16 + (E.dy ?? 0))),
+      u = S.body.y - 15,
+      PZ = FG.HERO.POSES[R],
+      // 등에 멘 무기는 몸통을 따라 움직인다 (몸통 기울기·높이)
+      tdx = PZ ? PZ.x - 20 : 0,
+      tdy = PZ ? PZ.y - 31 : 0;
+    (E.behind && !this.cur && !this.sp && ((v = S.body.x - T * 3 + T * (E.dx ?? 0) + T * tdx), (o = S.body.y - 16 + (E.dy ?? 0) + tdy)),
+      // 전투 대기: 무기를 앞으로 든다 (등에 멘 큰 무기도 손에 쥔다)
+      PZ?.ready && !this.cur && !this.sp && C !== "gauntlet" && ((a = READY[C] ?? a), (v = m), (o = t), (n = !1)),
       C === "gauntlet" && !this.cur && !this.sp && ((v = m), (o = t), (a = 0), this.def?.name === "맨주먹" && ((o -= 3), (r -= 3)))); // 맨주먹은 평소 주먹을 3칸 위로 (2026-11-29)
     const d = this.cur;
     if (d) {
@@ -12437,7 +12445,7 @@ class Ws {
   update(S, T) {
     var m, t;
     const C = this.body;
-    this._dt = S;
+    ((this._dt = S), (this._inp = T));
     ((this.iframes = Math.max(0, this.iframes - S)),
       (this.hurtT = Math.max(0, this.hurtT - S)),
       (this.dashCd = Math.max(0, this.dashCd - S)),
@@ -12552,10 +12560,7 @@ class Ws {
       this.host.collider.move(C, S),
       C.onGround && !this.wasGround && (j.play("land"), C.vy >= 0 && this.host.fx.burst("dust", C.x, C.y, 3, 14209216)),
       (this.wasGround = C.onGround),
-      C.onGround &&
-        Math.abs(C.vx) > 40 &&
-        ((this.stepT -= S),
-        this.stepT <= 0 && ((this.stepT = 0.28), this.host.fx.burst("dust", C.x - this.facing * 4, C.y, 1, 13156528))),
+      // 발 먼지는 달리기 디딤 장에서 (hero.js pick)
       (this.idleT = Math.abs(C.vx) < 5 && C.onGround ? this.idleT + S : 0),
       this.syncSprite());
   }
@@ -12582,32 +12587,10 @@ class Ws {
       this.iframes > 0 && this.dashT <= 0 && !this.dead
         ? T.setAlpha(Math.floor(this.iframes * 20) % 2 ? 0.5 : 1)
         : T.setAlpha(1));
-    // 동작 고르기 → 재생기가 장을 정한다 (세 겹은 그리기 직전에 같은 장으로 따라감)
-    if (this.dead) {
-      A.name !== "death" && A.set("death", !0);
-      const f = A.update(dt);
-      T.frame.name !== f && T.setFrame(f);
-      return;
-    }
-    let E;
-    const R = this.weapons.poseFrame();
-    if (this.hurtT > 0) E = "hurt";
-    else if (this.dashT > 0) E = "dash";
-    else if (R !== null) {
-      (A.fix(R), T.frame.name !== R && T.setFrame(R), this.weapons.updateVisual());
-      return;
-    } else
-      this.castT > 0
-        ? (E = "cast")
-        : S.onGround
-          ? Math.abs(S.vx) > 12
-            ? (E = "run")
-            : (E = "idle")
-          : (E = S.vy < 0 ? "jump" : "fall");
-    A.set(E);
-    A.speed = E === "run" ? Ut(Math.abs(S.vx) / 150, 0.6, 1.6) : 1;
-    const f = A.update(dt);
-    (T.frame.name !== f && T.setFrame(f), this.weapons.updateVisual());
+    // 동작 고르기(hero.js pick: 땅·공중·속도·떨어진 높이·적 거리) → 재생기가 장을 정한다. 세 겹은 그리기 직전에 같은 장으로 따라간다
+    const R = this.dead ? null : this.weapons.poseFrame(),
+      f = FG.HERO.pick(this, dt, R);
+    (T.frame.name !== f && T.setFrame(f), this.dead || this.weapons.updateVisual());
   }
   shift(S) {
     ((this.body.x -= S), (this.sprite.x -= S), (this.shadow.x -= S), this.skills.shift(S), this.weapons.updateVisual());

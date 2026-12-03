@@ -34,7 +34,7 @@ try {
     for (let i = 0; i < N; i++) {
       const o = new R0.ht(32, 32); CH.charFrame(o, R0.As[i], L, A.id); CH.charOutline(o); o.rimLight(0xffe8c8, 0.2);
       const old = new Uint32Array(48 * 48); for (let y = 0; y < 32; y++) for (let X = 0; X < 32; X++) old[(y + 16) * 48 + X + 8] = o.buf[y * 32 + X];
-      const F = H.drawHero(R0.ht, H.POSES[i], L, A.id), nw = H.composite(R0.ht, F).buf;
+      const F = H.drawHero(R0.ht, H.fromOld(R0.As[i]), L, A.id), nw = H.composite(R0.ht, F).buf;
       const col = i % cols, row = Math.floor(i / cols), ox = col * cw + 2, oy = row * ch + 2;
       x.fillStyle = "#4a5060"; x.fillRect(ox * S, oy * S, 48 * S, 48 * S); x.fillRect((ox + 50) * S, oy * S, 48 * S, 48 * S); x.fillRect((ox + 100) * S, oy * S, 48 * S, 48 * S);
       put(old, ox, oy); put(nw, ox + 50, oy);
@@ -46,7 +46,7 @@ try {
       }
       // 옛 앞손(char.js 손 = 어깨 + HAND) vs 새 앞손
       const As = R0.As[i], hp = CH.PARTS.HAND[As.arm] ?? CH.PARTS.HAND.down, oh = [12 + As.lean + 7 + hp[0] + 8, 16 + As.dy + hp[1] + 16];
-      const nh = H.HANDS[i] ?? F.hand;
+      const nh = F.hand;
       x.fillStyle = "#ffe040"; x.fillRect((ox + 100 + nh[0]) * S, (oy + nh[1]) * S, S, S);
       const st = { i, iou: Math.round((I / Math.max(1, U)) * 100) / 100, dcx: Math.round((bx / bn - ax / an) * 10) / 10, dcy: Math.round((by / bn - ay / an) * 10) / 10, hand: As.lying ? null : [nh[0] - oh[0], nh[1] - oh[1]] };
       stats.push(st);
@@ -56,7 +56,7 @@ try {
     const sc = document.createElement("canvas"); sc.width = N * 48 * S; sc.height = 4 * 48 * S;
     const y2 = sc.getContext("2d"); y2.imageSmoothingEnabled = false; y2.fillStyle = "#3a3f4a"; y2.fillRect(0, 0, sc.width, sc.height);
     for (let i = 0; i < N; i++) {
-      const F = H.drawHero(R0.ht, H.POSES[i], L, A.id), rows = [H.composite(R0.ht, F), F.cape, F.body, F.arm];
+      const F = H.drawHero(R0.ht, H.fromOld(R0.As[i]), L, A.id), rows = [H.composite(R0.ht, F), F.cape, F.body, F.arm];
       rows.forEach((b, r) => { for (let y = 0; y < 48; y++) for (let X = 0; X < 48; X++) { const v = b.buf[y * 48 + X]; if (!(v >>> 24)) continue; y2.fillStyle = "rgb(" + (v & 255) + "," + ((v >> 8) & 255) + "," + ((v >> 16) & 255) + ")"; y2.fillRect((i * 48 + X) * S, (r * 48 + y) * S, S, S); } });
     }
     return { png: c.toDataURL("image/png"), sheet: sc.toDataURL("image/png"), stats };

@@ -561,7 +561,7 @@ export function bootTextures(scene) {
   VFX.bootVfx(scene, R.ht, R.lt);
   ICON.bootIcons(scene, R.ht, R.lt);
   // 주인공: 관절 포즈(hero.js) — 창용 대기 그림은 모든 갑옷, 세 겹은 장비할 때 굽는다
-  HERO.POSES.length || HERO.setPoses(R.As.map(HERO.fromOld));
+  HERO.POSES.length || HERO.setPoses(R.As);
   HERO.computeHands();
   HERO.bakeUi(scene, R);
   ATMO.bootAtmo(scene);

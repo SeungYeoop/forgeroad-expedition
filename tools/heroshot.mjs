@@ -35,6 +35,11 @@ try {
   await ev('window.__game.scene.stop("Title"); window.__game.scene.start("Run")');
   for (let i = 0; i < 240; i++) { await sleep(500); if (await ev("!!(window.__run && window.__run.player && !window.__run.frLoad && window.__run.world && window.__run.hud && window.__run.hud())")) break; }
   await sleep(2500);
+  // 마른 땅에서 찍는다: 그래스메어 왼쪽 입구로
+  await ev(`(() => { window.__FG.travel(window.__run, ${JSON.stringify(process.env.ZONE ?? "g1_0")}, "L"); return 1; })()`);
+  for (let i = 0; i < 400; i++) { await sleep(250); if (await ev("!window.__run.frLoad && !window.__run.zoneBusy")) break; }
+  await sleep(2000);
+  console.log("bake", await ev(`(() => { const R0 = window.__FG.HERO_R(), t = performance.now(); window.__FG.HERO.ensureHero(window.__run, R0, "steel"); return Math.round(performance.now() - t) + "ms / " + window.__FG.HERO.POSES.length + "장"; })()`));
   await ev(`(() => {
     const sc = window.__run, p = sc.player;
     for (const e of sc.enemies) e.remove?.(); sc.enemies = [];

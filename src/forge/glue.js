@@ -52,7 +52,9 @@ import * as PAPER from "./paper.js";
 import * as INV from "./invart.js";
 import * as ALB from "./albkit.js";
 import { makeTiles } from "./tiles.js";
-import { makePlayer, makeNpc } from "./char.js";
+import { makeNpc } from "./char.js";
+import * as HERO from "./hero.js";
+export { HERO };
 import { makeMobs } from "./mobs.js";
 import * as HUBART from "./hubart.js";
 import { paintDeco } from "./natdeco.js";
@@ -76,6 +78,7 @@ import * as GUI2 from "./guildui2.js";
 import * as QH from "./questhud.js";
 
 let R = null; // 엔진 참조 (main.js가 bind로 넘김)
+export const HERO_R = () => R;
 const ORIG_W = {};
 const ORIG_A = {};
 export function bind(refs) {
@@ -557,7 +560,10 @@ export function bootTextures(scene) {
   CHS.chestTextures(scene);
   VFX.bootVfx(scene, R.ht, R.lt);
   ICON.bootIcons(scene, R.ht, R.lt);
-  makePlayer(scene, R.ht, R.Et, R.As, R.le);
+  // 주인공: 관절 포즈(hero.js) — 창용 대기 그림은 모든 갑옷, 세 겹은 장비할 때 굽는다
+  HERO.POSES.length || HERO.setPoses(R.As.map(HERO.fromOld));
+  HERO.computeHands();
+  HERO.bakeUi(scene, R);
   ATMO.bootAtmo(scene);
   const g = (k, w, h, f) => {
     const b = new R.ht(w, h);
@@ -3191,8 +3197,8 @@ export function recallTick(sc, dt) {
 // ── 귀환 연출 (2026-11-29): 글·화면 확대 없이 — 빛 알갱이가 모이고 → 빛기둥이 내려와 → 몸이 빛으로 가늘어지며 떠오른다 → 번쩍 ──
 let RECALL_ARRIVE = !1;
 const ghostOf = (sc, p) => {
-  const s = p.sprite;
-  return sc.add.sprite(s.x, s.y, s.texture.key, s.frame.name).setOrigin(s.originX, s.originY).setFlipX(s.flipX).setDepth(s.depth + 0.1);
+  const s = p.sprite, g = HERO.ghostTex(p);
+  return sc.add.sprite(s.x, s.y, g.key, g.frame).setOrigin(s.originX, s.originY).setFlipX(s.flipX).setDepth(s.depth + 0.1);
 };
 export function recallFx(sc, done) {
   const p = sc.player, ADD = R.zt.BlendModes.ADD, x = p.cx, gy = p.body.y;

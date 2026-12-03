@@ -1,6 +1,7 @@
 // 스킬 융합 전용 동작 — 스킬끼리(SS)·스킬+방어구(SA) 316종을 설명대로.
 // 각 레시피는 (S) => {...}. S는 주문 도구(spells.mkA)에 스킬 동작을 더한 묶음.
 import * as V from "./vfx.js";
+import * as HERO from "./hero.js";
 import { mkA } from "./spells.js";
 import { SBOOK1 } from "./sbook1.js";
 import { SBOOK2 } from "./sbook2.js";
@@ -38,7 +39,8 @@ function mkS(K) {
   S.ghost = (x, y, flip = p.facing < 0, dur = 600, col = 0x8090ff) => {
     const sp = p.sprite;
     if (!sp) return null;
-    const g = V.track(sc, sc.add.image(x, y, sp.texture.key, sp.frame.name).setOrigin(sp.originX, sp.originY).setFlipX(flip).setTint(col).setAlpha(0.6).setDepth(sp.depth ?? 20).setBlendMode(1), dur / 1000 + 1);
+    const gt = HERO.ghostTex(p);
+    const g = V.track(sc, sc.add.image(x, y, gt.key, gt.frame).setOrigin(sp.originX, sp.originY).setFlipX(flip).setTint(col).setAlpha(0.6).setDepth(sp.depth ?? 20).setBlendMode(1), dur / 1000 + 1);
     sc.tweens.add({ targets: g, alpha: 0, delay: dur * 0.6, duration: dur * 0.4, onComplete: () => g.destroy() });
     return g;
   };

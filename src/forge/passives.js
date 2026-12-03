@@ -2,6 +2,7 @@
 //   피해 증가 합은 +150%까지, 흡혈 합은 10%까지. 같은 갈래 4개 = 계열 완성
 //   발동은 짧은 칼빛과 소리로만 알린다 (글자를 띄우지 않는다)
 import * as GU from "./guild.js";
+import * as HERO from "./hero.js";
 
 export const BRANCH = ["공격", "생존", "기교"];
 export const BRANCH_COL = [0xd8483a, 0x4aa05a, 0x4a80d0];
@@ -93,7 +94,7 @@ export function onHit(sc, T, C, dealt) {
   }
   if (has(5, 2) && !T.dead) {
     const p = sc.player, f = p.facing;
-    const g = sc.add.image(p.sprite.x - f * 5, p.sprite.y, p.sprite.texture.key, p.sprite.frame.name).setOrigin(0.5, 1).setFlipX(p.sprite.flipX).setTintFill(0x2a2440).setAlpha(0.65).setDepth((p.sprite.depth ?? 20) - 0.1);
+    const gt = HERO.ghostTex(p), g = sc.add.image(p.sprite.x - f * 5, p.sprite.y, gt.key, gt.frame).setOrigin(0.5, 1).setFlipX(p.sprite.flipX).setTintFill(0x2a2440).setAlpha(0.65).setDepth((p.sprite.depth ?? 20) - 0.1);
     sc.tweens.add({ targets: g, x: g.x + f * 14, alpha: 0, duration: 220, onComplete: () => g.destroy() });
     sc.time.delayedCall(110, () => T.dead || sc.dying || sc.hitTarget(T, { ...C, dmg: C.dmg * 0.45, source: "proc", noCrit: !0, knock: 20, stagger: 0 }));
   }

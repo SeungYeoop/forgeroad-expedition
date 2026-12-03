@@ -405,8 +405,9 @@ export function portraitKey(scene, s, spriteKey, cx = 11, cy = 4) {
       x.arc(c0 + 0.5, c0 + 0.5, inner, 0, Math.PI * 2);
       x.clip();
       x.imageSmoothingEnabled = !1;
-      // 얼굴 부분 (x 11~23, y 4~16) → 2배
-      x.drawImage(f.source.image, f.cutX + cx, f.cutY + cy, 12, 12, Math.round(c0 - 11.5), Math.round(c0 - 11.5), 24, 24);
+      // 얼굴 부분 (x 11~23, y 4~16) → 2배. 48 그림판(주인공)은 옛 32 좌표 + (8, 16)
+      const ox = f.width === 48 ? 8 : 0, oy = f.height === 48 ? 16 : 0;
+      x.drawImage(f.source.image, f.cutX + cx + ox, f.cutY + cy + oy, 12, 12, Math.round(c0 - 11.5), Math.round(c0 - 11.5), 24, 24);
       x.restore();
     }
   });

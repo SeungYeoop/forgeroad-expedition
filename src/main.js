@@ -788,15 +788,6 @@ function Rs(A, S, T) {
 function ln(A, S, T, C, E) {
   (A.rect(S, T - 2, 6, 3, C), A.rect(S + 6, T - 3, 2, 4, E));
 }
-function un(A) {
-  for (const S of le) {
-    const T = Pt(nn, 32, 32, (C, E) => {
-      Rs(C, E, S);
-    });
-    for (const C of T) S.look.glow !== void 0 && C.rimLight(S.look.glow, 0.15);
-    Et(A, `player_${S.id}`, T, 32, 32);
-  }
-}
 function Ue(A, S, T, C) {
   const E = { id: "npc", weight: "medium", look: T },
     R = Pt(4, 32, 32, (h, m) => {
@@ -7424,7 +7415,6 @@ class Ln extends zt.Scene {
       await Promise.all([ei, ii, Di, Ms].map((E) => document.fonts.load(`12px ${E}`, "가나다ABC123")));
     } catch {}
     (it.load(),
-      un(this),
       dn(this),
       vn(this),
       mn(this),
@@ -7464,15 +7454,8 @@ class Ln extends zt.Scene {
       };
     for (const R of le) {
       const h = `player_${R.id}`;
-      (T(`pl_${R.id}_idle`, h, pe.idle, 5),
-        T(`pl_${R.id}_run`, h, pe.run, 12),
-        T(`pl_${R.id}_jump`, h, pe.jump, 1),
-        T(`pl_${R.id}_fall`, h, pe.fall, 1),
-        T(`pl_${R.id}_dash`, h, pe.dash, 1),
-        T(`pl_${R.id}_hurt`, h, pe.hurt, 1),
-        T(`pl_${R.id}_cast`, h, pe.cast, 8),
-        T(`pl_${R.id}_interact`, h, pe.interact, 1),
-        T(`pl_${R.id}_death`, h, pe.death, 5, 0));
+      // 창(UI)용 대기 동작만 (게임 속 주인공은 hero.js 재생기가 세 겹을 직접 넘긴다)
+      T(`pl_${R.id}_idle`, h, FG.HERO.ANIM.idle.f.map((_, i) => i), 1000 / FG.HERO.ANIM.idle.ms);
     }
     for (const R of Os)
       (T(`e_${R.id}_idle`, `e_${R.id}`, [0, 1], 3), T(`e_${R.id}_move`, `e_${R.id}`, [2, 3, 4, 5], 8));
@@ -11630,9 +11613,11 @@ class qn {
       C = this.id,
       E = Qn[C] ?? { a: 0 },
       R = Number(S.sprite.frame.name) || 0,
-      h = ns[R] ?? ns[0],
-      m = S.body.x + (T > 0 ? h.x - 16 : 15 - h.x),
-      t = S.body.y - 32 + h.y;
+      HH = FG.HERO.HANDS,
+      h = HH[R] ?? HH[0],
+      hb = FG.HERO.HANDS_B[R] ?? h,
+      m = S.body.x + (T > 0 ? h[0] - 24 : 23 - h[0]),
+      t = S.body.y - 48 + h[1];
     let a = E.a,
       v = m,
       o = t,
@@ -11746,10 +11731,11 @@ class qn {
         .setDepth(n ? 19 : 21),
       l)
     ) {
-      const c = d || this.sp ? e : m - T * 5;
+      // 쉴 때 둘째 무기는 뒷손에 (hero.js 뒷손 좌표)
+      const c = d || this.sp ? e : S.body.x + (T > 0 ? hb[0] - 24 : 23 - hb[0]);
       this.ws2
         .setVisible(!this.sheathed)
-        .setPosition(Math.round(c), Math.round(d || this.sp ? r : t + 1))
+        .setPosition(Math.round(c), Math.round(d || this.sp ? r : S.body.y - 48 + hb[1]))
         .setRotation(f(i))
         .setFlipY(T < 0)
         .setDepth(18);
@@ -12278,12 +12264,15 @@ class Ws {
     const R = S.ph;
     ((this.body = Je(C, E, Vt.bodyW, Vt.bodyH)),
       (this.shadow = R.add.image(C, E, "shadow").setDepth(19).setAlpha(0.6).setScale(0.6, 1)),
-      (this.sprite = R.add.sprite(C, E, `player_${T.armorId}`, 0).setOrigin(0.5, 1).setDepth(20)),
+      FG.HERO.ensureHero(R, FG.HERO_R(), T.armorId),
+      (this.sprite = R.add.sprite(C, E, `hero_${T.armorId}_body`, 0).setOrigin(0.5, 1).setDepth(20)),
+      (this.hanim = new FG.HERO.HeroAnim()),
+      FG.HERO.attachLayers(R, this),
       (this.hp = this.maxHp),
       (this.weapons = new qn(this)),
       (this.skills = new _n(this)));
     for (let h = 0; h < 6; h++)
-      this.afterimages.push(R.add.image(0, 0, `player_${T.armorId}`, 12).setOrigin(0.5, 1).setDepth(19).setVisible(!1));
+      this.afterimages.push(R.add.image(0, 0, `hero_${T.armorId}_full`, FG.HERO.AFTER_FRAME).setOrigin(0.5, 1).setDepth(19).setVisible(!1));
   }
   get maxHp() {
     return Math.max(1, Math.round(this.stats.maxHp * Math.max(0.2, 1 + this.run.maxHpPct)));
@@ -12304,8 +12293,9 @@ class Ws {
     const T = this.hp / this.maxHp;
     ((this.stats = S),
       (this.hp = Math.max(1, Math.round(this.maxHp * T))),
-      this.sprite.setTexture(`player_${S.armorId}`, 0));
-    for (const C of this.afterimages) C.setTexture(`player_${S.armorId}`, 12);
+      FG.HERO.ensureHero(this.host.ph, FG.HERO_R(), S.armorId),
+      FG.HERO.setLayerTex(this));
+    for (const C of this.afterimages) C.setTexture(`hero_${S.armorId}_full`, FG.HERO.AFTER_FRAME);
     (this.weapons.refresh(), this.skills.refresh());
   }
   buff(S, T, C, E, R) {
@@ -12442,11 +12432,12 @@ class Ws {
       this.weapons.hide(),
       this.skills.clearEffects(),
       j.play("death"),
-      this.sprite.play(`pl_${this.stats.armorId}_death`, !0));
+      this.hanim.set("death", !0));
   }
   update(S, T) {
     var m, t;
     const C = this.body;
+    this._dt = S;
     ((this.iframes = Math.max(0, this.iframes - S)),
       (this.hurtT = Math.max(0, this.hurtT - S)),
       (this.dashCd = Math.max(0, this.dashCd - S)),
@@ -12580,26 +12571,30 @@ class Ws {
       this.host.ph.tweens.add({ targets: S, alpha: 0, duration: 220, onComplete: () => S.setVisible(!1) }));
   }
   syncSprite() {
-    var m;
     const S = this.body,
-      T = this.sprite;
-    if (
-      (T.setPosition(Math.round(S.x), Math.round(S.y)),
+      T = this.sprite,
+      A = this.hanim,
+      dt = this._dt ?? 0;
+    this._dt = 0;
+    (T.setPosition(Math.round(S.x), Math.round(S.y)),
       T.setFlipX(this.facing < 0),
       this.shadow.setPosition(S.x, S.y).setVisible(S.onGround),
       this.iframes > 0 && this.dashT <= 0 && !this.dead
         ? T.setAlpha(Math.floor(this.iframes * 20) % 2 ? 0.5 : 1)
-        : T.setAlpha(1),
-      this.dead)
-    )
+        : T.setAlpha(1));
+    // 동작 고르기 → 재생기가 장을 정한다 (세 겹은 그리기 직전에 같은 장으로 따라감)
+    if (this.dead) {
+      A.name !== "death" && A.set("death", !0);
+      const f = A.update(dt);
+      T.frame.name !== f && T.setFrame(f);
       return;
-    const C = this.stats.armorId;
+    }
     let E;
     const R = this.weapons.poseFrame();
     if (this.hurtT > 0) E = "hurt";
     else if (this.dashT > 0) E = "dash";
     else if (R !== null) {
-      (T.anims.stop(), T.setFrame(R), this.weapons.updateVisual());
+      (A.fix(R), T.frame.name !== R && T.setFrame(R), this.weapons.updateVisual());
       return;
     } else
       this.castT > 0
@@ -12609,16 +12604,16 @@ class Ws {
             ? (E = "run")
             : (E = "idle")
           : (E = S.vy < 0 ? "jump" : "fall");
-    const h = `pl_${C}_${E}`;
-    ((((m = T.anims.currentAnim) == null ? void 0 : m.key) !== h || !T.anims.isPlaying) && T.play(h, !0),
-      E === "run" ? (T.anims.timeScale = Ut(Math.abs(S.vx) / 150, 0.6, 1.6)) : (T.anims.timeScale = 1),
-      this.weapons.updateVisual());
+    A.set(E);
+    A.speed = E === "run" ? Ut(Math.abs(S.vx) / 150, 0.6, 1.6) : 1;
+    const f = A.update(dt);
+    (T.frame.name !== f && T.setFrame(f), this.weapons.updateVisual());
   }
   shift(S) {
     ((this.body.x -= S), (this.sprite.x -= S), (this.shadow.x -= S), this.skills.shift(S), this.weapons.updateVisual());
   }
   destroy() {
-    (this.sprite.destroy(), this.shadow.destroy(), this.weapons.destroy(), this.skills.destroy());
+    (FG.HERO.detachLayers(this), this.sprite.destroy(), this.shadow.destroy(), this.weapons.destroy(), this.skills.destroy());
     for (const S of this.afterimages) S.destroy();
   }
 }

@@ -57,26 +57,36 @@ function cloak(b, tx, ty, wave, P) {
   }
 }
 // ── 다리: 바지(허벅지 굵고 무릎에서 가늘어짐) + 아마 감개 + 가죽 신(발끝이 앞으로) ──
-function leg(b, hx, hy, fx, fy, P, back) {
+//   legJ: 엉덩이(hx,hy) → 무릎(kx,ky) → 발(fx,fy, 신 바닥 줄) — 관절 좌표를 그대로 받는다 (hero.js가 무릎을 IK로 푼다)
+//   toe: 발끝 방향(+1 앞 · -1 뒤 · 0 아래로 세움)
+function legJ(b, hx, hy, kx, ky, fx, fy, P, back, toe = 1) {
   const k = back ? -0.3 : 0, tp = R5(sh(P.pants, k)), wp = R5(sh(P.wrap, k)), bp = R5(sh(LEATHER[2], k));
-  const kx = (hx + fx) / 2 + 0.6, ky = (hy + fy - 3) / 2;
   b.thickLine(hx, hy, kx, ky, 3.6, tp[2]);
   b.line(hx + 1, hy, kx + 1, ky, tp[1]);
   b.line(hx - 1, hy + 1, kx - 1, ky, tp[3]);
   b.thickLine(kx, ky, fx + 0.5, fy - 3, 2.7, wp[2]);
   for (let t = 0.15; t < 0.95; t += 0.3) { const x = kx + (fx + 0.5 - kx) * t, y = ky + (fy - 3 - ky) * t; b.line(x - 1, y + 1, x + 1, y, wp[3]); b.px(x + 1, y - 1, wp[1]); }
+  if (toe === 0) {
+    // 발끝으로 선 신 (점프·매달림): 세로로 길게
+    b.rect(fx - 1, fy - 3, 3, 3, bp[2]), b.px(fx, fy - 3, bp[1]), b.rect(fx - 1, fy, 3, 1, bp[4]), b.px(fx + 1, fy + 1, bp[4]);
+    return;
+  }
+  const d = toe > 0 ? 1 : -1, x0 = d > 0 ? fx - 1 : fx - 3;
   b.rect(fx - 1, fy - 3, 3, 2, bp[2]);
   b.px(fx, fy - 3, bp[1]);
-  b.rect(fx - 1, fy - 1, 5, 1, bp[2]);
-  b.px(fx + 2, fy - 1, bp[1]), b.px(fx + 3, fy - 1, bp[1]);
-  b.rect(fx - 1, fy, 5, 1, bp[4]);
+  b.rect(x0, fy - 1, 5, 1, bp[2]);
+  b.px(fx + 2 * d, fy - 1, bp[1]), b.px(fx + 3 * d, fy - 1, bp[1]);
+  b.rect(x0, fy, 5, 1, bp[4]);
+}
+function leg(b, hx, hy, fx, fy, P, back) {
+  legJ(b, hx, hy, (hx + fx) / 2 + 0.6, (hy + fy - 3) / 2, fx, fy, P, back);
 }
 // ── 팔: 어깨 쪽 굵은 소매(위가 밝다) + 가죽 팔 보호대와 끈 + 손(엄지) ──
-function arm(b, sx, sy, pose, P, back) {
-  const [dx, dy] = HAND[pose] ?? HAND.down, hx = sx + dx, hy = sy + dy, ex = sx + dx * 0.5, ey = sy + dy * 0.5;
+//   armJ: 어깨(sx,sy) → 팔꿈치(ex,ey) → 손(hx,hy). inner=false면 안쪽 테두리를 그리지 않는다(겹 그림에서 따로 그림)
+function armJ(b, sx, sy, ex, ey, hx, hy, P, back, inner = !back) {
   const s = R5(sh(P.sleeve, back ? -0.32 : 0.06)), br = P.bare ? s : R5(sh(LEATHER[1], back ? -0.32 : 0));
   // 앞팔은 몸 위에 짙은 안쪽 테두리를 먼저 깔아 몸통과 분리한다
-  if (!back) { const dk = mix(sh(P.sleeve, -0.62), OUT, 0.45); b.thickLine(sx, sy + 0.5, ex, ey, 4.4, dk); b.thickLine(ex, ey, hx, hy, 3.5, dk); b.rect(hx - 2, hy - 2, 4, 4, dk); }
+  if (inner) { const dk = mix(sh(P.sleeve, -0.62), OUT, 0.45); b.thickLine(sx, sy + 0.5, ex, ey, 4.4, dk); b.thickLine(ex, ey, hx, hy, 3.5, dk); b.rect(hx - 2, hy - 2, 4, 4, dk); }
   b.thickLine(sx, sy, ex, ey, 3.3, s[2]);
   b.line(sx + 0.7, sy - 0.6, ex + 0.7, ey - 0.6, s[1]);
   b.thickLine(ex, ey, hx, hy, 2.4, br[2]);
@@ -86,6 +96,10 @@ function arm(b, sx, sy, pose, P, back) {
   b.rect(hx - 1, hy - 1, 2, 2, sk[0]);
   b.px(hx + 1, hy - 1, sk[1]), b.px(hx - 1, hy + 1, sk[1]);
   !back && b.px(hx, hy - 1, SKIN_L);
+}
+function arm(b, sx, sy, pose, P, back) {
+  const [dx, dy] = HAND[pose] ?? HAND.down;
+  armJ(b, sx, sy, sx + dx * 0.5, sy + dy * 0.5, sx + dx, sy + dy, P, back);
 }
 // ── 몸통: 넓은 어깨 → 잘록한 허리 → 엉덩이, 앞이 밝은 원통 음영 + 사선 주름 + 목 트임 + 갑옷 무늬 + 띠·주머니·칼집 ──
 const SHAPE = [[1, 8], [0, 9], [0, 9.6], [0.4, 9.6], [1, 9.2], [1.4, 8.6], [1.4, 8.6], [1, 9], [1, 9]];
@@ -267,6 +281,8 @@ function paint(L, id) {
 }
 
 export { frame as charFrame, selOut as charOutline };
+// 주인공 관절 그림(hero.js)이 같은 부위 그림을 쓴다
+export const PARTS = { sh, mix, hash, nz, R5, T5, T3, SKIN, SKIN_L, SKIN_M, SKIN_D, OUT, LEATHER, IRON, GOLD, HAND, cloak, legJ, armJ, torso, skirt, mantle, head, paint, selOut };
 function frame(b, A, L, id) {
   const P = paint(L, id);
   if (A.lying) {

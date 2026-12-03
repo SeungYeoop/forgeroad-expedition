@@ -11233,10 +11233,10 @@ class qn {
         });
         break;
       case "heavy":
-        E.anim("fx_heavy", T.cx + S.dir * R * 0.35, t - 2, { flip: h, scale: R / 40, tint: m });
+        FAMV || E.anim("fx_heavy", T.cx + S.dir * R * 0.35, t - 2, { flip: h, scale: R / 40, tint: m });
         break;
       case "smash":
-        (E.anim("fx_heavy", T.cx + S.dir * R * 0.35, t, { flip: h, scale: R / 40, rot: S.dir * 0.5, tint: m }),
+        (FAMV || E.anim("fx_heavy", T.cx + S.dir * R * 0.35, t, { flip: h, scale: R / 40, rot: S.dir * 0.5, tint: m }),
           E.anim("fx_smash", T.cx + S.dir * R * 0.6, T.body.y - 12, { flip: h }),
           E.burst("chunk", T.cx + S.dir * R * 0.6, T.body.y - 2, 8, 11049080));
         break;
@@ -11249,7 +11249,7 @@ class qn {
         });
         break;
       case "spin":
-        E.anim("fx_spin", T.cx, t, { scale: R / 34, flip: h, tint: m });
+        FAMV || E.anim("fx_spin", T.cx, t, { scale: R / 34, flip: h, tint: m });
         break;
       case "twin":
         FAMV ||

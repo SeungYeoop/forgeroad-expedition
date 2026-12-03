@@ -126,10 +126,137 @@ const QUICK = {
   ]),
 };
 
-export const FAMILIES = { one: ONE, quick: QUICK };
+// ── 두 손으로 쥐기: 뒷손을 무기 자루 위(앞손에서 무기 방향으로 g칸)에 놓는다 ──
+//   pz()와 같은 셈: 어깨 sF = [x+7, y+1-sq] · sB = [x+1, y+1-sq], 손 = 어깨 + fa/ba
+//   g < 0 이면 자루 끝 쪽: 두손 무기는 -3(앞손 바로 뒤), 창은 -8(뒷손이 자루 끝을 받침)
+const grip2 = (g) => (o) => {
+  const lean = o.lean ?? 0, dy = o.dy ?? 0, sq = o.sq ?? 0, x = 20 + lean, y = 31 + dy + sq + (o.ty ?? 0);
+  const fa = o.fa ?? [1, 7], w = o.w ?? {}, a = w.a ?? 0, sx = w.sx ?? 1;
+  const fh = [x + 7 + fa[0], y + 1 - sq + fa[1]], bh = [fh[0] + g * sx * Math.cos(a), fh[1] + g * Math.sin(a)];
+  // 팔 길이(7.9칸)로 닿지 않으면 몸통을 돌려 뒤 어깨를 앞으로 (최대 5칸: 앞 어깨 바로 뒤까지)
+  const sy = y + 1 - sq, reach = (sb) => Math.hypot(bh[0] - (x + 1 + sb), bh[1] - sy);
+  let sb = 0;
+  while (sb < 5 && reach(sb) > 7.4 && bh[0] > x + 1 + sb) sb++;
+  return { ...o, sb, ba: [Math.round(bh[0] - (x + 1 + sb)), Math.round(bh[1] - sy)] };
+};
+const seq2 = (g, base, list) => seq(base, list.map((o) => ({ ...o, w: { ...(base.w ?? {}), ...(o.w ?? {}) } })).map((o) => grip2(g)({ ...base, ...o })));
+
+// ── 두손 (대검·망치·낫): 무게가 실린다. 크게 들고, 내려찍고, 끝에 무기에 끌려 몸이 따라간다 ──
+//   타: 0 = 어깨 위에서 비스듬히 내려베기 · 1 = 뒤에서 앞으로 크게 가로 휩쓸기(낫) · 2 = 머리 뒤까지 들어 땅을 내려찍기(마지막 타)
+const TWO_B = { ff: [5, 0], bf: [-5, 0], dy: 2 };
+const G2 = -3; // 뒷손은 앞손 바로 뒤(자루 끝)를 감싼다
+const TWO = {
+  hits: [
+    seq2(G2, TWO_B, [
+      { lean: -1, hx: 1, fa: [-1, -6], w: { a: -2.0 } },
+      { lean: -2, hx: 1, ty: -1, hd: [-1, 0], fa: [-3, -6], bf: [-6, 0], w: { a: -2.6 } },
+      { lean: 1, fa: [3, -5], ff: [6, 1], w: { a: -0.7 } },
+      { lean: 3, dy: 3, fa: [7, 1], ff: [7, 0], w: { a: 0.75 } },
+      { lean: 4, dy: 4, sq: 1, fa: [6, 3], ff: [7, 0], w: { a: 1.0 } },
+      { lean: 2, dy: 3, fa: [4, 2], w: { a: 0.45 } },
+    ]),
+    seq2(G2, TWO_B, [
+      { lean: -2, hx: 1, fa: [-5, 2], bf: [-6, 0], w: { a: 0.35, sx: -1, back: 1 } },
+      { lean: -3, hx: 1, dy: 3, hd: [-1, 0], fa: [-6, 1], bf: [-7, 0], w: { a: 0.2, sx: -1, back: 1 } },
+      { lean: 1, fa: [2, 1], ff: [7, 1], w: { a: 0.1, sx: 0.3 } },
+      { lean: 3, dy: 3, fa: [7, 1], ff: [8, 0], w: { a: 0.15, sx: 1 } },
+      { lean: 4, dy: 3, fa: [7, 2], ff: [8, 0], w: { a: 0.35, sx: 1 } },
+      { lean: 1, dy: 2, fa: [3, -3], w: { a: -0.9 } },
+    ]),
+    seq2(G2, TWO_B, [
+      { dy: 0, ty: -1, lean: -1, fa: [0, -7], w: { a: -2.2 } },
+      { dy: 0, ty: -2, lean: -3, hx: 1, hd: [-1, -1], fa: [-3, -7], bf: [-6, 0], w: { a: -2.9 } },
+      { lean: 2, dy: 1, fa: [4, -5], ff: [7, 1], w: { a: -1.0 } },
+      { lean: 4, dy: 5, sq: 1, fa: [7, 2], ff: [8, 0], bf: [-7, 0], w: { a: 1.2 } },
+      { lean: 4, dy: 5, sq: 1, hd: [1, 1], fa: [7, 3], ff: [8, 0], bf: [-7, 0], w: { a: 1.25 } },
+      { lean: 2, dy: 3, fa: [5, 1], ff: [6, 0], w: { a: 0.55 } },
+    ]),
+  ],
+  jump: seq2(G2, {}, [{ dy: -1, lean: 2, fa: [6, 2], ff: [4, 4], bf: [-1, 3], ft: 0, bt: 0, w: { a: 1.05 } }]),
+  dash: seq2(G2, { ff: [5, 0], bf: [-7, 0], dy: 3 }, [
+    { lean: 1, fa: [-2, 3], w: { a: 0.4, back: 1 } },
+    { lean: 4, fa: [8, 0], ff: [8, 0], w: { a: 0.05 } },
+  ]),
+  charge: seq2(G2, { dy: 3, lean: -2, hx: 1, bf: [-6, 0], ff: [5, 0] }, [
+    { fa: [-3, -6], w: { a: -2.7 } },
+    { ty: 1, fa: [-3, -5], w: { a: -2.75 } },
+    { hd: [-1, 0], fa: [-4, -6], w: { a: -2.65 } },
+    { ty: 1, hd: [-1, 0], fa: [-4, -5], w: { a: -2.7 } },
+  ]),
+  release: seq2(G2, { ff: [8, 0], bf: [-6, 0] }, [
+    { lean: 4, dy: 3, fa: [7, 1], w: { a: 0.8 } },
+    { lean: 4, dy: 5, sq: 1, fa: [7, 3], w: { a: 1.2 } },
+  ]),
+  // 특수: 0 = 높이 듦 · 1 = 땅 가르기(대검) · 2 = 공중에서 머리 위로(망치 내려꽂기) · 3 = 착지하며 내려찍음 · 4·5 = 회전(낫: 앞 · 뒤)
+  special: seq2(G2, { ff: [5, 0], bf: [-5, 0] }, [
+    { dy: 0, ty: -2, lean: -3, hx: 1, fa: [-3, -7], w: { a: -2.8 } },
+    { lean: 4, dy: 5, sq: 1, fa: [7, 2], ff: [8, 0], bf: [-7, 0], w: { a: 1.2 } },
+    { dy: -1, lean: -1, fa: [-1, -7], ff: [3, 4], bf: [-2, 3], ft: 0, bt: 0, w: { a: -2.6 } },
+    { lean: 3, dy: 5, sq: 1, fa: [6, 3], ff: [7, 0], bf: [-7, 0], w: { a: 1.3 } },
+    { lean: 2, dy: 2, fa: [7, 1], ff: [6, 0], bf: [-5, 0], w: { a: 0.1, sx: 1 } },
+    { lean: -1, dy: 2, hx: 1, fa: [-5, 1], ff: [5, 0], bf: [-6, 0], w: { a: 0.15, sx: -1, back: 1 } },
+  ]),
+};
+
+// ── 찌르기 (창): 뒷손이 자루 끝을 받치고 앞손이 겨눈다. 몸 전체로 내지른다 ──
+const GT = -8;
+const TH_B = { ff: [4, 0], bf: [-5, 0], dy: 2, w: { a: 0 } };
+const THRUST = {
+  hits: [
+    // 1타: 가슴 높이로 곧게
+    seq2(GT, TH_B, [
+      { lean: -1, fa: [1, 1] },
+      { lean: -2, hx: 1, fa: [-1, 1], bf: [-6, 0] },
+      { lean: 3, fa: [8, 0], ff: [7, 1] },
+      { lean: 4, fa: [9, 0], ff: [8, 0], w: { a: -0.03 } },
+      { lean: 3, fa: [8, 1], ff: [7, 0] },
+      { lean: 1, fa: [4, 2], w: { a: -0.12 } },
+    ]),
+    // 2타: 한 발 더 디디며 위로 비스듬히
+    seq2(GT, TH_B, [
+      { lean: 0, dy: 3, fa: [2, 2], w: { a: 0.1 } },
+      { lean: -1, dy: 3, hx: 1, fa: [0, 3], bf: [-6, 0], w: { a: 0.05 } },
+      { lean: 3, dy: 1, fa: [8, -2], ff: [8, 1], w: { a: -0.35 } },
+      { lean: 4, dy: 1, ty: -1, fa: [8, -3], ff: [8, 0], w: { a: -0.42 } },
+      { lean: 3, dy: 2, fa: [7, -2], ff: [7, 0], w: { a: -0.35 } },
+      { lean: 1, fa: [4, 1], w: { a: -0.1 } },
+    ]),
+    // 3타: 창을 머리 위로 돌려 크게 내려친다
+    seq2(GT, TH_B, [
+      { lean: -1, fa: [0, -6], w: { a: -1.7 } },
+      { lean: -2, hx: 1, ty: -1, fa: [-2, -6], bf: [-6, 0], w: { a: -2.3 } },
+      { lean: 2, fa: [5, -5], ff: [7, 1], w: { a: -0.6 } },
+      { lean: 4, dy: 3, fa: [8, 0], ff: [8, 0], w: { a: 0.55 } },
+      { lean: 4, dy: 3, fa: [7, 2], ff: [8, 0], w: { a: 0.75 } },
+      { lean: 2, fa: [5, 1], w: { a: 0.2 } },
+    ]),
+  ],
+  jump: seq2(GT, {}, [{ dy: -1, lean: 2, fa: [6, 3], ff: [4, 4], bf: [-1, 3], ft: 0, bt: 0, w: { a: 0.85 } }]),
+  dash: seq2(GT, { ...TH_B, dy: 3, bf: [-7, 0] }, [
+    { lean: 1, fa: [0, 2] },
+    { lean: 5, fa: [9, 0], ff: [9, 0] },
+  ]),
+  charge: seq2(GT, { ...TH_B, dy: 3, sq: 1, lean: -2, hx: 1, bf: [-6, 0] }, [
+    { fa: [-3, 1] },
+    { ty: 1, fa: [-3, 1] },
+    { hd: [-1, 0], fa: [-4, 1] },
+    { ty: 1, hd: [-1, 0], fa: [-4, 1] },
+  ]),
+  release: seq2(GT, { ...TH_B, ff: [9, 0] }, [
+    { lean: 5, fa: [9, 0] },
+    { lean: 5, dy: 3, fa: [9, 1] },
+  ]),
+  // 특수(꿰뚫기): 0 = 낮게 몸을 숙여 겨눔 · 1 = 몸을 던져 내지름
+  special: seq2(GT, { ...TH_B, bf: [-7, 1] }, [
+    { lean: 2, dy: 4, sq: 1, fa: [3, 2] },
+    { lean: 6, dy: 3, fa: [9, 0], ff: [9, 0], bt: -1 },
+  ]),
+};
+
+export const FAMILIES = { one: ONE, quick: QUICK, two: TWO, thrust: THRUST };
 // 무기마다 콤보 타 → 계열 타 (없으면 처음 타들은 0·1을 번갈아, 마지막 타는 2)
-export const HIT_PICK = {};
+export const HIT_PICK = { scythe: [1, 2] };
 // 두 손으로 쥐는 계열: 뒷손이 앞손에서 무기 방향으로 몇 칸에 있나 (검사 도구가 쓴다)
-export const GRIP2 = {};
+export const GRIP2 = { two: G2, thrust: GT };
 // 무기 → 계열 (1-7에서 나머지를 채운다)
 export const FAM_OF = { sword: "one", dual: "quick", gauntlet: "quick", greatsword: "two", hammer: "two", scythe: "two", spear: "thrust", bow: "bow", crossbow: "bow", staff: "staff" };

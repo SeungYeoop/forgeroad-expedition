@@ -105,7 +105,7 @@ try {
     if (!e) return "spawn failed";
     e.aggro = !0;
     D.e = e; D.mode = ${JSON.stringify(mode)};
-    D.rec = { taken: 0, untele: [], dodges: 0 };
+    D.rec = { taken: 0, untele: [], dodges: 0 }; D.tr = [];
     // 판정 한 프레임 앞 훅 (dodge 봇): 몬스터가 플레이어를 맞히려는 순간
     const EP = Object.getPrototypeOf(e);
     if (!EP.__pir) {
@@ -117,9 +117,9 @@ try {
     let i = 0;
     // 갈라지는 몬스터(슬라임): 갈라져 나온 것까지 모두 죽어야 끝
     const alive = () => sc.enemies.some((o) => !o.dead && o.def.foe);
-    for (; i < ${maxSec} * 60 && (alive() || !e.dead); i++) { step(); if (e.dead && !D.e2) { const n = sc.enemies.find((o) => !o.dead && o.def.foe); n && (D.e = n); } }
+    for (; i < ${maxSec} * 60 && (alive() || !e.dead); i++) { step(); ${process.env.TRACE ? "i % 20 === 0 && (D.tr ??= []).push((D.e?.fz?.anim?.name ?? '-') + ':' + Math.round((D.e?.cx ?? 0) - p.cx) + ':' + (D.e?.fz?.wait ?? 0).toFixed(2));" : ""} if (e.dead && !D.e2) { const n = sc.enemies.find((o) => !o.dead && o.def.foe); n && (D.e = n); } }
     const used = [...(e.fz?.mem.used ?? []), ...sc.enemies.filter((o) => o !== e).flatMap((o) => o.fz?.mem.used ?? [])];
-    const dbg = { ex: Math.round(e.cx - p.cx), ey: Math.round(e.body.y - p.body.y), an: e.fz?.anim?.name, stun: +(e.stunT ?? 0).toFixed(2), hp: Math.round(e.hp), mhp: e.maxHp, ag: e.aggro, n: sc.enemies.length };
+    const dbg = { tr: (D.tr ?? []).join(" "), ex: Math.round(e.cx - p.cx), ey: Math.round(e.body.y - p.body.y), an: e.fz?.anim?.name, stun: +(e.stunT ?? 0).toFixed(2), hp: Math.round(e.hp), mhp: e.maxHp, ag: e.aggro, n: sc.enemies.length };
     D.mode = null; D.e = null;
     return JSON.stringify({ dbg, dead: !alive(), sec: +(i / 60).toFixed(1), taken: +D.rec.taken.toFixed(1), used, untele: D.rec.untele, dodges: D.rec.dodges });
   })()`;

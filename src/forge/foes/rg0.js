@@ -847,7 +847,12 @@ register("gm_wolf", {
   },
 });
 
-// ════ 뿔멧돼지 ════ 앞발로 땅을 긁고(경고선) 일직선 돌진. 벽에 박으면 어지러워 피해를 1.5배 받는다
+// ════ 뿔멧돼지 ════ 돌진과 벽 (품질 계획 ③ 4-3, 2026-12-04)
+//   돌진: 앞발로 땅을 세 번 긁음 → 최대 1.2초 일직선. 벽·바위에 박으면 1.8초 어지러움(피해 1.5배) (0.6 / 1.2 / 1.0)
+//   되돌아 돌진: 지나친 뒤 미끄러지며 돌아섬 → 다시 (0.4 / 0.8 / 1.4) · 엄니 올려치기: 고개를 내림 → 맞으면 뜸 (0.42 / 0.12 / 0.7)
+//   뒷발 차기: 엉덩이를 듦 — 뒤에 붙으면 (0.32 / 0.1 / 0.4)
+//   반응: 예고 중엔 안 밀림(버팀), 예고 중 3타를 맞으면 깨져 비틀거림 · 체력 30%: 눈이 붉어지고 돌진을 두 번 이음 → 1.8초 숨참
+//   돌진은 다른 몬스터도 들이받는다 (피해 30%)
 register("gm_boar", {
   atkMul: 1.5,
   ...pxBoar, speed: 55, sight: 260, heavy: 1,
@@ -855,10 +860,161 @@ register("gm_boar", {
     return e.fz?.mem.dizzy ? dmg * 1.5 : dmg;
   },
   *brain(e, A) {
-    const M = e.fz.mem;
-    M.cd = 1;
+    const M = e.fz.mem, W = e.host.world;
+    const dust = (n = 1, x = -14) => A.burst("dust", x, -2, n, 0x8a7058);
+    // 예고 중 버팀: 맞은 수를 세다 3타가 되면 깨짐 (돌려주는 값 = 깨졌는가)
+    function* brace(anim, dur, fps) {
+      const n0 = e._hitLog?.length ?? 0;
+      A.once(anim, fps);
+      for (let t = 0; t < dur; t += DT) {
+        armor(e, DT * 2);
+        if ((e._hitLog?.length ?? 0) - n0 >= 3) {
+          used(e, "braceBreak");
+          A.sound("breakHit", 0.8), A.shake(2);
+          yield A.once("stagger") + 0.25;
+          return !0;
+        }
+        yield 0;
+      }
+      return !1;
+    }
+    // ── 돌진 (o.tele 예고 초 · o.dur 최대 달림 · o.rec 빈틈 · o.turn 미끄러져 돌아선 뒤의 되돌아 돌진) ──
+    function* charge(o = {}) {
+      A.face(), A.stop(1);
+      A.tele(o.tele ?? 0.6);
+      A.sound("snort", 0.6);
+      if (o.turn) {
+        if (yield* brace("skid", o.tele ?? 0.4)) return "broken";
+      } else {
+        // 앞발로 땅을 세 번 긁는다
+        const n0 = e._hitLog?.length ?? 0;
+        for (let k = 0; k < 3; k++) {
+          A.once("scrape", 20);
+          dust(2, 18);
+          for (let t = 0; t < (o.tele ?? 0.6) / 3; t += DT) {
+            armor(e, DT * 2);
+            if ((e._hitLog?.length ?? 0) - n0 >= 3) {
+              used(e, "braceBreak");
+              A.sound("breakHit", 0.8), A.shake(2);
+              yield A.once("stagger") + 0.25;
+              return "broken";
+            }
+            yield 0;
+          }
+        }
+      }
+      A.face();
+      A.play("charge");
+      A.sound("dash", 0.7);
+      const dir = e.facing, done = new Set();
+      let hit = !1, wall = !1;
+      for (let t = 0; t < (o.dur ?? 1.2); t += DT) {
+        e.body.vx = dir * 310 * (M.rage ? 1.12 : 1);
+        e.facing = dir;
+        armor(e, DT * 2);
+        Math.random() < 0.4 && dust(1);
+        !hit && A.melee(26, 24, 1.1, { knock: 2 }) && ((hit = !0), A.shake(3), (A.p.body.vy = -220));
+        hitFoes(e, e.cx + (dir > 0 ? 0 : -28), e.body.y - 24, 28, 24, 0.3, { done, knock: 2 });
+        if (A.ground && (W.wallAhead(e.body, dir) || e.body.hitWall)) {
+          wall = !0;
+          break;
+        }
+        if (A.ground && W.ledgeAhead(e.body, dir)) break;
+        yield 0;
+      }
+      if (wall) {
+        // 벽에 박치기: 어지러움 1.8초 (피해 1.5배)
+        used(e, "wallStun");
+        e.body.vx = -dir * 60;
+        A.shake(4), A.sound("thud", 1), A.burst("spark", 16, -14, 8, 0xfff080);
+        e.host.fx.burst("chunk", e.cx + dir * 16, e.body.y - 12, 6, 0x8a8478);
+        M.dizzy = 1;
+        A.play("stun");
+        for (let t = 0; t < 1.8; t += 0.3) (A.burst("spark", 10, -26, 2, 0xfff080), yield 0.3);
+        M.dizzy = 0;
+        return "wall";
+      }
+      // 미끄러지며 멈춤
+      A.once("skid");
+      for (let t = 0; t < 0.35; t += DT) (A.stop(0.1), dust(1, 10), yield 0);
+      A.stop(1);
+      return hit ? "hit" : "miss";
+    }
+    function* rush() {
+      used(e, "charge");
+      // 붙어 있으면 몇 걸음 물러나 달릴 자리를 만든다 (돌아서지 않고 뒷걸음)
+      if (Math.abs(A.dx) < 70) {
+        A.face();
+        A.play("move", 7);
+        for (let t = 0; t < 0.5 && Math.abs(A.dx) < 90; t += DT) (A.walk(-dirTo(A), 90), A.face(), yield 0);
+      }
+      const r = yield* charge({ tele: 0.6, dur: 1.2 });
+      if (r === "broken" || r === "wall") return cool(e, "charge", 2.4, 3.4);
+      // 지나쳤으면: 돌아서 되돌아 돌진 (가끔)
+      const behind = Math.sign(A.dx) !== e.facing;
+      if (r === "miss" && behind && Math.abs(A.dx) > 60 && A.chance(0.6)) {
+        used(e, "recharge");
+        e.facing = -e.facing;
+        const r2 = yield* charge({ tele: 0.4, dur: 0.8, turn: 1 });
+        r2 !== "wall" && r2 !== "broken" && (A.play("tired"), yield 1.4);
+      } else (A.play("idle"), yield 1.0);
+      cool(e, "charge", 2.4, 3.4);
+    }
+    // ── 엄니 올려치기 ──
+    function* toss() {
+      used(e, "toss");
+      A.face(), A.stop(1);
+      A.tele(0.42);
+      A.sound("snort", 0.5);
+      if (yield* brace("tossW", 0.42)) return cool(e, "toss", 1.5, 2.5);
+      A.once("toss");
+      e.body.vx = e.facing * 120;
+      let hit = !1;
+      for (let t = 0; t < 0.12; t += DT) {
+        !hit && A.melee(30, 30, 0.95, { knock: 0.8, up: 4 }) && ((hit = !0), (A.p.body.vy = -420), A.shake(2), A.burst("spark", 20, -18, 6, 0xfff0c0));
+        yield 0;
+      }
+      A.stop(1);
+      yield 0.7;
+      cool(e, "toss", 1.2, 2);
+    }
+    // ── 뒷발 차기: 뒤에 붙은 사람 ──
+    function* kick() {
+      used(e, "kick");
+      A.stop(1);
+      A.tele(0.32);
+      if (yield* brace("kickW", 0.32)) return cool(e, "kick", 1.5, 2.5);
+      A.once("kick");
+      A.sound("swing", 0.6);
+      let hit = !1;
+      for (let t = 0; t < 0.1; t += DT) {
+        const x = e.facing > 0 ? e.cx - 46 : e.cx;
+        !hit && e.playerInRect(x, e.body.y - 22, 46, 22) && ((hit = !0), e.hit(1.1, !0, void 0, void 0, 1.8), A.shake(2), dust(3));
+        yield 0;
+      }
+      yield 0.4;
+      cool(e, "kick", 1.4, 2.2);
+    }
+    // ── 체력 30%: 성남 → 돌진 두 번 이어서 → 1.8초 숨참 ──
+    function* rage() {
+      M.rage = 1;
+      used(e, "rage");
+      A.stop(1), A.face();
+      A.play("rage");
+      A.sound("snort", 0.9);
+      for (let t = 0; t < 0.7; t += 0.1) (A.burst("rise", 18, -30, 2, 0xe8e0d8), yield 0.1);
+      for (let k = 0; k < 2; k++) {
+        A.face();
+        const r = yield* charge({ tele: k ? 0.45 : 0.6, dur: 1, turn: k > 0 });
+        if (r === "wall" || r === "broken") break;
+      }
+      A.play("tired");
+      A.sound("snort", 0.5);
+      yield 1.8;
+      cool(e, "charge", 2, 3);
+    }
+    cool(e, "charge", 0.6, 1.2), cool(e, "toss", 0.5, 1), cool(e, "kick", 0.3, 0.6);
     for (;;) {
-      M.cd -= DT;
       if (!e.aggro) {
         A.play("move", 6);
         A.walk(M.wd ?? 1, 20);
@@ -866,50 +1022,42 @@ register("gm_boar", {
         yield 0;
         continue;
       }
-      const d = Math.abs(A.dx);
-      if (d < 280 && Math.abs(A.dy) < 40 && M.cd <= 0) {
+      if (!M.seen) {
+        M.seen = 1;
         A.face(), A.stop(1);
-        A.tele(0.8, { bar: [e.cx + e.facing * 140, 260] });
-        yield A.once("scrape");
-        yield A.once("scrape");
-        A.play("charge");
-        A.sound("dash", 0.7);
-        const dir = e.facing;
-        let wall = !1;
-        for (let t = 0; t < 1.6; t += DT) {
-          e.body.vx = dir * 310;
-          e.facing = dir;
-          Math.random() < 0.4 && A.burst("dust", -14, -2, 1, 0x8a7058);
-          if (A.melee(26, 24, 1.5, { knock: 2.2 })) {
-            A.shake(4);
-            break;
-          }
-          if (e.body.hitWall) {
-            wall = !0;
-            break;
-          }
-          yield 0;
-        }
-        A.stop(1);
-        if (wall) {
-          // 벽에 박치기: 어지러움 (빈틈)
-          A.shake(5);
-          A.sound("thud", 1);
-          A.burst("spark", 16, -14, 8, 0xfff080);
-          M.dizzy = 1;
-          A.play("stun");
-          for (let t = 0; t < 1.8; t += 0.3) (A.burst("spark", 10, -26, 2, 0xfff080), yield 0.3);
-          M.dizzy = 0;
-        } else {
-          A.play("idle");
-          yield 0.7;
-        }
-        M.cd = 2.2 + Math.random();
+        A.once("rage", 10);
+        A.sound("snort", 0.7);
+        yield 0.5;
         continue;
       }
-      if (d > 50) (A.play("move"), A.walk(Math.sign(A.dx), e.speed));
-      else (A.play("idle"), A.stop(), A.face());
-      yield 0;
+      const c = read(e, A);
+      if (!M.rage && c.hp < 0.3 && A.ground) {
+        yield* rage();
+        continue;
+      }
+      const behind = Math.sign(A.dx) !== e.facing && c.d < 52 && c.ay < 30;
+      const pick = A.ground && choose(e, {
+        charge: c.d < 300 && c.ay < 40 && ready(e, "charge") ? (c.d > 90 ? 3 : 1.6) + (c.pCast ? 2 : 0) : 0,
+        toss: c.d < 58 && c.ay < 40 && !behind && ready(e, "toss") ? 2.6 : 0,
+        kick: behind && ready(e, "kick") ? 4 : 0,
+      });
+      if (pick && !turn(e, "melee")) {
+        A.play("idle"), A.stop(), A.face();
+        yield 0.2;
+        continue;
+      }
+      if (pick === "charge") yield* rush();
+      else if (pick === "toss") yield* toss();
+      else if (pick === "kick") yield* kick();
+      else {
+        // 거리 잡기: 가까우면 뒷걸음질쳐 돌진할 자리를 만들고, 멀면 다가간다
+        if (c.d > 140) A.play("move"), A.walk(dirTo(A), e.speed);
+        else if (c.d < 80 && !ready(e, "toss") && ready(e, "charge")) A.play("move", 6), A.walk(-dirTo(A), e.speed * 0.8), A.face();
+        else A.play("idle"), A.stop(), A.face();
+        yield 0;
+        continue;
+      }
+      free(e);
     }
   },
 });

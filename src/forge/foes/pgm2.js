@@ -158,6 +158,12 @@ export const pxWolf = {
 export function boarFrame(p = {}) {
   const W = 66, H = 42, G = H - 1, C = board(W, H);
   const b = p.bob ?? 0, hd = p.head ?? 0, dz = p.dizzy;
+  // 몸 전체 기울기 rot (+ = 앞이 숙고 엉덩이가 듦), 축 piv — 부위 모양과 점을 같은 각도로 돌려 그린다
+  if (p.rot) {
+    const pv = p.piv ?? [48, G], inv = rot(pv, -p.rot), fw = rot(pv, p.rot), part0 = C.part, over0 = C.over;
+    C.part = (f, R, o) => part0((x, y) => { const q = inv([x, y]); return f(q[0], q[1]); }, R, o);
+    C.over = (x, y, c) => { const q = fw([x, y]); return over0(q[0], q[1], c); };
+  }
   const lg = { fn: [0, 0], ff: [0, 0], bn: [0, 0], bf: [0, 0], ...(p.legs ?? {}) };
   const leg = (top, o, far, front) => {
     const ft = [top[0] + o[0] * 0.8, G - 4.4 - o[1]], kn = [L(top[0], ft[0], 0.5) + (front ? 0.6 : -0.8), L(top[1], ft[1], 0.55)];
@@ -188,6 +194,7 @@ export function boarFrame(p = {}) {
   C.part(U(capF(Q(55.5, 29), Q(59, 25.5), 1.4, 0.8), capF(Q(59, 25.5), Q(58.5, 21.5), 0.8, 0.35)), BONE, { shine: 1, sep: !1 });
   dots(C, [Q(47, 17), Q(48, 17.2), Q(49, 17.6), Q(50, 18.2)], BROWN[0]);
   if (dz) { const e = Q(49, 19); C.over(e[0] - 0.6, e[1] - 0.6, 0xfff0a0).over(e[0] + 0.6, e[1] + 0.6, 0xfff0a0).over(e[0] + 0.6, e[1] - 0.6, 0xfff0a0).over(e[0] - 0.6, e[1] + 0.6, 0xfff0a0); }
+  else if (p.rage) C.over(...Q(48.6, 18.8), 0xff3018).over(...Q(49.6, 19), 0xffd0a0).over(...Q(48.6, 19.8), 0xc81810).over(...Q(50.4, 18.6), 0xff6030);
   else C.over(...Q(48.6, 18.8), 0xc83020).over(...Q(49.6, 19), 0xff9060);
   C.part(polyF([Q(43.5, 14), Q(41 - hd, 7.5 + hd), Q(47.5, 12)]), BROWN, { shine: 1 });
   // 가까운 다리 (긁기: 앞발을 뒤로 끌며 들었다 놓음)
@@ -201,7 +208,13 @@ export function boarFrame(p = {}) {
 }
 export const pxBoar = {
   fw: 66, fh: 42, w: 34, h: 24,
-  anims: { idle: [4, 6], move: [8, 12], scrape: [4, 12, !1], charge: [6, 18], stun: [4, 6], hurt: [2, 10, !1], rec: [2, 8, !1] },
+  anims: {
+    idle: [4, 6], move: [8, 12], scrape: [4, 12, !1], charge: [6, 18], stun: [4, 6], hurt: [2, 10, !1], rec: [2, 8, !1],
+    // 결투 (품질 계획 ③ 3-2): 미끄러지며 돌아섬 · 엄니 올려치기(고개 내림 → 치켜듦) · 뒷발 차기(엉덩이 듦 → 뻗음)
+    //   · 성남(눈 붉음) · 숨참 · 비틀거림 · 주저앉음
+    skid: [4, 10, !1], tossW: [4, 9.5, !1], toss: [3, 14, !1], kickW: [3, 9.5, !1], kick: [3, 14, !1],
+    rage: [4, 8], tired: [6, 6], stagger: [5, 7, !1], down: [6, 5, !1],
+  },
   px(nm, f, n) {
     const t = f / Math.max(1, n - 1), ph = (f / n) * T2, s = Math.sin(ph), c = Math.cos(ph);
     let P = {};
@@ -213,6 +226,15 @@ export const pxBoar = {
     if (nm === "stun") P = { dizzy: 1, head: -0.15 + Math.sin(ph) * 0.12, bob: Math.sin(ph) * 0.6 };
     if (nm === "hurt") P = { hurt: f === 0, head: -0.2, bob: -0.5 };
     if (nm === "rec") P = { head: 0.2 * (1 - t) };
+    if (nm === "skid") P = { rot: [-0.08, -0.12, -0.1, -0.04][f], piv: [20, 41], head: [0.3, 0.1, -0.1, 0][f], bristle: 1, bob: [0, 0.5, 0.5, 0][f], legs: { fn: [7, 0], ff: [6, 0], bn: [4, 0], bf: [3, 0] } };
+    if (nm === "tossW") P = { head: L(0.1, 0.95, t), rot: 0.05 * t, bristle: 1, bob: 0.6 * t, legs: { fn: [2 * t, 0], ff: [1.5 * t, 0], bn: [-2 * t, 0], bf: [-2 * t, 0] } };
+    if (nm === "toss") P = { head: [0.6, -0.5, -0.9][f], rot: [0, -0.12, -0.16][f], piv: [20, 41], bristle: 1, legs: { fn: [3, [0, 3, 4][f]], ff: [2, [0, 2, 3][f]], bn: [-2, 0], bf: [-2, 0] } };
+    if (nm === "kickW") P = { rot: L(0, 0.12, t), piv: [52, 41], head: 0.3 * t, bristle: 1, legs: { bn: [-1, 1.5 * t], bf: [-1, t] } };
+    if (nm === "kick") P = { rot: [0.24, 0.3, 0.16][f], piv: [52, 41], head: 0.35, bristle: 1, legs: { bn: [[-8, 7], [-11, 9], [-6, 4]][f], bf: [[-6, 5], [-9, 8], [-4, 3]][f] } };
+    if (nm === "rage") P = { rage: 1, bristle: 1, head: 0.25 + (f % 2) * 0.08, bob: (f % 2) * 0.6, legs: { fn: [f % 2 ? -1 : 1, 0] } };
+    if (nm === "tired") P = { head: 0.45 + Math.sin(ph) * 0.06, bob: 1 + Math.sin(ph) * 0.5, legs: { fn: [2, 0], ff: [1, 0], bn: [-2, 0], bf: [-2, 0] } };
+    if (nm === "stagger") P = { hurt: f === 0, dizzy: f < 4, rot: [-0.08, 0.06, -0.05, 0.03, 0][f], piv: [34, 41], head: [-0.2, 0.3, -0.1, 0.2, 0.1][f], legs: { fn: [[5, 0], [-2, 0], [3, 0], [0, 0], [1, 0]][f], ff: [[-2, 0], [4, 0], [0, 0], [2, 0], [0, 0]][f], bn: [-4, 0], bf: [3, 0] } };
+    if (nm === "down") { const k = [0.3, 1, 1, 1, 0.6, 0.15][f]; P = { hurt: f === 0, dizzy: f < 5, bob: 6.5 * k, rot: [-0.08, 0.04, 0.05, 0.05, 0.02, 0][f], piv: [34, 41], head: 0.1 + 0.5 * k, legs: { fn: [3 * k, 6 * k], ff: [5 * k, 5 * k], bn: [-4 * k, 6 * k], bf: [-2 * k, 5 * k] } }; }
     return boarFrame(P);
   },
 };

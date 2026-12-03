@@ -21,7 +21,7 @@ export const PAL = {
   wind: [0xffffff, 0xe0fff2, 0x7af0bc, 0x2a9a74],
   earth: [0xfff2d8, 0xe8c080, 0xb07a40, 0x5a3a1c],
   poison: [0xf4ffc8, 0xc0f458, 0x6cc02c, 0x5a2a7a],
-  light: [0xffffff, 0xfffbe6, 0xffe68a, 0xffb030],
+  light: [0xfffbe8, 0xffe9a0, 0xffd060, 0xe0a030],
   dark: [0xf0d8ff, 0xc088ff, 0x7a2ed8, 0x1c0830],
   none: [0xffffff, 0xf0f0ff, 0xc0c8e0, 0x606880],
 };
@@ -374,7 +374,8 @@ export function pillar(sc, x, y, c, w = 14, dur = 420, h = 320) {
   // 빛기둥 (② 2-6 다듬음): 위로 갈수록 가늘고 성기게 · 가장자리 3칸마다 들쭉날쭉 · 흰 심은 처음 0.35에만 1칸 (밝은 중심 15% 이하)
   const P5 = [c[0], c[1], c[2], c[3] ?? c[2]], seed = rnd(0, 99);
   SKF.add(sc, dur / 1000, (S, u) => {
-    const k = u < 0.15 ? u / 0.15 : 1 - ((u - 0.15) / 0.85) ** 1.5, g = S.front, fr = Math.floor(u * 24);
+    // 가늘어짐: 처음 0.15에 다 서고 그 뒤 빨리 가늘어진다 (0.35초 뒤엔 덮는 넓이 절반 아래 — ② 합격 기준)
+    const k = u < 0.15 ? u / 0.15 : 1 - ((u - 0.15) / 0.85) ** 0.6, g = S.front, fr = Math.floor(u * 24);
     [[P5[3], 1], [P5[2], 0.62], [P5[1], 0.3], [P5[0], 0.07]].forEach(([col, f], bi) => {
       if (bi === 3 && u > 0.35) return;
       for (let yy = 0; yy < h; yy += 3) {
@@ -1148,7 +1149,7 @@ export const DEL = {
     const sc = K.sc, c = palOf(K.el ?? "light");
     // 섬광: 화면을 하얗게 덮지 않고 — 손에서 화면 끝까지 뻗는 빛살 24줄 + 큰 빛 터짐 + 고리 둘
     rays(sc, K.p.cx, K.p.cy - 6, 320, c[1], 24);
-    PFX.play(sc, "light", "burst", 2, K.p.cx, K.p.cy - 6);
+    PFX.play(sc, "light", "burst", 1, K.p.cx, K.p.cy - 6); // 큰 터짐은 첫 장이 흰 기둥처럼 보여 중간 크기로
     ring(sc, K.p.cx, K.p.cy - 6, 120, c[1], 420);
     ring(sc, K.p.cx, K.p.cy - 6, 70, c[2], 320);
     const cam = sc.cameras.main;

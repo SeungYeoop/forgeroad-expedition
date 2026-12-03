@@ -79,7 +79,9 @@ try {
       return foes.length;
     })()`);
     await sleep(900);
-    process.env.PROBE && await ev(`(() => { window.__dl0 = new Set(window.__run.children.list); return 1; })()`);
+    // PRE=1: 시전 전 한 장 (이펙트 덮임 비율을 잴 때 바탕으로 씀)
+    if (process.env.PRE) { await ev("window.__game.loop.sleep(), 1"); await shot(`${outDir}/${sid}_pre.png`); await ev("window.__game.loop.wake(), 1"); }
+    (process.env.PROBE || process.env.INK) && await ev(`(() => { window.__dl0 = new Set(window.__run.children.list); return 1; })()`);
     // "M08+M23" = 융합 마법(두 기본 아이템을 fuse1), "F-LG-14" = 전설(레시피 재료 셋을 fuseLegend) — castBody로 바로 시전
     const t0 = await ev(`(() => { const sc = window.__run, IT = window.__IT, sid = ${JSON.stringify(sid)};
       let it;
@@ -94,7 +96,7 @@ try {
       return sc.run.time; })()`);
     if (typeof t0 !== "number") { errors.push(`${sid}: ${t0}`); continue; }
     if (process.env.PROBE) { await sleep(150); console.log(sid, await ev(`JSON.stringify(window.__run.children.list.filter((o) => !window.__dl0.has(o) && o.visible).map((o) => [o.type, o.texture?.key, o.frame?.name, Math.round(o.displayWidth ?? 0), Math.round(o.x), o.blendMode, o.depth]).slice(0, 30))`)); }
-    const T = TIMES[sid] ?? [0.05, 0.15, 0.3, 0.45, 0.6, 0.8];
+    const T = process.env.TT ? process.env.TT.split(",").map(Number) : TIMES[sid] ?? [0.05, 0.15, 0.3, 0.45, 0.6, 0.8];
     for (let k = 0; k < Math.min(T.length, Number(process.env.N ?? 6)); k++) {
       for (let i = 0; i < 2000; i++) { const t = await ev("window.__run.run.time"); if (t - t0 >= T[k]) break; await sleep(1); }
       const c = await ev(`(() => { const sc = window.__run, p = sc.player, C = sc.cameras.main, k = 1280 / C.worldView.width; return [Math.round((p.cx - C.worldView.x) * k), Math.round((p.cy - C.worldView.y) * k), sc.__skf?.list.length ?? -1, p.skPose ? p.skPose.t.toFixed(2) : "-", sc.__skf?.front?.commandBuffer?.length ?? -1]; })()`);
@@ -102,6 +104,18 @@ try {
       // 찍는 동안 게임 루프를 재운다 (헤드리스는 초당 5장쯤이라 찍는 사이에 시간이 흐른다)
       await ev("window.__game.loop.sleep(), 1");
       await shot(`${outDir}/${f}`);
+      // INK=1: 이펙트만 숨긴 같은 순간도 찍는다 (두 장 차이 = 이펙트가 덮은 칸 — 덮임 비율 재기)
+      if (process.env.INK) {
+        await ev(`(() => { const sc = window.__run, G = window.__game, fx = sc.fx, re = /^(pfx_|vx_|vp_|vt_|lg_|fx_|explode|ring|hitspark|iceburst|icespike)/;
+          const hid = (window.__hid = []), hide = (o) => o && o.visible && (o.setVisible(!1), hid.push(o));
+          sc.__skf && (hide(sc.__skf.back), hide(sc.__skf.front));
+          // 시전 뒤에 새로 생긴 것(적 · 화면 고정 글자 제외) + 이펙트 그림 이름 + 도트 연출 판 + 입자
+          for (const o of sc.children.list) (!window.__dl0.has(o) && o.scrollFactorX !== 0 && o.type !== "Text" && !sc.enemies.some((e) => e.sprite === o)) || re.test(o.texture?.key ?? "") ? hide(o) : o.type === "ParticleEmitter" && hide(o);
+          for (const m of Object.values(fx.emitters)) hide(m);
+          G.step(performance.now(), 0.0001); return hid.length; })()`);
+        await shot(`${outDir}/${f.replace(".png", "_bare.png")}`);
+        await ev(`(() => { for (const o of window.__hid) o.setVisible(!0); window.__game.step(performance.now(), 0.0001); return 1; })()`);
+      }
       await ev("window.__game.loop.wake(), 1");
       crops[f] = c;
       process.env.DBG && console.log(f, JSON.stringify(c));

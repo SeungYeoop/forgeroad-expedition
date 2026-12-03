@@ -30,6 +30,12 @@ try {
   for (let i = 0; i < 240; i++) { await sleep(300); if (await ev("!!(window.__run && window.__run.player && !window.__run.frLoad && window.__run.hud && window.__run.hud())")) break; }
   for (let i = 0; i < 240 && (await ev("!!(window.__run.frLoad || window.__run.frTravel || window.__run.traveling)")); i++) await sleep(500);
   await sleep(2500);
+  // 몬스터가 사는 구역으로 옮겨 간다 (다른 구역 몬스터는 엔진 정의 · 그림이 없어 소환이 안 됨). ZONE=구역id 로 직접 줄 수도 있다
+  const zone = process.env.ZONE ?? (await import("../src/forge/bestiary.js")).ALL_FOES.find((m) => m.id === fid)?.zone ?? "g1_0";
+  await ev(`(() => { window.__FG.travel(window.__run, ${JSON.stringify(zone)}, "L"); return 1; })()`);
+  for (let i = 0; i < 400; i++) { await sleep(250); if (await ev("!window.__run.frLoad && !window.__run.zoneBusy")) break; }
+  await sleep(2500);
+  console.log("zone", zone);
   // 봇 설치: 입력을 덮어쓴다
   await ev(`(() => {
     const sc = window.__run, p = sc.player;

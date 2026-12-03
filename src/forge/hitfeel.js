@@ -130,6 +130,31 @@ const MB = {
   spirit: { n: [6, 10], cols: [0xe8f4ff, 0xb8d8ff, 0x8ab0e8], sp: [40, 110], g: -140, drag: 1.5, life: [0.35, 0.7], wh: [[2, 2], [1, 2], [1, 1]], glow: 1 },
 };
 const rr = (a) => a[0] + Math.random() * (a[1] - a[0]);
+export { MB };
+// 조각 n개: 각 ang ± fan(라디안)으로, 시작 자리는 box(w×h) 안 아무 데나 (죽음 · 부서짐에 씀)
+export function spawnBits(sc, x, y, ang, fan, D, n, extra = {}) {
+  const S = st(sc);
+  for (let i = 0; i < n; i++) {
+    if (S.bits.length >= 120) S.bits.shift().o.destroy();
+    const a = ang + (Math.random() * 2 - 1) * fan, sp = rr(D.sp), [w, h] = D.wh ? D.wh[i % D.wh.length] : [1, 1], life = Math.min(4, rr(D.life));
+    const bx = x + (extra.box ? (Math.random() - 0.5) * extra.box[0] : 0), by = y + (extra.box ? -Math.random() * extra.box[1] : 0);
+    const o = sc.add.rectangle(bx, by, w, h, D.cols[i % D.cols.length]).setDepth(D.glow || extra.spark ? 21.6 : 21.4);
+    (D.glow || extra.spark) && o.setBlendMode(1);
+    S.bits.push({ o, x: bx, y: by, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: D.g, life, fade: Math.min(life, 0.5), a, drag: D.drag ?? 0, bounce: D.bounce ?? 0.25, rest: D.rest && !extra.spark, rot: D.rot ? (Math.random() * 2 - 1) * 14 : 0, spark: !!extra.spark || !!D.glow });
+  }
+}
+// 땅 흔적 하나 (얼룩 · 웅덩이)
+export function groundMark(sc, x, gy, K) {
+  const S = st(sc), g = sc.add.graphics().setDepth(9.6), X = Math.round(x - K.w / 2), Y = Math.round(gy);
+  if (K.line) g.fillStyle(K.col, K.a).fillRect(X, Y - 1, K.w, 1);
+  else {
+    g.fillStyle(K.col, K.a).fillRect(X, Y - 1, K.w, 1);
+    g.fillStyle(K.col, K.a * 0.8).fillRect(X + 1, Y - 2, Math.max(1, K.w - 3), 1);
+    g.fillStyle(K.col, K.a * 0.7).fillRect(X + K.w + 1, Y - 1, 1, 1);
+  }
+  S.marks.push({ g, life: K.t, t0: K.t });
+  S.marks.length > 40 && S.marks.shift().g.destroy();
+}
 export function debris(sc, x, y, ang, mat, crit, ground) {
   const S = st(sc), M = MB[mat] ?? MB.flesh, fan = (H.fan * Math.PI) / 180;
   const spawn = (D, n, extra = {}) => {
@@ -145,18 +170,7 @@ export function debris(sc, x, y, ang, mat, crit, ground) {
   spawn(M, M.n[crit ? 1 : 0]);
   M.sparks && spawn(M.sparks, M.sparks.n[crit ? 1 : 0], { spark: 1 });
   // 땅 흔적: 맞은 적이 땅을 딛고 있을 때 발밑에
-  if (M.mark && ground != null) {
-    const K = M.mark, g = sc.add.graphics().setDepth(9.6);
-    const mx = x + Math.cos(ang) * 6;
-    if (K.line) g.fillStyle(K.col, K.a).fillRect(Math.round(mx - K.w / 2), Math.round(ground) - 1, K.w, 1);
-    else {
-      g.fillStyle(K.col, K.a).fillRect(Math.round(mx - K.w / 2), Math.round(ground) - 1, K.w, 1);
-      g.fillStyle(K.col, K.a * 0.8).fillRect(Math.round(mx - K.w / 2) + 1, Math.round(ground) - 2, Math.max(1, K.w - 3), 1);
-      g.fillStyle(K.col, K.a * 0.7).fillRect(Math.round(mx + K.w / 2) + 1, Math.round(ground) - 1, 1, 1);
-    }
-    S.marks.push({ g, life: K.t, t0: K.t });
-    S.marks.length > 40 && S.marks.shift().g.destroy();
-  }
+  M.mark && ground != null && groundMark(sc, x + Math.cos(ang) * 6, ground, M.mark);
 }
 // 섬광: 맞은 순간 맞은 자리에 (재질마다 모양) — 90~130ms
 export function flash(sc, x, y, dir, mat, crit, hold = 0) {

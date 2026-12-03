@@ -5,6 +5,7 @@ import * as FG from "./forge/glue.js";
 import { drawWeapon } from "./forge/weaponart.js";
 import * as SPX from "./forge/specials.js";
 import * as HF from "./forge/hitfeel.js";
+import * as DE from "./forge/death.js";
 import { AudioEngine } from "./forge/audio.js";
 import { TOUCH, initTouch } from "./forge/touch.js";
 import { FRBG, FRDECOR } from "./forge/bg.js";
@@ -15809,6 +15810,8 @@ class Cs {
   }
   receive(S, T, C) {
     if (this.dead) return 0;
+    // 마지막 타의 속성 · 방향 (죽음 모양 — death.js)
+    C && ((this._lastEl = C.element), C.dir && (this._lastDir = C.dir));
     this.def.foe && (S = FG.foeDamage(this, S, C));
     this._stoneUntil > this.host.time.now && ((S *= 0.5), this.host.fx.burst("chunk", this.cx, this.cy, 3, 9073770));
     ((S = Math.max(1, Math.round(S))),
@@ -15857,19 +15860,23 @@ class Cs {
     this.def.foe && FG.foeDie(this);
     ((this.dead = !0), this.clearWarn(), this.host.onEnemyKilled(this), j.play("enemyDie"));
     const S = this.host.fx;
-    (S.burst("chunk", this.cx, this.cy, this.isElite ? 20 : 10, 16777215),
-      S.burst("glow", this.cx, this.cy, 8, this.isElite ? yi[this.traits[0]].color : 16769216),
-      this.sprite.setTintFill(16777215),
-      (T = this.hpBg) == null || T.setVisible(!1),
+    // 재질 · 속성별 죽음 (death.js): 주검 그림이 따로 움직이고 몸은 숨긴 뒤 지운다. 안 되면 옛 하얀 납작 사라짐
+    const dead = DE.start(this.host, this);
+    ((T = this.hpBg) == null || T.setVisible(!1),
       (C = this.hpFg) == null || C.setVisible(!1),
-      this.host.tweens.add({
-        targets: this.sprite,
-        alpha: 0,
-        scaleX: this.sprite.scaleX * 1.3,
-        scaleY: this.sprite.scaleY * 0.3,
-        duration: 260,
-        onComplete: () => this.remove(),
-      }),
+      dead
+        ? this.host.time.delayedCall(260, () => this.remove())
+        : (S.burst("chunk", this.cx, this.cy, this.isElite ? 20 : 10, 16777215),
+          S.burst("glow", this.cx, this.cy, 8, this.isElite ? yi[this.traits[0]].color : 16769216),
+          this.sprite.setTintFill(16777215),
+          this.host.tweens.add({
+            targets: this.sprite,
+            alpha: 0,
+            scaleX: this.sprite.scaleX * 1.3,
+            scaleY: this.sprite.scaleY * 0.3,
+            duration: 260,
+            onComplete: () => this.remove(),
+          })),
       (E = this.label) == null || E.destroy(),
       (this.label = void 0));
   }
@@ -19101,6 +19108,7 @@ class Er extends zt.Scene {
     this.player.shift(T);
     SPX.shift(T);
     HF.shift(this, T);
+    DE.shift(this, T);
     for (const E of this.enemies) E.shift(T);
     ((C = this.boss) == null || C.shift(T), this.projectiles.shift(T), this.gold.shift(T), this.fx.shift(T));
     for (const E of this.gateSprites.values()) E.x -= T;

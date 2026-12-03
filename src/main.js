@@ -11625,7 +11625,8 @@ class qn {
         .setVisible(!this.sheathed && !S.stow && !S.wThrown) // 무기 투척(skillfx) 중 · 귀환 중에는 무기를 집어넣는다 (glue sheathed) · 사다리·헤엄·상자 동작 중에도 숨김 (hero.js stow)
         .setPosition(Math.round(v), Math.round(o))
         .setRotation(f(a))
-        .setFlipY(T < 0)
+        // 대낫: 쉴 때 · 겨눌 때는 날을 뒤집어 날이 얼굴 앞으로 늘어지지 않게 (멘 때 = 날이 등 뒤로 · 겨눌 때 = 날이 앞쪽 아래로)
+        .setFlipY((T < 0) !== (C === "scythe" && !d && !this.sp && !AP && this.def?.art !== "W09"))
         .setDepth(n ? 19 : 20.4), // 몸(20)과 앞팔(20.7) 사이: 손가락이 손잡이를 감싼다
       l)
     ) {

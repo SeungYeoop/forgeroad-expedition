@@ -331,12 +331,15 @@ function putFrame(tex, i, b) {
 // 장비한 갑옷의 몸·앞팔 + 망토 24장 · 뒷머리 8장 + 합친 그림 (처음 한 번만, 다시 부르면 건너뜀)
 export let CAPE_AT = [], HEAD_AT = [];
 let R0g = null;
-export function ensureHero(scene, R0, id) {
+// 강화 단계 → 겉모습 등급 (3단계 쇠테 · 6단계 가슴 문장 · 10단계 큰 모피 깃과 금테)
+export const armorTier = (lvl) => (lvl >= 10 ? 3 : lvl >= 6 ? 2 : lvl >= 3 ? 1 : 0);
+const bakedTier = {};
+export function ensureHero(scene, R0, id, lvl = 0) {
   R0g = R0;
-  const key = `hero_${id}_body`;
-  if (baked.has(id) && scene.textures.exists(key)) return;
+  const key = `hero_${id}_body`, tier = armorTier(lvl);
+  if (baked.has(id) && scene.textures.exists(key) && bakedTier[id] === tier) return;
   const A = R0.He[id] ?? R0.le.find((a) => a.id === id) ?? R0.le[0];
-  const L = { hair: "brown", beard: 1, ...A.look }, P = C.paint(L, A.id);
+  const L = { hair: "brown", beard: 1, ...A.look, tier }, P = C.paint(L, A.id);
   // 공용 장만 지금 그리고, 무기 계열 장은 비워 둔다 (wantFamily → bakeTick이 나눠서 채운다)
   const bs = [], as = [], fs = [];
   for (let i = 0; i < COMMON_N; i++) {
@@ -350,7 +353,10 @@ export function ensureHero(scene, R0, id) {
   BAKE[id] = { A, L, fams: new Set(), tex: { body: gridSheet(scene, key, bs, N), arm: gridSheet(scene, `hero_${id}_arm`, as, N), full: gridSheet(scene, `hero_${id}_full`, fs, N) } };
   gridSheet(scene, `hero_${id}_capes`, capes);
   gridSheet(scene, `hero_${id}_hair`, hairs);
-  baked.add(id);
+  // 창(가방 인형·초상)도 지금 등급으로 (처음 등급 0은 bakeUi가 이미 그림)
+  (tier || bakedTier[id] !== void 0) && sheet(scene, R0.Et, `player_${A.id}`, ANIM.idle.f.map((i) => fs[i]));
+  for (let k = JOBS.length - 1; k >= 0; k--) JOBS[k].id === id && JOBS.splice(k, 1);
+  baked.add(id), (bakedTier[id] = tier);
 }
 // ── 무기 계열 장 나눠 굽기: 한 장면에 6ms까지만 그려서 무기를 바꿀 때 멈칫하지 않게 ──
 //   다 구워지기 전에는 그 계열 공격이 옛 장(13~15)을 쓴다

@@ -12307,7 +12307,7 @@ class Ws {
     const R = S.ph;
     ((this.body = Je(C, E, Vt.bodyW, Vt.bodyH)),
       (this.shadow = R.add.image(C, E, "shadow").setDepth(19).setAlpha(0.6).setScale(0.6, 1)),
-      FG.HERO.ensureHero(R, FG.HERO_R(), T.armorId),
+      FG.HERO.ensureHero(R, FG.HERO_R(), T.armorId, T.armorLevel ?? 0),
       (this.sprite = R.add.sprite(C, E, `hero_${T.armorId}_body`, 0).setOrigin(0.5, 1).setDepth(20)),
       (this.hanim = new FG.HERO.HeroAnim()),
       FG.HERO.attachLayers(R, this),
@@ -12336,7 +12336,7 @@ class Ws {
     const T = this.hp / this.maxHp;
     ((this.stats = S),
       (this.hp = Math.max(1, Math.round(this.maxHp * T))),
-      FG.HERO.ensureHero(this.host.ph, FG.HERO_R(), S.armorId),
+      FG.HERO.ensureHero(this.host.ph, FG.HERO_R(), S.armorId, S.armorLevel ?? 0),
       FG.HERO.setLayerTex(this));
     for (const C of this.afterimages) C.setTexture(`hero_${S.armorId}_full`, FG.HERO.AFTER_FRAME);
     (this.weapons.refresh(), this.skills.refresh());

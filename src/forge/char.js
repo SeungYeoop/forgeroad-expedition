@@ -60,12 +60,14 @@ function cloak(b, tx, ty, wave, P) {
 //   legJ: 엉덩이(hx,hy) → 무릎(kx,ky) → 발(fx,fy, 신 바닥 줄) — 관절 좌표를 그대로 받는다 (hero.js가 무릎을 IK로 푼다)
 //   toe: 발끝 방향(+1 앞 · -1 뒤 · 0 아래로 세움)
 function legJ(b, hx, hy, kx, ky, fx, fy, P, back, toe = 1) {
-  const k = back ? -0.3 : 0, tp = R5(sh(P.pants, k)), wp = R5(sh(P.wrap, k)), bp = R5(sh(LEATHER[2], k));
+  // 판금은 쇠신(사바톤), 나머지는 가죽 신
+  const k = back ? -0.3 : 0, tp = R5(sh(P.pants, k)), wp = R5(sh(P.wrap, k)), mk = kindOf(P) === "plate", bp = R5(sh(mk ? IRON[2] : LEATHER[2], k));
   b.thickLine(hx, hy, kx, ky, 3.6, tp[2]);
   b.line(hx + 1, hy, kx + 1, ky, tp[1]);
   b.line(hx - 1, hy + 1, kx - 1, ky, tp[3]);
   b.thickLine(kx, ky, fx + 0.5, fy - 3, 2.7, wp[2]);
   for (let t = 0.15; t < 0.95; t += 0.3) { const x = kx + (fx + 0.5 - kx) * t, y = ky + (fy - 3 - ky) * t; b.line(x - 1, y + 1, x + 1, y, wp[3]); b.px(x + 1, y - 1, wp[1]); }
+  shin(b, kx, ky, fx, fy, P, back);
   if (toe === 0) {
     // 발끝으로 선 신 (점프·매달림): 세로로 길게
     b.rect(fx - 1, fy - 3, 3, 3, bp[2]), b.px(fx, fy - 3, bp[1]), b.rect(fx - 1, fy, 3, 1, bp[4]), b.px(fx + 1, fy + 1, bp[4]);
@@ -77,6 +79,26 @@ function legJ(b, hx, hy, kx, ky, fx, fy, P, back, toe = 1) {
   b.rect(x0, fy - 1, 5, 1, bp[2]);
   b.px(fx + 2 * d, fy - 1, bp[1]), b.px(fx + 3 * d, fy - 1, bp[1]);
   b.rect(x0, fy, 5, 1, bp[4]);
+  // 등급 1부터 신 앞코에 쇠 (판금은 원래 쇠라 빛 한 점)
+  (P.tier ?? 0) >= 1 && b.px(fx + 3 * d, fy - 1, back ? IRON[2] : mk ? IRON[0] : IRON[1]);
+}
+// 정강이: 천 = 감개 그대로 · 가죽 = 무릎 아래까지 오는 장화 · 사슬 = 쇠고리 정강이 · 판금 = 쇠 정강이받이 + 무릎 덮개
+function shin(b, kx, ky, fx, fy, P, back) {
+  const k = kindOf(P), dk = back ? -0.3 : 0, at = (t) => [kx + (fx + 0.5 - kx) * t, ky + (fy - 3 - ky) * t];
+  if (k === "leather") {
+    const l = R5(sh(LEATHER[1], dk));
+    b.thickLine(...at(0.4), ...at(1), 2.8, l[2]);
+    const [x, y] = at(0.42); b.line(x - 1, y, x + 1, y, l[0]);
+  } else if (k === "chain") {
+    const m = R5(sh(IRON[1], dk));
+    b.thickLine(...at(0.05), ...at(0.7), 2.5, m[2]);
+    for (const t of [0.15, 0.4, 0.62]) { const [x, y] = at(t); b.px(x, y, m[3]), b.px(x + 0.8, y - 0.3, m[0]); }
+  } else if (k === "plate") {
+    const m = R5(sh(IRON[1], dk));
+    b.thickLine(...at(0.1), ...at(0.95), 2.8, m[2]);
+    b.line(...at(0.15).map((v, i) => v + (i ? 0 : 0.9)), ...at(0.9).map((v, i) => v + (i ? 0 : 0.9)), m[0]);
+    b.rect(kx - 1, ky - 1, 3, 2, m[1]), b.px(kx, ky - 1, m[0]), b.px(kx - 1, ky + 1, m[4]); // 무릎 덮개
+  }
 }
 function leg(b, hx, hy, fx, fy, P, back) {
   legJ(b, hx, hy, (hx + fx) / 2 + 0.6, (hy + fy - 3) / 2, fx, fy, P, back);
@@ -92,10 +114,34 @@ function armJ(b, sx, sy, ex, ey, hx, hy, P, back, inner = !back) {
   b.thickLine(ex, ey, hx, hy, 2.4, br[2]);
   b.line(ex + 0.5, ey - 0.4, hx + 0.5, hy - 0.4, br[1]);
   b.px((ex + hx) / 2, (ey + hy) / 2, br[4]);
+  forearm(b, ex, ey, hx, hy, P, back);
   const sk = back ? [SKIN_M, SKIN_D] : [SKIN, SKIN_M];
   b.rect(hx - 1, hy - 1, 2, 2, sk[0]);
   b.px(hx + 1, hy - 1, sk[1]), b.px(hx - 1, hy + 1, sk[1]);
   !back && b.px(hx, hy - 1, SKIN_L);
+}
+// 아래팔 보호대: 천 = 아마 감개 줄무늬 · 가죽 = 끈 · 사슬 = 쇠고리 무늬 · 판금 = 쇠 팔받이(빛 줄 · 끝 테)
+function forearm(b, ex, ey, hx, hy, P, back) {
+  const k = kindOf(P), at = (t) => [ex + (hx - ex) * t, ey + (hy - ey) * t], dk = back ? -0.32 : 0;
+  if (k === "bare" || k === "none") return;
+  if (k === "cloth") {
+    const w = R5(sh(P.wrap, dk));
+    b.thickLine(...at(0.25), ...at(0.8), 2.2, w[2]);
+    for (const t of [0.32, 0.55, 0.78]) { const [x, y] = at(t); b.px(x, y, w[3]), b.px(x + 0.6, y - 0.6, w[1]); }
+  } else if (k === "leather") {
+    const l = R5(sh(LEATHER[1], dk));
+    for (const t of [0.3, 0.6]) { const [x, y] = at(t); b.px(x, y, l[0]); }
+  } else if (k === "chain") {
+    const m = R5(sh(IRON[1], dk));
+    b.thickLine(...at(0.1), ...at(0.7), 2.2, m[2]);
+    for (const t of [0.15, 0.35, 0.55]) { const [x, y] = at(t); b.px(x, y, m[3]), b.px(x + 0.7, y - 0.4, m[0]); }
+  } else {
+    const m = R5(sh(IRON[1], dk));
+    b.thickLine(...at(0.1), ...at(0.82), 2.5, m[2]);
+    b.line(...at(0.12).map((v, i) => v + (i ? -0.6 : 0.6)), ...at(0.78).map((v, i) => v + (i ? -0.6 : 0.6)), m[0]);
+    const [x, y] = at(0.84); b.px(x, y, m[4]);
+  }
+  if ((P.tier ?? 0) >= 1) { const [x, y] = at(0.88); b.px(x, y, (P.tier ?? 0) >= 3 ? GOLD[1] : back ? IRON[2] : IRON[0]); }
 }
 function arm(b, sx, sy, pose, P, back) {
   const [dx, dy] = HAND[pose] ?? HAND.down;
@@ -144,6 +190,12 @@ function torso(b, tx, ty, h, P, L, id) {
     case "berserker": each((x, y, r, u) => r > 0 && r < 5 && u > -0.1 && b.px(x, y, u > 0.5 ? SKIN : SKIN_M)); b.line(tx + 5, ty + 2, tx + 8, ty + 4, 0x6a3020); break;
     case "abyss": b.rect(tx + 4, ty + 2, 3, 3, L.glow ?? 0xb070ff), b.px(tx + 5, ty + 3, 0xffffff); break;
   }
+  // 등급 2부터 가슴에 매듭 문장 (마름모 넷 + 가운데), 등급 3은 금
+  if ((P.tier ?? 0) >= 2 && id !== "bare") {
+    const k = kindOf(P), c = (P.tier ?? 0) >= 3 ? GOLD : k === "chain" || k === "plate" ? [IRON[0], 0xd8d4cc, IRON[3]] : [sh(P.trim, 0.3), P.trim, sh(P.trim, -0.4)];
+    const cx = tx + 5, cy = ty + 4;
+    b.px(cx, cy - 1, c[0]), b.px(cx - 1, cy, c[1]), b.px(cx + 1, cy, c[1]), b.px(cx, cy + 1, c[2]), b.px(cx, cy, c[2]);
+  }
   // 가죽 띠 + 쇠고리 · 주머니 · 작은 칼(seax) 칼집
   const by = ty + h - 2;
   for (let x = tx + 1; x <= tx + 9; x++) b.px(x, by, LEATHER[0]), b.px(x, by + 1, LEATHER[2]);
@@ -167,11 +219,22 @@ function skirt(b, tx, y, P, L, id) {
 // ── 모피 깃: 어깨를 감싸는 털 뭉치들(위가 밝고 아래로 털 끝이 늘어진다) + 어깨 갑옷 + 금 브로치 ──
 function mantle(b, tx, ty, P, L) {
   const s = L.shoulder;
+  const tier = P.tier ?? 0, mail = kindOf(P) === "chain";
   if (s === "plate" || s === "pad") {
-    const p = R5(s === "plate" ? IRON[1] : LEATHER[1]);
-    for (let j = -2; j <= 2; j++) for (let i = -3; i <= 3; i++) (i * i) / 9 + (j * j) / 4.5 <= 1 && b.px(tx + 8 + i, ty + 2 + j, T5(p, -j * 0.35 + i * 0.12 + (j === 2 ? -0.5 : 0)));
+    const p = R5(s === "plate" || mail ? IRON[1] : LEATHER[1]);
+    for (let j = -2; j <= 2; j++) for (let i = -3; i <= 3; i++) {
+      if ((i * i) / 9 + (j * j) / 4.5 > 1) continue;
+      let v = -j * 0.35 + i * 0.12 + (j === 2 ? -0.5 : 0);
+      mail && (i + j) % 2 && (v -= 0.4);
+      b.px(tx + 8 + i, ty + 2 + j, T5(p, v));
+    }
+    if (tier >= 1) {
+      const rim = tier >= 3 ? GOLD[1] : IRON[0];
+      if (s === "plate" || mail) for (let i = -3; i <= 3; i++) b.px(tx + 8 + i, ty + 2 + (Math.abs(i) === 3 ? 1 : 2), rim);
+      else b.px(tx + 6, ty + 2, rim), b.px(tx + 10, ty + 2, rim);
+    }
   }
-  const fp = P.furPal, big = s === "fur" ? 1.3 : 1;
+  const fp = P.furPal, big = s === "fur" ? 1.3 : tier >= 3 ? 1.22 : 1;
   for (let k = 0; k < 7; k++) {
     const cx = tx - 1 + k * 1.7, cy = ty + 0.2 + (k % 2) * 0.5 + (k === 0 || k === 6 ? 0.8 : 0), r = (1.55 + (k % 3) * 0.25) * big;
     for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) {
@@ -291,8 +354,13 @@ function paint(L, id) {
     beard: L.beard ?? 1,
     braid: L.braid ?? !0,
     bare: id === "bare",
+    id,
+    tier: L.tier ?? 0, // 강화 등급 0~3: 1 쇠테 · 2 가슴 문장 · 3 큰 모피 깃과 금테 (hero.js armorTier)
   };
 }
+// 갑옷 재질: 천(감개) · 가죽 · 사슬 · 판금
+const KIND = { cloth: "cloth", mage: "cloth", leather: "leather", thorns: "leather", vampire: "leather", berserker: "leather", chain: "chain", steel: "plate", guardian: "plate", abyss: "plate" };
+const kindOf = (P) => (P.bare ? "bare" : KIND[P.id] ?? "none"); // 갑옷이 아닌 사람(NPC·적)은 그대로
 
 export { frame as charFrame, selOut as charOutline };
 // 주인공 관절 그림(hero.js)이 같은 부위 그림을 쓴다

@@ -18491,10 +18491,12 @@ class Er extends zt.Scene {
         ? (j.play("block"),
           this.fx.burst("spark", T.body.x - (C.dir * T.body.w) / 2, T.body.y - T.body.h / 2, 6, 13687039))
         : (j.play(t ? "crit" : "hit", C.heavy ? 1.3 : 1),
-          this.fx.anim("hitspark", T.body.x - C.dir * 3, T.body.y - T.body.h / 2, {
-            scale: t ? 1.6 : 1,
-            tint: t ? 16769120 : void 0,
-          }),
+          // 무기 · 특수 타격의 섬광은 재질별 (hitfeel.js flash) — 그 밖의 피해만 옛 별빛
+          C.source === "weapon" || C.source === "special" ||
+            this.fx.anim("hitspark", T.body.x - C.dir * 3, T.body.y - T.body.h / 2, {
+              scale: t ? 1.6 : 1,
+              tint: t ? 16769120 : void 0,
+            }),
           // 사방 불티는 무기 · 특수가 아닐 때만 (무기 타격은 멈춤 끝에 벤 방향 파편 — hitfeel.js)
           C.source === "weapon" || C.source === "special" || this.fx.burst("spark", T.body.x, T.body.y - T.body.h / 2, t ? 10 : 5, t ? 16769120 : 16777215)),
       C.shake && this.fx.shake(C.shake),

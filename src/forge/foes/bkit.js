@@ -263,14 +263,103 @@ export function read(e, A) {
 }
 // 점수로 고르기: opts = { 이름: 점수 } (0 이하 = 못 씀). 바로 전에 쓴 수는 점수를 깎아 같은 수만 되풀이하지 않는다
 export function choose(e, opts) {
-  const M = e.fz.mem, list = Object.entries(opts).filter(([, v]) => v > 0).map(([k, v]) => [k, k === M.lastPick ? v * 0.35 : k === M.lastPick2 ? v * 0.7 : v]);
+  //   같은 수는 최대 2번 연속 (세 번째는 점수 0) — 품질 계획 ③ 4-1
+  const M = e.fz.mem, list = Object.entries(opts).filter(([k, v]) => v > 0 && !(k === M.lastPick && k === M.lastPick2)).map(([k, v]) => [k, k === M.lastPick ? v * 0.35 : k === M.lastPick2 ? v * 0.7 : v]);
   if (!list.length) return null;
-  let t = list.reduce((a, [, v]) => a + v, 0) * Math.random();
-  for (const [k, v] of list) if ((t -= v) <= 0) return ((M.lastPick2 = M.lastPick), (M.lastPick = k), k);
-  return list[0][0];
+  let t = list.reduce((a, [, v]) => a + v, 0) * Math.random(), pick = list[0][0];
+  for (const [k, v] of list) if ((t -= v) <= 0) { pick = k; break; }
+  M.lastPick2 = M.lastPick, M.lastPick = pick;
+  return pick;
 }
 // 준비 동작을 한 박자 끌기 (미리 구른 사람 잡기): 준비 마지막 장에서 멈춰 dt초
 export function* delay(e, A, name, dt) {
   A.hold(name, 99);
   yield dt;
 }
+
+// ══ 무리 싸움 (품질 계획 ③ 3-1, 2026-12-04) ══
+//   공격 차례표 · 기다리는 동안 위협 · 협공(뒤로 돌기) · 부르기(끊으면 실패) · 서로 맞힘. 겁(우두머리가 죽음)은 core.think가 모든 몬스터에 건다
+const tnow = (e) => e.host.time.now / 1000;
+export const live = (o) => !!o && !o.dead && !o.removed && o.sprite?.active !== !1;
+// 동시에 덤비는 수: 근접 2 · 원거리 1. 정예는 자리가 차 있어도 받는다(먼저 갖는다) — 대신 일반은 정예 몫만큼 덜 받는다
+export const TURN_CAP = { melee: 2, ranged: 1 };
+export function turn(e, kind = "melee", hold = 2.4) {
+  const h = e.host, T = (h._turns ??= { melee: new Map(), ranged: new Map() }), m = T[kind], t = tnow(e);
+  for (const [o, until] of m) (!live(o) || until < t || !o.aggro) && m.delete(o);
+  if (m.has(e) || e.isElite || m.size < TURN_CAP[kind]) return m.set(e, t + hold), !0;
+  return !1;
+}
+export const free = (e, kind) => {
+  const T = e.host._turns;
+  T && (kind ? T[kind].delete(e) : (T.melee.delete(e), T.ranged.delete(e)));
+};
+// 차례를 기다리는 동안: 거리 keep 언저리에서 맴돌며 노려본다 (가끔 한 발 내딛는 시늉)
+export function* menace(e, A, o = {}) {
+  const M = e.fz.mem, keep = o.keep ?? 95, d = Math.abs(A.dx);
+  if ((M.mnT = (M.mnT ?? 0) - DT) <= 0) (M.mnT = 0.5 + Math.random() * 0.9), (M.mnS = Math.random() < 0.5 ? -1 : 1);
+  if (e.def.flying) {
+    A.play(o.move ?? "idle");
+    A.flyTo(A.p.cx + (Math.sign(e.cx - A.p.cx) || 1) * keep, A.p.body.y - (o.alt ?? 80), e.speed * 0.6);
+    A.face();
+  } else if (d < keep - 22) A.play(o.back ?? o.move ?? "move"), A.walk(-dirTo(A), e.speed * 0.5), A.face();
+  else if (d > keep + 35) A.play(o.move ?? "move"), A.walk(dirTo(A), e.speed * 0.6);
+  else if (M.mnS > 0 && M.mnT > 0.35) A.play(o.move ?? "move"), A.walk(dirTo(A) * (M.mnT > 0.6 ? 1 : -1), e.speed * 0.3), A.face();
+  else A.play(o.idle ?? "idle"), A.stop(), A.face();
+  yield 0;
+}
+// 협공: 플레이어 한쪽을 다른 몬스터가 막고 있으면 반대쪽(뒤)을 노린다. 돌려주는 값 = 플레이어 기준 내가 설 쪽 (±1)
+export function flankSide(e, A, reach = 80) {
+  const p = A.p, mine = Math.sign(e.cx - p.cx) || 1;
+  for (const o of e.host.enemies) {
+    if (o === e || !live(o) || !o.aggro || Math.abs(o.cx - p.cx) > reach || Math.abs(o.body.y - p.body.y) > 40) continue;
+    if ((Math.sign(o.cx - p.cx) || 1) === mine) return -mine;
+  }
+  return mine;
+}
+// 부르기: 무리마다 한 번. 예고 tele초 동안 맞으면(경직이든 피해든) 실패. 성공하면 근처 같은 무리를 깨우고, 없으면 o.spawn을 부른다
+//   o: anim · tele · sound · r 반경 · spawn id · n · onCall(성공 시)
+export function* callPack(e, A, o = {}) {
+  const h = e.host, key = o.key ?? `${e.opts?.camp ?? "z"}:${e.def.id}`, C = (h._packCalls ??= new Set());
+  if (C.has(key)) return !1;
+  C.add(key);
+  A.face(), A.stop(1);
+  const T = o.tele ?? 0.8, hp0 = e.hp, n0 = e._hitLog?.length ?? 0;
+  A.tele(T);
+  A.once(o.anim ?? "howl", o.fps);
+  o.sound && A.sound(o.sound, o.vol ?? 0.5);
+  armor(e, 0);
+  for (let t = 0; t < T; t += DT) {
+    if (e.hp < hp0 || (e._hitLog?.length ?? 0) > n0) return (e.fz.mem.callBroken = 1), !1;
+    yield 0;
+  }
+  let woke = 0;
+  for (const z of h.enemies) if (z !== e && live(z) && !z.aggro && z.def.id === (o.same ?? e.def.id) && Math.abs(z.cx - e.cx) < (o.r ?? 420)) (z.aggro = !0), woke++;
+  if (!woke && o.spawn) {
+    for (let k = 0; k < (o.n ?? 1); k++) {
+      const side = k % 2 ? -1 : 1, x = A.p.cx + side * (180 + k * 30);
+      const z = h.spawnEnemy(o.spawn, x, e.body.y - 4, { summoned: !0, noGold: !0, camp: e.opts?.camp, layer: e.opts?.layer });
+      z && ((z.aggro = !0), woke++, h.fx.burst("dust", z.cx, z.body.y - 2, 6, 0xb8b0a0));
+    }
+  }
+  o.onCall?.(woke);
+  return woke;
+}
+// 서로 맞힘: 돌·돌진이 다른 몬스터도 친다 (피해 = 내 공격력 × mult, 기본 30%). done: 이미 맞은 것 (한 번만)
+export function hitFoes(e, x, y, w, h, mult = 0.3, o = {}) {
+  const done = o.done ?? new Set();
+  let n = 0;
+  for (const t of e.host.enemies) {
+    if (t === e || done.has(t) || !live(t)) continue;
+    const b = t.body;
+    if (b.x + b.w / 2 < x || b.x - b.w / 2 > x + w || b.y < y || b.y - b.h > y + h) continue;
+    done.add(t), n++;
+    t.receive(Math.max(1, e.atk * mult), !1, { knock: o.knock ?? 1.2, dir: Math.sign(t.cx - e.cx) || 1, element: o.el ?? "phys", stagger: o.stagger ?? 0.9, source: "foe" });
+  }
+  return n;
+}
+// 쓴 기술 기록 (측정 도구 duel.mjs가 읽는다): 기술을 시작할 때 한 번
+export const used = (e, name) => {
+  const L = (e.fz.mem.used ??= []);
+  L.push(name);
+  L.length > 400 && L.shift();
+};

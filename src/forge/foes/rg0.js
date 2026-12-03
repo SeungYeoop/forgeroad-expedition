@@ -5,7 +5,7 @@ import { register } from "./core.js";
 import { pxSlime, pxSlimeMini } from "./pg0.js";
 import { slimeFx, splash, puddle, groundBelow } from "./slimefx.js";
 import { pxGoblin } from "./pgob.js";
-import { read, choose, armor, delay, ready, cool } from "./bkit.js";
+import { read, choose, armor, delay, ready, cool, turn, free, used, dirTo, menace, flankSide, callPack, hitFoes, live } from "./bkit.js";
 import { pxWolf, pxBoar, pxWasp, pxMandrake } from "./pgm2.js";
 import { pxOgre, pxCentaur } from "./pgl.js";
 
@@ -16,24 +16,24 @@ const SLIME = 0x7ae060;
 const hop = (e, dir, vx, vy) => ((e.body.vy = -vy), (e.body.vx = dir * vx), (e.facing = dir));
 const near = (e, A, w, h) => Math.abs(A.dx) < w && Math.abs(A.dy) < h;
 
-// ════ 풀잎 슬라임 ════ 통통 튀어 다가와 덮친다. 큰 것은 산성 덩이를 뱉고(맞은 자리엔 끈적한 웅덩이 = 느려짐),
-//   덮치고 착지하면 주변이 출렁 철퍽. 체력이 줄면 더 빨라지고, 큰 것은 터지면 작은 슬라임 둘로 갈라진다
-//   한 번 뛸 때: 웅크림(예비) → 공중(늘어남, 방울 뚝뚝) → 착지(납작 출렁 + 방울 튐)
+// ════ 풀잎 슬라임 ════ 무게와 거리 (품질 계획 ③ 4-3, 2026-12-04)
+//   깔아뭉개기: 납작 웅크렸다 높이 솟아 내 머리 위로 — 땅에 진 그림자 크기로 떨어질 자리를 읽는다 (0.45 / 0.15 / 0.8)
+//   통통 세 번: 좌우로 기우뚱하다 세 번 튀어 덮침, 세 번째만 높고 넓다 (0.35 / 0.1×3 / 0.9)
+//   점액 뱉기: 볼이 부풂 → 덩이가 떨어진 땅은 3초 미끌 (0.5 / — / 0.6)
+//   삼키기: 입이 크게 벌어짐 → 맞으면 0.8초 갇힘(때리면 빨리 나옴) → 뱉어냄 (0.6 / 0.2 / 1.3)
+//   반응: 크게 맞으면 옆으로 흘러내려 비킴 · 체력 30%: 둘로 갈라짐 (작은 것은 빠르고 약함)
+//   꼬마: 덮치기 · 통통 세 번(작게) · 흘러내림
 function slimeBrain(mini) {
   const S = mini ? 0.62 : 1;
   return function* (e, A) {
     const M = e.fz.mem, host = e.host;
-    const rage = () => e.hp < e.maxHp * 0.4;
-    const now = () => e.life;
-    M.atkT = now() + 0.6 + Math.random() * 0.6;
-    M.spitT = now() + 0.4 + Math.random() * 0.8;
     e.opts?.summoned && (M.seen = 1); // 갈라져 나온 것은 바로 덤빈다
     // 한 번 뛰기 (o.atk: 덮치기 자세 · o.skip: 웅크림 생략 · o.during: 공중에서 매 프레임 · o.land: 착지 순간)
     function* jump(dir, vx, vy, o = {}) {
       A.face(dir);
       if (!o.skip) {
         A.stop(1);
-        yield A.once("crouch", rage() ? 26 : void 0);
+        yield A.once("crouch", 26);
       }
       if (!A.ground) return;
       hop(e, dir, vx, vy);
@@ -45,7 +45,6 @@ function slimeBrain(mini) {
         o.during && o.during();
         yield 0;
       }
-      // 착지: 납작 → 출렁
       A.once("land");
       splash(host, e.cx, e.body.y, Math.round(3 + 4 * S), { dust: Math.round(2 + 3 * S) });
       A.sound("splat", 0.35 * S);
@@ -53,6 +52,177 @@ function slimeBrain(mini) {
       A.stop(0.85);
       yield o.wait ?? 0.14;
     }
+    // 땅 그림자 (높이 뛸 때만): 높이가 낮아질수록 커지고 짙어진다 — 떨어질 자리
+    const shadow = () => {
+      const g = host.add.ellipse(e.cx, e.body.y, 10, 4, 0x08100a, 0.25).setDepth((e.sprite?.depth ?? 10) - 0.2);
+      e.fz.temp.push(g);
+      let gy = groundBelow(host, e.cx, e.body.y, 260) ?? e.body.y;
+      return {
+        step() {
+          gy = groundBelow(host, e.cx, e.body.y - 4, 260) ?? gy;
+          const h = Math.max(0, gy - e.body.y), k = Math.max(0, 1 - h / 170);
+          g.setPosition(e.cx, gy - 1).setSize(14 + 30 * k * S, 3 + 4 * k).setAlpha(0.15 + 0.35 * k);
+        },
+        done: () => g.destroy(),
+      };
+    };
+    const landHit = (R, mult, knock) => e.playerInRect(e.cx - R, e.body.y - 16, R * 2, 16) && (e.hit(mult, !0, void 0, void 0, knock), !0);
+    // ── 깔아뭉개기 ──
+    function* slam() {
+      used(e, "slam");
+      A.face(), A.stop(1);
+      A.tele(0.45);
+      armor(e, 0.6);
+      yield A.once("flat");
+      if (!A.ground) return;
+      const p = A.p, tx = p.cx + (p.body.vx ?? 0) * 0.25, vy = 470, T = (2 * vy) / 1500;
+      const vx = Math.min(300, Math.abs(tx - e.cx) / T);
+      hop(e, Math.sign(tx - e.cx) || e.facing, vx, vy);
+      A.play("air");
+      A.sound("jump", 0.4);
+      splash(host, e.cx, e.body.y, 5);
+      const sh = shadow();
+      yield 0.06;
+      for (let t = 0; !A.ground && t < 2.2; t += DT) (sh.step(), A.play(e.body.vy > 0 ? "atk" : "air"), yield 0);
+      sh.done();
+      A.once("land", 10);
+      splash(host, e.cx, e.body.y, 14, { ring: 1.6, dust: 8, glow: 4 });
+      A.shake(2.2), A.sound("thud", 0.55);
+      puddle(host, e.cx, e.body.y, { scale: 1, dur: 1.8 });
+      let hit = !1;
+      for (let t = 0; t < 0.15; t += DT) (!hit && (hit = landHit(32, 1.3, 1.2)), yield 0);
+      A.stop(1);
+      yield 0.8; // 납작하게 퍼져 숨 고르기 (빈틈)
+      cool(e, "slam", 2.4, 3.4);
+    }
+    // ── 통통 세 번 ──
+    function* bounce3() {
+      used(e, "bounce3");
+      A.face(), A.stop(1);
+      A.tele(0.35);
+      armor(e, 1.4);
+      yield A.once("tilt");
+      for (let k = 0; k < 3; k++) {
+        const big = k === 2, dir = Math.sign(A.dx) || e.facing;
+        let hit = !1;
+        yield* jump(dir, (big ? 190 : 150) * S + Math.min(60, Math.abs(A.dx) * 0.3), (big ? 360 : 200) * (mini ? 0.85 : 1), {
+          skip: 1, atk: big, wait: 0.02,
+          land: () => {
+            big && (A.shake(1.4 * S), splash(host, e.cx, e.body.y, 10, { ring: 1.2 * S, dust: 5 }));
+          },
+        });
+        for (let t = 0; t < 0.1; t += DT) (!hit && (hit = landHit((big ? 30 : 20) * S, big ? 1 : 0.55, big ? 1 : 0.5)), yield 0);
+        k < 2 && (yield 0.08);
+      }
+      A.stop(1);
+      yield A.once("rec", 6) * 1.35; // 0.9초 빈틈
+      cool(e, "bounce3", 1.4, 2.2);
+    }
+    // ── 점액 뱉기 ──
+    function* spit() {
+      used(e, "spit");
+      A.face(), A.stop(1);
+      A.tele(0.5);
+      armor(e, 0.55);
+      A.once("spit", 10);
+      A.sound("blub", 0.35);
+      yield 0.5;
+      const p = A.p, ox = e.cx + e.facing * 15, oy = e.body.y - 12;
+      const tx = p.cx + (p.body.vx ?? 0) * 0.35, g = 520, T = Math.max(0.45, Math.min(0.85, Math.abs(tx - ox) / 220));
+      const vx = (tx - ox) / T, vy = (p.body.y - 6 - oy - 0.5 * g * T * T) / T;
+      splash(host, ox, oy, 2);
+      A.shoot({ sprite: "sl_glob", speed: 0, gravity: g, life: 3, radius: 5, trail: 0x8ee048 }, ox, oy, Math.atan2(vy, vx), 0.6, {
+        el: "poison",
+        opts: {
+          vx, vy,
+          onDone: (pr) => {
+            const gy = groundBelow(host, pr.x, pr.y, 48);
+            splash(host, pr.x, gy ?? pr.y, 8, { glow: 3 });
+            A.sound("splat", 0.4);
+            if (gy == null || e.dead) return;
+            // 미끌 웅덩이 3초 (피해 없음, 밟으면 얼음처럼 미끄러진다)
+            puddle(host, pr.x, gy, { scale: 1.2, dur: 3 });
+            A.zone(pr.x, gy, 40, 3, 0, { el: "poison", kind: "slick" });
+          },
+        },
+      });
+      yield 0.6;
+      cool(e, "spit", 2.6, 3.8);
+    }
+    // ── 삼키기 ──
+    function* gulp() {
+      used(e, "gulp");
+      A.face(), A.stop(1);
+      A.tele(0.6);
+      armor(e, 0.85);
+      yield A.once("gape");
+      A.once("lunge");
+      armor(e, 0.3);
+      e.body.vx = e.facing * 230;
+      A.sound("blub", 0.5);
+      let got = !1;
+      for (let t = 0; t < 0.2 && !got; t += DT) (got = e.playerInRect(e.facing > 0 ? e.cx : e.cx - 34, e.body.y - 26, 34, 26) && !A.p.iframes), yield 0;
+      A.stop(1);
+      if (got) {
+        // 갇힘: 0.8초 (공격 키를 누를 때마다 0.15초 빨리 나옴). 들어갈 때 한 번 아프고 독이 오른다
+        const p = A.p, inp = host.inp;
+        e.hit(0.8, !0, "poison", POIS(0.1, 2), 0);
+        A.play("gulp");
+        A.sound("splat", 0.6);
+        let left = 0.8, was = !0;
+        while (left > 0 && !e.dead && !p.dead) {
+          const pr = !!(inp?.attack || inp?.attackHeld);
+          pr && !was && (left -= 0.15, splash(host, e.cx, e.body.y - 10, 2));
+          was = pr;
+          p.body.x = e.cx, p.body.y = e.body.y - 1, p.body.vx = p.body.vy = 0;
+          p.stunT = Math.max(p.stunT, DT * 2);
+          p.sprite?.setAlpha(0.45);
+          left -= DT;
+          yield 0;
+        }
+        p.sprite?.setAlpha(1);
+        p.stunT = 0;
+        A.once("spitout");
+        splash(host, e.cx + e.facing * 10, e.body.y - 10, 10, { glow: 3 });
+        A.sound("splat", 0.7);
+        p.body.vx = e.facing * 280, p.body.vy = -230;
+        yield 0.3;
+      }
+      yield 1.3 * (got ? 0.8 : 1); // 입을 다물며 숨 고르기 (빗나가면 더 오래)
+      cool(e, "gulp", 2.8, 4);
+    }
+    // ── 반응: 크게 맞으면 옆으로 흘러내림 ──
+    function* flow() {
+      M.slide = 0;
+      used(e, "flow");
+      const dir = -Math.sign(A.dx) || 1;
+      A.once("flow");
+      armor(e, 0.3);
+      for (let t = 0; t < 0.28; t += DT) (e.body.vx = dir * 240 * (mini ? 1.15 : 1), A.ground && Math.random() < 0.4 && splash(host, e.cx, e.body.y, 1), yield 0);
+      A.stop(1);
+      A.face();
+      M.slid = 1; // 흘러내려 벌어진 거리 → 다음 수는 뱉기를 좋아한다
+      yield 0.15;
+      cool(e, "flow", 2.4, 3.4);
+    }
+    // ── 체력 30%: 둘로 갈라짐 ──
+    function* split() {
+      M.split = 1;
+      used(e, "split");
+      A.stop(1), A.face();
+      armor(e, 0.7);
+      A.sound("blub", 0.6);
+      yield A.once("split");
+      const hp = e.hp, x = e.cx, y = e.body.y;
+      splash(host, x, y - 8, 16, { ring: 1.6, dust: 6, glow: 8 });
+      for (const d of [-1, 1]) {
+        const z = host.spawnEnemy("gm_slime_mini", x + d * 10, y - 4, { summoned: !0, noGold: !0, camp: e.opts?.camp, layer: e.opts?.layer });
+        z && ((z.aggro = !0), (z.maxHp = z.hp = Math.max(3, Math.round(hp * 0.6))), (z.body.vx = d * 140), (z.body.vy = -220));
+      }
+      e.hp = 0;
+      e.die();
+    }
+    cool(e, "slam", 0.6, 1.2), cool(e, "bounce3", 0.2, 0.6), cool(e, "spit", 0.4, 1), cool(e, "gulp", 1.5, 2.5);
     for (;;) {
       // ── 평소: 숨쉬며 가끔 어슬렁 한 번 ──
       if (!e.aggro) {
@@ -81,64 +251,50 @@ function slimeBrain(mini) {
         yield 0;
         continue;
       }
-      const ax = Math.abs(A.dx), ay = Math.abs(A.dy), fast = rage() ? 1.35 : 1;
-      // ── 덮치기: 몸을 바짝 웅크렸다가 앞으로 날아들고, 착지하면 양옆으로 철퍽 ──
-      if (ax < (mini ? 52 : 76) && ay < 40 && now() >= M.atkT) {
-        A.face(), A.stop(1);
-        A.tele(mini ? 0.25 : 0.34);
-        yield A.once("wind");
-        M.hit = 0;
-        yield* jump(e.facing, (mini ? 185 : 235) * Math.min(1.2, fast), mini ? 205 : 245, {
-          atk: 1,
-          skip: 1,
-          wait: 0.05,
-          during: () => !M.hit && A.melee(mini ? 16 : 22, mini ? 14 : 20, 1, { knock: 0.7 }) && (M.hit = 1),
-          land: () => {
-            const R = mini ? 22 : 36;
-            splash(host, e.cx, e.body.y, mini ? 6 : 12, { ring: mini ? 0.8 : 1.4, dust: mini ? 3 : 6, glow: mini ? 2 : 4 });
-            A.shake(mini ? 0.6 : 1.4);
-            A.sound("thud", 0.3 * S);
-            !mini && puddle(host, e.cx, e.body.y, { scale: 0.9, dur: 1.6 });
-            !M.hit && e.playerInRect(e.cx - R, e.body.y - 14, R * 2, 14) && ((M.hit = 1), e.hit(0.5, !0, void 0, void 0, 0.6));
-          },
-        });
-        yield A.once("rec", rage() ? 18 : void 0);
-        M.atkT = now() + (1.1 + Math.random() * 0.6) / fast;
+      if (M.slide && ready(e, "flow")) {
+        yield* flow();
         continue;
       }
-      // ── 산성 뱉기 (큰 것만): 앞쪽이 부풀어 모았다가 퉤! → 포물선 → 맞은 자리에 끈적한 웅덩이 ──
-      if (!mini && ax > 90 && ax < 230 && ay < 90 && now() >= M.spitT) {
-        A.face(), A.stop(1);
-        A.once("spit");
-        A.sound("blub", 0.35);
-        yield 4 / 14;
-        const p = A.p, ox = e.cx + e.facing * 15, oy = e.body.y - 12;
-        const tx = p.cx + (p.body.vx ?? 0) * 0.35, g = 520, T = Math.max(0.45, Math.min(0.85, Math.abs(tx - ox) / 220));
-        const vx = (tx - ox) / T, vy = (p.body.y - 6 - oy - 0.5 * g * T * T) / T;
-        splash(host, ox, oy, 2);
-        A.shoot({ sprite: "sl_glob", speed: 0, gravity: g, life: 3, radius: 5, trail: 0x8ee048 }, ox, oy, Math.atan2(vy, vx), 0.6, {
-          el: "poison",
-          st: { type: "chill", chance: 1, dur: 1.5, power: 0.4 },
-          opts: {
-            vx, vy,
-            onDone: (pr) => {
-              const gy = groundBelow(host, pr.x, pr.y, 48);
-              splash(host, pr.x, gy ?? pr.y, 8, { glow: 3 });
-              A.sound("splat", 0.4);
-              if (gy == null || e.dead) return;
-              puddle(host, pr.x, gy, { scale: 1.1, dur: 3.2 });
-              A.zone(pr.x, gy, 34, 3.2, 0.08, { el: "poison", st: { type: "chill", chance: 1, dur: 1.2, power: 0.4 }, kind: "slime" });
-            },
-          },
-        });
-        yield 2 / 14 + 0.25;
-        M.spitT = now() + (2.8 + Math.random() * 1.6) / fast;
-        M.atkT = Math.max(M.atkT, now() + 0.4);
+      M.slide = 0;
+      const c = read(e, A);
+      if (!mini && !M.split && c.hp < 0.3) return yield* split();
+      const close = c.ay < 40;
+      const pick = choose(e, {
+        slam: !mini && close && c.d < 170 && ready(e, "slam") ? 2.6 + (c.pBack ? 1 : 0) + (c.d < 40 ? 1 : 0) : 0,
+        bounce3: close && c.d < (mini ? 110 : 150) && ready(e, "bounce3") ? (c.d < 40 && !mini ? 1 : 1.6) : 0,
+        spit: !mini && c.d > 60 && c.d < 240 && c.ay < 90 && ready(e, "spit") ? 2 + (c.d > 140 || M.slid ? 2.5 : 0) : 0,
+        gulp: !mini && close && c.d < 62 && ready(e, "gulp") ? 2.4 + (c.pStun || c.pCast || c.pAtk ? 2 : 0) : 0,
+        pounce: mini && close && c.d < 60 && ready(e, "pounce") ? 3 : 0,
+      });
+      const kind = pick === "spit" ? "ranged" : "melee";
+      if (pick && !turn(e, kind)) {
+        // 차례가 아니다: 거리를 두고 제자리에서 출렁이며 노려본다 (가끔 작게 뛰어 자리를 고친다)
+        const d = Math.abs(A.dx);
+        if (d < 70 || d > 160) yield* jump(d < 70 ? -dirTo(A) : dirTo(A), 70 * S, 120, { wait: 0.3 });
+        else (A.play("idle"), A.stop(), A.face(), yield 0.25);
         continue;
       }
-      // ── 쫓아가기: 크고 작은 뜀을 섞어서 (가끔 크게 한 번) ──
-      const big = Math.random() < 0.22, r = 0.85 + Math.random() * 0.3;
-      yield* jump(Math.sign(A.dx) || 1, e.speed * fast * r * (big ? 1.25 : 1), (mini ? 185 : 220) * r * (big ? 1.3 : 1), { wait: (0.08 + Math.random() * 0.18) / fast });
+      pick && pick !== "flow" && (M.slid = 0);
+      if (pick === "slam") yield* slam();
+      else if (pick === "bounce3") yield* bounce3();
+      else if (pick === "spit") yield* spit();
+      else if (pick === "gulp") yield* gulp();
+      else if (pick === "pounce") {
+        used(e, "pounce");
+        A.face(), A.stop(1);
+        A.tele(0.32);
+        yield A.once("wind", 12);
+        let hit = !1;
+        yield* jump(e.facing, 190, 210, { atk: 1, skip: 1, wait: 0.05, during: () => !hit && (hit = A.melee(16, 14, 1, { knock: 0.7 })) });
+        yield A.once("rec", 10) * 1.2;
+        cool(e, "pounce", 1, 1.6);
+      } else {
+        // 쫓아가기: 크고 작은 뜀을 섞어서
+        const big = Math.random() < 0.22, r = 0.85 + Math.random() * 0.3, d = Math.abs(A.dx);
+        if (d < 46) (A.play("idle"), A.stop(), A.face(), yield 0.15);
+        else yield* jump(dirTo(A), e.speed * r * (big ? 1.25 : 1), (mini ? 185 : 220) * r * (big ? 1.3 : 1), { wait: 0.08 + Math.random() * 0.18 });
+      }
+      free(e);
     }
   };
 }
@@ -149,9 +305,11 @@ const slimeArt = (spec) => ({
     !e.body.onGround && Math.random() < dt * 7 && slimeFx(e.host).burst("sl_fine", e.cx + (Math.random() - 0.5) * 14 * (spec.fw / 64), e.body.y - 2, 1, 0xffffff);
   },
   // 맞으면 젤리가 튄다
-  damage(e, dmg) {
+  damage(e, dmg, C) {
     splash(e.host, e.cx, e.body.y - spec.h * 0.6, spec.fw > 50 ? 6 : 4);
     e.fA?.sound("splat", 0.3);
+    // 크게 맞음(최대 체력 16% 이상 · 강타) → 다음 수로 옆으로 흘러내린다
+    e.fz && (dmg >= e.maxHp * 0.16 || C?.heavy) && (e.fz.mem.slide = 1);
     return dmg;
   },
 });
@@ -164,7 +322,8 @@ register("gm_slime", {
     splash(host, x, y - 8, 16, { ring: 1.6, dust: 6, glow: 8 });
     puddle(host, x, y, { scale: 1.2, dur: 5 });
     A.sound("splat", 0.6);
-    if (e.opts.summoned) return;
+    // 30%에서 이미 갈라졌으면(split) 다시 갈라지지 않는다 — 한 방에 죽었을 때만 여기서
+    if (e.opts.summoned || e.fz?.mem.split) return;
     for (const d of [-1, 1]) {
       const z = host.spawnEnemy("gm_slime_mini", x + d * 10, y - 4, { summoned: !0, noGold: !0 });
       z && ((z.aggro = !0), (z.body.vx = d * 120), (z.body.vy = -200));

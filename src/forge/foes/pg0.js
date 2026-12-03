@@ -183,8 +183,26 @@ export function slimeFrame(p = {}) {
   }
   // 침 뱉기: 앞쪽 부푼 곳에 모인 산성 덩이
   if (bg > 0.3) C.ell(cx + rx * 0.8, cy + ry * 0.05, 2.6 * bg * k, 2.2 * bg * k, 0x8ee048, true).over(cx + rx * 0.74, cy - ry * 0.08, 0xe8ffb0);
+  // ── 입 (삼키기): 앞쪽이 크게 벌어진 어두운 구멍 + 위아래로 늘어진 점액 줄 · 안쪽 그늘 ──
+  const gp = p.gape ?? 0;
+  if (gp > 0.05) {
+    const mx = X(10 + gp * 4), my = Y(5.5 + gp * 1.5), mrx = (3 + gp * 7) * k, mry = (0.8 + gp * 4.2) * k * Math.max(0.8, sq);
+    C.ell(mx, my, mrx + 1, mry + 1, JL[1], true);
+    C.ell(mx, my, mrx, mry, 0x0c1e14, true);
+    C.ell(mx - mrx * 0.2, my + mry * 0.4, mrx * 0.6, mry * 0.4, 0x163424, true); // 목구멍 안쪽 반사
+    // 위아래로 늘어진 점액 두 가닥 (가운데는 비어 있다)
+    for (const fx of [-0.45, 0.35]) { const xx = Math.round(mx + fx * mrx), top = Math.round(my - mry * 0.9), len = Math.round(mry * (fx < 0 ? 0.9 : 0.6)); for (let j = 0; j <= len; j++) C.px(xx, top + j, j < len ? JL[2] : JL[3]); }
+    C.line(mx - mrx * 0.9, my - mry * 0.9, mx + mrx * 0.8, my - mry * 1.05, JL[4]); // 윗입술 윤기
+    C.line(mx - mrx * 0.7, my + mry * 1.05, mx + mrx * 0.6, my + mry * 0.95, JL[3]); // 아랫입술
+  }
+  // 삼킨 것 (가두는 중): 배 속에 어두운 사람 그림자
+  if (p.gulp) {
+    const gx = X(1), gy = Y(1);
+    C.ell(gx, gy - 4 * k, 3 * k, 3 * k, 0x1a3a26, true).ell(gx, gy + 3 * k, 4 * k, 6 * k, 0x1a3a26, true);
+    C.line(gx - 4 * k, gy, gx - 8 * k, gy - 5 * k, 0x1a3a26, 2).line(gx + 4 * k, gy, gx + 9 * k, gy + 2 * k, 0x1a3a26, 2);
+  }
   // ── 눈: 홈 속 째진 빛 (부릅뜨면 크고 밝게, 감으면 가는 선) ──
-  const ey = Y(-2), bl = p.blink ?? 0, wd = p.wide ?? 0;
+  const ey = Y(-2 - gp * 3), bl = p.blink ?? 0, wd = p.wide ?? 0;
   for (const [ex, sz] of [[6, 1], [12.5, 0.8]]) {
     const xx = X(ex), z = sz * Math.max(0.7, k), kk = Math.max(0.7, k);
     C.ell(xx, ey, (2.8 + wd * 0.5) * z, (1.7 + wd * 0.8) * kk, JL[0], true);
@@ -216,6 +234,10 @@ function slimeSpec(k) {
     anims: {
       idle: [8, 10], move: [6, 12], alert: [5, 12, !1], crouch: [3, 18, !1], air: [3, 12], land: [4, 18, !1],
       wind: [4, 12, !1], atk: [3, 14], spit: [6, 14, !1], hurt: [3, 14, !1], rec: [4, 12, !1],
+      // 결투 (품질 계획 ③ 3-2): 깔아뭉개기 준비(납작) · 통통 세 번 준비(기우뚱) · 삼키기(입) · 가둠 · 뱉어냄
+      //   · 흘러내려 비킴 · 갈라짐 · 지침 · 비틀거림 · 퍼짐(엉덩방아)
+      flat: [5, 11, !1], tilt: [4, 11, !1], gape: [5, 9, !1], lunge: [3, 14, !1], gulp: [4, 8], spitout: [4, 12, !1],
+      flow: [4, 14, !1], split: [6, 10, !1], tired: [6, 7], stagger: [5, 7, !1], down: [6, 6, !1],
     },
     px(nm, f, n) {
       const t = f / n, P = { scale: k };
@@ -230,6 +252,17 @@ function slimeSpec(k) {
       if (nm === "spit") Object.assign(P, { sq: [1.04, 1.1, 1.16, 1.18, 0.9, 0.98][f], bulge: [0.2, 0.5, 0.8, 1, 0.15, 0][f], lean: [0, -0.2, -0.35, -0.45, 0.8, 0.2][f], wide: f < 4 ? 1 : 0, rip: f });
       if (nm === "hurt") Object.assign(P, { sq: [0.66, 1.14, 0.92][f], hurt: f === 0, blink: 1, lean: [-0.7, 0.3, -0.1][f], rip: f * 3 });
       if (nm === "rec") Object.assign(P, { sq: [0.78, 1.08, 0.96, 1][f], rip: f * 2 });
+      if (nm === "flat") Object.assign(P, { sq: [0.84, 0.7, 0.6, 0.56, 0.54][f], lean: -0.1 * f, wide: f >= 2 ? 1 : 0, rip: f * 1.5 });
+      if (nm === "tilt") Object.assign(P, { sq: [0.95, 0.92, 0.95, 0.88][f], lean: [-0.7, 0.6, -0.8, 0.2][f], wide: 1, rip: f * 2.2 });
+      if (nm === "gape") Object.assign(P, { sq: [1.02, 1.1, 1.18, 1.22, 1.24][f], gape: [0.2, 0.45, 0.7, 0.9, 1][f], lean: [-0.1, -0.25, -0.4, -0.5, -0.55][f], wide: 1, rip: f });
+      if (nm === "lunge") Object.assign(P, { sq: [1.05, 0.98, 0.94][f], gape: [1, 0.9, 0.6][f], lean: [0.9, 1.2, 0.9][f], wide: 1, rip: f * 2 });
+      if (nm === "gulp") Object.assign(P, { sq: [1.16, 1.2, 1.14, 1.18][f], gulp: 1, lean: [0.1, -0.1, 0.15, -0.05][f], blink: f === 2 ? 1 : 0, rip: f * 2.5 });
+      if (nm === "spitout") Object.assign(P, { sq: [1.2, 0.86, 0.92, 1][f], gape: [0.3, 1, 0.6, 0.1][f], lean: [-0.3, 0.9, 0.4, 0][f], rip: f * 2 });
+      if (nm === "flow") Object.assign(P, { sq: [0.7, 0.52, 0.5, 0.74][f], lean: [0.6, 1.3, 1.4, 0.4][f], blink: f > 0 && f < 3 ? 1 : 0, rip: f * 2 });
+      if (nm === "split") Object.assign(P, { sq: [1, 0.8, 1.15, 0.7, 1.2, 0.6][f], lean: [0, -0.6, 0.6, -0.9, 0.9, 0][f], wide: 1, hurt: f === 5, rip: f * 3 });
+      if (nm === "tired") Object.assign(P, { sq: 0.72 + Math.sin(t * T) * 0.04, lean: 0.15, blink: f % 3 === 0 ? 1 : 0.7, rip: t * T });
+      if (nm === "stagger") Object.assign(P, { sq: [0.7, 1.18, 0.82, 1.08, 0.96][f], lean: [-0.9, 0.7, -0.5, 0.3, 0][f], blink: 1, rip: f * 3 });
+      if (nm === "down") Object.assign(P, { sq: [0.62, 0.48, 0.46, 0.47, 0.6, 0.85][f], lean: [-0.5, -0.2, 0, 0.1, 0, 0][f], blink: f < 4 ? 1 : 0, rip: f * 1.4 });
       return slimeFrame(P);
     },
   };

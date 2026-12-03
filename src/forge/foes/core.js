@@ -377,6 +377,9 @@ function actions(e) {
     // 예고: 준비 동작 시간만 잡는다. 바닥 빨간 경고(o.bar)는 그리지 않는다 (2026-11-28 사용자 요청)
     tele(dur, o = {}) {
       e.fz.teleT = dur;
+      // 예고 기록 (측정 도구가 "예고 없이 들어온 피해"를 가린다)
+      e.fz.teleAt = host.time.now / 1000;
+      e.fz.teleDur = dur;
       // 준비 시작 순간 몸에 아주 짧은 흰 번쩍임 (그림 색조는 건드리지 않고 위에 빛만 얹는다)
       if (e.sprite?.visible) {
         const f = host.add.image(e.cx, e.cy, "vx_glow").setBlendMode(R.zt.BlendModes.ADD).setTint(0xfff4e0).setDepth((e.sprite.depth ?? 10) + 0.1).setScale(Math.max(0.5, (e.sprite.displayHeight ?? 32) / 48)).setAlpha(0.55);
@@ -447,7 +450,7 @@ export function updateZones(host, dt) {
     z.t -= dt;
     z.cd -= dt;
     z.fxT -= dt;
-    if (z.kind === "slime") {
+    if (z.kind === "slime" || z.kind === "slick") {
       // 슬라임 웅덩이: 가끔 초록 거품이 올라온다
       if (z.fxT <= 0) (z.fxT = 0.14), host.fx.burst("glow", z.x + (Math.random() - 0.5) * z.w * 0.8, z.y - 2, 1, 0x7ad040), Math.random() < 0.4 && host.fx.burst("rise", z.x + (Math.random() - 0.5) * z.w * 0.8, z.y - 3, 1, 0xc8ff90);
     } else if (z.fxT <= 0) {
@@ -456,7 +459,10 @@ export function updateZones(host, dt) {
       host.fx.burst("glow", z.x + (Math.random() - 0.5) * z.w, z.y - 2, 1, z.kind === "fire" ? 0xff7a20 : ice ? 0x9ad8ff : sand ? 0xe0b870 : 0xa0ff60);
       Math.random() < 0.5 && host.fx.burst("rise", z.x + (Math.random() - 0.5) * z.w, z.y - 4, 1, ice ? 0xe8f8ff : sand ? 0xf0d8a0 : 0xffc040);
     }
-    if (!p.dead && z.cd <= 0 && Math.abs(p.cx - z.x) < z.w / 2 + 4 && Math.abs(p.body.y - z.y) < 14) {
+    // 미끌 웅덩이: 피해 없이 밟는 동안 얼음처럼 미끄러진다
+    if (z.kind === "slick") {
+      !p.dead && p.body.onGround && Math.abs(p.cx - z.x) < z.w / 2 && Math.abs(p.body.y - z.y) < 10 && host.surfaceFlags && (host.surfaceFlags.ice = !0);
+    } else if (!p.dead && z.cd <= 0 && Math.abs(p.cx - z.x) < z.w / 2 + 4 && Math.abs(p.body.y - z.y) < 14) {
       z.cd = 0.5;
       host.hurtPlayer({ dmg: z.atk * z.mult, element: z.el, status: z.st, knock: 0.3, dir: p.cx < z.x ? -1 : 1, melee: !1, srcX: z.x });
     }
@@ -500,6 +506,17 @@ export function think(e, dt) {
   fz.anim.t += dt * ts;
   fz.teleT > 0 && (fz.teleT -= dt);
   s.tick && s.tick(e, e.fA, dt);
+  // 겁: 우두머리(정예)가 죽어 3초 도망 — 하던 생각은 버리고 끝나면 처음부터 (품질 계획 ③ 4-5)
+  if (e._fearT > 0) {
+    e._fearT -= dt;
+    fleeStep(e, e.fA, dt);
+    if (e._fearT <= 0) {
+      for (const t of fz.temp) t.active && t.destroy();
+      (fz.temp = []), (fz.gen = null), (fz.wait = 0.1), (fz.teleT = 0);
+      e.facing = Math.sign(e.host.player.cx - e.cx) || 1;
+    }
+    return "foe";
+  }
   // 영역 밖으로 나간 플레이어를 놓쳤다: 집으로 돌아간다 (다시 알아채면 그만두고 싸운다)
   if (e._home) {
     if (e.aggro) e._home = null;
@@ -622,8 +639,23 @@ export function damage(e, dmg, C) {
   }
   return s?.damage ? s.damage(e, dmg, C) : dmg;
 }
+// 도망 한 걸음: 플레이어 반대쪽으로 (나는 것은 위로도)
+function fleeStep(e, A, dt) {
+  const away = -Math.sign(A.dx) || 1;
+  if (e.def.flying) A.play("move"), A.flyTo(e.cx + away * 120, e.host.player.body.y - 110, e.speed * 1.1);
+  else A.ground && (A.play("move"), A.walk(away, e.speed * 1.15));
+  e.facing = away;
+}
+// 우두머리(정예)가 죽으면 가까운 일반 몬스터 30%가 3초 겁먹고 도망친다
+function scare(e) {
+  for (const o of e.host.enemies) {
+    if (o === e || o.dead || o.isElite || !o.def.foe || !o.aggro || !o.fz || Math.abs(o.cx - e.cx) > 420) continue;
+    Math.random() < 0.3 && (o._fearT = 3);
+  }
+}
 export function onDie(e) {
   const s = SPECS[e.def.id];
+  (e.isElite || s?.leader) && !e.opts?.summoned && scare(e);
   if (e.fz) for (const t of e.fz.temp) t.active && t.destroy();
   s?.die && s.die(e, e.fA ?? actions(e));
 }

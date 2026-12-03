@@ -1,11 +1,12 @@
-// 1:1 결투 측정: 몬스터 한 마리를 플레이어 앞에 세우고, 봇이 싸우는 동안 기록한다
-//   node --import ./tools/json-hook.mjs tools/duel.mjs [몬스터id=gm_goblin] [방식=mash|dodge|idle] [초=20] [반복=3] [사진폴더]
-//   mash  = 붙어서 계속 베기 · dodge = 몬스터가 준비 동작에 들어가면 회피(Shift) 뒤 반격 · idle = 가만히 서서 맞기만
-//   기록: 처치 시간, 내 타격 수, 몬스터 경직 수, 몬스터가 공격을 끝까지 해낸 수, 내가 받은 피해(최대 체력 대비 %), 동작 흐름
+// 1:1 결투 측정 (품질 계획 ③ 4-7): 몬스터 한 마리를 플레이어 앞에 세우고 봇이 싸운다. 화면을 그리지 않고 게임 시간만 빠르게 돌린다
+//   node tools/duel.mjs [몬스터id=gm_goblin] [봇=both|dodge|mash] [판=100] [최대초=60]
+//   dodge = 잘 피하는 봇 (예고를 보고 공격이 닿을 때 구르고, 빈틈에 때림) · mash = 붙어서 마구 베기만
+//   판마다: 싸움 길이(게임 초) · 받은 피해(최대 체력 대비 %, 맞으면 바로 채움) · 쓴 기술(mem.used) · 예고 없이 들어온 피해 수
+//   합격 기준(일반 / 정예): 길이 7~16 / 20~45초 · dodge 피해 0~15 / 5~25% · mash 35~80 / 80%+ · 기술 4+ / 6+ · 같은 기술 비중 ≤40 / 30% · 예고 없는 피해 0
+//   ZONE=구역 (없으면 도감의 사는 구역) · OUT=결과 json · TEST_URL
 import fs from "node:fs";
 const url = process.env.TEST_URL || "http://localhost:5173/";
-const [fid = "gm_goblin", mode = "mash", secs = "20", reps = "3", shots = ""] = process.argv.slice(2);
-shots && fs.mkdirSync(shots, { recursive: true });
+const [fid = "gm_goblin", modeArg = "both", nArg = "100", secArg = "60"] = process.argv.slice(2);
 const created = await (await fetch(`http://127.0.0.1:${process.env.CDP ?? 9333}/json/new?` + encodeURIComponent(url), { method: "PUT" })).json();
 const ws = new WebSocket(created.webSocketDebuggerUrl);
 await new Promise((r) => (ws.onopen = r));
@@ -15,89 +16,168 @@ ws.onmessage = (ev) => {
   const d = JSON.parse(ev.data);
   if (d.id) (pend.get(d.id)?.(d), pend.delete(d.id));
   else if (d.method === "Runtime.exceptionThrown") errors.push(d.params.exceptionDetails.exception?.description?.slice(0, 400));
-  else if (d.method === "Runtime.consoleAPICalled" && (d.params.type === "warning" || d.params.type === "error")) { const t = d.params.args.map((a) => a.value ?? a.description ?? "").join(" "); /foe|brain|model|Error/.test(t) && errors.push(t.slice(0, 300)); }
+  else if (d.method === "Runtime.consoleAPICalled" && d.params.type === "error") errors.push(d.params.args.map((a) => a.value ?? a.description ?? "").join(" ").slice(0, 300));
 };
 const send = (m, p = {}) => new Promise((r) => { const k = ++id; pend.set(k, r); ws.send(JSON.stringify({ id: k, method: m, params: p })); });
-const ev = async (e) => { const r = await send("Runtime.evaluate", { expression: e, awaitPromise: true, returnByValue: true }); return r.result?.result?.value ?? r.result?.exceptionDetails?.exception?.description; };
+const ev = async (e) => { const r = await send("Runtime.evaluate", { expression: e, awaitPromise: true, returnByValue: true }); return r.result?.exceptionDetails ? "ERR " + r.result.exceptionDetails.exception?.description?.slice(0, 500) : r.result?.result?.value; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const pct = (a, k) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * k))] : 0; };
+const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 try {
   await send("Runtime.enable");
   await send("Page.bringToFront");
   await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
   for (let i = 0; i < 160 && !(await ev("!!window.__game")); i++) await sleep(500);
   await sleep(9000);
-  await ev('window.__game.scene.start("Run")');
-  for (let i = 0; i < 240; i++) { await sleep(300); if (await ev("!!(window.__run && window.__run.player && !window.__run.frLoad && window.__run.hud && window.__run.hud())")) break; }
-  for (let i = 0; i < 240 && (await ev("!!(window.__run.frLoad || window.__run.frTravel || window.__run.traveling)")); i++) await sleep(500);
-  await sleep(2500);
-  // 몬스터가 사는 구역으로 옮겨 간다 (다른 구역 몬스터는 엔진 정의 · 그림이 없어 소환이 안 됨). ZONE=구역id 로 직접 줄 수도 있다
+  await ev('window.__devUnlock = 1; window.__game.scene.stop("Title"); window.__game.scene.start("Run")');
+  for (let i = 0; i < 240; i++) { await sleep(500); if (await ev("!!(window.__run && window.__run.player && !window.__run.frLoad && window.__run.world && window.__run.hud && window.__run.hud())")) break; }
+  await sleep(2000);
   const zone = process.env.ZONE ?? (await import("../src/forge/bestiary.js")).ALL_FOES.find((m) => m.id === fid)?.zone ?? "g1_0";
   await ev(`(() => { window.__FG.travel(window.__run, ${JSON.stringify(zone)}, "L"); return 1; })()`);
   for (let i = 0; i < 400; i++) { await sleep(250); if (await ev("!window.__run.frLoad && !window.__run.zoneBusy")) break; }
   await sleep(2500);
-  console.log("zone", zone);
-  // 봇 설치: 입력을 덮어쓴다
-  await ev(`(() => {
-    const sc = window.__run, p = sc.player;
-    window.__duel = { mode: ${JSON.stringify(mode)} };
-    if (!sc.__origRI) sc.__origRI = sc.readInput;
+  // 봇 · 기록 설치. 게임 고리를 재우고 장면 갱신(sys.step)만 직접 돌린다 (그리기 없음)
+  console.log("setup", await ev(`(() => {
+    const sc = window.__run, p = sc.player, G = window.__game;
+    G.loop.sleep();
+    const D = (window.__duel = { tm: performance.now(), px: p.body.x, py: p.body.y });
+    sc.__origRI ??= sc.readInput;
+    const tnow = () => sc.time.now / 1000;
     sc.readInput = function () {
       sc.__origRI.call(this);
-      const D = window.__duel, h = this.inp, e = D.e;
-      h.left = h.right = !1; h.attackHeld = !1; h.dash = !1; h.jump = !1; h.special = !1; h.skills = [!1, !1, !1, !1];
-      if (!e || e.dead || D.mode === "idle") return;
-      const dx = e.cx - p.cx, ad = Math.abs(dx);
-      p.facing = Math.sign(dx) || 1;
-      const an = e.fz?.anim?.name ?? "";
-      const winding = e.fz && e.fz.teleT > 0;
-      if (D.mode === "dodge" && winding && ad < 90 && !D.dodged) { D.dodged = 1; h.dash = !0; dx > 0 ? (h.right = !0) : (h.left = !0); return; }
-      winding || (D.dodged = 0);
-      if (ad > 30) dx > 0 ? (h.right = !0) : (h.left = !0);
-      ad < 48 && (h.attackHeld = !0);
+      const h = this.inp, e = D.e;
+      h.left = h.right = !1; h.attackHeld = h.attack = !1; h.dash = h.jump = !1; h.special = !1; h.skills = [!1, !1, !1, !1]; h.interact = !1;
+      if (!e || e.dead || !D.mode) return;
+      const dx = e.cx - p.cx, ad = Math.abs(dx), ady = Math.abs(e.body.y - p.body.y), dir = Math.sign(dx) || 1;
+      const go = (s) => (s > 0 ? (h.right = !0) : (h.left = !0));
+      if (D.mode === "dodge") {
+        // 잘 피하는 봇: 판정이 닿기 직전에 구른다 (아래 playerInRect 훅 = 판정 한 프레임 앞, 사람이 예고를 보고 누르는 것에 해당)
+        //   투사체는 다가와 닿기 직전에. 예고 중에는 휘두르지 않아 구를 수 있게 남겨 두고, 빈틈에만 때린다
+        const fz = e.fz ?? {}, an = fz.anim?.name ?? "";
+        for (const q of sc.projectiles.list) if (q.active && q.owner === "enemy" && Math.hypot(q.x - p.cx, q.y - p.cy) < 26 + (q.radius ?? 5) + Math.hypot(q.vx ?? 0, q.vy ?? 0) * 0.05) D.dodge(-dir);
+        const busy = (fz.teleT ?? 0) > 0 || /^(wind|atk|leap|charge|dive|aim|scrape|rear|stomp|spit|gape|flat|tilt)/.test(an);
+        p.facing = dir;
+        if (busy && ad < 80) go(-dir);
+        else if (ad > 34) go(dir);
+        ad < 52 && ady < 50 && !busy && (h.attackHeld = !0);
+        e.def.flying && ad < 52 && ady > 30 && ady < 110 && !busy && ((h.jump = !0), (h.attackHeld = !0));
+      } else {
+        p.facing = dir;
+        if (ad > 30) go(dir);
+        ad < 52 && (h.attackHeld = !0);
+        e.def.flying && ad < 60 && ady > 30 && ady < 110 && (h.jump = !0);
+      }
     };
-    // 기록 훅
-    if (!sc.__origHT) {
-      sc.__origHT = sc.hitTarget;
-      sc.hitTarget = function (T, C) { const D = window.__duel; if (D.e && T === D.e && D.rec) { D.rec.hits++; D.rec.stg += C.stagger ?? 0; } return sc.__origHT.call(this, T, C); };
-      p.__origHurt = p.hurt;
-      p.hurt = function (S) { const D = window.__duel; const before = this.hp; p.__origHurt.call(this, S); if (D.rec && this.hp < before) { D.rec.taken.push(Math.round(((before - this.hp) / this.maxHp) * 1000) / 10); this.hp = this.maxHp; } };
+    // 구르기를 바로 시작 (엔진 대시와 같은 값)
+    D.dodge = (dirX) => {
+      if (p.dashCd > 0 || p.weapons.inActive() || p.hurtT > 0 || p.dashT > 0) return;
+      p.dashT = 0.16; p.dashDir = dirX; p.facing = dirX;
+      p.dashCd = p.stats.dashCd * Math.max(0.35, 1 - (p.run?.dashCdr ?? 0));
+      p.iframes = Math.max(p.iframes, p.stats.dashIframes + (p.run?.dashIframes ?? 0));
+      p.dashFollowT = 0; p.weapons.interrupt();
+      D.rec && D.rec.dodges++;
+    };
+    sc.__origHT ??= sc.hitTarget;
+    p.__origHurt ??= p.hurt;
+    p.hurt = function (S) {
+      const R = D.rec, before = this.hp;
+      p.__origHurt.call(this, S);
+      if (!R || this.hp >= before) return;
+      const lost = ((before - this.hp) / this.maxHp) * 100;
+      R.taken += lost;
+      const e = D.e, fz = e?.fz;
+      if (S?.attacker === e && fz) { const dt = tnow() - (fz.teleAt ?? -99); (dt < 0.22 || dt > 4) && R.untele.push((fz.anim?.name ?? "?") + "@" + dt.toFixed(2)); }
+      this.hp = this.maxHp;
+    };
+    return JSON.stringify({ pmax: p.maxHp, atk: Math.round(p.stats.atk), dashCd: p.stats.dashCd, dashIfr: p.stats.dashIframes });
+  })()`));
+  const fightSrc = (mode, maxSec) => `(() => {
+    const sc = window.__run, p = sc.player, D = window.__duel;
+    for (const e of sc.enemies) e.remove?.();
+    sc.enemies.length = 0;
+    sc._turns = null; sc._packCalls = null; sc._foeZones && (sc._foeZones.length = 0);
+    for (const q of sc.projectiles.list) q.active && q.owner === "enemy" && (q.life = 0);
+    p.hp = p.maxHp; p.statuses?.clear?.();
+    // 판마다 처음 자리에서 (앞 판의 봇 움직임으로 끝까지 밀려나 있지 않게)
+    p.body.x = D.px; p.body.y = D.py; p.body.vx = p.body.vy = 0; p.stunT = 0; p.iframes = 0; p.sprite?.setAlpha(1);
+    for (let k = 0; k < 20; k++) (D.tm += 1000 / 60), sc.sys.step(D.tm, 1000 / 60);
+    const e = sc.spawnEnemy(${JSON.stringify(fid)}, p.cx + 150, p.body.y - 4);
+    if (!e) return "spawn failed";
+    e.aggro = !0;
+    D.e = e; D.mode = ${JSON.stringify(mode)};
+    D.rec = { taken: 0, untele: [], dodges: 0 };
+    // 판정 한 프레임 앞 훅 (dodge 봇): 몬스터가 플레이어를 맞히려는 순간
+    const EP = Object.getPrototypeOf(e);
+    if (!EP.__pir) {
+      EP.__pir = EP.playerInRect;
+      EP.playerInRect = function (x, y, w, h) { const r = EP.__pir.call(this, x, y, w, h); r && D.mode === "dodge" && D.dodge(-(Math.sign(this.cx - p.cx) || 1)); return EP.__pir.call(this, x, y, w, h); };
     }
-    return JSON.stringify({ pmax: p.maxHp, atk: Math.round(p.stats.atk), weapon: p.stats.weaponId ?? p.weapons?.cur?.id, dashCd: p.stats.dashCd, dashIfr: p.stats.dashIframes });
-  })()`).then((r) => console.log("player", r));
-  const results = [];
-  for (let k = 0; k < Number(reps); k++) {
-    const info = await ev(`(() => {
-      const sc = window.__run, p = sc.player, D = window.__duel;
-      for (const e of sc.enemies) e.remove?.();
-      p.hp = p.maxHp;
-      const e = sc.spawnEnemy(${JSON.stringify(fid)}, p.cx + 130, p.body.y - 4);
-      if (!e) return "spawn failed";
-      ${process.env.NOAGGRO ? "" : "e.aggro = !0;"}
-      D.e = e;
-      D.rec = { t0: e.life, hits: 0, stg: 0, stuns: 0, atks: 0, taken: [], flow: [], lastAnim: "", wasStun: !1 };
-      // 매 프레임 관찰
-      clearInterval(D.iv);
-      D.iv = setInterval(() => {
-        const R = D.rec; if (!R || !D.e) return;
-        const st = D.e.stunT > 0; st && !R.wasStun && R.stuns++; R.wasStun = st;
-        const a = D.e.fz?.anim?.name ?? "-";
-        if (a !== R.lastAnim) { R.flow.push(a); R.lastAnim = a; a === "atk" && R.atks++; }
-      }, 16);
-      return JSON.stringify({ hp: e.maxHp, atk: Math.round(e.atk), elite: !!e.isElite, traits: e.traits });
-    })()`);
-    console.log("spawn", info);
-    let t = 0;
-    for (; t < Number(secs) * 1000; t += 250) {
-      await sleep(250);
-      if (await ev("!window.__duel.e || window.__duel.e.dead")) break;
-      if (shots && t % 1000 === 0 && t <= 4000) { const s = await send("Page.captureScreenshot", { format: "png", clip: { x: 340, y: 160, width: 600, height: 360, scale: 1 } }); fs.writeFileSync(`${shots}/${fid}_${mode}_${k}_${t}.png`, Buffer.from(s.result.data, "base64")); }
+    if (${maxSec} === 0) return "started";
+    const t0 = e.life, step = () => { D.tm += 1000 / 60; sc.sys.step(D.tm, 1000 / 60); };
+    let i = 0;
+    // 갈라지는 몬스터(슬라임): 갈라져 나온 것까지 모두 죽어야 끝
+    const alive = () => sc.enemies.some((o) => !o.dead && o.def.foe);
+    for (; i < ${maxSec} * 60 && (alive() || !e.dead); i++) { step(); if (e.dead && !D.e2) { const n = sc.enemies.find((o) => !o.dead && o.def.foe); n && (D.e = n); } }
+    const used = [...(e.fz?.mem.used ?? []), ...sc.enemies.filter((o) => o !== e).flatMap((o) => o.fz?.mem.used ?? [])];
+    const dbg = { ex: Math.round(e.cx - p.cx), ey: Math.round(e.body.y - p.body.y), an: e.fz?.anim?.name, stun: +(e.stunT ?? 0).toFixed(2), hp: Math.round(e.hp), mhp: e.maxHp, ag: e.aggro, n: sc.enemies.length };
+    D.mode = null; D.e = null;
+    return JSON.stringify({ dbg, dead: !alive(), sec: +(i / 60).toFixed(1), taken: +D.rec.taken.toFixed(1), used, untele: D.rec.untele, dodges: D.rec.dodges });
+  })()`;
+  const fight = (mode, maxSec) => ev(fightSrc(mode, maxSec));
+  // SHOTS=폴더: 사진 모드 — 판 하나를 바깥에서 조금씩 돌리며 몬스터 동작이 바뀔 때마다 찍는다 (최대 SHOTN장)
+  if (process.env.SHOTS) {
+    const dir = process.env.SHOTS, N = Number(process.env.SHOTN ?? 30);
+    fs.mkdirSync(dir, { recursive: true });
+    const mode = modeArg === "both" ? "dodge" : modeArg;
+    await ev(fightSrc(mode, 0));
+    let last = "", k = 0;
+    for (let t = 0; t < Number(secArg) * 20 && k < N; t++) {
+      const st = await ev(`(() => { const sc = window.__run, D = window.__duel, G = window.__game; for (let i = 0; i < 3; i++) (D.tm += 1000 / 60), sc.sys.step(D.tm, 1000 / 60);
+        const e = D.e && !D.e.dead ? D.e : sc.enemies.find((o) => !o.dead && o.def.foe); if (!e) return "done"; D.e = e;
+        return (e.fz?.anim?.name ?? "-") + "|" + Math.round(e.cx) + "|" + Math.round(e.body.y); })()`);
+      if (st === "done") break;
+      const [an, ex, ey] = st.split("|");
+      if (an !== last && !/^(idle|move|air|walk)$/.test(an)) {
+        last = an;
+        const pos = JSON.parse(await ev(`(() => { const G = window.__game, sc = window.__run, cam = sc.cameras.main, p = sc.player, e = window.__duel.e; G.step(window.__duel.tm += 0.001, 0.001);
+          const mx = (p.cx + e.cx) / 2, my = (p.cy + e.body.y) / 2 - 10, z = cam.zoom, cv = G.canvas.getBoundingClientRect(), k = cv.width / G.scale.width;
+          return JSON.stringify({ x: cv.left + (mx - cam.worldView.x) * z * k, y: cv.top + (my - cam.worldView.y) * z * k, z: z * k }); })()`));
+        await sleep(30);
+        const cw = 300 * pos.z, chh = 180 * pos.z;
+        const sh = await send("Page.captureScreenshot", { format: "png", clip: { x: Math.max(0, pos.x - cw / 2), y: Math.max(0, pos.y - chh / 2), width: cw, height: chh, scale: 1 } });
+        fs.writeFileSync(`${dir}/${fid}_${String(k).padStart(2, "0")}_${an}.png`, Buffer.from(sh.result.data, "base64"));
+        k++;
+      } else if (/^(idle|move|air|walk)$/.test(an)) last = an;
     }
-    const r = await ev(`(() => { const D = window.__duel, R = D.rec, e = D.e; return JSON.stringify({ dead: !!e.dead, gameSec: Math.round((e.life - R.t0) * 10) / 10, hpLeft: Math.max(0, Math.round(e.hp)), hits: R.hits, stagger: Math.round(R.stg * 100) / 100, stuns: R.stuns, foeAtks: R.atks, taken: R.taken, flow: R.flow.slice(0, 60).join(" ") }); })()`);
-    console.log("result", r);
-    results.push(JSON.parse(r));
+    console.log("shots", k, dir);
+    process.exit(0);
   }
-  console.log("SUMMARY", JSON.stringify(results.map((r) => ({ dead: r.dead, sec: r.gameSec, hits: r.hits, stuns: r.stuns, foeAtks: r.foeAtks, takenN: r.taken.length, takenPct: Math.round(r.taken.reduce((a, b) => a + b, 0)) }))));
+  const modes = modeArg === "both" ? ["dodge", "mash"] : [modeArg];
+  const out = {};
+  for (const mode of modes) {
+    const R = [];
+    for (let k = 0; k < Number(nArg); k++) {
+      const r = await fight(mode, Number(secArg));
+      if (typeof r !== "string" || r.startsWith("ERR") || r === "spawn failed") { console.log("fail", r); break; }
+      R.push(JSON.parse(r));
+      process.env.V && console.log(r.slice(0, 400));
+    }
+    const cnt = {}, all = R.flatMap((r) => r.used);
+    for (const u of all) cnt[u] = (cnt[u] ?? 0) + 1;
+    const share = Object.fromEntries(Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, +((v / all.length) * 100).toFixed(1)]));
+    const s = {
+      n: R.length, killed: R.filter((r) => r.dead).length,
+      sec: [+avg(R.map((r) => r.sec)).toFixed(1), pct(R.map((r) => r.sec), 0.1), pct(R.map((r) => r.sec), 0.9)],
+      taken: [+avg(R.map((r) => r.taken)).toFixed(1), +pct(R.map((r) => r.taken), 0.1).toFixed(1), +pct(R.map((r) => r.taken), 0.9).toFixed(1)],
+      kinds: Object.keys(cnt).length, perFight: +avg(R.map((r) => new Set(r.used).size)).toFixed(1), share,
+      untele: R.flatMap((r) => r.untele).length, unteleEx: [...new Set(R.flatMap((r) => r.untele))].slice(0, 6),
+    };
+    out[mode] = s;
+    console.log(mode, JSON.stringify(s));
+  }
+  process.env.OUT && fs.writeFileSync(process.env.OUT, JSON.stringify({ fid, ...out }, null, 1));
 } finally {
+  await ev("window.__game?.loop.wake(), 1").catch(() => {});
   console.log(JSON.stringify({ errors: [...new Set(errors)].slice(0, 15) }));
   ws.close();
   await fetch(`http://127.0.0.1:${process.env.CDP ?? 9333}/json/close/` + created.id).catch(() => {});

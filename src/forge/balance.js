@@ -65,6 +65,12 @@ function ratio(id, se) {
   CACHE.set(id, r);
   return r;
 }
+// 결투 손질 (품질 계획 ③ 4-7 — tools/duel.mjs 200판으로 맞춘 종별 배율). 체력 · 공격만, 마지막에 곱한다
+export const FOE_TUNE = {
+  gm_slime: { hp: 1.8, atk: 1.9 },
+  gm_slime_mini: { hp: 1, atk: 1.6 },
+};
+const tune = (id, o) => { const t = FOE_TUNE[id]; t && ((o.hp *= t.hp ?? 1), (o.atk *= t.atk ?? 1)); return o; };
 // 몬스터 하나의 세기. zid = 서 있는 구역(없으면 사는 구역) — 던전·빌려 쓰는 구역이면 그 구역 단계로
 //   돌려주는 hp·atk는 엔진이 특성 배율(TRAIT)을 곱하기 전 값
 export function foe(id, se, zid) {
@@ -72,9 +78,9 @@ export function foe(id, se, zid) {
   if (!d) return null;
   const home = M && (!zid || zid === M.zid), s = M ? (home ? stageOf(M.zid, M.band) : stageOf(zid, M.band)) : stageOf(zid);
   const def = Math.round(d.def ?? 0) + defAdd(s), soft = 1 + def / 100;
-  if (!M) return { s, def, hp: (d.hp * 2.9 * 1.13 * up("hp", s)) / soft, atk: d.atk * 1.8 * 1.08 * up("atk", s) }; // 명단 밖(꼬마 슬라임 · 사람)
+  if (!M) return tune(id, { s, def, hp: (d.hp * 2.9 * 1.13 * up("hp", s)) / soft, atk: d.atk * 1.8 * 1.08 * up("atk", s) }); // 명단 밖(꼬마 슬라임 · 사람)
   const r = ratio(id, se), e = M.m.e;
-  return { s, def, hp: (hpOf(s) * r.hp * (e ? ELITE.hp / TRAIT.hp : 1)) / soft, atk: atkOf(s) * r.atk * (e ? ELITE.atk / TRAIT.atk : 1) };
+  return tune(id, { s, def, hp: (hpOf(s) * r.hp * (e ? ELITE.hp / TRAIT.hp : 1)) / soft, atk: atkOf(s) * r.atk * (e ? ELITE.atk / TRAIT.atk : 1) });
 }
 // 큰 상대(주인·현상수배)의 체력: 보통 몬스터의 k배
 export const bigHp = (id, se, zid, k) => { const f = foe(id, se, zid); return Math.round((hpOf(f.s) * k) / (1 + f.def / 100)); };

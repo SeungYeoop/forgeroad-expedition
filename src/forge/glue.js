@@ -6400,6 +6400,7 @@ function chargeRelease(sc, C) {
   const A = SP.mkA(K);
   const d = p.facing, el = w.el;
   const t = info.txt;
+  p.relT = 0.22; // 주인공 놓음 장 (hero.js atkFrame)
   const exec = /체력 30% 이하 적에게 피해 2배/.test(t);
   const hitO = (extra = {}) => ({ kb: 260 + k * 200, stag: 0.8, heavy: 1, onDmg: exec ? (u) => u.hp / u.maxHp < 0.3 && A.hit(u, mult * 0.5, { kb: 0 }) : void 0, ...extra });
   if (info.ranged || /거대 화살|화살을 쏜다/.test(t)) {

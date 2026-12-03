@@ -10886,6 +10886,7 @@ class qn {
     ((this.ids = [S.weapons[0], S.weapons[1]]), this.ids[this.slot] || (this.slot = 0), this.load());
   }
   load() {
+    FG.HERO.wantFamily(this.p, this.id); // 이 무기 계열 그림을 나눠서 굽는다
     ((this.def = ae[this.id]),
       (this.lvl = it.data.weapons[this.id] ?? 0),
       (this.mods = Li(this.id, this.lvl)),
@@ -10927,6 +10928,11 @@ class qn {
   }
   attacking() {
     return !!this.cur || !!this.sp;
+  }
+  // 판정 중인가 (대시로 끊을 수 없는 구간)
+  inActive() {
+    const C = this.cur;
+    return !!C && !C.step.projectile && C.t >= C.step.windup && C.t <= C.step.windup + C.step.active;
   }
   locksMovement() {
     return !!this.sp && ["flurry", "dashes", "pierce", "slam", "flurry2", "groundwave"].includes(this.sp.kind);
@@ -11010,7 +11016,9 @@ class qn {
       this.startSpecial(T);
       return;
     }
-    ((T.attack || T.attackHeld) && this.cd <= 0 && C.dashT <= 0 && this.startAttack(T),
+    // 누름 저장: 쉬는 시간이 ATK_BUFFER(0.15초) 남았을 때 누른 것은 받아 두었다가 끝나자마자 친다
+    (T.attack && this.cd > 0 && this.cd <= FG.BAL.ATK_BUFFER && (this.abuf = FG.BAL.ATK_BUFFER), (this.abuf = Math.max(0, (this.abuf ?? 0) - S)));
+    ((T.attack || T.attackHeld || this.abuf > 0) && this.cd <= 0 && C.dashT <= 0 && ((this.abuf = 0), this.startAttack(T)),
       this.cur && this.updateAttack(S));
   }
   aimAngle(S) {
@@ -11020,7 +11028,8 @@ class qn {
   startAttack(S) {
     const T = this.p,
       C = this.def.combo,
-      E = C[this.combo % C.length],
+      // 간격·위력은 그대로, 앞당김·판정만 계열 비율로 (hero.js swingStep · balance.js SWING)
+      E = FG.HERO.swingStep(this.id, C[this.combo % C.length], this.combo % C.length, C.length),
       R = this.aimAngle(S),
       h = Math.cos(R) >= 0 ? 1 : -1;
     T.facing = h;
@@ -11037,6 +11046,8 @@ class qn {
         fxDone: !1,
         idx: this.combo,
         total: t,
+        a0: this.lastA ?? (Qn[this.id] ?? { a: 0 }).a, // 휘두름 앞 장의 시작 각도 = 바로 전까지 보이던 각도
+        dashAtk: this.combo === 0 && T.body.onGround && (T.dashFollowT ?? 9) < Vt.dashTime + FG.HERO.DASH_ATK_WINDOW, // 대시 뒤 첫 타는 찌르기 자세
       }),
       (this.cd = t),
       (this.comboTimer = t + de.comboWindow),
@@ -11209,9 +11220,11 @@ class qn {
             : this.id === "hammer"
               ? 16767136
               : void 0,
-      t = T.cy + (C.offsetY ?? 0);
+      t = T.cy + (C.offsetY ?? 0),
+      FAMV = FG.HERO.famReady(T, FG.HERO.FAM_OF[this.id]); // 계열 그림이 있으면 휘두름 잔상(hero.js drawSmear)이 베기 그림을 대신한다
     switch (C.arc) {
       case "slash":
+        FAMV ||
         E.anim("fx_slash", T.cx + S.dir * R * 0.45, t, {
           flip: h,
           scale: R / 30,
@@ -11239,6 +11252,7 @@ class qn {
         E.anim("fx_spin", T.cx, t, { scale: R / 34, flip: h, tint: m });
         break;
       case "twin":
+        FAMV ||
         E.anim("fx_twin", T.cx + S.dir * R * 0.5, t + (S.idx % 2 ? 3 : -3), { flip: h, scale: R / 22 });
         break;
       case "punch":
@@ -11580,6 +11594,9 @@ class qn {
       S.host.fx.anim("ring", S.cx, S.cy, { scale: 1.4, tint: 10535008 }));
   }
   poseFrame() {
+    // 무기 계열 장 (hero.js · heroatk.js): 다 구워졌으면 그걸 쓰고, 아니면 아래 옛 장
+    const AF = FG.HERO.atkFrame(this, this.p);
+    if (AF) return AF.f;
     if (this.sp) {
       const C = this.sp.kind;
       return C === "blast"
@@ -11725,6 +11742,16 @@ class qn {
         }
       }
     }
+    // 무기 계열 장: 무기를 지금 장의 손에 쥐고, 각도는 앞 장 → 이 장으로 이어 돌린다 (hero.js weaponPose)
+    const AP = FG.HERO.weaponPose(this, S);
+    if (AP) {
+      const hx = S.body.x + (T > 0 ? AP.hand[0] - 24 : 23 - AP.hand[0]), hy = S.body.y - 48 + AP.hand[1];
+      ((v = hx), (o = hy), (a = AP.a), (n = AP.back), (i = AP.a2));
+      ((e = S.body.x + (T > 0 ? AP.handB[0] - 24 : 23 - AP.handB[0])), (r = S.body.y - 48 + AP.handB[1]));
+      FG.HERO.drawSmear(this, S, AP, hx, hy);
+    } else this.smearG?.clear();
+    this.ws.scaleX = AP ? AP.sx : 1;
+    this.lastA = a;
     const f = (c) => (T > 0 ? c : Math.PI - c);
     if (this.evolved()) {
       const c = ke[this.id].color;
@@ -11736,22 +11763,22 @@ class qn {
         .setPosition(Math.round(v), Math.round(o))
         .setRotation(f(a))
         .setFlipY(T < 0)
-        .setDepth(n ? 19 : 21),
+        .setDepth(n ? 19 : 20.4), // 몸(20)과 앞팔(20.7) 사이: 손가락이 손잡이를 감싼다
       l)
     ) {
       // 쉴 때 둘째 무기는 뒷손에 (hero.js 뒷손 좌표)
-      const c = d || this.sp ? e : S.body.x + (T > 0 ? hb[0] - 24 : 23 - hb[0]);
+      const c = d || this.sp || AP ? e : S.body.x + (T > 0 ? hb[0] - 24 : 23 - hb[0]);
       this.ws2
         .setVisible(!this.sheathed && !S.stow)
-        .setPosition(Math.round(c), Math.round(d || this.sp ? r : S.body.y - 48 + hb[1]))
+        .setPosition(Math.round(c), Math.round(d || this.sp || AP ? r : S.body.y - 48 + hb[1]))
         .setRotation(f(i))
         .setFlipY(T < 0)
         .setDepth(18);
     } else this.ws2.setVisible(!1);
-    T < 0 && (d || this.sp) && ((this.ws.x = Math.round(2 * s - v)), l && (this.ws2.x = Math.round(2 * s - e)));
+    !AP && T < 0 && (d || this.sp) && ((this.ws.x = Math.round(2 * s - v)), l && (this.ws2.x = Math.round(2 * s - e)));
   }
   destroy() {
-    (this.ws.destroy(), this.ws2.destroy());
+    (this.ws.destroy(), this.ws2.destroy(), this.smearG?.destroy());
   }
 }
 class _n {
@@ -12485,11 +12512,15 @@ class Ws {
       C.onGround
         ? ((this.coyote = Vt.coyote), (this.airJumps = 1 + this.run.extraJumps))
         : (this.coyote = Math.max(0, this.coyote - S)),
-      T.dash &&
+      // 대시는 앞당김·뒤는 언제든 끊지만 판정 중에는 못 끊는다: 그때 누른 대시는 받아 두었다가 판정이 끝나면 나간다
+      (T.dash && this.weapons.inActive() && (this.dashBuf = 0.15), (this.dashBuf = Math.max(0, (this.dashBuf ?? 0) - S))),
+      (T.dash || this.dashBuf > 0) &&
+        !this.weapons.inActive() &&
         this.dashCd <= 0 &&
         !E &&
         this.hurtT <= 0 &&
         !this.weapons.locksMovement() &&
+        ((this.dashBuf = 0), !0) &&
         ((this.dashT = Vt.dashTime),
         (this.dashDir = h !== 0 ? h : this.facing),
         (this.facing = this.dashDir),

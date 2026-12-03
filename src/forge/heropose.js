@@ -11,7 +11,7 @@ export function pz(o) {
   const lean = o.lean ?? 0, dy = o.dy ?? 0, sq = o.sq ?? 0;
   const x = 20 + lean, y = 31 + dy + sq + (o.ty ?? 0), hip = 39 + dy + (o.hy ?? 0);
   const hc = x + 4 + (o.hx ?? 0), hs = o.hs ?? 2;
-  const sF = [x + 7, y + 1 - sq], sB = [x + 1, y + 1 - sq];
+  const sF = [x + 7, y + 1 - sq], sB = [x + 1 + (o.sb ?? 0), y + 1 - sq];
   const fa = o.fa ?? [1, 7], ba = o.ba ?? [1, 7], ff = o.ff ?? [2, 0], bf = o.bf ?? [-4, 0];
   return {
     x, y, sq, hip, hfx: hc + hs, hbx: hc - hs, hd: o.hd,
@@ -19,7 +19,7 @@ export function pz(o) {
     ff: [24 + ff[0], 47 - ff[1]], bf: [24 + bf[0], 47 - bf[1]],
     fe: o.fe, be: o.be, fk: o.fk, bk: o.bk, ft: o.ft, bt: o.bt,
     cape: o.cape ?? 0, ready: o.ready, lying: o.lying,
-    cs: o.cs, rot: o.rot, piv: o.piv, ck: o.ck, dim: o.dim,
+    cs: o.cs, rot: o.rot, piv: o.piv, ck: o.ck, dim: o.dim, w: o.w, sb: o.sb,
   };
 }
 const seq = (base, list) => list.map((o) => pz({ ...base, ...o }));

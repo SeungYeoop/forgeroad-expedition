@@ -8,6 +8,9 @@
 //            player_<갑옷> = 창(UI)용 합친 그림 (대기 장면만, 모든 갑옷)
 import { PARTS as C } from "./char.js";
 import { MOVES, STEPS } from "./heropose.js";
+import { FAMILIES, FAM_OF, HIT_PICK } from "./heroatk.js";
+import { SWING, SWING_LAST, DASH_ATK_WINDOW } from "./balance.js";
+export { FAM_OF, DASH_ATK_WINDOW };
 
 export const HW = 48, HH = 48, OX = 8, OY = 16;
 const LU = 4.0, LF = 4.0; // 위팔 · 아래팔
@@ -36,7 +39,8 @@ const first = (c1) => c1, second = (c1, c2) => c2;
 //   ft/bt: 발끝(1 앞 · -1 뒤 · 0 세움) · cape: 망토 날림 · w: 무기 {a 각도, back 등 뒤}
 export function solve(P) {
   const x = P.x ?? 20, y = P.y ?? 31, sq = P.sq ?? 0, hip = P.hip ?? 39;
-  const sF = [x + 7, y + 1 - sq], sB = [x + 1, y + 1 - sq], hF = [P.hfx ?? x + 6, hip], hB = [P.hbx ?? x + 2, hip];
+  // sb: 두 손으로 쥘 때 몸통이 돌아 뒤 어깨가 앞으로 나온 칸 수 (heroatk.js grip2가 정한다)
+  const sF = [x + 7, y + 1 - sq], sB = [x + 1 + (P.sb ?? 0), y + 1 - sq], hF = [P.hfx ?? x + 6, hip], hB = [P.hbx ?? x + 2, hip];
   const fh = P.fh ?? [sF[0] + 1, sF[1] + 7], bh = P.bh ?? [sB[0] + 1, sB[1] + 7];
   const ff = P.ff ?? [25, 47], bf = P.bf ?? [21, 47];
   const aF = ik(sF[0], sF[1], fh[0], fh[1], LU, LF, (P.fe ?? 1) > 0 ? first : second);
@@ -285,39 +289,96 @@ export function setPoses(As) {
   for (const [name, [list, ms, loop, next]] of Object.entries(MOVES)) {
     ANIM[name] = { f: list.map((p) => POSES.push(p) - 1), ms, loop: !!loop, next };
   }
-  // 아직 새로 만들지 않은 옛 장: 무기 동작 13~15 · 쏘기 21·22 (1-5~1-7에서 바꾼다)
+  // 아직 새로 만들지 않은 옛 장: 무기 동작 13~15 · 쏘기 21·22 (계열이 없는 무기가 쓴다)
   for (const i of [13, 14, 15, 21, 22]) LEG[i] = POSES.push(fromOld(As[i])) - 1;
   LEG[12] = ANIM.dash.f[1];
   AFTER_FRAME = ANIM.dash.f[1];
+  // 무기 계열 장 (heroatk.js): 들고 있는 계열만 나중에 굽는다
+  COMMON_N = POSES.length;
+  for (const k of Object.keys(FAM_F)) delete FAM_F[k];
+  for (const [fam, D] of Object.entries(FAMILIES)) {
+    const add = (list) => list.map((q) => POSES.push(q) - 1);
+    const F = (FAM_F[fam] = { hits: D.hits.map(add), jump: add(D.jump)[0], dash: add(D.dash), charge: add(D.charge), release: add(D.release), special: add(D.special) });
+    F.all = [...F.hits.flat(), F.jump, ...F.dash, ...F.charge, ...F.release, ...F.special];
+  }
 }
+export let COMMON_N = 0; // 공용 장 수 (그 뒤는 무기 계열 장)
+export const FAM_F = {}; // 계열 → 장 번호 묶음
 export const leg = (i) => LEG[i] ?? i;
 
 // ── 굽기 ──
+//   주인공 시트는 32칸마다 줄을 바꾼 격자 (가로 한 줄이면 장이 많을 때 텍스처 폭이 GPU 한도를 넘는다)
 const baked = new Set();
+const COLS = 32;
 function sheet(scene, Et, key, frames) {
   Et(scene, key, frames, HW, HH);
 }
+function gridSheet(scene, key, frames, n = frames.length) {
+  scene.textures.exists(key) && scene.textures.remove(key);
+  const rows = Math.ceil(n / COLS), cv = document.createElement("canvas");
+  cv.width = HW * Math.min(COLS, n), cv.height = HH * rows;
+  const g = cv.getContext("2d");
+  frames.forEach((b, i) => b && b.blitTo(g, (i % COLS) * HW, Math.floor(i / COLS) * HH));
+  const t = scene.textures.addCanvas(key, cv);
+  for (let i = 0; i < n; i++) t.add(i, 0, (i % COLS) * HW, Math.floor(i / COLS) * HH, HW, HH);
+  return t;
+}
+// 그려 둔 격자 시트의 한 칸을 바꿔 그린다 (refresh는 묶음이 끝날 때 한 번)
+function putFrame(tex, i, b) {
+  const g = tex?.getSourceImage?.()?.getContext?.("2d");
+  g && (g.clearRect((i % COLS) * HW, Math.floor(i / COLS) * HH, HW, HH), b.blitTo(g, (i % COLS) * HW, Math.floor(i / COLS) * HH));
+}
 // 장비한 갑옷의 몸·앞팔 + 망토 24장 · 뒷머리 8장 + 합친 그림 (처음 한 번만, 다시 부르면 건너뜀)
 export let CAPE_AT = [], HEAD_AT = [];
+let R0g = null;
 export function ensureHero(scene, R0, id) {
+  R0g = R0;
   const key = `hero_${id}_body`;
   if (baked.has(id) && scene.textures.exists(key)) return;
   const A = R0.He[id] ?? R0.le.find((a) => a.id === id) ?? R0.le[0];
   const L = { hair: "brown", beard: 1, ...A.look }, P = C.paint(L, A.id);
+  // 공용 장만 지금 그리고, 무기 계열 장은 비워 둔다 (wantFamily → bakeTick이 나눠서 채운다)
   const bs = [], as = [], fs = [];
-  for (const pose of POSES) {
-    const F = drawHero(R0.ht, pose, L, A.id);
+  for (let i = 0; i < COMMON_N; i++) {
+    const F = drawHero(R0.ht, POSES[i], L, A.id);
     bs.push(F.body), as.push(F.arm), fs.push(composite(R0.ht, F));
   }
   const capes = [], hairs = [];
   for (const s of CAPE_STATES) for (let k = 0; k < 3; k++) capes.push(A.id === "bare" ? new R0.ht(HW, HH) : drawCape(R0.ht, s, k, P));
   for (const s of HAIR_STATES) for (let k = 0; k < 2; k++) hairs.push(drawHair(R0.ht, s, k, P, L, A.id));
-  sheet(scene, R0.Et, key, bs);
-  sheet(scene, R0.Et, `hero_${id}_arm`, as);
-  sheet(scene, R0.Et, `hero_${id}_full`, fs);
-  sheet(scene, R0.Et, `hero_${id}_capes`, capes);
-  sheet(scene, R0.Et, `hero_${id}_hair`, hairs);
+  const N = POSES.length;
+  BAKE[id] = { A, L, fams: new Set(), tex: { body: gridSheet(scene, key, bs, N), arm: gridSheet(scene, `hero_${id}_arm`, as, N), full: gridSheet(scene, `hero_${id}_full`, fs, N) } };
+  gridSheet(scene, `hero_${id}_capes`, capes);
+  gridSheet(scene, `hero_${id}_hair`, hairs);
   baked.add(id);
+}
+// ── 무기 계열 장 나눠 굽기: 한 장면에 6ms까지만 그려서 무기를 바꿀 때 멈칫하지 않게 ──
+//   다 구워지기 전에는 그 계열 공격이 옛 장(13~15)을 쓴다
+const BAKE = {}; // 갑옷 → { A, L, fams: 다 구운 계열, tex }
+const JOBS = []; // { id, fam, i }
+export function wantFamily(p, wid) {
+  const fam = FAM_OF[wid], id = p?.stats?.armorId;
+  if (!fam || !FAM_F[fam] || !id) return;
+  BAKE[id]?.fams.has(fam) || JOBS.some((j) => j.id === id && j.fam === fam) || JOBS.push({ id, fam, i: 0 });
+}
+export const famReady = (p, fam) => !!BAKE[p?.stats?.armorId]?.fams.has(fam);
+export function bakeTick(budget = 6) {
+  const R0 = R0g, t0 = performance.now();
+  if (!R0) return;
+  while (JOBS.length && performance.now() - t0 < budget) {
+    const J = JOBS[0], B = BAKE[J.id];
+    if (!B || !B.tex.body?.source?.length) { JOBS.shift(); continue; }
+    const list = FAM_F[J.fam].all;
+    if (J.i < list.length) {
+      const fi = list[J.i++], F = drawHero(R0.ht, POSES[fi], B.L, B.A.id);
+      putFrame(B.tex.body, fi, F.body), putFrame(B.tex.arm, fi, F.arm), putFrame(B.tex.full, fi, composite(R0.ht, F));
+    }
+    if (J.i >= list.length) {
+      B.tex.body.refresh(), B.tex.arm.refresh(), B.tex.full.refresh();
+      B.fams.add(J.fam);
+      JOBS.shift();
+    }
+  }
 }
 // 손 좌표 · 어깨 고리 · 머리 원점만 (그림 없이) — 굽기 전에도 무기·망토 자리를 알 수 있게
 export function computeHands() {
@@ -470,6 +531,7 @@ export function pick(p, dt, poseFrame) {
   const host = p.host, fr = host?.fr, G = fr?.guard, Wd = fr?.windup;
   p.interactT = Math.max(0, (p.interactT ?? 0) - dt);
   p.chestT = Math.max(0, (p.chestT ?? 0) - dt);
+  p.relT = Math.max(0, (p.relT ?? 0) - dt);
   // 시전 준비: 손에 빛이 모이면 얼굴이 그 색으로 밝아진다
   p.faceLight = Wd && !p.dead ? { col: Wd.col, a: Math.min(1, Wd.t / Math.max(0.01, Wd.w)) * 0.45 } : null;
   const fixed = (f) => (A.fix(f), (st.land = null), (p.stow = !1), tickCloth(p, dt, A.frame), A.frame);
@@ -556,6 +618,7 @@ export function attachLayers(scene, p) {
     L.tintTopLeft = s.tintTopLeft, L.tintTopRight = s.tintTopRight, L.tintBottomLeft = s.tintBottomLeft, L.tintBottomRight = s.tintBottomRight;
   };
   const sync = () => {
+    JOBS.length && bakeTick();
     const s = p.sprite;
     if (!s || !s.scene) return;
     const f = s.frame?.name ?? 0, fl = s.flipX ? -1 : 1;
@@ -601,6 +664,7 @@ export function attachLayers(scene, p) {
 }
 export function setLayerTex(p) {
   const id = p.stats.armorId;
+  p.weapons && wantFamily(p, p.weapons.id); // 갑옷이 바뀌면 든 무기 계열을 새 갑옷으로 다시 굽는다
   p.sprite.setTexture(`hero_${id}_body`, p.sprite.frame?.name ?? 0);
   p.capeS?.setTexture(`hero_${id}_capes`, p.capeF ?? 0);
   p.hairS?.setTexture(`hero_${id}_hair`, p.hairF ?? 0);
@@ -630,4 +694,110 @@ export function ghostTex(p) {
   const id = p.stats?.armorId;
   const k = id && s.scene?.textures.exists(`hero_${id}_full`) ? `hero_${id}_full` : s.texture.key;
   return { key: k, frame: s.frame?.name ?? 0 };
+}
+
+// ── 무기 공격: 휘두름 시간 나누기 · 장 고르기 · 무기 자리 ──
+//   swingStep: 콤보 한 타의 간격(전체 길이)과 위력은 그대로, 앞당김·판정만 계열 비율(balance.js SWING)로 다시 나눈다
+const STEP_CACHE = new Map();
+export function swingStep(wid, E, idx, n) {
+  const fam = FAM_OF[wid];
+  if (!fam || !FAMILIES[fam] || E.projectile) return E;
+  const key = wid + ":" + idx;
+  let q = STEP_CACHE.get(key);
+  if (q && q.src === E) return q.step;
+  const r = SWING[fam], last = n >= 2 && idx === n - 1;
+  const w = r[0] * (last ? SWING_LAST.wind : 1), a = r[1], rc = r[2] * (last ? SWING_LAST.rec : 1), I = E.interval;
+  const step = { ...E, windup: (I * w) / (w + a + rc), active: Math.max(0.04, (I * a) / (w + a + rc)) };
+  STEP_CACHE.set(key, { src: E, step });
+  return step;
+}
+// 지금 공격의 장 · 그 장 안 진행(u) · 무기 각도 열쇠(앞 장 → 이 장). 계열이 없거나 아직 안 구웠으면 null
+const ease = (u) => 1 - (1 - u) * (1 - u);
+export function atkFrame(W, p) {
+  const fam = FAM_OF[W.id], F = FAM_F[fam];
+  if (!F || !famReady(p, fam)) return null;
+  const fr = p.host?.fr;
+  // 모으기: 버팀 4장을 90ms마다 떨며 돌림 · 놓은 뒤 0.22초 놓음 2장
+  if ((p.relT ?? 0) > 0) { const f = F.release[p.relT > 0.11 ? 0 : 1]; return { f, u: 1, from: f, slot: "release" }; }
+  if (fr?.chg && fr.chg.t >= 0.2 && !W.cur && !W.sp) { const f = F.charge[Math.floor(fr.chg.t / 0.09) % 4]; return { f, u: 1, from: f, slot: "charge" }; }
+  if (W.sp) {
+    const c = W.sp, S = F.special;
+    let f;
+    if (c.kind === "flurry") f = c.t >= c.dur - 0.12 ? S[5] : c.i >= c.n ? S[4] : S[Math.max(0, c.i - 1) % 4];
+    else if (c.kind === "flurry2") f = (c.phase ?? 0) === 0 ? S[c.i % 2] : c.t - (c.p1t ??= c.t) < 0.1 ? S[4] : S[5];
+    else if (c.kind === "dashes") f = Math.floor(c.t / 0.07) % 2 ? S[3] : S[2];
+    else if (c.kind === "groundwave") f = c.t < 0.28 ? S[0] : S[1];
+    else if (c.kind === "slam") f = c.phase === 0 ? (p.body.vy < -60 ? S[0] : S[2]) : c.phase === 1 ? S[2] : S[3];
+    else if (c.kind === "whirl") f = Math.floor(c.t / 0.065) % 2 ? S[5] : S[4];
+    else if (c.kind === "pierce") f = c.t < 0.07 ? S[0] : S[1];
+    else return null; // 다른 계열의 특수는 아직 옛 장
+    return { f, u: 1, from: f, slot: "special" };
+  }
+  const C = W.cur;
+  // 타가 끝나고 다음 타(쉬는 시간 cd)까지: 마지막 뒤 장을 그대로 든다 (서 있을 때만 — 움직이면 이동 동작으로)
+  if (!C) {
+    const K = W._pk;
+    if (!K || K.fam !== fam || W.cd <= 0 || Math.abs(p.body.vx) > 30 || !p.body.onGround) return (W._pk = null), null;
+    const f = F.hits[K.k][5];
+    return { f, key: f, from: f, u: 1, i: 5, slot: "hit" };
+  }
+  const E = C.step, h = E.windup, m = E.active, end = Math.max(h + m + 0.08, C.total * 0.92), t = C.t;
+  const n = W.def.combo.length, pk = HIT_PICK[W.id], k = pk ? pk[C.idx % pk.length] : C.idx === n - 1 && n >= 2 ? 2 : C.idx % 2;
+  const H = F.hits[k];
+  W._pk = { fam, k, cd: W.cd };
+  let i, u;
+  if (t < h) (i = t < h / 2 ? 0 : 1), (u = i ? (t - h / 2) / (h / 2) : t / (h / 2));
+  else if (t < h + m) (i = t < h + m / 2 ? 2 : 3), (u = i === 2 ? (t - h) / (m / 2) : (t - h - m / 2) / (m / 2));
+  else { const rec = Math.max(0.01, end - h - m), r0 = rec * 0.4; (i = t < h + m + r0 ? 4 : 5), (u = i === 4 ? (t - h - m) / r0 : (t - h - m - r0) / (rec - r0)); }
+  u = Math.max(0, Math.min(1, u));
+  let f = H[i], from = i ? H[i - 1] : null;
+  // 대시 뒤 첫 타: 앞 두 장 · 휘두름 두 장을 찌르기 자세로
+  if (C.dashAtk && i < 4) (f = i < 2 ? F.dash[0] : F.dash[1]), (from = i === 2 ? F.dash[0] : i ? f : null);
+  // 공중에서 휘두르면 다리를 접은 점프 공격 자세 (무기 각도는 그 타의 것을 그대로)
+  const air = !p.body.onGround && (i === 2 || i === 3);
+  return { f: air ? F.jump : f, key: f, from, u, i, slot: "hit", air };
+}
+// 무기 자리·각도(오른쪽을 볼 때 기준) — updateVisual이 쓴다. 손 좌표는 지금 몸 장의 손
+export function weaponPose(W, p) {
+  const A = atkFrame(W, p);
+  if (!A) return null;
+  const P1 = POSES[A.key ?? A.f]?.w ?? {}, P0 = A.from !== null && A.from !== void 0 ? POSES[A.from]?.w ?? P1 : null;
+  const a0 = P0 ? P0.a ?? 0 : W.cur?.a0 ?? P1.a ?? 0;
+  const u = A.slot === "hit" ? (A.i === 2 || A.i === 3 ? ease(A.u) : A.u) : 1;
+  const lerp = (x, y) => x + (y - x) * u;
+  const b0 = P0 ? P0.a2 ?? 0 : P1.a2 ?? 0, s0 = P0 ? P0.sx ?? 1 : P1.sx ?? 1;
+  const fi = A.f, hand = HANDS[fi], handB = HANDS_B[fi], sx = lerp(s0, P1.sx ?? 1);
+  // 땅에 서 있으면 칼끝이 발바닥 줄(47) 아래로 들어가지 않게 아래로 향한 각도를 줄인다
+  const len = (W.ws ? W.ws.width * (1 - W.ws.originX) : 24) * Math.abs(sx), ground = (h, x) => {
+    const room = 47 - 1 - h[1];
+    if (!p.body.onGround || Math.sin(x) * len <= room) return x;
+    const m = Math.asin(Math.max(-1, Math.min(1, room / Math.max(1, len))));
+    const xn = ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    return xn < Math.PI / 2 ? m : xn < Math.PI ? Math.PI - m : x;
+  };
+  // 건틀릿은 주먹이라 무기 각도를 0.4배만 (쌍검과 같은 계열 장을 쓴다)
+  const gk = W.id === "gauntlet" ? 0.4 : 1;
+  const a = ground(hand, lerp(a0, P1.a ?? 0) * gk), a2 = ground(handB, lerp(b0, P1.a2 ?? 0) * gk);
+  return { f: fi, a, a2, sx, back: !!P1.back, hand, handB, swing: A.slot === "hit" && (A.i === 2 || A.i === 3), aFrom: ground(hand, a0), i: A.i, u: A.u };
+}
+// 휘두름 잔상: 휘두름 두 장 동안, 앞 장 각도 → 지금 각도 사이를 칼끝 쪽 초승달로 메운다 (화면에 0.07초 남음)
+export function drawSmear(W, p, wp, hx, hy) {
+  const sc = W.ws?.scene;
+  if (!sc) return;
+  const g = (W.smearG ??= sc.add.graphics().setDepth(20.6).setBlendMode(1));
+  g.clear();
+  if (!wp?.swing || Math.abs((wp.sx ?? 1) - 1) > 0.1 || p.stow) return;
+  const T = p.facing, f = (c) => (T > 0 ? c : Math.PI - c);
+  const len = W.ws.width * (1 - W.ws.originX), r1 = len + 1, r0 = len * 0.45;
+  const a0 = f(wp.aFrom), a1 = f(wp.a);
+  if (Math.abs(a1 - a0) < 0.15) return;
+  const N = 10, pts = [];
+  for (let k = 0; k <= N; k++) { const a = a0 + ((a1 - a0) * k) / N, r = r0 + (r1 - r0) * Math.sin((k / N) * Math.PI * 0.5 + 0.2); pts.push([hx + Math.cos(a) * r1, hy + Math.sin(a) * r1, hx + Math.cos(a) * Math.min(r1 - 1, r), hy + Math.sin(a) * Math.min(r1 - 1, r)]); }
+  const fade = wp.i === 3 ? 1 - wp.u : 1;
+  g.fillStyle(0xfff2dc, 0.42 * fade);
+  g.beginPath();
+  pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y)));
+  for (let k = N; k >= 0; k--) g.lineTo(pts[k][2], pts[k][3]);
+  g.closePath();
+  g.fillPath();
 }

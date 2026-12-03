@@ -104,6 +104,8 @@ try {
   for (const wid of wl.split(",")) {
     await ev(`(() => { const p = window.__run.player, W = p.weapons; W.ids = [${JSON.stringify(wid)}, null]; W.slot = 0; W.load(); window.__B = { right: 0, attack: 0, jump: 0 }; return 1; })()`);
     await sleep(900);
+    // 무기 계열 장이 다 구워질 때까지 (계열이 없는 무기는 바로)
+    for (let i = 0; i < 60; i++) { if (await ev(`(() => { const H = window.__FG.HERO, p = window.__run.player, f = H.FAM_OF[${JSON.stringify(wid)}]; return !H.FAM_F[f] || H.famReady(p, f); })()`)) break; await sleep(250); }
     await shot(`${wid}_idle`);
     await ev("window.__B.right = 1");
     await sleep(500);
@@ -115,7 +117,11 @@ try {
     await sleep(1200);
     const n = Number(process.env.FRAMES ?? 3);
     await ev("window.__run.timeScale = 0.15; window.__B.attack = 1");
-    for (let k = 0; k < n; k++) { await sleep(Number(process.env.STEP ?? 220)); await shot(`${wid}_atk${k}`); }
+    for (let k = 0; k < n; k++) {
+      await sleep(Number(process.env.STEP ?? 220));
+      await shot(`${wid}_atk${k}`);
+      process.env.FRAMES && console.log(`${wid}_atk${k}`, await ev(`(() => { const p = window.__run.player, W = p.weapons, A = window.__FG.HERO.atkFrame(W, p), C = W.cur; return JSON.stringify({ f: p.sprite.frame.name, idx: C?.idx, t: C ? Math.round(C.t * 1000) : null, slot: A?.slot, i: A?.i, a: Math.round((W.lastA ?? 0) * 100) / 100, sx: Math.round(W.ws.scaleX * 100) / 100, wsd: W.ws.depth }); })()`));
+    }
     await ev("window.__B.attack = 0; window.__run.timeScale = 1");
     await sleep(800);
   }

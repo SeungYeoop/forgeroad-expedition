@@ -109,3 +109,11 @@ export const POUCH = { p: 0.03, v: 4, pe: 0.15, ve: 15 };
 export const RANK_TIER = [2, 3, 4, 5, 6, 6, 6];
 // 던전 등급 (D=2 … S=6): 구역 단계에서 [최소, 최대]
 export const DG_RANK = (tier) => [[2, 2], [2, 2], [2, 3], [3, 3], [4, 4], [4, 5], [5, 6]][Math.min(6, tier)];
+
+// ── 주인공 무기 휘두름 (퀄리티 계획 ① 2-4) ──
+// 계열별 앞당김 · 판정 · 뒤 비율(ms). 콤보 한 타의 전체 길이(간격)와 위력은 무기 정의 그대로 두고 그 안을 이 비율로 나눈다
+//   → 초당 피해량은 바뀌지 않는다 (합격선 ±5%). 마지막 타는 앞 ×1.35 · 뒤 ×1.4
+export const SWING = { one: [90, 70, 140], quick: [50, 50, 80], two: [190, 80, 240], thrust: [110, 60, 160], bow: [160, 0, 150], staff: [120, 60, 180] };
+export const SWING_LAST = { wind: 1.35, rec: 1.4 };
+export const ATK_BUFFER = 0.15; // 다음 공격 누름을 미리 받아 두는 시간(초)
+export const DASH_ATK_WINDOW = 0.3; // 대시가 끝나고 이 안에 치면 1타 대신 찌르기 자세

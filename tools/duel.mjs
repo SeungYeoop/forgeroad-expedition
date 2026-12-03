@@ -6,7 +6,7 @@ import fs from "node:fs";
 const url = process.env.TEST_URL || "http://localhost:5173/";
 const [fid = "gm_goblin", mode = "mash", secs = "20", reps = "3", shots = ""] = process.argv.slice(2);
 shots && fs.mkdirSync(shots, { recursive: true });
-const created = await (await fetch("http://127.0.0.1:9333/json/new?" + encodeURIComponent(url), { method: "PUT" })).json();
+const created = await (await fetch(`http://127.0.0.1:${process.env.CDP ?? 9333}/json/new?` + encodeURIComponent(url), { method: "PUT" })).json();
 const ws = new WebSocket(created.webSocketDebuggerUrl);
 await new Promise((r) => (ws.onopen = r));
 let id = 0;
@@ -94,5 +94,5 @@ try {
 } finally {
   console.log(JSON.stringify({ errors: [...new Set(errors)].slice(0, 15) }));
   ws.close();
-  await fetch("http://127.0.0.1:9333/json/close/" + created.id).catch(() => {});
+  await fetch(`http://127.0.0.1:${process.env.CDP ?? 9333}/json/close/` + created.id).catch(() => {});
 }

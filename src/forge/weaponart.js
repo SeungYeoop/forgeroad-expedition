@@ -39,6 +39,13 @@ const PAL = {
 // 원형(엔진 무기 id) → 아이템이 없을 때 그릴 기본 아이템 그림
 export const BASE_ART = { sword: "W01", greatsword: "W02", dual: "W03", spear: "W05", hammer: "W07", scythe: "W08", gauntlet: "W10", bow: "W11", crossbow: "W12", staff: "W14" };
 export const artOf = (A) => (A?.art && WGRID[A.art] ? A.art : BASE_ART[A?.id] ?? "W01");
+// 휘두름 궤적 색 (품질 계획 ② 2-5): 날 재질마다 [테두리, 심] — 아이템 그림의 날 재질을 따른다
+const BLADE_MAT = {
+  steel: [0x9eb4c8, 0xfff6e8], bronze: [0xc8903a, 0xffe0a0], bone: [0xc4b494, 0xfff4dc], leather: [0x9a6c44, 0xe8c8a0],
+  molten: [0xff7030, 0xffe0a0], frost: [0x6ab0d8, 0xe8f8ff], storm: [0x5ac0a0, 0xe0fff0], violet: [0xa878e0, 0xf0dcff],
+};
+const BLADE_OF = { W09: "leather", W13: "bronze", B01: "molten", B10: "storm", W14: "violet", W15: "violet" };
+export const bladeColors = (A) => BLADE_MAT[BLADE_OF[artOf(A)] ?? "steel"];
 // 활 그림인가 (시위를 선으로 다시 그릴지) — 차크람처럼 활 동작을 빌린 무기는 아니다
 export const isBowArt = (A) => !!WGRID[artOf(A)]?.bow;
 // 닳은 자국: 몇 칸을 조금 어둡게 (캐릭터의 재질 얼룩과 같은 느낌, 밝은 빛 칸은 건드리지 않음)

@@ -10,7 +10,9 @@ import { PARTS as C } from "./char.js";
 import { MOVES, STEPS } from "./heropose.js";
 import { FAMILIES, FAM_OF, HIT_PICK } from "./heroatk.js";
 import { SWING, SWING_LAST, DASH_ATK_WINDOW, STEP, STEP_HIT } from "./balance.js";
-import { isBowArt } from "./weaponart.js";
+import { isBowArt, bladeColors } from "./weaponart.js";
+import * as HFX from "./hitfeel.js";
+import { PAL5 as PFX_PAL } from "./pfx.js";
 export { FAM_OF, DASH_ATK_WINDOW };
 
 export const HW = 48, HH = 48, OX = 8, OY = 16;
@@ -894,7 +896,7 @@ export function drawBowString(W, p, wp, hx, hy) {
 export function drawSmear(W, p, wp, hx, hy) {
   const sc = W.ws?.scene;
   if (!sc) return;
-  const g = (W.smearG ??= sc.add.graphics().setDepth(20.6).setBlendMode(1));
+  const g = (W.smearG ??= sc.add.graphics().setDepth(20.6)); // 보통 섞기: 날 재질 색이 하얗게 날아가지 않게
   g.clear();
   if (!wp?.swing || Math.abs((wp.sx ?? 1) - 1) > 0.1 || p.stow) return;
   const T = p.facing, f = (c) => (T > 0 ? c : Math.PI - c);
@@ -904,10 +906,20 @@ export function drawSmear(W, p, wp, hx, hy) {
   const N = 10, pts = [];
   for (let k = 0; k <= N; k++) { const a = a0 + ((a1 - a0) * k) / N, r = r0 + (r1 - r0) * Math.sin((k / N) * Math.PI * 0.5 + 0.2); pts.push([hx + Math.cos(a) * r1, hy + Math.sin(a) * r1, hx + Math.cos(a) * Math.min(r1 - 1, r), hy + Math.sin(a) * Math.min(r1 - 1, r)]); }
   const fade = wp.i === 3 ? 1 - wp.u : 1, staff = FAM_OF[W.id] === "staff";
-  g.fillStyle(staff ? W.def?.look?.accent ?? 0xffc080 : 0xfff2dc, (staff ? 0.5 : 0.42) * fade);
-  g.beginPath();
-  pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y)));
-  for (let k = N; k >= 0; k--) g.lineTo(pts[k][2], pts[k][3]);
-  g.closePath();
-  g.fillPath();
+  // 날 재질 색 (② 2-5): 넓은 테두리 띠 + 칼끝 쪽 얇은 심. 지팡이는 장식 색
+  const [rim, core] = staff ? [W.def?.look?.accent ?? 0xffc080, 0xfff2dc] : bladeColors(W.def);
+  const band = (col, al, inner) => {
+    g.fillStyle(col, al * fade).beginPath();
+    pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y)));
+    for (let k = N; k >= 0; k--) { const [ox, oy, ix, iy] = pts[k]; g.lineTo(ox + (ix - ox) * inner, oy + (iy - oy) * inner); }
+    g.closePath().fillPath();
+  };
+  band(rim, staff ? 0.5 : 0.36, 1);
+  band(core, 0.62, 0.3);
+  // 속성 잔광: 속성이 있는 무기가 강화 5단계 이상(또는 2차 융합 이상)이면 칼끝에서 속성 알갱이가 떨어진다
+  const el = String(W.def?.element ?? "").split(/[+_]/)[0];
+  if (PFX_PAL[el] && el !== "phys" && ((W.level ?? 0) >= 5 || (W.def?.tier ?? 0) >= 2) && Math.random() < 0.7) {
+    const [tx, ty] = pts[N], P = PFX_PAL[el];
+    HFX.spawnBits(sc, tx, ty, a1 + Math.PI, 0.6, { cols: [P[1], P[2], P[3]], sp: [8, 30], g: el === "fire" || el === "light" ? -40 : el === "ice" || el === "poison" ? 60 : 0, drag: 2, life: [0.15, 0.32], wh: [[1, 1], [1, 1], [2, 1]] }, 2, { spark: 1 });
+  }
 }

@@ -3,6 +3,7 @@ import Phaser from "phaser";
 import "./style.css";
 import * as FG from "./forge/glue.js";
 import { drawWeapon } from "./forge/weaponart.js";
+import * as SPX from "./forge/specials.js";
 import { AudioEngine } from "./forge/audio.js";
 import { TOUCH, initTouch } from "./forge/touch.js";
 import { FRBG, FRDECOR } from "./forge/bg.js";
@@ -10758,7 +10759,7 @@ class qn {
     return (this.specialCd[S] ?? 0) <= 0;
   }
   interrupt() {
-    ((this.cur = null), (this.sp = null), (this.combo = 0));
+    (this.sp?.spec?.end?.(this._spx, this.sp), (this.cur = null), (this.sp = null), (this.combo = 0));
   }
   hide() {
     (this.ws.setVisible(!1), this.ws2.setVisible(!1));
@@ -11124,6 +11125,14 @@ class qn {
         ty: S.aimY,
       },
       h = this.mods.specialCount;
+    // 아이템마다 고유 특수 (forge/specials.js) — 있으면 그것만
+    const SPS = SPX.get(this.def);
+    if (SPS) {
+      this._spx ??= SPX.ctx(this, (n, v) => j.play(n, v), FG.origSpecialPower);
+      this.sp = { ...R, kind: "spx", spec: SPS, dur: SPS.dur ?? 2 };
+      SPS.start(this._spx, this.sp, S);
+      return;
+    }
     switch (this.id) {
       case "sword":
         this.sp = { ...R, kind: "flurry", n: 5 + h, dur: (5 + h) * 0.08 + 0.12 };
@@ -11222,6 +11231,7 @@ class qn {
     const T = this.sp,
       C = this.p.body;
     if (!T) return !1;
+    if (T.spec) return T.spec.move(this._spx, T, S);
     switch (T.kind) {
       case "flurry":
         return ((C.vx = T.dir * 70), (C.vy = Math.min(200, C.vy + 1500 * S)), !0);
@@ -11249,6 +11259,11 @@ class qn {
       E = this.p,
       R = E.host.fx;
     C.t += S;
+    if (C.spec) {
+      C.spec.tick(this._spx, C, S, T);
+      (C.done || C.t >= C.dur) && (C.spec.end?.(this._spx, C), (this.sp = null));
+      return;
+    }
     const h = this.def.special.power;
     switch (C.kind) {
       case "flurry": {
@@ -12439,6 +12454,7 @@ class Ws {
     } else this.weapons.update(S, { ...T, attack: !1, attackHeld: !1, special: !1 });
     (this.skills.update(S),
       this.host.collider.move(C, S),
+      SPX.afterMove(this, C, S), // 특수가 남긴 물건(차크람 · 볼트 발판 · 룬 원 …)과 발판 딛기
       C.onGround && !this.wasGround && (j.play("land"), C.vy >= 0 && this.host.fx.burst("dust", C.x, C.y, 3, 14209216)),
       (this.wasGround = C.onGround),
       // 발 먼지는 달리기 디딤 장에서 (hero.js pick)
@@ -15154,6 +15170,7 @@ class pr extends zt.Scene {
       (t.aimY = v.y),
       (t.attackHeld = !a && !bg && ((h.leftButtonDown() && h.y > 40 && !FG.questOver(this, h)) || TOUCH.attack)),
       (t.special = !a && !bg && h.rightButtonDown() && !this.rmbHeld),
+      (t.specialHeld = !a && !bg && h.rightButtonDown()),
       (this.rmbHeld = h.rightButtonDown()),
       (t.swap = m(R.ONE) ? 0 : m(R.TWO) ? 1 : -1),
       (t.skills = [!a && !bg && m(R.Q), !a && !bg && !!R.E && m(R.E), !a && !bg && m(R.R), !1]));
@@ -18904,6 +18921,7 @@ class Er extends zt.Scene {
       (h.attackHeld = FG.chargeInput(this, t)),
       (h.attack = !1),
       (h.special = a && !this._rmbHeld),
+      (h.specialHeld = a), // 누르고 있는 동안 (대검 충전 · 레이피어 박자)
       (this._rmbHeld = a),
       (h.swap = R(T.ONE) ? 0 : R(T.TWO) ? 1 : -1));
     const G = FG.guard(this, T.DOWN.isDown || (T.S.isDown && !T.SPACE.isDown), R(T.DOWN));
@@ -19076,6 +19094,7 @@ class Er extends zt.Scene {
   rebase(T) {
     var C;
     this.player.shift(T);
+    SPX.shift(T);
     for (const E of this.enemies) E.shift(T);
     ((C = this.boss) == null || C.shift(T), this.projectiles.shift(T), this.gold.shift(T), this.fx.shift(T));
     for (const E of this.gateSprites.values()) E.x -= T;

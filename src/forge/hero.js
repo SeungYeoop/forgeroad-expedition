@@ -735,6 +735,11 @@ export function atkFrame(W, p) {
   if (W.sp) {
     const c = W.sp, S = F.special;
     let f;
+    // 아이템 고유 특수(specials.js): 단계마다 쓸 장을 그 특수가 고른다
+    if (c.spec) {
+      f = c.spec.pose?.(F, c, p);
+      return f == null ? null : { f, u: 1, from: f, slot: "special" };
+    }
     if (c.kind === "flurry") f = c.t >= c.dur - 0.12 ? S[5] : c.i >= c.n ? S[4] : S[Math.max(0, c.i - 1) % 4];
     else if (c.kind === "flurry2") f = (c.phase ?? 0) === 0 ? S[c.i % 2] : c.t - (c.p1t ??= c.t) < 0.1 ? S[4] : S[5];
     else if (c.kind === "dashes") f = Math.floor(c.t / 0.07) % 2 ? S[3] : S[2];

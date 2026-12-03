@@ -120,3 +120,27 @@ export const STEP = { one: 6, quick: 5, two: 9, thrust: 10, bow: 0, staff: 3 };
 export const STEP_HIT = { bow: [0, -3, 0], crossbow: [-2] };
 export const ATK_BUFFER = 0.15; // 다음 공격 누름을 미리 받아 두는 시간(초)
 export const DASH_ATK_WINDOW = 0.3; // 대시가 끝나고 이 안에 치면 1타 대신 찌르기 자세
+
+// ── 무기 특수 18종 (2026-12-03 리메이크, forge/specials.js) ──
+//   수치는 기본 피해의 배수. 원형 무기 특수의 총량(장검 4.5 · 대검 4.3 · 쌍검 3.9 · 창 3 · 활 5 · 지팡이 3.2 · 망치 3.5 · 낫 7.7 · 석궁 5 · 건틀릿 6.6)에 맞춘다
+//   아이템 위력 · 강화 등급은 (그 무기 특수 위력 ÷ 원형 특수 위력) 배로 곱해진다. 재사용 대기는 원형 그대로
+export const SPECIAL = {
+  W01: { dive: 0.4, land: 2.5 }, // 하늘 가르기: 뛰어올라 내려 베기
+  W02: { min: 1.6, max: 4.4, maxT: 1.2, fissure: 0.45 }, // 충전 강타: 누른 만큼, 앞으로 땅이 갈라짐
+  B01: { min: 1.6, max: 4.4, maxT: 1.2, fissure: 0.45, ember: 0.22, emberT: 3 }, // + 잔불 줄기 셋
+  W03: { cut: 0.45, cuts: 5, spin: 0.8 }, // 칼날 회오리: 꿰뚫고 지나가며 띄우고 솟아오르며 두 번
+  W04: { lunge: 3.0, perfect: 1.6, beat: 0.45, window: 0.09, hold: 0.9 }, // 박자 찌르기
+  W05: { plant: 0.7, land: 3.8 }, // 장대 도약
+  W06: { hook: 2.0, chop: 5.0, pull: 300 }, // 도끼 걸기
+  W07: { slam: 2.0, wave: 1.5, segs: 7 }, // 지진 강타
+  W08: { reap: 2.5, slash: 3.8, pull: 70 }, // 수확: 양옆을 걸어 앞으로 모아 벤다
+  W09: { lash: 4.5, crack: 2.2, reach: 190, pullSpeed: 560 }, // 갈고리 채찍 (crack: 걸린 자리 둘레 채찍 끝 터짐)
+  W10: { grab: 0.6, throw: 4.2, splash: 2.5, punch: 5.5 }, // 붙잡아 던지기 (punch: 못 잡는 무거운 적에게 곧은 주먹)
+  W11: { arrow: 1.4, n: 3 }, // 뒤로 뛰며 쏘기
+  B10: { arrow: 1.2, n: 2, gust: 0.22, gustN: 6 }, // 폭풍 화살 (회오리)
+  W12: { bolt: 5.0, platT: 6, reach: 280 }, // 볼트 발판
+  W13: { hit: 1.1, bounces: 4 }, // 벽에 튕기는 차크람
+  W14: { pulse: 0.3, pulses: 5, dur: 4, cdBoost: 2 }, // 마나 집중: 룬 원 안에서 마법 대기 3배로 줄어듦
+  W15: { page: 0.28, pages: 7, cdCut: 2 }, // 페이지 넘기기
+  W16: { chain: 3.0, kick: 4.5, reach: 200 }, // 사슬 던지기
+};

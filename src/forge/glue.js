@@ -80,6 +80,8 @@ import * as QH from "./questhud.js";
 let R = null; // 엔진 참조 (main.js가 bind로 넘김)
 export const HERO_R = () => R;
 const ORIG_W = {};
+// 원형 무기 특수 위력 (아이템 특수 배율 계산용 · specials.js)
+export const origSpecialPower = (arch) => ORIG_W[arch]?.special?.power ?? 1;
 const ORIG_A = {};
 export function bind(refs) {
   R = refs;

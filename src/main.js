@@ -4,6 +4,7 @@ import "./style.css";
 import * as FG from "./forge/glue.js";
 import { drawWeapon } from "./forge/weaponart.js";
 import * as SPX from "./forge/specials.js";
+import * as HF from "./forge/hitfeel.js";
 import { AudioEngine } from "./forge/audio.js";
 import { TOUCH, initTouch } from "./forge/touch.js";
 import { FRBG, FRDECOR } from "./forge/bg.js";
@@ -18482,7 +18483,10 @@ class Er extends zt.Scene {
       !o && !C.noReact && C.source !== "dot" && this.react(T, C, h, t, n));
     const i = o ? "#a0a0a0" : t ? "#ffd84a" : (Yn[C.element] ?? "#ffffff");
     if (
-      (this.fx.number(T.body.x, T.body.y - T.body.h - 2, o ? `${n}` : t ? `${n}!` : `${n}`, i, t),
+      // 무기 · 특수 타격은 타격 순서(hitfeel.js): 무게별 멈춤 · 적 떨림 · 멈춤 끝 파편 · 카메라 밀림 · 숫자 +60ms
+      (C.source === "weapon" || C.source === "special"
+        ? HF.onHit(this, T, C, t, !!it.data.settings.shake, [0, 0, o ? `${n}` : t ? `${n}!` : `${n}`, i, t])
+        : this.fx.number(T.body.x, T.body.y - T.body.h - 2, o ? `${n}` : t ? `${n}!` : `${n}`, i, t),
       o
         ? (j.play("block"),
           this.fx.burst("spark", T.body.x - (C.dir * T.body.w) / 2, T.body.y - T.body.h / 2, 6, 13687039))
@@ -18491,9 +18495,8 @@ class Er extends zt.Scene {
             scale: t ? 1.6 : 1,
             tint: t ? 16769120 : void 0,
           }),
-          this.fx.burst("spark", T.body.x, T.body.y - T.body.h / 2, t ? 10 : 5, t ? 16769120 : 16777215)),
-      (C.source === "weapon" || C.source === "special") &&
-        this.fx.stop(t ? de.hitstopCrit : C.heavy ? de.hitstopHeavy : de.hitstopBase),
+          // 사방 불티는 무기 · 특수가 아닐 때만 (무기 타격은 멈춤 끝에 벤 방향 파편 — hitfeel.js)
+          C.source === "weapon" || C.source === "special" || this.fx.burst("spark", T.body.x, T.body.y - T.body.h / 2, t ? 10 : 5, t ? 16769120 : 16777215)),
       C.shake && this.fx.shake(C.shake),
       t && R.armorId === "abyss")
     ) {
@@ -19095,6 +19098,7 @@ class Er extends zt.Scene {
     var C;
     this.player.shift(T);
     SPX.shift(T);
+    HF.shift(this, T);
     for (const E of this.enemies) E.shift(T);
     ((C = this.boss) == null || C.shift(T), this.projectiles.shift(T), this.gold.shift(T), this.fx.shift(T));
     for (const E of this.gateSprites.values()) E.x -= T;
@@ -19116,7 +19120,7 @@ class Er extends zt.Scene {
     const m = this.arenaLock ? 4 : 7;
     ((this.camX = ie(this.camX, R, Math.min(1, T * m))), (this.camY = ie(this.camY, h, Math.min(1, T * 4))));
     const t = this.world.lx(0);
-    ((this.camX = FG.zoneCam(this, Math.max(t, this.camX))), C.setScroll(Math.round(this.camX), Math.round(this.camY)));
+    ((this.camX = FG.zoneCam(this, Math.max(t, this.camX))), C.setScroll(Math.round(this.camX + HF.camKick(this)), Math.round(this.camY)));
   }
   updateParallax() {
     const T = this.cameras.main,

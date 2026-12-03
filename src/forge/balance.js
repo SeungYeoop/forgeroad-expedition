@@ -144,3 +144,16 @@ export const SPECIAL = {
   W15: { page: 0.28, pages: 7, cdCut: 2 }, // 페이지 넘기기
   W16: { chain: 3.0, kick: 4.5, reach: 200 }, // 사슬 던지기
 };
+
+// ── 타격 순서 (품질 계획 ② 2-1) ── 멈춤(초) · 카메라 밀림(px)은 무기 무게마다
+//   quick = 쌍검 · 건틀릿 / one = 한손 · 찌르기 · 쏘는 무기 / two = 대검 · 망치 · 낫
+//   heavy = 3타 · 모으기 · 무거운 판정. 여럿을 같이 때리면 가장 긴 것 하나, 0.4초 안 합계 0.16초 넘지 않음
+export const HITFEEL = {
+  quick: { base: 0.03, crit: 0.05, heavy: 0.06, push: [1, 2] },
+  one: { base: 0.04, crit: 0.065, heavy: 0.085, push: [2, 3] },
+  two: { base: 0.065, crit: 0.095, heavy: 0.12, push: [4, 5] },
+  win: 0.4, cap: 0.16, // 멈춤 합계 상한
+  numDelay: 60, // 멈춤 끝 → 피해 숫자 (ms)
+  camBack: 150, // 카메라 복귀 (ms)
+  fan: 30, // 파편 부채꼴 반각 (도)
+};

@@ -99,6 +99,7 @@ try {
         const ex = e.body.x, ey = e.body.y;
         e.update = function (dt) { this.life = (this.life ?? 0) + dt; this.body.x = ex; this.body.y = ey; this.body.vx = this.body.vy = 0; this.stunT = 0; };
         const R = { dmg: 0, hits: 0, crit: 0 };
+        sc.__hfRec = []; // 타격 순서 기록 (hitfeel.js, ② 2-1 뒤에만 있음)
         sc.__hT ??= sc.hitTarget;
         sc.hitTarget = function (T, C) { if (T === e) { R.dmg += C.dmg; R.hits++; } return sc.__hT.call(this, T, C); };
         let tot = 0, gt0 = sc.run.time;
@@ -114,7 +115,16 @@ try {
         window.__B.attack = 0; window.__B.aim = null;
         const g = sc.run.time - gt0;
         sc.events.off("update", onU); sc.hitTarget = sc.__hT; sc.gainXp = sc.__gx; e.remove?.();
-        return { weapon: ${JSON.stringify(wid)}, gameSec: Math.round(g * 100) / 100, withStopSec: Math.round(tot * 100) / 100, hits: R.hits, dps: Math.round((R.dmg / g) * 10) / 10, dpsWithStop: Math.round((R.dmg / tot) * 10) / 10, perHit: Math.round((R.dmg / Math.max(1, R.hits)) * 10) / 10 };
+        const HR = sc.__hfRec; sc.__hfRec = null;
+        let hf;
+        if (HR.length) {
+          const hits = HR.filter((r) => r.k === "hit"), ms = (f) => [...new Set(hits.filter(f).map((r) => Math.round(r.dur * 1000)))].sort((a, b) => a - b).join("/");
+          const bits = HR.filter((r) => r.k === "bit"), dir = hits[0]?.dir ?? 1;
+          const off = bits.map((r) => { let d = Math.abs(Math.atan2(Math.sin(r.a), Math.cos(r.a)) - (dir > 0 ? 0 : Math.PI)); d > Math.PI && (d = 2 * Math.PI - d); return (d * 180) / Math.PI; });
+          const nums = HR.filter((r) => r.k === "num").map((r) => r.delay), rel = HR.filter((r) => r.k === "release");
+          hf = { w: hits[0]?.w, stopBase: ms((r) => !r.crit && !r.heavy), stopCrit: ms((r) => r.crit), stopHeavy: ms((r) => !r.crit && r.heavy), bits: bits.length, bitsIn60: Math.round((off.filter((d) => d <= 60).length / Math.max(1, off.length)) * 100) + "%", push: [...new Set(rel.map((r) => r.push))].join("/"), numDelayMs: nums.length ? Math.round(nums.reduce((a, b) => a + b, 0) / nums.length) : null };
+        }
+        return { hf, weapon: ${JSON.stringify(wid)}, gameSec: Math.round(g * 100) / 100, withStopSec: Math.round(tot * 100) / 100, hits: R.hits, dps: Math.round((R.dmg / g) * 10) / 10, dpsWithStop: Math.round((R.dmg / tot) * 10) / 10, perHit: Math.round((R.dmg / Math.max(1, R.hits)) * 10) / 10 };
       })()`);
       console.log(JSON.stringify(r));
       out.push(r);

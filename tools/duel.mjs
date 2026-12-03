@@ -86,7 +86,8 @@ try {
       const lost = ((before - this.hp) / this.maxHp) * 100;
       R.taken += lost;
       const e = D.e, fz = e?.fz;
-      if (S?.attacker === e && fz) { const dt = tnow() - (fz.teleAt ?? -99); (dt < 0.22 || dt > 4) && R.untele.push((fz.anim?.name ?? "?") + "@" + dt.toFixed(2)); }
+      // 예고 없는 피해: 0.22~4초 앞에 예고가 하나도 없었다 (날아오던 투사체는 쏘기 전 예고를 본다)
+      if (S?.attacker === e && fz) { const now = tnow(), ok = (fz.teleHist ?? []).some((t) => now - t >= 0.22 && now - t <= 4); ok || R.untele.push((fz.anim?.name ?? "?") + "@" + (now - (fz.teleAt ?? -99)).toFixed(2)); }
       this.hp = this.maxHp;
     };
     return JSON.stringify({ pmax: p.maxHp, atk: Math.round(p.stats.atk), dashCd: p.stats.dashCd, dashIfr: p.stats.dashIframes });

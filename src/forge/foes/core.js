@@ -380,6 +380,7 @@ function actions(e) {
       // 예고 기록 (측정 도구가 "예고 없이 들어온 피해"를 가린다)
       e.fz.teleAt = host.time.now / 1000;
       e.fz.teleDur = dur;
+      (e.fz.teleHist ??= []).push(e.fz.teleAt), e.fz.teleHist.length > 8 && e.fz.teleHist.shift();
       // 준비 시작 순간 몸에 아주 짧은 흰 번쩍임 (그림 색조는 건드리지 않고 위에 빛만 얹는다)
       if (e.sprite?.visible) {
         const f = host.add.image(e.cx, e.cy, "vx_glow").setBlendMode(R.zt.BlendModes.ADD).setTint(0xfff4e0).setDepth((e.sprite.depth ?? 10) + 0.1).setScale(Math.max(0.5, (e.sprite.displayHeight ?? 32) / 48)).setAlpha(0.55);

@@ -1062,45 +1062,207 @@ register("gm_boar", {
   },
 });
 
-// ════ 거대 말벌 ════ 플레이어 위를 맴돌다 배를 말고(예고) 독침 급강하. 맞으면 중독
+// ════ 거대 말벌 ════ 하늘과 타이밍 (품질 계획 ③ 4-3, 2026-12-04)
+//   내리꽂기: 제자리에 멈추고 침을 아래로 → 곧장 내리꽂음. 빗나가면 땅에 박혀 버둥 (0.45 / 0.2 / 0.9)
+//   스치기: 몸을 뒤로 뺌 → 옆으로 스쳐 지나감 (0.34 / 0.15 / 0.4) · 독침 3발: 배를 세 번 움찔, 박자가 매번 다름 (0.5 / — / 0.6)
+//   날갯바람: 날개 떨림이 커짐 → 나를 밀어냄 (0.55 / 0.3 / 0.7)
+//   반응: 활·마법 발사에 옆으로 비킴 (0.8초마다 한 번) · 체력 30%: 낮게 비틀거리며 난사 2초 → 지쳐 땅에 내림 1.5초
 register("gm_wasp", {
   atkMul: 1,
   ...pxWasp, speed: 120, sight: 280,
   *brain(e, A) {
-    const M = e.fz.mem;
-    M.cd = 1.5 + Math.random();
+    const M = e.fz.mem, host = e.host;
     M.ph = Math.random() * 6;
+    const above = (alt = 80, side = null) => {
+      const p = A.p, s = side ?? (Math.sign(e.cx - p.cx) || 1);
+      M.ph += DT;
+      A.flyTo(p.cx + s * 70 + Math.sin(M.ph * 1.3) * 22, p.body.y - alt + Math.cos(M.ph * 2) * 10, e.speed);
+    };
+    const gy = () => groundBelowB(e);
+    // 독침 한 발
+    const sting = (sp = 260) => {
+      const p = A.p, ox = e.cx - e.facing * 6, oy = e.body.y - 2;
+      A.shoot({ sprite: "p_spore", speed: sp, gravity: 0, life: 1.6, radius: 4 }, ox, oy, Math.atan2(p.body.y - 12 - oy, p.cx - ox), 0.45, { el: "poison", st: POIS(0.1, 2.5), opts: { scale: 0.8 } });
+      A.sound("shoot", 0.3);
+    };
+    // ── 내리꽂기 ──
+    function* dive() {
+      used(e, "dive");
+      A.face();
+      e.body.vx *= 0.15, e.body.vy *= 0.15;
+      A.tele(0.45);
+      A.sound("buzz", 0.5);
+      // 제자리 멈춤: 예고 동안 공중에 고정
+      A.once("diveW");
+      for (let t = 0; t < 0.45; t += DT) (A.stop(0.3), (e.body.vy *= 0.7), yield 0);
+      A.hold("diveW", 3);
+      armor(e, 0.6);
+      const p = A.p, tx = p.cx, ty = p.body.y - 6, dx = tx - e.cx, dy = ty - e.body.y, L = Math.hypot(dx, dy) || 1, g = gy();
+      let hit = !1, stuck = !1;
+      for (let t = 0; t < 0.6; t += DT) {
+        e.body.vx = (dx / L) * 380, e.body.vy = (dy / L) * 380;
+        t < 0.2 + L / 380 && !hit && A.melee(18, 20, 1.1, { st: POIS(), knock: 0.6 }) && (hit = !0);
+        if (g != null && e.body.y >= g - 2) { stuck = !0; break; }
+        if (hit) break;
+        yield 0;
+      }
+      e.body.vx = e.body.vy = 0;
+      if (stuck && !hit) {
+        // 땅에 박힘: 침을 뽑으려 버둥 (빈틈 0.9초)
+        used(e, "stuck");
+        A.play("stuck");
+        A.burst("dust", 0, -1, 6, 0xb8a888);
+        A.sound("thud", 0.4);
+        for (let t = 0; t < 0.9; t += DT) (e.body.vx = 0, (e.body.vy = 0), yield 0);
+        e.body.vy = -120;
+      } else (A.once("rec"), yield 0.5);
+      cool(e, "dive", 2.2, 3.2);
+    }
+    // ── 스치기 ──
+    function* swoop() {
+      used(e, "swoop");
+      A.face();
+      A.tele(0.34);
+      A.once("pull");
+      for (let t = 0; t < 0.34; t += DT) (e.body.vx = -e.facing * 50, (e.body.vy *= 0.8), yield 0);
+      const dir = e.facing, p = A.p, ty = p.body.y - 14;
+      A.play("swoop");
+      A.sound("buzz", 0.6);
+      armor(e, 0.4);
+      let hit = !1;
+      for (let t = 0; t < 0.55; t += DT) {
+        e.body.vx = dir * 330;
+        e.body.vy = (ty - e.body.y) * 6;
+        !hit && A.melee(22, 18, 0.8, { knock: 0.7 }) && (hit = !0);
+        if ((e.cx - p.cx) * dir > 70) break;
+        yield 0;
+      }
+      A.once("rec");
+      for (let t = 0; t < 0.4; t += DT) (e.body.vx *= 0.9, (e.body.vy = -60), yield 0);
+      cool(e, "swoop", 1.6, 2.4);
+    }
+    // ── 독침 3발: 박자가 매번 다르다 ──
+    function* volley() {
+      used(e, "volley");
+      A.face();
+      A.tele(0.5);
+      A.once("pull", 8);
+      for (let t = 0; t < 0.5; t += DT) (above(110), yield 0);
+      const gaps = A.chance(0.5) ? [0.12, 0.34] : A.chance(0.5) ? [0.3, 0.1] : [0.2, 0.2];
+      for (let k = 0; k < 3; k++) {
+        A.face();
+        A.once("twitch");
+        sting(250 + k * 20);
+        if (k < 2) for (let t = 0; t < gaps[k]; t += DT) (above(110), yield 0);
+      }
+      for (let t = 0; t < 0.6; t += DT) (above(110), yield 0);
+      cool(e, "volley", 2.4, 3.4);
+    }
+    // ── 날갯바람: 밀어내기 ──
+    function* gust() {
+      used(e, "gust");
+      A.face();
+      A.tele(0.55);
+      A.sound("buzz", 0.7);
+      A.once("gustW");
+      for (let t = 0; t < 0.55; t += DT) (A.stop(0.3), (e.body.vy *= 0.8), yield 0);
+      A.play("gust");
+      for (let t = 0; t < 0.3; t += DT) {
+        const p = A.p, ddx = p.cx - e.cx;
+        if (Math.abs(ddx) < 130 && Math.abs(p.body.y - e.body.y) < 110 && Math.sign(ddx) === e.facing && !p.iframes) p.body.vx = e.facing * 420, p.body.onGround && (p.body.vy = -120);
+        Math.random() < 0.5 && host.fx.burst("dust", e.cx + e.facing * (20 + Math.random() * 80), e.body.y + Math.random() * 30, 1, 0xd8e0d0);
+        yield 0;
+      }
+      yield 0.7;
+      cool(e, "gust", 3, 4.5);
+    }
+    // ── 반응: 플레이어 투사체에 옆으로 비킴 ──
+    function* sidestep(q) {
+      used(e, "sidestep");
+      const s = (q.vy ?? 0) > 0 ? -1 : 1;
+      for (let t = 0; t < 0.22; t += DT) (e.body.vy = s * 260, (e.body.vx *= 0.8), yield 0);
+      cool(e, "side", 0.8);
+    }
+    // ── 체력 30%: 비틀 난사 2초 → 땅에 내려 지침 1.5초 ──
+    function* frantic() {
+      M.desp = 1;
+      used(e, "frantic");
+      A.sound("buzz", 0.9);
+      A.tele(0.4);
+      A.play("wobble");
+      for (let t = 0; t < 0.4; t += DT) (above(50), yield 0);
+      for (let t = 0, n = 0; t < 2; t += DT) {
+        above(45 + Math.sin(t * 9) * 12, Math.sign(e.cx - A.p.cx) || 1);
+        e.body.vx += (Math.random() - 0.5) * 40;
+        if ((n -= DT) <= 0) (n = 0.32 + Math.random() * 0.2), A.face(), sting(230);
+        yield 0;
+      }
+      // 지쳐서 땅에 내린다
+      const g = gy();
+      A.play("grounded");
+      for (let t = 0; t < 1.2 && g != null && e.body.y < g - 2; t += DT) (e.body.vx *= 0.9, (e.body.vy = 160), yield 0);
+      for (let t = 0; t < 1.5; t += DT) (e.body.vx = e.body.vy = 0, yield 0);
+      e.body.vy = -100;
+    }
+    cool(e, "dive", 1, 1.8), cool(e, "swoop", 0.6, 1.2), cool(e, "volley", 0.8, 1.6), cool(e, "gust", 2, 3);
     for (;;) {
-      M.cd -= DT, M.ph += DT;
       A.play("idle");
       if (!e.aggro) {
+        M.ph += DT;
         A.flyTo(e.homeX + Math.sin(M.ph * 0.8) * 50, e.homeY ?? e.body.y, 40);
         yield 0;
         continue;
       }
-      const p = A.p;
-      A.flyTo(p.cx - (Math.sign(A.dx) || 1) * 80 + Math.sin(M.ph * 1.3) * 26, p.body.y - 80 + Math.cos(M.ph * 2) * 12, e.speed);
-      if (M.cd <= 0 && Math.abs(A.dx) < 160) {
+      if (!M.seen) {
+        M.seen = 1;
         A.face();
-        e.body.vx *= 0.2, e.body.vy *= 0.2;
-        A.tele(0.45);
-        yield A.once("wind");
-        A.once("atk");
-        A.sound("dash", 0.4);
-        const tx = p.cx, ty = p.body.y - 10, dx = tx - e.cx, dy = ty - e.body.y, L = Math.hypot(dx, dy) || 1;
-        for (let t = 0; t < 0.45; t += DT) {
-          e.body.vx = (dx / L) * 360;
-          e.body.vy = (dy / L) * 360;
-          if (A.melee(18, 18, 1, { st: POIS(), knock: 0.6 })) break;
-          yield 0;
-        }
-        yield A.once("rec");
-        M.cd = 2.4 + Math.random();
+        A.sound("buzz", 0.5);
+        for (let t = 0; t < 0.35; t += DT) (e.body.vy = -60, yield 0);
+        continue;
       }
-      yield 0;
+      const c = read(e, A);
+      if (!M.desp && c.hp < 0.3) {
+        yield* frantic();
+        continue;
+      }
+      // 반응: 다가오는 플레이어 투사체
+      if (ready(e, "side")) {
+        const q = host.projectiles.list.find((q) => q.active && q.owner === "player" && Math.hypot(q.x - e.cx, q.y - e.cy) < 90);
+        if (q) {
+          yield* sidestep(q);
+          continue;
+        }
+      }
+      const pick = choose(e, {
+        dive: c.d < 160 && ready(e, "dive") ? 2.6 : 0,
+        swoop: c.d < 200 && ready(e, "swoop") ? 2.2 : 0,
+        volley: c.d > 60 && c.d < 260 && ready(e, "volley") ? 2 + (c.d > 140 ? 1.5 : 0) : 0,
+        gust: c.d < 120 && ready(e, "gust") ? 1.4 + (c.pAtk ? 1 : 0) : 0,
+      });
+      if (pick && !turn(e, pick === "volley" ? "ranged" : "melee")) {
+        yield* menace(e, A, { keep: 120, alt: 100 });
+        continue;
+      }
+      if (pick === "dive") yield* dive();
+      else if (pick === "swoop") yield* swoop();
+      else if (pick === "volley") yield* volley();
+      else if (pick === "gust") yield* gust();
+      else {
+        above(80);
+        A.face();
+        yield 0;
+        continue;
+      }
+      free(e);
     }
   },
 });
+// 나는 것 아래 땅 높이 (없으면 null)
+function groundBelowB(e) {
+  const W = e.host.world;
+  for (let y = e.body.y; y < e.body.y + 320; y += 4) if (W.solidAtPx(e.cx, y)) return y;
+  return null;
+}
 
 // ════ 맨드레이크 ════ 풀잎 무더기로 숨어 있다가 다가오면 튀어나와 비명 (가까우면 잠깐 굳는다). 도망치다 다시 숨는다
 register("gm_mandrake", {

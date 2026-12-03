@@ -264,16 +264,40 @@ export function waspFrame(p = {}) {
   C.part(U(capF(P(37.5, 21.5), P(41, 23.5 - mo), 1, 0.5), capF(P(36.5, 22), P(39, 24.8 + mo), 0.9, 0.4)), BLK, { sep: !1 });
   for (const [a, bb] of [[[35, 14.2], [38, 9]], [[33.5, 14.5], [35, 8.5]]]) { C.part(capF(P(...a), P(...bb), 0.6, 0.5), BLK, { sep: !1 }); C.part(capF(P(...bb), P(bb[0] + 2.5, bb[1] - 0.5), 0.5, 0.4), BLK, { sep: !1 }); }
   C.selout();
-  glassWing(C, ellR(...P(20, 10.5 - fl * 3), 8.5, 3.4 - Math.abs(fl) * 0.8, -0.6 - fl * 0.5 + tl), 0.3, !0);
-  glassWing(C, ellR(...P(26, 8.5 - fl * 3), 10, 3.6 - Math.abs(fl) * 0.8, -0.4 - fl * 0.5 + tl));
+  // 날개 (spread: 크게 펼친 날갯바람 · fold: 접어 등에 붙임)
+  const sp = p.spread ?? 0, fo = p.fold ?? 0;
+  if (fo > 0.5) {
+    glassWing(C, ellR(...P(17, 15), 9, 2.2, 0.15 + tl), 0.35, !0);
+    glassWing(C, ellR(...P(19, 13.5), 10, 2.4, 0.05 + tl));
+  } else {
+    glassWing(C, ellR(...P(20 - sp * 2, 10.5 - fl * 3 - sp * 2), 8.5 + sp * 2.5, 3.4 - Math.abs(fl) * 0.8 + sp * 0.6, -0.6 - fl * 0.5 - sp * 0.3 + tl), 0.3, !0);
+    glassWing(C, ellR(...P(26 - sp, 8.5 - fl * 3 - sp * 2.5), 10 + sp * 3, 3.6 - Math.abs(fl) * 0.8 + sp * 0.8, -0.4 - fl * 0.5 - sp * 0.3 + tl));
+  }
   return p.hurt ? flash(C) : C;
 }
 export const pxWasp = {
   fw: 50, fh: 42, w: 20, h: 16, flying: !0,
-  anims: { idle: [4, 24], wind: [4, 12, !1], atk: [3, 16], rec: [3, 10, !1], hurt: [2, 12, !1] },
+  anims: {
+    idle: [4, 24], wind: [4, 12, !1], atk: [3, 16], rec: [3, 10, !1], hurt: [2, 12, !1],
+    // 결투 (품질 계획 ③ 3-2): 내리꽂기 준비(침을 아래로) · 땅에 박힘 · 스치기 준비(몸을 뒤로 뺌) · 스치기 · 배 움찔(독침)
+    //   · 날갯바람 준비/바람 · 비틀 난사 · 땅에 내려 지침 · 비틀거림 · 떨어짐
+    diveW: [4, 9, !1], stuck: [4, 8], pull: [4, 12, !1], swoop: [3, 16], twitch: [3, 18, !1], gustW: [4, 7.5, !1], gust: [4, 24],
+    wobble: [4, 20], grounded: [6, 6], stagger: [5, 10, !1], down: [6, 6, !1],
+  },
   px(nm, f, n) {
     const t = f / Math.max(1, n - 1), fl = [1, 0.2, -1, 0.2][f % 4];
     let P = { flap: fl };
+    if (nm === "diveW") P = { flap: fl, curl: L(0.3, 0, t), tilt: L(0, -0.75, t) };
+    if (nm === "stuck") P = { flap: [1, -1, 0.6, -0.8][f], curl: 0.05, tilt: -0.85 + Math.sin(f * 1.6) * 0.08, bite: f % 2 };
+    if (nm === "pull") P = { flap: fl, curl: L(0.2, 0.6, t), tilt: L(0, -0.45, t) };
+    if (nm === "swoop") P = { flap: [-1, 0.6, -0.4][f], curl: 0.8, tilt: 0.3, bite: 1 };
+    if (nm === "twitch") P = { flap: fl, curl: [0.4, 1, 0.55][f], tilt: [-0.05, 0.12, 0][f] };
+    if (nm === "gustW") P = { flap: [1, -1, 1, -1][f] * L(0.5, 1, t), spread: L(0.2, 1, t), tilt: -0.2 * t };
+    if (nm === "gust") P = { flap: [1, -1, 1, -1][f], spread: 1.2, tilt: -0.25 };
+    if (nm === "wobble") P = { flap: fl, curl: 0.7 + (f % 2) * 0.3, tilt: [0.35, -0.3, 0.25, -0.35][f] };
+    if (nm === "grounded") P = { fold: f % 3 === 2 ? 0 : 1, flap: 0.6, tilt: 0.12, curl: 0.15 };
+    if (nm === "stagger") P = { flap: [0.6, -1, 0.8, -0.6, 0.4][f], hurt: f === 0, tilt: [-0.5, 0.6, -0.4, 0.3, 0][f], curl: 0.3 };
+    if (nm === "down") P = { flap: [0.6, 0.2, 0.5, 0.2, 0.5, 0.2][f], fold: f >= 2 && f < 5 ? 1 : 0, hurt: f === 0, tilt: [0.6, 1.2, 1.3, 1.25, 0.7, 0.2][f], curl: 0.4 };
     if (nm === "wind") P = { flap: fl, curl: t, tilt: -0.1 * t };
     if (nm === "atk") P = { flap: [-1, 0.6, -0.4][f], curl: 1, tilt: 0.45, bite: 1 };
     if (nm === "rec") P = { flap: fl, curl: 1 - t, tilt: 0.2 * (1 - t) };

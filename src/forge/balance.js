@@ -71,6 +71,7 @@ export const FOE_TUNE = {
   gm_slime_mini: { hp: 1, atk: 1.6 },
   gm_wolf: { hp: 0.75 },
   gm_boar: { hp: 0.6 },
+  gm_wasp: { hp: 0.85, atk: 1.15 },
 };
 const tune = (id, o) => { const t = FOE_TUNE[id]; t && ((o.hp *= t.hp ?? 1), (o.atk *= t.atk ?? 1)); return o; };
 // 몬스터 하나의 세기. zid = 서 있는 구역(없으면 사는 구역) — 던전·빌려 쓰는 구역이면 그 구역 단계로

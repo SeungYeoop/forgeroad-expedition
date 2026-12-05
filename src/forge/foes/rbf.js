@@ -236,7 +236,7 @@ register("bf_angler", {
         flash: { w: (c) => (c.d < 90 ? 1 : 0), cd: [5, 6.5], run: (K) => K.area({ wind: "lure", atk: "lure", tele: 0.5, r: 70, h: 70, mult: 0.2, knock: 0.3, tint: BOGC, sound: "explosion", shake: 1, recT: 0.5, after: function* (hit) { hit && K.A.blind(1.5); } }) },
         flop: { w: (c) => (c.d > 50 && c.d < 140 ? 1.2 : 0), cd: [3.5, 4.5], run: (K) => K.pounce({ tele: 0.5, vy: 260, r: 26, mult: 0.9, recT: 0.6 }) },
       },
-      react: { spam: "flash" }, reactCd: [3.5, 4.5],
+      react: { spam: "flash" }, reactCd: [5.5, 7],
       *low(K) { yield* lure(K); yield* chomp(K, { tele: 0.36, recT: 0.1 }); yield* chomp(K, { tele: 0.36 }); },
     });
   },

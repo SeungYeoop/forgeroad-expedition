@@ -188,12 +188,15 @@ export const FOE_TUNE = {
   bd_ghoul: { hp: 1.0, atk: 1.0 },
   bd_bloatfly: { hp: 0.59, atk: 3.0 },
   bd_keeper: { hp: 2.09, atk: 0.33 },
+  bd_stork: { hp: 0.5, atk: 3.0 },
   // bf_ (③ 역할 틀, 1:1 결투 기준 — 단계 1로 맞춘 mash 일반 ~11초·55% / 정예 ~30초·120%)
   bf_heron: { hp: 1.0, atk: 0.62 },
   bf_effigy: { hp: 1.0, atk: 1.0 },
   bf_mummy: { hp: 0.54, atk: 1.05 },
   bf_hippo: { hp: 1.83, atk: 0.35 },
   bf_mosquito: { hp: 0.53, atk: 0.51 },
+  bf_swan: { hp: 0.67, atk: 1.17 },
+  bf_hydra: { hp: 1.96, atk: 0.33 },
   // dm_ (③ 역할 틀, 1:1 결투 기준 — 단계 1로 맞춘 mash 일반 ~11초·55% / 정예 ~30초·120%)
   dm_fox: { hp: 1.0, atk: 1.0 },
   dm_beetle: { hp: 1.0, atk: 1.0 },
@@ -302,6 +305,17 @@ export const FOE_TUNE = {
   sg_ammonite: { hp: 0.33, atk: 3.0 },
   sg_maw: { hp: 1.0, atk: 1.86 },
   sg_trex: { hp: 1.0, atk: 2.4 },
+  // bk_ (③ 역할 틀, 1:1 결투 기준 — 단계 1로 맞춘 mash 일반 ~11초·55% / 정예 ~30초·120%)
+  bk_willow: { hp: 1.0, atk: 1.0 },
+  bk_ratking: { hp: 1.0, atk: 3.0 },
+  bk_cat: { hp: 1.0, atk: 3.0 },
+  bk_werewolf: { hp: 1.0, atk: 1.0 },
+  bk_harpy: { hp: 0.33, atk: 3.0 },
+  bk_bigbat: { hp: 0.42, atk: 1.54 },
+  bk_drowned: { hp: 0.48, atk: 3.0 },
+  bk_badger: { hp: 1.0, atk: 3.0 },
+  bk_fishfolk: { hp: 1.0, atk: 1.0 },
+  bk_catfish: { hp: 1.0, atk: 0.5 },
 };
 const tune = (id, o) => { const t = FOE_TUNE[id]; t && ((o.hp *= t.hp ?? 1), (o.atk *= t.atk ?? 1)); return o; };
 // 몬스터 하나의 세기. zid = 서 있는 구역(없으면 사는 구역) — 던전·빌려 쓰는 구역이면 그 구역 단계로

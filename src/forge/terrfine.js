@@ -542,6 +542,12 @@ export function* pixFine(ch, base, region, S) {
         }
         // 돌 틈 선은 옆 돌의 짙은 색 정도로만 (색칠 공부처럼 보이지 않게)
         col = L === 5 || (groove && dd > 9) ? mix(ramp5[4], ramp5[5], 0.38) : ramp5[L];
+        // (6-2) 안쪽 명암 폭: 가장자리 0~10px 100% · ~32px 75% · ~80px 45% · 그 안 30% — 무늬는 그대로, 밝기 차이만 줄여 덩어리로 보이게
+        if (dpx > 8) {
+          const jd = dpx + (H(wx >> 1, yw >> 1, 99) - 0.5) * 6;
+          const kc = jd < 10 ? 1 : jd < 32 ? 0.75 : jd < 80 ? 0.45 : 0.3;
+          kc < 1 && (col = mix(ramp5[3], col, kc));
+        }
         // 용암 지대: 틈새가 빛난다
         if (BI && ugc && ug.biome === "magma" && L === 5 && dd > 3 && H(wx >> 3, yw >> 3, 51) > 0.7) col = mix(0xff6a20, 0xffd060, H(wx, yw, 52) * 0.5);
         put(x, y, col);

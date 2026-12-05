@@ -167,7 +167,7 @@ export function prepaint(scene, ch, base, raw, region, band = 0, force = !1) {
     if (ch.fine) {
       // 자연 지형: 칸 대신 밀도장 조각(좌우 여유 포함)을 보낸다 — 옆 구역을 만들지 않는다
       const fine = fineSlice(ch, band);
-      post({ id, fine, base, band, ch: { n: ch.grid.length, ug: ch.ug }, region: { pal: region.pal, theme: region.theme, look: region.look } }, [fine.d.buffer]);
+      post({ id, fine, base, band, ch: { n: ch.grid.length, ug: ch.ug }, region: { pal: region.pal, theme: region.theme, look: region.look, id: region.id } }, [fine.d.buffer]);
       return;
     }
     const ROWS = Math.round(ch.grid.length / COLS), CW = COLS + MARGIN * 2;

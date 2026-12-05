@@ -8,6 +8,7 @@
 // - 지층이 있는 지역은 가로 결(층)과 납작한 돌
 // - 장식(풀·버섯·수정·종유석·덩굴)은 실제 윤곽 픽셀에 붙는다
 import { H, sh, mix, pack, CAP, ramp, BIOMES, lvq } from "./terrpal.js";
+import { LIGHTFIX, RIM_BASE } from "./lightfix.js";
 import { paintProp } from "./natprops.js";
 import { makeDetail } from "./terrdetail.js";
 import { art } from "./detailart.js";
@@ -68,6 +69,7 @@ export function* pixFine(ch, base, region, S) {
   const ug = ch.ug ?? { top: LH, biome: null };
   const BI = ug.biome ? BIOMES[ug.biome] : null;
   const isUG = (r) => r >= ug.top;
+  const RIMK = LIGHTFIX[region.id?.slice(2)]?.rim ?? RIM_BASE; // (6-6) 길 윗면 달빛 테 세기
   const put = (x, y, c) => x >= 0 && y >= 0 && x < PW && y < PH && (buf[y * PW + x] = pack(c));
   const empty = (x, y) => x >= 0 && y >= 0 && x < PW && y < PH && buf[y * PW + x] === 0;
   const X0 = base * T; // 조각 왼쪽 끝의 세계 x
@@ -757,6 +759,25 @@ export function* pixFine(ch, base, region, S) {
   const wall = new Uint8ClampedArray(img.data.length);
   const wallBuf = new Uint32Array(wall.buffer);
   yield;
+  // ── 5c) (6-6) 걷는 길 윗면 달빛 테: 바위·나무판·디딤돌까지 다 그린 그림에서, 위가 빈 윗면(완만한 곳) 맨 위 3px를
+  //   달빛 흰색 쪽으로 — 어두운 땅일수록 많이 밝아져 뒤 배경과 밝기 차가 난다 (빛 규칙: 어두운 앞 · 중간 길 · 밝은 먼 곳)
+  if (RIMK > 0) {
+    const op = (x, y) => x >= 0 && x < PW && y >= 0 && y < PH && buf[y * PW + x] !== 0;
+    // 윗면 기울기: 양옆 3px 열에서 가까운 윗면 높이 차 (2px 넘게 다르면 비탈·벽)
+    const topAt = (x, y) => { for (let d = 0; d <= 3; d++) { if (op(x, y + d) && !op(x, y + d - 1)) return y + d; if (op(x, y - d) && !op(x, y - d - 1)) return y - d; } return -99; };
+    for (let x = 0; x < PW; x++)
+      for (let y = 1; y < PH - 3; y++) {
+        if (!op(x, y) || op(x, y - 1) || !op(x, y + 1) || !op(x, y + 2)) continue;
+        const l = topAt(x - 3, y), r = topAt(x + 3, y);
+        if (l < -9 || r < -9 || Math.abs(r - l) > 4) continue;
+        for (let k = 0; k < 3; k++) {
+          const i = (y + k) * PW + x, v = buf[i];
+          if (!v) break;
+          const f = RIMK * (k < 2 ? 1 : 0.5), rr = v & 255, g = (v >> 8) & 255, bb = (v >> 16) & 255;
+          buf[i] = (v & 0xff000000) | (Math.round(bb + (0xff - bb) * f) << 16) | (Math.round(g + (0xe6 - g) * f) << 8) | Math.round(rr + (0xdc - rr) * f);
+        }
+      }
+  }
   // ── 6) 지하 뒷벽: 지표 아래, 위가 바위로 덮인 공기에만 (바위 가까이는 더 어둡게) ──
   if (ug.top * T < OY + PH) {
     const wallBase = P.ugWall ?? (BI ? BI.wall : mix(regionBase, 0x0e0a14, 0.7));

@@ -2,6 +2,7 @@
 // 1) 지형 뒤에 같은 그림을 화면 중심(소실점) 쪽으로 조금씩 작게 겹쳐 그려, 블록이 앞으로 튀어나온 것처럼 보이게 한다
 // 2) 카메라가 지하로 내려가면 배경을 어두운 굴로 덮고, 플레이어 주변만 밝게 남긴다
 import { undergroundState, CAVE_STYLES } from "./underground.js";
+import { LIGHTFIX, HERO_GLOW, VEIL_MAX } from "./lightfix.js";
 import * as G3 from "./bg3d.js";
 import { caveBack } from "./bgzones.js";
 const mixc = (a, b, t) => { const g = (k) => Math.round(((a >> k) & 255) * (1 - t) + ((b >> k) & 255) * t); return (g(16) << 16) | (g(8) << 8) | g(0); };
@@ -77,6 +78,8 @@ function ensure(sc) {
   D.light = sc.add.image(W / 2, Hh / 2, lightTex(sc)).setScrollFactor(0).setDepth(40).setScale(4.2, 3.4).setAlpha(0);
   // 빛 이미지 바깥(가장자리)을 같은 어둠으로 채운다: 시야가 좁아질 때 네모난 경계가 보이지 않게
   D.edge = [0, 1, 2, 3].map(() => sc.add.rectangle(0, 0, 1, 1, 0x000000).setOrigin(0).setScrollFactor(0).setDepth(40).setAlpha(0));
+  // (6-6) 배경 막: 배경 겹 위 · 뒷벽 아래
+  D.veil = sc.add.rectangle(W / 2, Hh / 2, W + 8, Hh + 8, 0x000000).setScrollFactor(0).setDepth(-60).setAlpha(0);
   D.glow = sc.add.image(0, 0, "vx_glow").setBlendMode(R.zt.BlendModes.ADD).setTint(0xa8c4ff).setDepth(9).setScale(3).setAlpha(0);
   sc.events.once("shutdown", () => (D.alive = !1));
   sc._dp = D;
@@ -88,6 +91,10 @@ export function update(sc) {
   const cam = sc.cameras.main, W = R.ot, Hh = R.xt;
   const vx = cam.scrollX + W / 2, vy = cam.scrollY + Hh / 2;
   const { amount: deep, biome } = undergroundState(sc);
+  const LF = LIGHTFIX[(sc.currentRegion?.() ?? sc.bg?.region)?.id?.slice(2)] ?? {};
+  // 옅은 공기빛 막: 구역 안개 색을 달빛 흰색 쪽으로 (배경 색 그대로 옅게만)
+  D.veil.setFillStyle(mixc(sc._mood?.haze ?? 0xb4c0dc, 0xdce4f4, 0.5), 1).setAlpha(Math.min(VEIL_MAX, LF.veil ?? 0));
+  const wdim = 1 - (LF.wall ?? 0);
   const caveStyle = CAVE_STYLES[biome] ?? CAVE_STYLES.drip;
   // 1) 지형 돌출
   const live = new Set();
@@ -109,7 +116,7 @@ export function update(sc) {
     }
     if (wall.texture.key !== wallKey) wall.setTexture(wallKey);
     // 뒷벽은 입체 겹의 가장 뒤 층과 같은 깊이에 둔다 (앞면과 같이 움직이면 튀어나온 바위보다 앞에 붙어 보인다)
-    wall.setVisible(true).setPosition(vx + (rt.x - vx) * ws, vy + (rt.y - vy) * ws).setScale(ws).setTint(deep > 0 ? shade(0xffffff, 1 - deep * 0.12) : 0xffffff);
+    wall.setVisible(true).setPosition(vx + (rt.x - vx) * ws, vy + (rt.y - vy) * ws).setScale(ws).setTint(shade(0xffffff, (deep > 0 ? 1 - deep * 0.12 : 1) * wdim));
     let bs = D.backs.get(rt);
     if (!bs) {
       bs = LAYERS.map((L) => sc.add.image(0, 0, key).setOrigin(0, 0).setTint(L.tint).setDepth(L.d));
@@ -145,5 +152,7 @@ export function update(sc) {
     const rs = [[-2, -2, SW, t + 2], [-2, b2, SW, SH - b2], [-2, t, l + 2, b2 - t], [r, t, SW - r, b2 - t]];
     D.edge.forEach((e, i) => { const [x, y, w, h] = rs[i]; e.setVisible(la > 0.01 && w > 0 && h > 0).setPosition(x, y).setSize(Math.max(1, w), Math.max(1, h)).setAlpha(la); });
   }
-  D.glow.setTint(caveStyle.glow).setAlpha(deep * 0.13).setPosition(p.cx, p.cy);
+  // (6-6) 주인공 뒤 달빛: 동굴 빛과 구역 보정 중 큰 쪽 — 실루엣이 배경에 묻히지 않게
+  const hg = LF.hero ?? HERO_GLOW;
+  D.glow.setTint(deep * 0.13 > hg ? caveStyle.glow : 0xa8c4ff).setAlpha(Math.max(deep * 0.13, hg)).setPosition(p.cx, p.cy);
 }

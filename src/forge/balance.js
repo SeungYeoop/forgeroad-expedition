@@ -89,6 +89,7 @@ export const FOE_TUNE = {
   af_censer: { hp: 0.63, atk: 0.5 },
   af_bat: { hp: 0.59, atk: 0.51 },
   af_phoenix: { hp: 1.62, atk: 0.33 },
+  af_shackle: { hp: 1.0, atk: 3.0 },
   // ah_ (③ 역할 틀, 1:1 결투 기준 — 단계 1로 맞춘 mash 일반 ~11초·55% / 정예 ~30초·120%)
   ah_footman: { hp: 1.0, atk: 0.67 },
   ah_ooze: { hp: 1.0, atk: 1.0 },
@@ -100,6 +101,8 @@ export const FOE_TUNE = {
   ah_clock: { hp: 1.0, atk: 0.65 },
   ah_helm: { hp: 1.0, atk: 0.33 },
   ah_herald: { hp: 1.0, atk: 0.45 },
+  ah_hound: { hp: 1.0, atk: 3.0 },
+  ah_griffon: { hp: 0.37, atk: 1.93 },
   // gs_ (③ 역할 틀, 1:1 결투 기준 — 단계 1로 맞춘 mash 일반 ~11초·55% / 정예 ~30초·120%)
   gs_sheep: { hp: 1.0, atk: 3.0 },
   gs_rabbit: { hp: 1.0, atk: 2.57 },
@@ -150,6 +153,7 @@ export const FOE_TUNE = {
   ms_kite: { hp: 0.59, atk: 0.54 },
   ms_scroll: { hp: 0.62, atk: 0.5 },
   ms_sage: { hp: 1.62, atk: 0.79 },
+  ms_eagle: { hp: 0.33, atk: 3.0 },
   // rh_ (③ 역할 틀, 1:1 결투 기준 — 단계 1로 맞춘 mash 일반 ~11초·55% / 정예 ~30초·120%)
   rh_hand: { hp: 0.55, atk: 0.8 },
   rh_gnome: { hp: 1.0, atk: 2.43 },
@@ -222,6 +226,7 @@ export const FOE_TUNE = {
   gl_skel: { hp: 0.61, atk: 1.01 },
   gl_solifuge: { hp: 1.0, atk: 1.0 },
   gl_antlion: { hp: 1.55, atk: 0.33 },
+  gl_lens: { hp: 0.54, atk: 0.85 },
   // sc_ (③ 역할 틀, 1:1 결투 기준 — 단계 1로 맞춘 mash 일반 ~11초·55% / 정예 ~30초·120%)
   sc_puff: { hp: 1.0, atk: 0.61 },
   sc_slug: { hp: 1.0, atk: 0.43 },
@@ -234,6 +239,7 @@ export const FOE_TUNE = {
   sc_jelly: { hp: 1.0, atk: 0.33 },
   sc_wisp: { hp: 1.0, atk: 0.33 },
   sc_queen: { hp: 2.45, atk: 0.33 },
+  sc_witch: { hp: 0.59, atk: 0.5 },
   // mr_ (③ 역할 틀, 1:1 결투 기준 — 단계 1로 맞춘 mash 일반 ~11초·55% / 정예 ~30초·120%)
   mr_sloth: { hp: 1.0, atk: 0.33 },
   mr_cricket: { hp: 1.0, atk: 1.0 },
@@ -257,6 +263,8 @@ export const FOE_TUNE = {
   md_cobra: { hp: 1.0, atk: 0.58 },
   md_monk: { hp: 1.0, atk: 0.35 },
   md_turtle: { hp: 2.56, atk: 0.33 },
+  md_witch: { hp: 0.65, atk: 0.5 },
+  md_prism: { hp: 0.58, atk: 2.71 },
   // wc_ (③ 역할 틀, 1:1 결투 기준 — 단계 1로 맞춘 mash 일반 ~11초·55% / 정예 ~30초·120%)
   wc_jumper: { hp: 1.0, atk: 0.65 },
   wc_husk: { hp: 1.0, atk: 1.97 },
@@ -269,6 +277,7 @@ export const FOE_TUNE = {
   wc_trapdoor: { hp: 0.64, atk: 1.49 },
   wc_priestess: { hp: 1.0, atk: 1.0 },
   wc_tarantula: { hp: 1.62, atk: 0.8 },
+  wc_drider: { hp: 0.33, atk: 3.0 },
   // sw_ (③ 역할 틀, 1:1 결투 기준 — 단계 1로 맞춘 mash 일반 ~11초·55% / 정예 ~30초·120%)
   sw_puppet: { hp: 1.0, atk: 3.0 },
   sw_tendril: { hp: 1.0, atk: 2.25 },
@@ -316,6 +325,8 @@ export const FOE_TUNE = {
   bk_badger: { hp: 1.0, atk: 3.0 },
   bk_fishfolk: { hp: 1.0, atk: 1.0 },
   bk_catfish: { hp: 1.0, atk: 0.5 },
+  bk_skulllamp: { hp: 0.54, atk: 0.5 },
+  bk_fogsnake: { hp: 1.0, atk: 2.89 },
   // mb_ (③ 역할 틀, 1:1 결투 기준 — 단계 1로 맞춘 mash 일반 ~11초·55% / 정예 ~30초·120%)
   mb_turtle: { hp: 0.49, atk: 2.22 },
   mb_thorn: { hp: 1.0, atk: 1.8 },

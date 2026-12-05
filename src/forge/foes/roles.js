@@ -1,6 +1,6 @@
 // 역할 틀 (품질 계획 ③ 3-4~, 2026-12-05) — 그래스메어에서 만든 결투 두뇌를 공용으로 뽑은 것
 //   종마다 설정만 쓴다: duel(e, A, C) — C = {
-//     keep: [lo, hi] 평소 거리 · fly: 나는 것 · alt: 나는 높이 · idle: wander/hover 옵션 · hide: 숨어 기다림(매복)
+//     keep: [lo, hi] 평소 거리 · fly: 나는 것 · air: 땅에 안 닿아도 기술 고름(물·떠 있는 것) · alt: 나는 높이 · idle: wander/hover 옵션 · hide: 숨어 기다림(매복)
 //     seen: 알아챌 때 동작 이름 · seenSound · hideAnim: 숨은 동작 · stance: 싸우는 중 서 있기·걷기 동작(방패 세움 등)
 //     moves: { 이름: { w(c) 점수(0 = 못 씀), cd: [a, b] 대기(시작할 때 건다), kind: "melee" | "ranged", *run(K, c) } }
 //     react: { behind · spam · cast · close: 기술 이름 } — 등 뒤에 붙음 / 같은 공격만 3번 / 시전 / 바짝 붙음
@@ -383,7 +383,7 @@ export function* duel(e, A, C) {
     }
     // 고르기
     const opts = {};
-    for (const [k, m] of Object.entries(moves)) opts[k] = (C.fly || A.ground || m.air) && ready(e, k) ? Math.max(0, m.w(c, K) || 0) : 0;
+    for (const [k, m] of Object.entries(moves)) opts[k] = (C.fly || C.air || A.ground || m.air) && ready(e, k) ? Math.max(0, m.w(c, K) || 0) : 0;
     const pick = choose(e, opts);
     if (pick) {
       const kind = moves[pick].kind ?? "melee";

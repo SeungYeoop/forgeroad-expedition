@@ -5,6 +5,7 @@
 import * as G3 from "./bg3d.js";
 import { mass, mix, hash, vn, fbm } from "./bgart.js";
 import * as FGR from "./scapefg.js";
+import { pixelizeCanvas } from "./bgpix.js";
 const W = 640, H = 360, LH = 600;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
@@ -96,12 +97,13 @@ function gradTex(sc, key, m, d, id) {
     }
   }
   g.putImageData(I, 0, 0);
+  pixelizeCanvas(c, d < 0.3 ? 12 : d < 0.6 ? 16 : 20); // ⑥ 6-3: 겹마다 색 수 · 반투명 가장자리 없앰
   sc.textures.addCanvas(k2, c);
   return k2;
 }
 
 // ── 2) 겹 그림 ──
-const tile = (sc, key, f) => { if (!sc.textures.exists(key)) { const B = G3.buffer(W, LH, !0); f(B); sc.textures.addCanvas(key, B.toCanvas()); } return key; };
+const tile = (sc, key, f, n = 0) => { if (!sc.textures.exists(key)) { const B = G3.buffer(W, LH, !0); f(B); const cv = B.toCanvas(); n && pixelizeCanvas(cv, n); sc.textures.addCanvas(key, cv); } return key; };
 const each = (x, f) => f(x); // 버퍼가 가로로 감긴다 (이음매 없음)
 const rampOf = (S) => [at4(S, 1), at4(S, 0.78), at4(S, 0.58), at4(S, 0.4), at4(S, 0.22), at4(S, 0.06)];
 // 능선 f(x) 아래를 채우고, 왼쪽 위를 바라보는 면은 밝게
@@ -259,11 +261,11 @@ function layers(sc, reg, m) {
     a0 < 1 && sc.tweens.add({ targets: t, alpha: o.a ?? 1, duration: 1500 });
     b.layers.push(t);
   };
-  FAR[m.far] && put(tile(sc, `sp_far__${id}`, (B) => FAR[m.far](B, stops(m, 0.02), m)), 0.045, -99.2);
+  FAR[m.far] && put(tile(sc, `sp_far__${id}`, (B) => FAR[m.far](B, stops(m, 0.02), m), 12), 0.045, -99.2);
   put(veilTex(sc), 0.06, -99.1, { tint: m.haze, a: 0.34 });
   put(veilTex(sc), 0.16, -98.5, { tint: m.haze, a: 0.3 });
   put(veilTex(sc), 0.34, -97.5, { tint: m.haze, a: 0.2 });
-  NEAR[m.near] && put(tile(sc, `sp_near__${id}`, (B) => NEAR[m.near](B, stops(m, m.near === "clouds" ? 0.72 : 0.97), m)), 0.66, -96.7, { a: m.near === "clouds" ? 0.8 : 1 });
+  NEAR[m.near] && put(tile(sc, `sp_near__${id}`, (B) => NEAR[m.near](B, stops(m, m.near === "clouds" ? 0.72 : 0.97), m), 20), 0.66, -96.7, { a: m.near === "clouds" ? 0.8 : 1 });
 }
 export function region(sc, reg) {
   const m = (sc._mood = moodOf(reg));

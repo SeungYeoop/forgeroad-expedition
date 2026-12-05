@@ -4,6 +4,7 @@
 import { undergroundState } from "./underground.js";
 import * as SCAPE from "./scape.js";
 import { palOf } from "./vfx.js";
+import { pixelizeCanvas } from "./bgpix.js";
 let R = null;
 export const bindMoon = (r) => (R = r);
 const W = 640, H = 360, KEY = "MoonGrade";
@@ -211,8 +212,13 @@ const beamKey = (sc) => put(sc, "mn_beam", 90, 320, (x, y) => {
 
 // 구역 밤하늘: 위 → 가운데 → 지평선, 점으로 섞어 띠가 없게
 const skyKey = (sc, m, id) => {
-  const C = m.sky.map((c) => [(c >> 16) & 255, (c >> 8) & 255, c & 255]);
-  return put(sc, `mn_sky__${id}`, W, H, (x, y) => {
+  const C = m.sky.map((c) => [(c >> 16) & 255, (c >> 8) & 255, c & 255]), k0 = `mn_sky__${id}`;
+  if (sc.textures.exists(k0)) return k0;
+  // ⑥ 6-3: 하늘도 24색 도트
+  return void skyRaw(sc, k0, C), ((t) => (pixelizeCanvas(t.getSourceImage(), 24, { alpha: !1 }), t.refresh()))(sc.textures.get(k0)), k0;
+};
+const skyRaw = (sc, k0, C) => {
+  return put(sc, k0, W, H, (x, y) => {
     const t = Math.min(1, Math.max(0, y / 300 + dith(x, y) * 0.035)), a = t < 0.55 ? C[0] : C[1], b = t < 0.55 ? C[1] : C[2], k = t < 0.55 ? t / 0.55 : ((t - 0.55) / 0.45) ** 1.25;
     return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, 255];
   });

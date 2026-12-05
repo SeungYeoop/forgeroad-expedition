@@ -50,6 +50,8 @@ try {
       if (!e || e.dead || !D.mode) return;
       const dx = e.cx - p.cx, ad = Math.abs(dx), ady = Math.abs(e.body.y - p.body.y), dir = Math.sign(dx) || 1;
       const go = (s) => (s > 0 ? (h.right = !0) : (h.left = !0));
+      // 조준(마우스) = 몬스터 몸 가운데 — 공격 방향이 마우스 쪽으로 정해진다
+      h.aimX = e.cx; h.aimY = e.body.y - (e.body.h ?? 20) * 0.5;
       if (D.mode === "dodge") {
         // 잘 피하는 봇: 판정이 닿기 직전에 구른다 (아래 playerInRect 훅 = 판정 한 프레임 앞, 사람이 예고를 보고 누르는 것에 해당)
         //   투사체는 다가와 닿기 직전에. 예고 중에는 휘두르지 않아 구를 수 있게 남겨 두고, 빈틈에만 때린다
@@ -118,7 +120,7 @@ try {
     let i = 0;
     // 갈라지는 몬스터(슬라임): 갈라져 나온 것까지 모두 죽어야 끝
     const alive = () => sc.enemies.some((o) => !o.dead && o.def.foe);
-    for (; i < ${maxSec} * 60 && (alive() || !e.dead); i++) { step(); ${process.env.TRACE ? "i % 20 === 0 && (D.tr ??= []).push((D.e?.fz?.anim?.name ?? '-') + ':' + Math.round((D.e?.cx ?? 0) - p.cx) + ':' + (D.e?.fz?.wait ?? 0).toFixed(2));" : ""} if (e.dead && !D.e2) { const n = sc.enemies.find((o) => !o.dead && o.def.foe); n && (D.e = n); } }
+    for (; i < ${maxSec} * 60 && (alive() || !e.dead); i++) { step(); ${process.env.TRACE ? "i % 20 === 0 && (D.tr ??= []).push((D.e?.fz?.anim?.name ?? '-') + ':' + Math.round((D.e?.cx ?? 0) - p.cx) + ':' + (D.e?.fz?.wait ?? 0).toFixed(2) + ':' + Math.round(D.e?.hp ?? 0) + (D.e?.fz?.mem.hidden ? 'H' : '') + (D.e === e ? '' : '*') + '|' + (p.statuses.has('stun') ? 'S' : '') + (p.stunT > 0 ? 'T' : '') + (p.hurtT > 0 ? 'h' : '') + (p.weapons.attacking?.() ? 'a' : '') + Math.round(e.body.y - p.body.y));" : ""} if (e.dead && !D.e2) { const n = sc.enemies.find((o) => !o.dead && o.def.foe); n && (D.e = n); } }
     const used = [...(e.fz?.mem.used ?? []), ...sc.enemies.filter((o) => o !== e).flatMap((o) => o.fz?.mem.used ?? [])];
     const dbg = { tr: (D.tr ?? []).join(" "), ex: Math.round(e.cx - p.cx), ey: Math.round(e.body.y - p.body.y), an: e.fz?.anim?.name, stun: +(e.stunT ?? 0).toFixed(2), hp: Math.round(e.hp), mhp: e.maxHp, ag: e.aggro, n: sc.enemies.length };
     D.mode = null; D.e = null;
@@ -161,7 +163,7 @@ try {
       const r = await fight(mode, Number(secArg));
       if (typeof r !== "string" || r.startsWith("ERR") || r === "spawn failed") { console.log("fail", r); break; }
       R.push(JSON.parse(r));
-      process.env.V && console.log(r.slice(0, 400));
+      process.env.V && console.log(r.slice(0, 6000));
     }
     const cnt = {}, all = R.flatMap((r) => r.used);
     for (const u of all) cnt[u] = (cnt[u] ?? 0) + 1;

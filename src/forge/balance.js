@@ -67,11 +67,13 @@ function ratio(id, se) {
 }
 // 결투 손질 (품질 계획 ③ 4-7 — tools/duel.mjs 200판으로 맞춘 종별 배율). 체력 · 공격만, 마지막에 곱한다
 export const FOE_TUNE = {
-  gm_slime: { hp: 1.8, atk: 1.9 },
-  gm_slime_mini: { hp: 1, atk: 1.6 },
-  gm_wolf: { hp: 0.75 },
-  gm_boar: { hp: 0.6 },
-  gm_wasp: { hp: 0.85, atk: 1.15 },
+  // 그래스메어 (3-2): 조준을 맞춘 봇 기준 일반 7~16초가 되도록. 지금 밸런스(T1 장검 6타)보다 체력이 2~3배 — 고블린(합격 기준)은 그대로
+  gm_slime: { hp: 5.2, atk: 2.9 },
+  gm_slime_mini: { hp: 1.6, atk: 2.4 },
+  gm_wolf: { hp: 3.6, atk: 2.4 },
+  gm_boar: { hp: 2.3, atk: 1.2 },
+  gm_wasp: { hp: 1.8, atk: 2.4 },
+  gm_mandrake: { hp: 2.0, atk: 3.2 },
 };
 const tune = (id, o) => { const t = FOE_TUNE[id]; t && ((o.hp *= t.hp ?? 1), (o.atk *= t.atk ?? 1)); return o; };
 // 몬스터 하나의 세기. zid = 서 있는 구역(없으면 사는 구역) — 던전·빌려 쓰는 구역이면 그 구역 단계로

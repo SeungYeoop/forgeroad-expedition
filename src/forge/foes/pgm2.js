@@ -339,7 +339,13 @@ export function mandrakeFrame(p = {}) {
 }
 export const pxMandrake = {
   fw: 32, fh: 40, w: 16, h: 22,
-  anims: { hide: [2, 3], rise: [5, 14, !1], idle: [4, 8], move: [6, 14], scream: [4, 12, !1], burrow: [5, 14, !1], hurt: [2, 10, !1] },
+  anims: {
+    hide: [2, 3], rise: [5, 14, !1], idle: [4, 8], move: [6, 14], scream: [4, 12, !1], burrow: [5, 14, !1], hurt: [2, 10, !1],
+    // 결투 (품질 계획 ③ 3-2): 잎이 혼자 떨림 · 튀어나와 들이받기 · 숨 들이쉼(비명 준비) · 길게 지르는 비명 · 뿌리 찌르기(두 팔을 땅에)
+    //   · 씨 뿌리기(좌우로 흔듦) · 헐떡임 · 비틀거림 · 땅에 처박힘
+    tremble: [4, 16], pop: [3, 14, !1], inhale: [5, 5.5, !1], wail: [4, 16], stab: [4, 7.3, !1], seed: [5, 10, !1],
+    tired: [6, 7], stagger: [5, 7, !1], down: [6, 5, !1],
+  },
   px(nm, f, n) {
     const t = f / Math.max(1, n - 1), ph = (f / n) * T2;
     let P = {};
@@ -350,6 +356,15 @@ export const pxMandrake = {
     if (nm === "scream") P = { scream: [0.5, 1, 1, 0.8][f], sway: [0.6, -0.8, 0.8, -0.4][f] };
     if (nm === "burrow") P = { up: 1 - t, scream: 0.3, sway: Math.sin(f * 2) * 0.5 };
     if (nm === "hurt") P = { hurt: f === 0, scream: 0.7, sway: 0.8 };
+    if (nm === "tremble") P = { up: 0, sway: [1.3, -1.2, 1.1, -1.3][f] };
+    if (nm === "pop") P = { up: [0.6, 1, 1][f], scream: [0.6, 1, 0.7][f], sway: [0.8, -0.4, 0][f] };
+    if (nm === "inhale") P = { scream: [0.25, 0.1, 0.02, 0, 0][f], sway: [0, -0.3, -0.5, -0.6, -0.65][f], up: 1 };
+    if (nm === "wail") P = { scream: [1, 0.95, 1, 0.9][f], sway: [0.9, -0.9, 0.8, -0.8][f] };
+    if (nm === "stab") P = { up: [1, 0.92, 0.86, 0.84][f], scream: [0.3, 0.5, 0.7, 0.8][f], sway: [0, 0.3, 0.5, 0.6][f] };
+    if (nm === "seed") P = { scream: 0.35, sway: [-1, 1, -1, 1, 0][f], walk: f * 0.6 };
+    if (nm === "tired") P = { scream: 0.4 + Math.max(0, Math.sin(ph * 2)) * 0.2, sway: Math.sin(ph) * 0.2, up: 0.95 };
+    if (nm === "stagger") P = { hurt: f === 0, scream: 0.7, sway: [1, -1, 0.7, -0.4, 0][f], up: [1, 0.94, 0.96, 0.98, 1][f] };
+    if (nm === "down") P = { hurt: f === 0, scream: [0.8, 0.6, 0.4, 0.4, 0.5, 0.3][f], sway: [1, 0.5, 0.2, 0.2, -0.4, 0][f], up: [0.9, 0.55, 0.42, 0.42, 0.7, 0.95][f] };
     return mandrakeFrame(P);
   },
 };

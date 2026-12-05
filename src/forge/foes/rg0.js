@@ -5,7 +5,7 @@ import { register } from "./core.js";
 import { pxSlime, pxSlimeMini } from "./pg0.js";
 import { slimeFx, splash, puddle, groundBelow } from "./slimefx.js";
 import { pxGoblin } from "./pgob.js";
-import { read, choose, armor, delay, ready, cool, turn, free, used, dirTo, menace, flankSide, callPack, hitFoes, live } from "./bkit.js";
+import { read, choose, armor, delay, ready, cool, turn, free, used, dirTo, menace, flankSide, callPack, hitFoes, live, groundY } from "./bkit.js";
 import { pxWolf, pxBoar, pxWasp, pxMandrake } from "./pgm2.js";
 import { pxOgre, pxCentaur } from "./pgl.js";
 
@@ -807,6 +807,11 @@ register("gm_wolf", {
       }
       if (ready(e, "back") && ((c.spam >= 2 && c.pAtk && c.d < 60) || (c.spam >= 3 && A.chance(0.7)))) {
         yield* back();
+        // 같은 공격만 되풀이하면: 뒤로 뛴 그 자리에서 바로 반격 (목 물기 또는 할퀴기)
+        if (c.spam >= 3 && turn(e, "melee")) {
+          A.chance(0.6) && ready(e, "throat") ? yield* throat(!0) : yield* claw();
+          free(e);
+        }
         continue;
       }
       // 맴돌기 → (등을 보이거나 휘청이면 바로) 공격
@@ -1264,7 +1269,28 @@ function groundBelowB(e) {
   return null;
 }
 
-// ════ 맨드레이크 ════ 풀잎 무더기로 숨어 있다가 다가오면 튀어나와 비명 (가까우면 잠깐 굳는다). 도망치다 다시 숨는다
+// ════ 맨드레이크 ════ 매복과 소리 (품질 계획 ③ 4-3, 2026-12-04)
+//   튀어나오기: 잎이 혼자 떨림 → 솟구쳐 들이받음 (0.5 / 0.15 / 0.8) · 뿌리 찌르기: 내 발밑 흙이 갈라짐 → 뿌리 가시 (0.55 / 0.15 / 0.5)
+//   비명: 입을 크게 벌리고 숨을 들이쉼 — 때려서 끊을 수 있음, 맞으면 0.7초 비틀 (0.9 / 0.4 / 1.5)
+//   씨 뿌리기: 몸을 좌우로 흔듦 → 씨 2개가 2초 뒤 터짐 (0.5 / — / 0.7)
+//   반응: 가까이 붙으면 땅으로 숨어 80px 옆에서 나옴 · 체력 30%: 주변 풀에서 작은 것 둘을 깨움
+const ROOTC = [0x1a120a, 0x4e3c2a, 0x725a40, 0x96805e];
+// 땅에서 솟는 뿌리 가시 (도트 삼각): 0.1초에 솟고 0.25초 버티다 들어간다
+function rootSpike(host, x, gy, h = 26) {
+  const g = host.add.graphics().setDepth(14);
+  const draw = (k) => {
+    g.clear();
+    const H = Math.round(h * k), w = 5;
+    if (H < 2) return;
+    g.fillStyle(ROOTC[0], 1).fillTriangle(x - w - 1, gy + 1, x + w + 1, gy + 1, x, gy - H - 2);
+    g.fillStyle(ROOTC[2], 1).fillTriangle(x - w, gy, x + w, gy, x, gy - H);
+    g.fillStyle(ROOTC[3], 1).fillTriangle(x - w + 2, gy, x, gy, x, gy - H + 2);
+    g.fillStyle(ROOTC[1], 1).fillRect(x + 1, gy - H * 0.6, 2, H * 0.5);
+  };
+  let t = 0;
+  const ev = host.time.addEvent({ delay: 16, loop: !0, callback: () => { t += 0.016; draw(t < 0.1 ? t / 0.1 : t < 0.35 ? 1 : Math.max(0, 1 - (t - 0.35) / 0.15)); t > 0.5 && (ev.remove(), g.destroy()); } });
+  return g;
+}
 register("gm_mandrake", {
   atkMul: 0.6,
   ...pxMandrake, speed: 70, sight: 160,
@@ -1272,35 +1298,188 @@ register("gm_mandrake", {
     return e.fz?.mem.hidden ? dmg * 0.3 : dmg;
   },
   *brain(e, A) {
-    const M = e.fz.mem;
-    for (;;) {
-      e.body.vx = 0;
-      M.hidden = 1;
-      A.play("hide");
-      if (!(e.aggro && near(e, A, 96, 50))) {
-        yield 0.1;
-        continue;
-      }
-      M.hidden = 0;
-      A.burst("dust", 0, -2, 8, 0x8a6a40);
-      yield A.once("rise");
+    const M = e.fz.mem, host = e.host, small = !!e.opts?.small;
+    const soil = (x, n = 2) => host.fx.burst("dust", x, groundY(e, x) - 1, n, 0x8a6a40);
+    // ── 숨어 있다 튀어나오기 ──
+    function* pop() {
+      used(e, "pop");
       A.face();
       A.tele(0.5);
+      A.play("tremble");
+      for (let t = 0; t < 0.5; t += DT) (Math.random() < 0.25 && soil(e.cx + (Math.random() - 0.5) * 16, 1), yield 0);
+      M.hidden = 0;
+      A.once("pop");
+      A.sound("shriek", 0.3);
+      soil(e.cx, 8);
+      armor(e, 0.3);
+      let hit = !1;
+      for (let t = 0; t < 0.15; t += DT) (!hit && (hit = e.playerInRect(e.cx - 20, e.body.y - 40, 40, 40) && (e.hit(1, !0, void 0, void 0, 1.2), !0)), yield 0);
+      if (hit) A.p.body.vy = -260;
+      yield 0.8;
+      cool(e, "pop", 99);
+    }
+    // ── 뿌리 찌르기: 내 발밑 흙이 갈라지다가 가시 ──
+    function* stab() {
+      used(e, "stab");
+      A.face(), A.stop(1);
+      A.tele(0.55);
+      A.once("stab");
+      const p = A.p, x = p.cx + (p.body.vx ?? 0) * 0.2, gy = groundY(e, x);
+      for (let t = 0; t < 0.55; t += DT) {
+        // 갈라짐: 흙 부스러기가 튀고 점점 세진다
+        Math.random() < 0.15 + t * 0.6 && host.fx.burst("chunk", x + (Math.random() - 0.5) * 14, gy - 1, 1, 0x6a5038);
+        yield 0;
+      }
+      rootSpike(host, x, gy, 30);
+      A.sound("thud", 0.45);
+      A.shake(0.8);
+      let hit = !1;
+      for (let t = 0; t < 0.15; t += DT) (!hit && (hit = e.playerInRect(x - 9, gy - 30, 18, 30) && (e.hit(1.1, !1, "earth", void 0, 0.6), !0)), hit && (A.p.body.vy = Math.min(A.p.body.vy, -200)), yield 0);
       yield 0.5;
-      A.once("scream");
-      A.sound("bossRoar", 0.25);
-      const host = e.host;
+      cool(e, "stab", 2.2, 3.2);
+    }
+    // ── 비명: 숨 들이쉼 0.9초(맞으면 끊김) → 0.4초 비명 → 1.5초 헐떡 ──
+    function* scream() {
+      used(e, "scream");
+      A.face(), A.stop(1);
+      A.tele(0.9);
+      A.once("inhale");
+      const n0 = e._hitLog?.length ?? 0;
+      for (let t = 0; t < 0.9; t += DT) {
+        // 빨려 드는 공기
+        Math.random() < 0.3 && host.fx.burst("rise", e.cx + (Math.random() - 0.5) * 50, e.body.y - 10 - Math.random() * 30, 1, 0xd8f0c8);
+        if ((e._hitLog?.length ?? 0) > n0) {
+          used(e, "screamCut");
+          A.once("stagger");
+          A.sound("hit", 0.4);
+          yield 0.6;
+          return cool(e, "scream", 3, 4);
+        }
+        yield 0;
+      }
+      A.play("wail");
+      A.sound("shriek", 0.8);
       host.fx.anim("ring", e.cx, e.body.y - 14, { scale: 2.4, tint: 0xe8d0ff });
-      host.fx.anim("ring", e.cx, e.body.y - 14, { scale: 1.4, tint: 0xffffff });
-      if (near(e, A, 120, 70)) (e.hit(0.6, !1, "wind"), A.afflict({ type: "stun", chance: 1, dur: 0.9 }));
-      yield 0.6;
-      // 반대로 종종걸음 → 땅속으로
-      A.play("move");
-      for (let t = 0; t < 1.4; t += DT) (A.walk(-Math.sign(A.dx) || 1, e.speed), yield 0);
-      A.stop(1);
-      yield A.once("burrow");
+      host.fx.anim("ring", e.cx, e.body.y - 14, { scale: 1.4, tint: 0xfff4e0 });
+      let hit = !1;
+      for (let t = 0; t < 0.4; t += DT) {
+        !hit && t < 0.12 && e.playerInRect(e.cx - 120, e.body.y - 70, 240, 140) && ((hit = !0), e.hit(0.6, !1, "wind"), A.afflict({ type: "stun", chance: 1, dur: 0.7 }));
+        A.shake(0.3);
+        yield 0;
+      }
+      A.play("tired");
+      yield 1.5;
+      cool(e, "scream", 4, 6);
+    }
+    // ── 씨 뿌리기: 씨 2개 → 2초 뒤 터짐 ──
+    function* seeds() {
+      used(e, "seed");
+      A.face(), A.stop(1);
+      A.tele(0.5);
+      yield A.once("seed");
+      for (let k = 0; k < 2; k++) {
+        const p = A.p, ox = e.cx, oy = e.body.y - 20, tx = p.cx + (k ? 40 : -30) + (Math.random() - 0.5) * 30, g = 520, T = 0.6;
+        A.shoot({ sprite: "p_spore", speed: 0, gravity: g, life: 2, radius: 4, ignoreTerrain: !1 }, ox, oy, 0, 0.0001, {
+          el: "poison",
+          opts: {
+            vx: (tx - ox) / T, vy: (groundY(e, tx) - 4 - oy - 0.5 * g * T * T) / T, scale: 0.9,
+            onDone: (pr) => {
+              const sx = pr.x, sy = groundY(e, sx), seed = host.add.ellipse(sx, sy - 3, 6, 5, 0x6a8a30).setStrokeStyle(1, 0x1a2a0a).setDepth(13);
+              host.tweens.add({ targets: seed, scaleX: 1.3, scaleY: 1.3, duration: 180, yoyo: !0, repeat: 5 });
+              host.time.delayedCall(2000, () => {
+                seed.destroy();
+                host.fx.burst("dust", sx, sy - 4, 10, 0x9ac040);
+                host.fx.anim("explode", sx, sy - 6, { scale: 0.7, tint: 0x9ac040 });
+                const P = host.player;
+                !e.dead && !P.dead && e.playerInRect(sx - 30, sy - 30, 60, 60) && e.hit(0.8, !1, "poison", POIS(0.1, 2), 0.8);
+              });
+            },
+          },
+        });
+      }
+      A.sound("swing", 0.4);
+      yield 0.7;
+      cool(e, "seed", 3, 4.5);
+    }
+    // ── 반응: 땅으로 숨어 80px 옆에서 나옴 ──
+    function* dodgeDig() {
+      used(e, "burrow");
       M.hidden = 1;
-      yield 2.5;
+      yield A.once("burrow", 20);
+      const s = A.chance(0.5) ? 1 : -1, x = e.cx + s * 80;
+      soil(e.cx, 5);
+      e.body.x = host.world.solidAtPx(x, e.body.y - 6) ? e.cx : x;
+      soil(e.cx, 5);
+      yield 0.25;
+      M.hidden = 0;
+      yield A.once("rise", 20);
+      A.face();
+      cool(e, "dig", 4.5, 6.5);
+    }
+    // ── 체력 30%: 작은 것 둘을 깨움 ──
+    function* wake() {
+      M.desp = 1;
+      used(e, "wake");
+      A.face(), A.stop(1);
+      A.tele(0.6);
+      A.play("wail");
+      A.sound("shriek", 0.5);
+      yield 0.6;
+      for (const d of [-1, 1]) {
+        const x = e.cx + d * 50;
+        soil(x, 6);
+        const z = host.spawnEnemy("gm_mandrake", x, e.body.y - 4, { summoned: !0, noGold: !0, small: !0, camp: e.opts?.camp, layer: e.opts?.layer });
+        z && ((z.aggro = !0), (z.maxHp = z.hp = Math.max(3, Math.round(z.maxHp * 0.3))), (z.atk *= 0.6));
+      }
+      yield 0.4;
+    }
+    M.hidden = 1;
+    cool(e, "stab", 0.6, 1.2), cool(e, "scream", 1.5, 2.5), cool(e, "seed", 0.8, 1.6);
+    for (;;) {
+      e.body.vx *= 0.5;
+      // 땅 위에 나와 있다 (숨기 중 맞아 생각이 끊겼어도 숨음 표시는 풀린다)
+      M.out && (M.hidden = 0);
+      // 숨어 있기: 가까이 오면 튀어나온다
+      if (M.hidden && !M.out) {
+        A.play("hide");
+        if (!(e.aggro && near(e, A, small ? 140 : 96, 50))) {
+          yield 0.1;
+          continue;
+        }
+        M.out = 1;
+        yield* pop();
+        continue;
+      }
+      const c = read(e, A);
+      if (!small && !M.desp && c.hp < 0.3) {
+        yield* wake();
+        continue;
+      }
+      if (c.d < 40 && c.ay < 40 && ready(e, "dig") && A.chance(0.03)) {
+        yield* dodgeDig();
+        continue;
+      }
+      const pick = choose(e, {
+        stab: c.d < 220 && c.ay < 90 && ready(e, "stab") ? 2.4 : 0,
+        scream: !small && c.d < 110 && ready(e, "scream") ? 2 : 0,
+        seed: !small && c.d > 50 && c.d < 200 && ready(e, "seed") ? 1.8 : 0,
+      });
+      if (pick && !turn(e, "ranged")) {
+        A.play("idle"), A.face();
+        yield 0.2;
+        continue;
+      }
+      if (pick === "stab") yield* stab();
+      else if (pick === "scream") yield* scream();
+      else if (pick === "seed") yield* seeds();
+      else {
+        // 멀면 종종걸음으로 다가가고, 가까우면 제자리에서 노려본다
+        if (c.d > 150) A.play("move"), A.walk(dirTo(A), e.speed);
+        else A.play("idle"), A.stop(), A.face();
+        yield 0;
+        continue;
+      }
+      free(e);
     }
   },
 });

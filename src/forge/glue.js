@@ -1,6 +1,7 @@
 // 포지로드 ↔ 원본 엔진 연결부.
 // 원본(끝없는 경계)의 전투·지형·UI는 그대로 쓰고, 장비·스킬·마법·융합·드롭을 포지로드 규칙으로 바꾼다.
 import * as GATES from "./gates.js";
+import * as TEN from "./tension.js";
 import * as IT from "./items.js";
 import * as VFX from "./vfx.js";
 import * as ATMO from "./atmo.js";
@@ -2125,6 +2126,7 @@ export function update(sc, dt) {
   PK.update(sc, dt);
   GF2.update(sc, dt);
   FOES.updateZones(sc, dt);
+  TEN.update(sc, dt, R); // 긴박감: 전투 북 · 체력 30% 가장자리 어둠 · 심장
   // 중간 보스 등장 알림
   for (const e of sc.enemies)
     if (e.opts?.midBoss && !e.dead && !e._announced && Math.abs(e.cx - p.cx) < 300 && Math.abs(e.body.y - p.body.y) < 160) {
@@ -6744,7 +6746,7 @@ export function rehome(e) {
 export const foeAnim = (e) => FOES.anim(e);
 export const foeBlocks = (e, S) => FOES.blocks(e, S);
 export const foeDamage = (e, dmg, C) => FOES.damage(e, dmg, C);
-export const foeDie = (e) => FOES.onDie(e);
+export const foeDie = (e) => (FOES.onDie(e), TEN.onFoeDie(e.host, e));
 const BOSS_RUN = { frb0: bossRun0, frb1: bossRun1, frb2: bossRun2, frb3: bossRun3, frb4: bossRun4, frb5: bossRun5, frb6: bossRun6 };
 export const foeBoss = (b, name) => (BOSS_RUN[b.def.id] ? BOSS_RUN[b.def.id](b, name, R) : b.wait(0.5));
 export const foeHurt = (e) => FOES.hurtFrame(e);

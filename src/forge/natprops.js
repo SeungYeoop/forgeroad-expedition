@@ -299,13 +299,20 @@ const KINDS = {
     return { W: 30 + s * 6, H: 14 + s * 3, parts, mats: [{ c: bone, tex: stoneTex(6) }, { c: 0x2a1a20 }] };
   },
   // 둥근 바위 (지표·동굴)
+  //   (⑥ 6-4) 변형 v마다 덧칠: 0 맨돌 · 1 이끼 덮개(눈 구역은 눈) · 2 금 간 돌 · 3 이끼 + 금 — 크기 3 × 변형 = 구역마다 바위 그림 6종 넘게
   p_boulder(s, R, c) {
-    const parts = [], n = 1 + s;
+    const parts = [], n = 1 + s, deco = Math.floor(R() * 4), R0 = 6 + s * 4;
     for (let k = 0; k < n + 1; k++) {
-      const r = (6 + s * 4) * (k ? 0.55 + R() * 0.3 : 1), x = k ? (R() - 0.5) * (10 + s * 8) : 0;
+      const r = R0 * (k ? 0.55 + R() * 0.3 : 1), x = k ? (R() - 0.5) * (10 + s * 8) : 0;
       parts.push({ d: ((f, sd) => (X, Y, Z) => f(X, Y, Z) + (vn3(X * 0.25, Y * 0.25, Z * 0.25, sd) - 0.5) * 3)(S.ellip(x, r * 0.62, (R() - 0.5) * 4, r, r * 0.7, r * 0.85), k), m: 0, k: 2.5 });
     }
-    return { W: 34 + s * 18, H: 20 + s * 10, parts, mats: [{ c: c.rock, tex: stoneTex(7) }] };
+    const top = c.top ?? 0x6a8a4a, snowy = ((top >> 16) & 255) + ((top >> 8) & 255) + (top & 255) > 600;
+    if (deco & 1) parts.push({ d: ((f) => (X, Y, Z) => f(X, Y, Z) + (vn3(X * 0.5, Y * 0.5, Z * 0.5, 9) - 0.5) * 2.2)(S.ellip((R() - 0.5) * 4, R0 * 1.18, 0, R0 * 0.82, R0 * 0.26, R0 * 0.74)), m: 1, k: 1.5 });
+    if (deco & 2) {
+      const a = (R() - 0.5) * 1.2, l = R0 * 0.9, y0 = R0 * 0.55;
+      parts.push({ d: S.capsule(-Math.cos(a) * l * 0.5, y0 - Math.sin(a) * l * 0.5, R0 * 0.8, Math.cos(a) * l * 0.5, y0 + Math.sin(a) * l * 0.5, R0 * 0.8, 0.55), m: 2 });
+    }
+    return { W: 34 + s * 18, H: 20 + s * 10, parts, mats: [{ c: c.rock, tex: stoneTex(7) }, snowy ? { c: 0xeef4ff } : { c: mix(top, 0x2e5a22, 0.35), tex: leafTex(2) }, { c: sh(c.rock, -0.55) }] };
   },
   // 덤불 (지표·섬 윗면)
   p_bush(s, R, c) {

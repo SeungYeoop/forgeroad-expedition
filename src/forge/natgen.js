@@ -702,6 +702,7 @@ function placeProps(P) {
     return true;
   };
   const placed = [];
+  const HEAVY = new Set(["p_boulder", "p_brokencol", "p_statue", "p_sarcoph", "p_menhir", "p_obelisk", "p_basalt", "p_cairn", "p_altar"]);
   const room = (x, y, w) => !placed.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 + 10 && Math.abs(q.y - y) < 40);
   const pickW = (tbl) => {
     let t = R() * tbl.reduce((p, q) => p + q[1], 0);
@@ -725,12 +726,14 @@ function placeProps(P) {
     const s = o.s ?? (["p_statue", "p_shelf", "p_crates", "p_brazier", "p_torch", "p_altar", "p_rack", "p_sarcoph", "p_niche", "p_cage", "p_chand"].includes(k) ? 0 : SCALED.includes(k) ? R.int(1, 2) : R.int(0, 2));
     const [w0, h0] = propSize(k, s), sc = o.sc ?? pickSc(k, (o.room ?? 300) / (h0 + 18)), w = w0 * sc, h = h0 * sc;
     if (!free(x, yy, w) || !room(x, yy, w) || !(hang ? ceilOK(x, yy, w, h) : floorOK(x, yy, w, h + 6))) return false;
+    // (⑥ 6-4) 무거운 것(큰 바위·기둥·석상·관): 얇은 널판·바위 턱 위에 얹지 않는다 — 받침이 폭 60% 넘게 16px 두께
+    if (!hang && HEAVY.has(k) && w > 26 && [-0.3, 0, 0.3].some((f) => !solid(x + w * f, yy + 16))) return false;
     placed.push({ x, y: yy, w });
     // 바닥 소품은 2px, 매단 소품은 6px 바위에 묻어 떠 보이지 않게
     // 종유석: 물방울이 떨어질 바닥까지 거리 (움직임 층에서 쓴다)
     let fall = 0;
     if (k === "p_stalac") for (let q = yy + 8; q < yy + 900 && !solid(x, q); q += 4) fall = q - yy;
-    out.push({ x: Math.round(x), y: Math.round(hang ? yy - 6 : yy + 2), k, s, v: SCALED.includes(k) ? 0 : R.int(0, 1), sc, acc: o.acc ?? null, hang: hang ? 1 : 0, g: o.g ?? 0, ...(fall ? { fall } : {}) });
+    out.push({ x: Math.round(x), y: Math.round(hang ? yy - 6 : yy + 2), k, s, v: k === "p_boulder" ? R.int(0, 3) : SCALED.includes(k) ? 0 : R.int(0, 1), sc, acc: o.acc ?? null, hang: hang ? 1 : 0, g: o.g ?? 0, ...(fall ? { fall } : {}) });
     return true;
   };
   // 설계에서 정한 자리 소품 (자리 검사 없이 먼저 놓는다)
@@ -873,6 +876,24 @@ function placeProps(P) {
         // 그린스텝 나무 벽 방 = 사람 사는 곳 (살림 소품)
         const home = GS && ctx === "cave" && woodAt(x, yy - 24);
         const k = home ? pickW([["p_crates", 18], ["p_hay", 16], ["p_urn", 14], ["p_wool", 8], ["p_cheese", 6], ["p_shelf", 6]]) : ctx === "open" ? pickW(T_OPEN) : ctx === "ugb" ? pickW(T_UGB) : ctx === "skb" ? pickW(T_SKB) : CAVE_FLOOR ? pickW(CAVE_FLOOR) : pickW([["p_stalag", 28], ["p_shroom", 16], ["p_crystal", deep ? 24 : 12], ["p_boulder", 14], ["p_bones", 7], ["p_rubble", 8], ["p_skulls", 3]]);
+        // (⑥ 6-4) 바위는 무리로: 큰 것 1 + 중간 2 + 작은 것 3~5, 사이에 빈 자리 (한 개씩 흩뿌리지 않는다)
+        if (k === "p_boulder" && clear >= 60) {
+          const near = (dx) => { const nx = x + dx; let ny = yy - 24; while (ny < yy + 24 && !solid(nx, ny)) ny++; return ny < yy + 24 && !solid(nx, ny - 1) && ny > yy - 24 && free(nx, ny, 30) && room(nx, ny, 30) ? ny : null; };
+          // 무리가 들어갈 땅이 없으면(좁은 턱) 작은 돌 하나만
+          const fit = [-200, -160, -120, -80, 80, 120, 160, 200].filter((dx) => near(dx) !== null).length;
+          if (fit < 4) { tryPut(x, yy, "p_boulder", false, { room: clear, g: ug ? 1 : 0, s: 0, sc: 1 }); continue; }
+          if (tryPut(x, yy, k, false, { room: clear, g: ug ? 1 : 0, s: 2, sc: 1 })) {
+            // 큰 것(폭 ~70) 둘레 간격: 중간(폭 ~52)은 ±75~90, 작은 것(폭 ~34)은 그 바깥 ±115~175
+            const side = R() < 0.5 ? -1 : 1, seq = [[1, side * (76 + R() * 14)], [1, -side * (78 + R() * 14)], [0, side * (118 + R() * 12)], [0, -side * (120 + R() * 14)], [0, side * (160 + R() * 16)], [0, -side * (162 + R() * 16)], [0, side * (200 + R() * 20)]];
+            const nSmall = R.int(3, 5);
+            for (let i = 0; i < 2 + nSmall; i++) {
+              const [sz, dx0] = seq[i], kk = sz || R() < 0.5 ? "p_boulder" : "p_rubble";
+              // 자리가 안 맞으면 조금 더 멀리·가까이 다시
+              for (const f of [1, 1.18, 0.9, 1.35]) { const dx = dx0 * f + (R() - 0.5) * 6, ny = near(dx); if (ny !== null && tryPut(x + dx, ny, kk, false, { room: clear, g: ug ? 1 : 0, s: sz, sc: 1 })) break; }
+            }
+          }
+          continue;
+        }
         tryPut(x, yy, k, false, { room: clear, g: ug ? 1 : 0, acc: k === "p_crystal" ? CRY[R.int(0, CRY.length - 1)] : k === "p_shroom" ? SHR[R.int(0, SHR.length - 1)] : null });
         // 벽돌 방: 뒷벽 횃불 (천장이 높은 방, 220px마다)
         //   뒷벽 층(bg)에 그린다: 앞 지형 층에 그리면 입체 깊이 차이로 벽에서 미끄러져 허공에 떠 보였다 (2026-11-28)

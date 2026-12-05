@@ -211,8 +211,8 @@ export function centaurFrame(p = {}) {
   leg([23, 58 + b], [18.5, 67.5], [20.5, 77], HOR, { back: 1, sock: 1, d: lg.bn });
   leg([54.5, 56 + b], [55.5, 66], [55, 76], HOR, { sock: 1, d: lg.fn });
   // ── 먼 팔 (시위를 턱 앞까지, 팔꿈치 뒤로 높이) ──
-  const dr = p.draw ?? 0, pullX = 73.2 - dr * 5.7, handF = dr > 0.1 ? [pullX - 1.5, 23.6 + b] : [58, 42 + b];
-  const elF = dr > 0.1 ? [L2(55, 48.5, dr), L2(31, 24.5, dr) + b] : [53, 36 + b];
+  const dr = p.spear ? 0 : p.draw ?? 0, bu = p.bowUp ?? 0, pullX = 73.2 - dr * 5.7, handF = p.spear ? [62, 36 + b + (p.lo ?? 0) * 0.3] : dr > 0.1 ? [pullX - 1.5, 23.6 + b - bu] : [58, 42 + b];
+  const elF = p.spear ? [54, 38 + b] : dr > 0.1 ? [L2(55, 48.5, dr), L2(31, 24.5, dr) + b - bu * 0.6] : [53, 36 + b];
   S.add(capF([55.5, 27 + b], elF, 3, 2.5), HSKINF, { z: 10 });
   S.add(capF(elF, handF, 2.5, 2), HSKINF, { z: 10 });
   // ── 사람 상체 (더 크고 근육질) ──
@@ -234,30 +234,46 @@ export function centaurFrame(p = {}) {
   S.add(capF([hx - 5.2, hy - 1.4], [hx + 4, hy - 3], 0.9), CLG, { on: 1, h: 1, lift: 0.6 });
   S.add(ellR(hx + 5.2, hy + 1.3, 1.2, 1.1), FACE, { blend: 1, h: 1 });
   S.decal(hx + 2.4, hy + 0.2, 0x2a1a10).decal(hx + 3.3, hy + 0.2, 0xf4e8d0).decal(hx + 1.6, hy - 0.9, 0x2a1e14).decal(hx + 2.6, hy - 1, 0x2a1e14).decal(hx + 3.6, hy - 0.8, 0x2a1e14);
-  // ── 가까운 팔: 굵게, 활을 앞으로 ──
+  if (p.spear) {
+    // ── 창: 두 손으로 쥐고 앞으로 내림 (lo = 창끝을 내린 정도) ──
+    const lo = p.lo ?? 0, sa = [40, 30 + b - lo * 0.25], sb = [97, 34 + b + lo];
+    S.add(ellR(60.5, 27 + b, 4.4, 3.8), HSKIN, { lift: 2 });
+    const hn = LP(sa, sb, 0.6);
+    S.add(capF([61, 28 + b], LP([61, 28 + b], hn, 0.5), 2.9, 2.4), HSKIN, { lift: 2 });
+    S.add(capF(LP([61, 28 + b], hn, 0.5), hn, 2.4, 2), HSKIN, { lift: 2 });
+    S.add(capF(sa, LP(sa, sb, 0.86), 1.1), BOW, { h: 1.4, lift: 7 });
+    const ux = (sb[0] - sa[0]) / Math.hypot(sb[0] - sa[0], sb[1] - sa[1]), uy = (sb[1] - sa[1]) / Math.hypot(sb[0] - sa[0], sb[1] - sa[1]), k0 = LP(sa, sb, 0.84);
+    S.add(polyF([[k0[0] - uy * 2.4, k0[1] + ux * 2.4], sb, [k0[0] + uy * 2.4, k0[1] - ux * 2.4]]), IRON, { h: 1.6, lift: 8 });
+    S.add(capF(LP(sa, sb, 0.8), LP(sa, sb, 0.83), 1.6), FEATH, { h: 1, lift: 8 });
+    S.add(ellR(hn[0], hn[1], 2.3, 2.4), HSKIN, { h: 2.2, lift: 9 });
+    S.add(ellR(handF[0] + 1.8, handF[1] + 0.6, 2, 1.9), HSKINF, { h: 2, lift: 9 });
+    const C1 = S.render({ debug: p.debug, block: p.block });
+    return p.hurt ? flash(C1) : C1;
+  }
+  // ── 가까운 팔: 굵게, 활을 앞으로 (bowUp = 활을 높이 듦) ──
   S.add(ellR(60.5, 27 + b, 4.4, 3.8), HSKIN, { lift: 2 });
-  S.add(capF([61, 28 + b], [67.5, 29 + b], 2.9, 2.4), HSKIN, { lift: 2 });
-  S.add(capF([67.5, 29 + b], [76.5, 28.6 + b], 2.4, 2), HSKIN, { lift: 2 });
-  S.add(capF([68, 29 + b], [71.2, 28.7 + b], 2.5), LEA, { on: 1, h: 1.2 });
+  S.add(capF([61, 28 + b], [67.5, 29 + b - bu * 0.5], 2.9, 2.4), HSKIN, { lift: 2 });
+  S.add(capF([67.5, 29 + b - bu * 0.5], [76.5, 28.6 + b - bu], 2.4, 2), HSKIN, { lift: 2 });
+  S.add(capF([68, 29 + b - bu * 0.5], [71.2, 28.7 + b - bu * 0.8], 2.5), LEA, { on: 1, h: 1.2 });
   // 활
-  const top = [74.5, 8 + b], bot = [74.5, 48 + b], pull = [pullX, 24 + b];
+  const top = [74.5, 8 + b - bu], bot = [74.5, 48 + b - bu], pull = [pullX, 24 + b - bu];
   S.add((x, y) => {
     const t = (y - top[1]) / (bot[1] - top[1]);
     if (t < 0 || t > 1) return !1;
     const cx = top[0] + Math.sin(t * Math.PI) * 5.4 - 1 + (t < 0.08 || t > 0.92 ? -1.3 : 0);
     return Math.abs(x - cx) <= 1.25 - Math.abs(t - 0.5) * 0.5;
   }, BOW, { h: 2, lift: 6 });
-  S.add(capF([78.4, 26 + b], [78.6, 31 + b], 1.6), LEA, { on: 1, h: 0.8 }); // 활 손잡이 감개
+  S.add(capF([78.4, 26 + b - bu], [78.6, 31 + b - bu], 1.6), LEA, { on: 1, h: 0.8 }); // 활 손잡이 감개
   const line = (a, c, col) => { const n = Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) * 1.5); for (let k = 0; k <= n; k++) S.decal(a[0] + ((c[0] - a[0]) * k) / n, a[1] + ((c[1] - a[1]) * k) / n, col); };
   line([top[0] - 1.8, top[1] + 1], pull, 0xd8d0b8);
   line(pull, [bot[0] - 1.8, bot[1] - 1], 0xd8d0b8);
   if (p.arrow !== !1 && dr > 0.1) {
     const tip = pullX + 18.5;
-    line(pull, [tip - 3, 24.4 + b], 0x8a6234);
-    S.add(polyF([[tip - 3.5, 22.8 + b], [tip, 24.4 + b], [tip - 3.5, 26 + b]]), IRON, { h: 1.4, lift: 8 });
+    line(pull, [tip - 3, 24.4 + b - bu], 0x8a6234);
+    S.add(polyF([[tip - 3.5, 22.8 + b - bu], [tip, 24.4 + b - bu], [tip - 3.5, 26 + b - bu]]), IRON, { h: 1.4, lift: 8 });
     S.add(polyF([[pull[0] - 0.5, pull[1] - 2], [pull[0] + 2.5, pull[1] - 0.2], [pull[0] - 0.5, pull[1] + 0.4]]), FEATH, { h: 1, lift: 7 });
   }
-  S.add(ellR(78.5, 28.6 + b, 2.3, 2.4), HSKIN, { h: 2.2, lift: 4 });
+  S.add(ellR(78.5, 28.6 + b - bu, 2.3, 2.4), HSKIN, { h: 2.2, lift: 4 });
   S.add(ellR(handF[0] + 1.8, handF[1] + 0.6, 2, 1.9), HSKINF, { h: 2, lift: 5 });
   const C = S.render({ debug: p.debug, block: p.block });
   return p.hurt ? flash(C) : C;
@@ -327,18 +343,48 @@ const gallop = (f, n, A, lift) => {
   const ph = (f / n) * Math.PI * 2, s = Math.sin(ph), c = Math.cos(ph), s2 = Math.sin(ph + 0.7), c2 = Math.cos(ph + 0.7);
   return { fn: [A * s, lift * Math.max(0, c)], ff: [A * s2, lift * Math.max(0, c2)], bn: [-A * s, lift * Math.max(0, -c)], bf: [-A * s2, lift * Math.max(0, -c2)] };
 };
+const CEN_ANIMS = {
+  idle: [6, 6], move: [8, 15], aim: [4, 10, !1], shoot: [3, 14, !1], rear: [5, 10, !1], hurt: [2, 10, !1],
+  runAim: [4, 15], runShot: [2, 15, !1], aimHi: [4, 8, !1], lower: [4, 8, !1], lance: [8, 18], kickW: [2, 8, !1], kick: [3, 14, !1],
+  crouch: [3, 8, !1], leap: [4, 10, !1], pant: [6, 6], drop: [4, 8, !1], turnS: [3, 8, !1],
+};
+function cenPose(nm, f, n) {
+  const t = f / Math.max(1, n - 1), ph = (f / n) * Math.PI * 2;
+  if (nm === "idle") return { bob: Math.sin(ph) * 0.6, legs: { fn: [0, f === 3 ? 1.5 : 0] } };
+  if (nm === "move") return { bob: -Math.abs(Math.cos(ph)) * 1.6 + 0.6, legs: gallop(f, n, 5, 4) };
+  if (nm === "aim") return { draw: t, bob: 0 };
+  if (nm === "shoot") return { draw: [0.15, 0.6, 1][f], arrow: f > 0, bob: 0 };
+  if (nm === "rear") return { bob: [-1, -3, -4, -2, 1][f], legs: { fn: [[3, 6], [4, 11], [4, 12], [3, 8], [0, 0]][f], ff: [[2, 4], [3, 9], [3, 10], [2, 6], [0, 0]][f], bn: [-2, 0], bf: [-1, 0] } };
+  if (nm === "hurt") return { hurt: f === 0, bob: 1 };
+  // 달리며 쏘기: 달리는 다리 + 시위를 당긴 채
+  if (nm === "runAim") return { draw: 0.9, bob: -Math.abs(Math.cos(ph)) * 1.6 + 0.6, legs: gallop(f, n, 5, 4) };
+  if (nm === "runShot") return { draw: 0.15, arrow: !1, bob: 0.4, legs: gallop(f, 8, 5, 4) };
+  // 세 발: 활을 높이 든다
+  if (nm === "aimHi") return { draw: t, bowUp: 2 + t * 4, bob: -t };
+  // 창 내리기 → 창 돌격(달림)
+  if (nm === "lower") return { spear: 1, lo: t * 10, bob: t, legs: { fn: [-1, 0], bn: [2 * t, 0] } };
+  if (nm === "lance") return { spear: 1, lo: 10, bob: -Math.abs(Math.cos(ph)) * 2 + 0.8, legs: gallop(f, n, 7, 5) };
+  // 뒷발 차기: 앞으로 몸을 숙이고 두 뒷다리를 뒤로
+  if (nm === "kickW") return { bob: [0.5, 1.5][f], legs: { bn: [-2, 3 * f], bf: [-1, 2 * f], fn: [1, 0] } };
+  if (nm === "kick") return { bob: [2.5, 3, 1][f], legs: { bn: [[-16, 12], [-19, 14], [-6, 4]][f], bf: [[-13, 10], [-16, 12], [-4, 3]][f], fn: [1, 0], ff: [1, 0] } };
+  // 뛰어넘기: 웅크림 → 다리를 모두 접고 뜸
+  if (nm === "crouch") return { bob: [1, 3, 4][f], legs: { fn: [1, 0], bn: [-1, 0] } };
+  if (nm === "leap") return { bob: [-2, -3, -3, 0][f], legs: { fn: [[4, 8], [5, 11], [4, 9], [2, 3]][f], ff: [[3, 7], [4, 10], [3, 8], [1, 2]][f], bn: [[-4, 6], [-6, 9], [-4, 7], [-1, 2]][f], bf: [[-3, 5], [-5, 8], [-3, 6], [-1, 1]][f] } };
+  if (nm === "pant") return { bob: 1.6 + Math.sin(ph) * 1.4, legs: { fn: [0, 0] } };
+  // 50%: 활을 내던지고 창을 뽑음
+  if (nm === "drop") return f < 2 ? { draw: 0, bowUp: [3, 6][f], bob: -1 } : { spear: 1, lo: [-6, 0][f - 2], bob: 0 };
+  // 창 돌격 뒤 미끄러지며 돌아섬
+  if (nm === "turnS") return { spear: 1, lo: 4 - f * 2, bob: [2, 3, 1][f], legs: { fn: [[4, 5], [3, 3], [0, 0]][f], bn: [[-3, 0], [-2, 0], [0, 0]][f] } };
+  return {};
+}
+// 창 자세판(…S): 50% 뒤
+const SPEARV = ["idle", "move", "rear", "hurt", "kickW", "kick", "crouch", "leap", "pant"];
 export const pxCentaur = {
   fw: Math.round(98 * CK), fh: Math.round(88 * CK), w: 34, h: 44,
-  anims: { idle: [6, 6], move: [8, 15], aim: [4, 10, !1], shoot: [3, 14, !1], rear: [5, 10, !1], hurt: [2, 10, !1] },
+  anims: { ...CEN_ANIMS, ...Object.fromEntries(SPEARV.map((k) => [k + "S", CEN_ANIMS[k]])) },
   px(nm, f, n) {
-    const t = f / Math.max(1, n - 1), ph = (f / n) * Math.PI * 2;
-    let P = {};
-    if (nm === "idle") P = { bob: Math.sin(ph) * 0.6, legs: { fn: [0, f === 3 ? 1.5 : 0] } };
-    if (nm === "move") P = { bob: -Math.abs(Math.cos(ph)) * 1.6 + 0.6, legs: gallop(f, n, 5, 4) };
-    if (nm === "aim") P = { draw: t, bob: 0 };
-    if (nm === "shoot") P = { draw: [0.15, 0.6, 1][f], arrow: f > 0, bob: 0 };
-    if (nm === "rear") P = { bob: [-1, -3, -4, -2, 1][f], legs: { fn: [[3, 6], [4, 11], [4, 12], [3, 8], [0, 0]][f], ff: [[2, 4], [3, 9], [3, 10], [2, 6], [0, 0]][f], bn: [-2, 0], bf: [-1, 0] } };
-    if (nm === "hurt") P = { hurt: f === 0, bob: 1 };
-    return centaurFrame(P);
+    const sp = SPEARV.includes(nm.slice(0, -1)) && nm.endsWith("S");
+    const P = cenPose(sp ? nm.slice(0, -1) : nm, f, n);
+    return centaurFrame(sp ? { ...P, spear: 1, lo: P.lo ?? -4 } : P);
   },
 };

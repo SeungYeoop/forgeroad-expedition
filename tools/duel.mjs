@@ -57,7 +57,7 @@ try {
         //   투사체는 다가와 닿기 직전에. 예고 중에는 휘두르지 않아 구를 수 있게 남겨 두고, 빈틈에만 때린다
         const fz = e.fz ?? {}, an = fz.anim?.name ?? "";
         for (const q of sc.projectiles.list) if (q.active && q.owner === "enemy" && Math.hypot(q.x - p.cx, q.y - p.cy) < 26 + (q.radius ?? 5) + Math.hypot(q.vx ?? 0, q.vy ?? 0) * 0.05) D.dodge(-dir);
-        const busy = (fz.teleT ?? 0) > 0 || /^(wind|atk|leap|charge|dive|aim|scrape|rear|stomp|spit|gape|flat|tilt)/.test(an);
+        const busy = (fz.teleT ?? 0) > 0 || /^(wind|atk|leap|charge|dive|aim|scrape|rear|stomp|spit|gape|flat|tilt|lance|lower|kick|crouch|sweep|grab|rock|elb)/.test(an);
         p.facing = dir;
         if (busy && ad < 80) go(-dir);
         else if (ad > 34) go(dir);
@@ -88,6 +88,8 @@ try {
       const lost = ((before - this.hp) / this.maxHp) * 100;
       R.taken += lost;
       const e = D.e, fz = e?.fz;
+      // 공격별 피해 (어느 동작 중에 맞았나 — 투사체는 "proj:" + 지금 동작)
+      { const k = (S?.melee === !1 ? "proj:" : "") + (fz?.anim?.name ?? "?"); (R.by ??= {})[k] = (R.by[k] ?? 0) + lost; }
       // 예고 없는 피해: 0.22~4초 앞에 예고가 하나도 없었다 (날아오던 투사체는 쏘기 전 예고를 본다)
       if (S?.attacker === e && fz) { const now = tnow(), ok = (fz.teleHist ?? []).some((t) => now - t >= 0.22 && now - t <= 4); ok || R.untele.push((fz.anim?.name ?? "?") + "@" + (now - (fz.teleAt ?? -99)).toFixed(2)); }
       this.hp = this.maxHp;
@@ -109,11 +111,11 @@ try {
     e.aggro = !0;
     D.e = e; D.mode = ${JSON.stringify(mode)};
     D.rec = { taken: 0, untele: [], dodges: 0 }; D.tr = [];
-    // 판정 한 프레임 앞 훅 (dodge 봇): 몬스터가 플레이어를 맞히려는 순간
+    // 판정 한 프레임 앞 훅 (dodge 봇): 몬스터가 플레이어를 맞히려는 순간. 달려오는 돌진(빠름)은 마주 보고 굴러 빠져나간다
     const EP = Object.getPrototypeOf(e);
     if (!EP.__pir) {
       EP.__pir = EP.playerInRect;
-      EP.playerInRect = function (x, y, w, h) { const r = EP.__pir.call(this, x, y, w, h); r && D.mode === "dodge" && D.dodge(-(Math.sign(this.cx - p.cx) || 1)); return EP.__pir.call(this, x, y, w, h); };
+      EP.playerInRect = function (x, y, w, h) { const r = EP.__pir.call(this, x, y, w, h); r && D.mode === "dodge" && D.dodge((Math.abs(this.body.vx) > 200 ? 1 : -1) * (Math.sign(this.cx - p.cx) || 1)); return EP.__pir.call(this, x, y, w, h); };
     }
     if (${maxSec} === 0) return "started";
     const t0 = e.life, step = () => { D.tm += 1000 / 60; sc.sys.step(D.tm, 1000 / 60); };
@@ -124,7 +126,7 @@ try {
     const used = [...(e.fz?.mem.used ?? []), ...sc.enemies.filter((o) => o !== e).flatMap((o) => o.fz?.mem.used ?? [])];
     const dbg = { tr: (D.tr ?? []).join(" "), ex: Math.round(e.cx - p.cx), ey: Math.round(e.body.y - p.body.y), an: e.fz?.anim?.name, stun: +(e.stunT ?? 0).toFixed(2), hp: Math.round(e.hp), mhp: e.maxHp, ag: e.aggro, n: sc.enemies.length };
     D.mode = null; D.e = null;
-    return JSON.stringify({ dbg, dead: !alive(), sec: +(i / 60).toFixed(1), taken: +D.rec.taken.toFixed(1), used, untele: D.rec.untele, dodges: D.rec.dodges });
+    return JSON.stringify({ dbg, dead: !alive(), sec: +(i / 60).toFixed(1), taken: +D.rec.taken.toFixed(1), used, untele: D.rec.untele, dodges: D.rec.dodges, by: D.rec.by ?? {} });
   })()`;
   const fight = (mode, maxSec) => ev(fightSrc(mode, maxSec));
   // SHOTS=폴더: 사진 모드 — 판 하나를 바깥에서 조금씩 돌리며 몬스터 동작이 바뀔 때마다 찍는다 (최대 SHOTN장)
@@ -173,6 +175,7 @@ try {
       sec: [+avg(R.map((r) => r.sec)).toFixed(1), pct(R.map((r) => r.sec), 0.1), pct(R.map((r) => r.sec), 0.9)],
       taken: [+avg(R.map((r) => r.taken)).toFixed(1), +pct(R.map((r) => r.taken), 0.1).toFixed(1), +pct(R.map((r) => r.taken), 0.9).toFixed(1)],
       kinds: Object.keys(cnt).length, perFight: +avg(R.map((r) => new Set(r.used).size)).toFixed(1), share,
+      by: Object.fromEntries(Object.entries(R.reduce((o, r) => { for (const [k, v] of Object.entries(r.by ?? {})) o[k] = (o[k] ?? 0) + v / R.length; return o; }, {})).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([k, v]) => [k, +v.toFixed(1)])),
       untele: R.flatMap((r) => r.untele).length, unteleEx: [...new Set(R.flatMap((r) => r.untele))].slice(0, 6),
     };
     out[mode] = s;

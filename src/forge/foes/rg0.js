@@ -1712,79 +1712,223 @@ register("gm_ogre", {
   },
 });
 
-// ════ [정예] 켄타우로스 사냥꾼 ════ 거리를 두고 화살 세 발 · 바짝 붙으면 앞발로 짓밟기 · 가끔 들판을 가로질러 돌진
+// ════ [정예] 켄타우로스 사냥꾼 ════ 거리와 기동 (품질 계획 ③ 4-3, 2026-12-05)
+//   달리며 쏘기: 활을 옆으로, 멈추지 않고 (0.4 / — / 0.3) · 세 발: 활을 높이, 위·가운데·아래 순서가 매번 바뀜 (0.65 / — / 0.8)
+//   창 돌격: 창을 내림 → 지나간 뒤 미끄러져 돌아서는 동안 빈틈 (0.6 / 0.6 / 1.2) · 앞발 찍기: 앞발을 듦 (0.5 / 0.15 / 0.8)
+//   뒷발 차기: 등 뒤에 붙으면 (0.32 / 0.1 / 0.5) · 뛰어넘기: 웅크림 → 머리 위를 넘어 뒤를 잡음 (0.4 / 0.3 / 0.6)
+//   반응: 붙으면 뛰어 빠짐 / 벽에 몰리면 창 · 자세: 50%에 활을 버리고 창 · 30%: 원을 그리며 달리다 돌격 3번(매번 다른 쪽) → 1.8초 헐떡
 register("gm_centaur", {
   atkMul: 1.4,
   ...pxCentaur, speed: 150, sight: 340,
   *brain(e, A) {
-    const M = e.fz.mem;
-    M.cd = 1;
-    M.n = 0;
+    const M = e.fz.mem, W = e.host.world;
+    const dust = (n = 1, x = -20) => A.burst("dust", x, -2, n, 0x9a8a6a);
+    const arrow = (oy, ang, mult = 0.9, sp = 520) => {
+      A.shoot({ sprite: "p_arrow", speed: sp, gravity: 0, life: 1.6, radius: 5 }, e.cx + e.facing * 30, oy, ang, mult, { opts: { tint: 0xffffff } });
+      A.sound("bow", 0.6);
+    };
+    const wallBack = () => W.wallAhead(e.body, -e.facing) || W.ledgeAhead(e.body, -e.facing);
+    // ── 달리며 쏘기: 거리를 벌리며 뒤로 돌아 쏜다 ──
+    function* runShot() {
+      used(e, "runShot");
+      cool(e, "runShot", 1.4, 2.2);
+      const away = -dirTo(A);
+      A.tele(0.4);
+      for (let t = 0; t < 0.4; t += DT) (A.walk(away, e.speed * 0.9), (e.facing = -away), A.play("runAim"), yield 0);
+      A.once("runShot");
+      const p = A.p, ox = e.cx + e.facing * 30, oy = e.body.y - 44;
+      arrow(oy, Math.atan2(p.cy - oy, p.cx - ox));
+      for (let t = 0; t < 0.3; t += DT) (A.walk(away, e.speed * 0.7), (e.facing = -away), yield 0);
+    }
+    // ── 세 발: 위 · 가운데 · 아래, 순서가 바뀜 ──
+    function* triple() {
+      used(e, "triple");
+      cool(e, "triple", 2.4, 3.4);
+      A.face(), A.stop(1);
+      A.tele(0.65);
+      yield A.once("aimHi", 4 / 0.65);
+      const H = [40, 22, 6].sort(() => Math.random() - 0.5), p = A.p;
+      for (const h of H) {
+        A.once("shoot");
+        const oy = e.body.y - 46;
+        arrow(oy, Math.atan2(p.body.y - h - oy, p.cx - (e.cx + e.facing * 30)), 0.6, 460);
+        yield 0.3 + Math.random() * 0.14;
+      }
+      yield 0.8;
+    }
+    // ── 창 돌격: 지나간 뒤 미끄러지며 돌아섬 (빈틈) ──
+    function* lance(o = {}) {
+      used(e, o.tag ?? "lance");
+      cool(e, "lance", 3, 4.5);
+      A.face(), A.stop(1);
+      A.tele(o.tele ?? 0.6);
+      yield A.once("lower", 4 / (o.tele ?? 0.6));
+      A.play("lance");
+      A.sound("dash", 0.8);
+      const dir = e.facing;
+      let hit = !1;
+      // 지나칠 때까지 + 0.6초
+      let past = 0;
+      for (let t = 0; t < 2.2 && past < 0.6; t += DT) {
+        e.body.vx = dir * 340;
+        e.facing = dir;
+        Math.sign(A.dx) !== dir && (past += DT);
+        !hit && (hit = A.melee(44, 40, 1.3, { knock: 2.2, back: -10 })) && A.shake(3);
+        hitFoes(e, e.cx + (dir > 0 ? 0 : -44), e.body.y - 40, 44, 40, 0.3);
+        Math.random() < 0.4 && dust(1);
+        if (e.body.hitWall || W.wallAhead(e.body, dir) || W.ledgeAhead(e.body, dir)) break;
+        yield 0;
+      }
+      A.once("turnS");
+      for (let t = 0; t < 0.4; t += DT) (A.stop(0.08), dust(1, 10), yield 0);
+      A.stop(1);
+      e.facing = -dir;
+      yield o.rec ?? 0.8;
+    }
+    // ── 앞발 찍기 ──
+    function* rear() {
+      used(e, "rear");
+      cool(e, "rear", 2.4, 3.2);
+      A.face(), A.stop(1);
+      A.tele(0.5);
+      A.once("rear", 5 / 0.65);
+      yield 0.5;
+      A.shake(5), A.sound("thud", 0.8), dust(10, 24);
+      let hit = !1;
+      for (let t = 0; t < 0.15; t += DT) (!hit && (hit = A.melee(46, 44, 1.4, { knock: 2.2 })), yield 0);
+      yield 0.8;
+    }
+    // ── 뒷발 차기: 등 뒤 ──
+    function* kick() {
+      used(e, "kick");
+      cool(e, "kick", 1.4, 2.2);
+      A.stop(1);
+      A.tele(0.32);
+      yield A.once("kickW", 2 / 0.32);
+      A.once("kick");
+      A.sound("swing", 0.6);
+      let hit = !1;
+      for (let t = 0; t < 0.1; t += DT) {
+        !hit && e.playerInRect(e.facing > 0 ? e.cx - 52 : e.cx, e.body.y - 30, 52, 30) && ((hit = !0), e.hit(1.2, !0, void 0, void 0, 2.4), A.shake(3), dust(3, -30));
+        yield 0;
+      }
+      yield 0.5;
+    }
+    // ── 뛰어넘기: 머리 위를 넘어 뒤로 (away = 피해서 뒤로만) ──
+    function* leap(away) {
+      used(e, away ? "leapAway" : "leap");
+      cool(e, "leap", 3, 4.5);
+      A.face(), A.stop(1);
+      A.tele(away ? 0.32 : 0.4);
+      yield A.once("crouch", 3 / (away ? 0.32 : 0.4));
+      A.once("leap", 8);
+      A.sound("dash", 0.6);
+      const d = away ? -dirTo(A) : dirTo(A), dist = away ? 150 : Math.abs(A.dx) + 70;
+      e.body.vy = -520;
+      e.body.vx = d * Math.min(420, dist / 0.75);
+      e.facing = d;
+      yield 0.1;
+      for (let t = 0; t < 1.2 && !A.ground; t += DT) (e.body.vx = d * Math.min(420, dist / 0.75), yield 0);
+      A.stop(1);
+      dust(6, 0), A.sound("thud", 0.6);
+      // 착지 판정 0.3초 (발굽 밑)
+      if (!away) {
+        let hit = !1;
+        for (let t = 0; t < 0.12; t += DT) (!hit && e.playerInRect(e.cx - 26, e.body.y - 20, 52, 22) && ((hit = !0), e.hit(1, !0, void 0, void 0, 1.6)), yield 0);
+      }
+      A.face();
+      yield 0.6;
+    }
+    // ── 50%: 활을 버리고 창 ──
+    function* drop() {
+      M.spear = 1;
+      e.fz.sfx = "S";
+      used(e, "drop");
+      A.stop(1), A.face();
+      A.once("drop", 5);
+      A.sound("swing", 0.5);
+      yield 0.4;
+      A.burst("chunk", 26, -40, 4, 0x946a38);
+      yield 0.5;
+    }
+    // ── 30%: 원을 그리며 달리다 돌격 3번 (매번 다른 쪽에서) → 헐떡 ──
+    function* circle() {
+      M.rage = 1;
+      used(e, "circle");
+      A.stop(1), A.face();
+      A.once("rearS", 8);
+      A.sound("bossRoar", 0.5);
+      yield 0.6;
+      for (let k = 0; k < 3; k++) {
+        // 반대편으로 크게 돌아 나간다
+        const side = k % 2 ? -1 : 1, gx = A.p.cx + side * 200;
+        for (let t = 0; t < 1.2 && Math.abs(e.cx - gx) > 20; t += DT) (A.walk(Math.sign(gx - e.cx) || 1, e.speed * 1.3), A.play("moveS"), dust(1), yield 0);
+        yield* lance({ tele: 0.5, rec: 0.2, tag: "circleLance" });
+      }
+      A.play("pantS");
+      yield 1.8;
+    }
+    cool(e, "triple", 0.8, 1.4), cool(e, "lance", 2, 3), cool(e, "leap", 2, 3);
     for (;;) {
-      M.cd -= DT;
       if (!e.aggro) {
         A.play("idle"), A.stop();
         yield 0.2;
         continue;
       }
-      const d = Math.abs(A.dx);
-      if (d < 54 && Math.abs(A.dy) < 50 && M.cd <= 0) {
-        // 앞발 들어 짓밟기
+      if (!M.seen) {
+        M.seen = 1;
         A.face(), A.stop(1);
-        A.tele(0.45, { bar: [e.cx + e.facing * 32, 70] });
-        yield A.once("rear", 7);
-        A.melee(42, 40, 1.4, { knock: 2.2 });
-        A.shake(5);
-        A.sound("thud", 0.8);
-        A.burst("dust", 24, -2, 10, 0x9a8a6a);
-        yield 0.35;
-        M.cd = 1;
-        continue;
-      }
-      if (M.cd <= 0 && M.n >= 2 && d < 300) {
-        // 돌진: 플레이어를 지나쳐 반대편으로 (지나가며 짓밟는다)
-        M.n = 0;
-        A.face(), A.stop(1);
-        A.tele(0.6, { bar: [e.cx + e.facing * 140, 280] });
+        A.once("rear", 8);
+        A.sound("snort", 0.6);
         yield 0.6;
-        A.play("move", 20);
-        A.sound("dash", 0.8);
-        const dir = e.facing;
-        let hit = !1;
-        for (let t = 0; t < 1.1; t += DT) {
-          e.body.vx = dir * 330;
-          e.facing = dir;
-          !hit && (hit = A.melee(30, 36, 1.3, { knock: 1.8 }));
-          Math.random() < 0.4 && A.burst("dust", -20, -2, 1, 0x9a8a6a);
-          if (e.body.hitWall) break;
-          yield 0;
-        }
-        A.stop(1);
-        M.cd = 1.4;
         continue;
       }
-      if (d >= 150 && d < 360 && M.cd <= 0) {
-        // 화살 세 발
-        A.face(), A.stop(1);
-        A.tele(0.55);
-        yield A.once("aim");
-        const p = A.p;
-        for (let i = 0; i < 3; i++) {
-          A.once("shoot");
-          const ox = e.cx + e.facing * 30, oy = e.body.y - 44, ang = Math.atan2(p.cy - oy, p.cx - ox) + (i - 1) * 0.05;
-          A.shoot({ sprite: "p_arrow", speed: 560, gravity: 60, life: 1.6, radius: 5 }, ox, oy, ang, 0.9, { opts: { tint: 0xffffff } });
-          A.sound("bow", 0.6);
-          yield 0.2;
-        }
-        M.n++;
-        M.cd = 1.6 + Math.random() * 0.5;
+      const c = read(e, A);
+      if (!M.spear && c.hp < 0.5 && A.ground) {
+        yield* drop();
         continue;
       }
-      // 거리 유지: 너무 가까우면 물러나고, 멀면 다가간다
-      if (d < 150) (A.play("move"), A.walk(-Math.sign(A.dx) || 1, e.speed * 0.8));
-      else if (d > 330) (A.play("move"), A.walk(Math.sign(A.dx), e.speed));
-      else (A.play("idle"), A.stop(), A.face());
-      yield 0;
+      if (!M.rage && c.hp < 0.3 && A.ground) {
+        yield* circle();
+        continue;
+      }
+      const behind = Math.sign(A.dx) !== e.facing && c.d < 56 && c.ay < 40;
+      if (behind && ready(e, "kick")) {
+        yield* kick();
+        continue;
+      }
+      const close = c.d < 60 && c.ay < 50;
+      const pick = A.ground && choose(e, {
+        runShot: !M.spear && c.d > 70 && c.d < 340 && ready(e, "runShot") ? 2 : 0,
+        triple: !M.spear && c.d > 140 && c.d < 380 && ready(e, "triple") ? 2.2 : 0,
+        lance: c.d > 80 && c.d < 320 && c.ay < 40 && ready(e, "lance") ? (M.spear ? 3 : 1.4) + (wallBack() ? 3 : 0) : close && wallBack() && ready(e, "lance") ? 5 : 0,
+        rear: c.d < 62 && c.ay < 40 && ready(e, "rear") ? 0.9 : 0,
+        leap: c.d < 160 && c.ay < 40 && ready(e, "leap") ? 1.2 : 0,
+        leapAway: !M.spear && close && !wallBack() && ready(e, "leap") ? 2.4 : 0,
+      });
+      if (pick && !turn(e, pick === "runShot" || pick === "triple" ? "ranged" : "melee")) {
+        A.play("idle"), A.stop(), A.face();
+        yield 0.2;
+        continue;
+      }
+      if (pick === "runShot") yield* runShot();
+      else if (pick === "triple") yield* triple();
+      else if (pick === "lance") yield* lance();
+      else if (pick === "rear") yield* rear();
+      else if (pick === "leap") yield* leap(!1);
+      else if (pick === "leapAway") yield* leap(!0);
+      else {
+        // 활: 150~330px 유지 · 창: 다가감
+        const lo = M.spear ? 50 : 150, hi = M.spear ? 90 : 330;
+        if (c.d < lo && !wallBack()) A.play("move"), A.walk(-dirTo(A), e.speed * 0.8), (e.facing = dirTo(A));
+        else if (c.d > hi) A.play("move"), A.walk(dirTo(A), e.speed);
+        else A.play("idle"), A.stop(), A.face();
+        yield 0;
+        continue;
+      }
+      A.play("idle");
+      free(e, pick === "runShot" || pick === "triple" ? "ranged" : "melee");
+      yield 0.12;
     }
   },
 });

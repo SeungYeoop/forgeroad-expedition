@@ -243,6 +243,29 @@ export const FOE_TUNE = {
   mr_placoderm: { hp: 0.59, atk: 0.55 },
   mr_diver: { hp: 1.0, atk: 1.0 },
   mr_octopus: { hp: 1.93, atk: 0.33 },
+  // md_ (③ 역할 틀, 1:1 결투 기준 — 단계 1로 맞춘 mash 일반 ~11초·55% / 정예 ~30초·120%)
+  md_gecko: { hp: 1.0, atk: 1.0 },
+  md_shield: { hp: 1.0, atk: 0.33 },
+  md_horseshoe: { hp: 1.0, atk: 1.0 },
+  md_elk: { hp: 1.0, atk: 0.46 },
+  md_squid: { hp: 1.0, atk: 0.46 },
+  md_lensmage: { hp: 1.0, atk: 0.61 },
+  md_lion: { hp: 2.46, atk: 0.34 },
+  md_cobra: { hp: 1.0, atk: 0.58 },
+  md_monk: { hp: 1.0, atk: 0.35 },
+  md_turtle: { hp: 2.56, atk: 0.33 },
+  // wc_ (③ 역할 틀, 1:1 결투 기준 — 단계 1로 맞춘 mash 일반 ~11초·55% / 정예 ~30초·120%)
+  wc_jumper: { hp: 1.0, atk: 0.65 },
+  wc_husk: { hp: 1.0, atk: 1.97 },
+  wc_pupa: { hp: 0.52, atk: 3.0 },
+  wc_harvester: { hp: 1.0, atk: 1.0 },
+  wc_harvestman: { hp: 1.0, atk: 1.0 },
+  wc_eggsac: { hp: 0.55, atk: 0.5 },
+  wc_bound: { hp: 1.0, atk: 3.0 },
+  wc_silverfish: { hp: 1.0, atk: 1.71 },
+  wc_trapdoor: { hp: 0.64, atk: 1.49 },
+  wc_priestess: { hp: 1.0, atk: 1.0 },
+  wc_tarantula: { hp: 1.62, atk: 0.8 },
 };
 const tune = (id, o) => { const t = FOE_TUNE[id]; t && ((o.hp *= t.hp ?? 1), (o.atk *= t.atk ?? 1)); return o; };
 // 몬스터 하나의 세기. zid = 서 있는 구역(없으면 사는 구역) — 던전·빌려 쓰는 구역이면 그 구역 단계로

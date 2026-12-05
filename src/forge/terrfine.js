@@ -11,6 +11,7 @@ import { H, sh, mix, pack, CAP, ramp, BIOMES, lvq } from "./terrpal.js";
 import { paintProp } from "./natprops.js";
 import { makeDetail } from "./terrdetail.js";
 import { art } from "./detailart.js";
+import { visAt, OB } from "./outline.js";
 
 const T = 16, COLS = 32, PW = COLS * T;
 export const FMARG = 8; // 좌우 여유 (격자 칸) = 32px
@@ -97,6 +98,33 @@ export function* pixFine(ch, base, region, S) {
     }
   }
   yield;
+  // ── 1b) 그림 윤곽 (6-1): 8px 블록 계단을 그대로 그리지 않는다 — outline.js (발 맞춤과 같은 식)
+  //   충돌은 M 그대로(finephys). 재질 구역(벽돌·나무·다듬은 돌 …)과 블록에 안 맞는 곳은 칸 그대로
+  {
+    const GX = X0 - MP; // M의 x 0 = 세계 x
+    const blk = (bx, by) => {
+      let x = bx * OB + 4 - GX, y = by * OB + 4 - OY;
+      x = x < 0 ? 0 : x >= EW ? EW - 1 : x;
+      y = y < 0 ? 0 : y >= PH ? PH - 1 : y;
+      return M[y * EW + x] === 1;
+    };
+    const MR = (S.mats ?? []).map((r) => [r.x0 - (S.ox ?? X0) + X0 - 6, r.y0 - 6, r.x1 - (S.ox ?? X0) + X0 + 6, r.y1 + 6]);
+    const inMat = (wx, wy) => MR.some((r) => wx >= r[0] && wx < r[2] && wy >= r[1] && wy < r[3]);
+    const MV = new Uint8Array(M);
+    for (let y = 0; y < PH; y++) {
+      const wy = y + OY;
+      for (let x = 0, k = y * EW; x < EW; x++, k++) {
+        const wx = x + GX, m = M[k];
+        // 블록 모양이 아닌 곳(블록 가운데와 다른 픽셀)은 건드리지 않는다
+        if (m !== (blk(Math.floor(wx / OB), Math.floor(wy / OB)) ? 1 : 0)) continue;
+        const v = visAt(blk, wx, wy) ? 1 : 0;
+        v !== m && !inMat(wx, wy) && (MV[k] = v);
+      }
+      (y & 63) === 63 && (yield);
+    }
+    M.set(MV);
+  }
+  yield;
   // ── 2) 거리 (모따기 3·4): 바위 안 → 공기까지, 공기 → 바위까지 ──
   const D = new Uint8Array(EW * PH), DA = new Uint8Array(EW * PH);
   for (let k = 0; k < D.length; k++) M[k] ? ((D[k] = 255), (DA[k] = 0)) : ((D[k] = 0), (DA[k] = 255));
@@ -157,7 +185,22 @@ export function* pixFine(ch, base, region, S) {
     return best;
   };
   // 장의 기울기 → 바깥(공기) 방향
+  // (6-1) 그림 윤곽(M)의 7×7 기울기로 — 둥글린 어깨가 둥글게 빛을 받는다
   const normal = (ex, y) => {
+    let gx = 0, gy = 0;
+    for (let j = -3; j <= 3; j++) {
+      const yy = y + j < 0 ? 0 : y + j >= PH ? PH - 1 : y + j, o = yy * EW;
+      for (let i = -3; i <= 3; i++) {
+        const xx = ex + i < 0 ? 0 : ex + i >= EW ? EW - 1 : ex + i;
+        if (!M[o + xx]) continue;
+        gx += i;
+        gy += j;
+      }
+    }
+    const L = Math.sqrt(gx * gx + gy * gy);
+    return L < 1e-4 ? normalF(ex, y) : [-gx / L, -gy / L];
+  };
+  const normalF = (ex, y) => {
     const u = (ex + 0.5) / 4, v = (y + 0.5) / 4;
     const i = Math.min(LW - 2, u | 0), j = Math.min(LH - 2, v | 0), fu = u - i, fv = v - j, k = j * LW + i;
     const gx = (d[k + 1] - d[k]) * (1 - fv) + (d[k + LW + 1] - d[k + LW]) * fv;

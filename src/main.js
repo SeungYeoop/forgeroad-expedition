@@ -11492,7 +11492,8 @@ class qn {
     return T.projectile ? (S.t < T.windup ? 21 : 22) : S.t < T.windup ? 13 : S.t < T.windup + T.active ? 14 : 15;
   }
   updateVisual() {
-    const S = this.p;
+    const S = this.p,
+      BY = S.body.y + (S.vdy ?? 0); // 발 맞춤만큼 무기도 (⑥ 6-1)
     if (S.dead) {
       this.hide();
       return;
@@ -11505,7 +11506,7 @@ class qn {
       h = HH[R] ?? HH[0],
       hb = FG.HERO.HANDS_B[R] ?? h,
       m = S.body.x + (T > 0 ? h[0] - 24 : 23 - h[0]),
-      t = S.body.y - 48 + h[1];
+      t = BY - 48 + h[1];
     let a = E.a,
       v = m,
       o = t,
@@ -11515,12 +11516,12 @@ class qn {
       r = t + 1,
       l = C === "dual" || C === "gauntlet";
     const s = S.body.x + T * 2,
-      u = S.body.y - 15,
+      u = BY - 15,
       PZ = FG.HERO.POSES[R],
       // 등에 멘 무기는 몸통을 따라 움직인다 (몸통 기울기·높이)
       tdx = PZ ? PZ.x - 20 : 0,
       tdy = PZ ? PZ.y - 31 : 0;
-    (E.behind && !this.cur && !this.sp && ((v = S.body.x - T * 3 + T * (E.dx ?? 0) + T * tdx), (o = S.body.y - 16 + (E.dy ?? 0) + tdy)),
+    (E.behind && !this.cur && !this.sp && ((v = S.body.x - T * 3 + T * (E.dx ?? 0) + T * tdx), (o = BY - 16 + (E.dy ?? 0) + tdy)),
       // 전투 대기: 무기를 앞으로 든다 (등에 멘 큰 무기도 손에 쥔다)
       PZ?.ready && !this.cur && !this.sp && C !== "gauntlet" && ((a = READY[C] ?? a), (v = m), (o = t), (n = !1)),
       C === "gauntlet" && !this.cur && !this.sp && ((v = m), (o = t), (a = 0), this.def?.name === "맨주먹" && ((o -= 3), (r -= 3)))); // 맨주먹은 평소 주먹을 3칸 위로 (2026-11-29)
@@ -11614,9 +11615,9 @@ class qn {
     // 무기 계열 장: 무기를 지금 장의 손에 쥐고, 각도는 앞 장 → 이 장으로 이어 돌린다 (hero.js weaponPose)
     const AP = FG.HERO.weaponPose(this, S);
     if (AP) {
-      const hx = S.body.x + (T > 0 ? AP.hand[0] - 24 : 23 - AP.hand[0]), hy = S.body.y - 48 + AP.hand[1];
+      const hx = S.body.x + (T > 0 ? AP.hand[0] - 24 : 23 - AP.hand[0]), hy = BY - 48 + AP.hand[1];
       ((v = hx), (o = hy), (a = AP.a), (n = AP.back), (i = AP.a2));
-      ((e = S.body.x + (T > 0 ? AP.handB[0] - 24 : 23 - AP.handB[0])), (r = S.body.y - 48 + AP.handB[1]));
+      ((e = S.body.x + (T > 0 ? AP.handB[0] - 24 : 23 - AP.handB[0])), (r = BY - 48 + AP.handB[1]));
       FG.HERO.drawSmear(this, S, AP, hx, hy);
     } else this.smearG?.clear();
     this.ws.scaleX = AP ? AP.sx : 1;
@@ -11640,7 +11641,7 @@ class qn {
       const c = d || this.sp || AP ? e : S.body.x + (T > 0 ? hb[0] - 24 : 23 - hb[0]);
       this.ws2
         .setVisible(!this.sheathed && !S.stow && !S.wThrown)
-        .setPosition(Math.round(c), Math.round(d || this.sp || AP ? r : S.body.y - 48 + hb[1]))
+        .setPosition(Math.round(c), Math.round(d || this.sp || AP ? r : BY - 48 + hb[1]))
         .setRotation(f(i))
         .setFlipY(T < 0)
         .setDepth(18);
@@ -12489,9 +12490,11 @@ class Ws {
       A = this.hanim,
       dt = this._dt ?? 0;
     this._dt = 0;
-    (T.setPosition(Math.round(S.x), Math.round(S.y)),
+    // 발 맞춤 (⑥ 6-1): 그림만 보이는 땅 윤곽 높이에 맞춰 ±3px (충돌은 그대로)
+    const VD = (this.vdy = this.host.world?.footVis?.(this) ?? 0);
+    (T.setPosition(Math.round(S.x), Math.round(S.y) + VD),
       T.setFlipX(this.facing < 0),
-      this.shadow.setPosition(S.x, S.y).setVisible(S.onGround),
+      this.shadow.setPosition(S.x, S.y + VD).setVisible(S.onGround),
       this.iframes > 0 && this.dashT <= 0 && !this.dead
         ? T.setAlpha(Math.floor(this.iframes * 20) % 2 ? 0.5 : 1)
         : T.setAlpha(1));
@@ -16190,7 +16193,7 @@ class Cs {
   }
   sync() {
     const S = this.body;
-    this.sprite.setPosition(Math.round(S.x), Math.round(S.y)).setFlipX(this.facing < 0);
+    this.sprite.setPosition(Math.round(S.x), Math.round(S.y) + (this.vdy = this.host.world?.footVis?.(this) ?? 0)).setFlipX(this.facing < 0);
     const T = Math.round(S.y - this.sprite.displayHeight),
       C =
         it.data.settings.enemyHpBars &&
@@ -17591,7 +17594,7 @@ class yr {
     ((T.x = Ut(T.x, this.arenaL + T.w / 2, this.arenaR - T.w / 2)),
       this.wind !== 0 && !C.player.dead && (C.player.body.vx += this.wind * S * 4));
     const E = this.sprite;
-    if ((E.setPosition(Math.round(T.x), Math.round(T.y)).setFlipX(this.facing < 0), this.staggerT > 0))
+    if ((E.setPosition(Math.round(T.x), Math.round(T.y) + (this.vdy = C.world?.footVis?.(this) ?? 0)).setFlipX(this.facing < 0), this.staggerT > 0))
       (E.anims.stop(), E.setFrame(this.def.foe ? FG.foeFrame(this.def.id, "stagger") : 7));
     else if (this.holdFrame !== null) (E.anims.stop(), E.setFrame(this.holdFrame));
     else {

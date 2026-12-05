@@ -1,3 +1,4 @@
+import { footDy, OB } from "./outline.js";
 // 픽셀 단위 지형 충돌 — 자연 지형(4px 밀도장)과 예전 칸 지형을 함께 다룬다.
 //
 // 몸 모양: 위는 넓고 발은 좁다.
@@ -32,6 +33,27 @@ export function installFinePhysics(proto, K) {
       return v === 4 ? fy >= gt - 1 - fx : fy >= fx;
     }
     return false;
+  };
+  // 발 맞춤 (⑥ 6-1): 땅에 선 몸의 그림을 보이는 윤곽(outline.js) 높이에 맞춘다 — 반환 px (위 음수), 0.06초쯤에 걸쳐 따라간다
+  //   자연 지형 바위 위일 때만 (나무판·구름·움직이는 발판·칸 지형 위는 0)
+  proto.footVis = function (e) {
+    const b = e.body;
+    let tgt = 0;
+    if (b && b.onGround && !e.def?.flying && !e.flying) {
+      const by = Math.round(b.y), cx = Math.round(b.x) + (this.originChunk ?? 0) * CPX; // 몸 x는 지역 좌표 → 전역 픽셀
+      const fld = (gx, py) => {
+        const tx = Math.floor(gx / gt), C = Math.floor(tx / vt), f = this.gen.get(C)?.fine;
+        return f ? f.F.v(f.x0 + (gx - C * CPX) + 0.5, py + 0.5) > 0 : null;
+      };
+      if (fld(cx, by + 1) === !0 || fld(cx - 4, by + 1) === !0 || fld(cx + 4, by + 1) === !0) {
+        const sol = (bx, bY) => fld(bx * OB + 4, bY * OB + 4) === !0;
+        const hw = Math.max(2, Math.min(6, (b.w ?? 12) / 2 - 2));
+        tgt = Math.min(footDy(sol, cx - hw, by), footDy(sol, cx, by), footDy(sol, cx + hw, by));
+      }
+    }
+    const v = (e._vdyF ?? 0) + (tgt - (e._vdyF ?? 0)) * 0.3;
+    e._vdyF = Math.abs(v - tgt) < 0.05 ? tgt : v;
+    return Math.round(e._vdyF);
   };
   // 자연 지형의 특수 블럭 (구역 좌표 사각형): 1 나무판 2 구름 3 물 4 얼음 5 튕김 버섯
   proto.fspec = function (gx, py) {

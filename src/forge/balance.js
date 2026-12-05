@@ -266,6 +266,17 @@ export const FOE_TUNE = {
   wc_trapdoor: { hp: 0.64, atk: 1.49 },
   wc_priestess: { hp: 1.0, atk: 1.0 },
   wc_tarantula: { hp: 1.62, atk: 0.8 },
+  // sw_ (③ 역할 틀, 1:1 결투 기준 — 단계 1로 맞춘 mash 일반 ~11초·55% / 정예 ~30초·120%)
+  sw_puppet: { hp: 1.0, atk: 3.0 },
+  sw_tendril: { hp: 1.0, atk: 2.25 },
+  sw_executioner: { hp: 1.0, atk: 1.0 },
+  sw_double: { hp: 1.0, atk: 2.17 },
+  sw_devil: { hp: 0.57, atk: 1.15 },
+  sw_hand: { hp: 1.0, atk: 1.0 },
+  sw_urchin: { hp: 0.59, atk: 1.22 },
+  sw_acolyte: { hp: 1.0, atk: 0.57 },
+  sw_brittle: { hp: 1.0, atk: 3.0 },
+  sw_reaper: { hp: 0.44, atk: 2.76 },
 };
 const tune = (id, o) => { const t = FOE_TUNE[id]; t && ((o.hp *= t.hp ?? 1), (o.atk *= t.atk ?? 1)); return o; };
 // 몬스터 하나의 세기. zid = 서 있는 구역(없으면 사는 구역) — 던전·빌려 쓰는 구역이면 그 구역 단계로

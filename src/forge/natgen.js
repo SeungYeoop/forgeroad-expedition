@@ -12,6 +12,7 @@
 //  끝으로 길찾기 검사: 입구에서 모든 출구에 닿고, 빠져나올 수 없는 구덩이가 없을 때까지
 //        자연스러운 바위 턱·굴을 덧붙여 고친다 (사각형·45° 경사로 단순화하지 않는다)
 import { PKITS } from "./propkits.js";
+import { LANDMARK_ZONES, lmDesign } from "./landmarks.js";
 import { ARCHI, kit } from "./archi.js";
 import { dungeonArchi } from "./archi_dungeon.js";
 import { decoKinds, decoKey, decoHeight, decoWidth } from "./natdeco.js";
@@ -703,6 +704,7 @@ function placeProps(P) {
   };
   const placed = [];
   const HEAVY = new Set(["p_boulder", "p_brokencol", "p_statue", "p_sarcoph", "p_menhir", "p_obelisk", "p_basalt", "p_cairn", "p_altar"]);
+  const LIGHT = { p_statue: "p_urn", p_altar: "p_candles", p_sarcoph: "p_crates", p_brokencol: "p_rubble", p_boulder: "p_rubble", p_cairn: "p_rubble" };
   const room = (x, y, w) => !placed.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 + 10 && Math.abs(q.y - y) < 40);
   const pickW = (tbl) => {
     let t = R() * tbl.reduce((p, q) => p + q[1], 0);
@@ -750,8 +752,11 @@ function placeProps(P) {
       while (solid(q.x, c + 1)) c++;
       qy = c + 4;
     }
+    // 무거운 것(석상·제단·관…)이 얇은 나무판이나 턱 끝에 놓이면 가벼운 같은 분위기 소품으로 바꾼다 (⑥ 받침 규칙)
+    let k = q.k;
+    if (!hang && HEAVY.has(k) && w0 * sc > 26 && [-0.3, 0, 0.3].some((f) => !solid(q.x + w0 * sc * f, qy + 16))) k = LIGHT[k] ?? "p_rubble";
     placed.push({ x: q.x, y: qy, w: w0 * sc });
-    out.push({ x: Math.round(q.x), y: Math.round(hang ? qy - 6 : qy + 2), k: q.k, s, v: q.v ?? 0, sc, acc: q.acc ?? null, hang, g: 0 });
+    out.push({ x: Math.round(q.x), y: Math.round(hang ? qy - 6 : qy + 2), k, s, v: q.v ?? 0, sc, acc: q.acc ?? null, hang, g: 0 });
   }
   // 지역 장식 표: 그린스텝은 고원 풀밭 소품, 굴·계단엔 종유석·수정 대신 이끼·뿌리·고사리
   const GS = P.z?.reg?.look === "greenstep" || P.z?.reg?.deco === "green";
@@ -823,6 +828,8 @@ function placeProps(P) {
           let ok = room(x, yy, w * 0.8);
           for (const f of [-0.5, -0.25, 0, 0.25, 0.5]) ok = ok && solid(x + w * fw * f, yy + 5) && !solid(x + w * fw * f, yy - 3);
           for (const f of [-0.4, 0, 0.4]) for (let q = yy - 8; ok && q > yy - h; q -= 8) ok = !solid(x + w * f, q);
+          // 무거운 것은 발밑 16px까지 받침이 있어야 (얇은 턱 위에 큰 돌 X)
+          if (ok && HEAVY.has(k) && w > 26) for (const f of [-0.3, 0, 0.3]) ok = ok && solid(x + w * f, yy + 16);
           if (!ok) continue;
           gap = 150 + R.int(0, 240);
           bigs.push({ x, y: yy, k, g: gap + w / 2 });
@@ -832,6 +839,39 @@ function placeProps(P) {
           break;
         }
       }
+    }
+  }
+  // ── (⑥ 6-5) 구역 랜드마크: 가운데 쪽, 위가 가장 넓게 트인 평평한 바닥 하나 (뒷벽 층, 충돌 없음) ──
+  {
+    const li = LANDMARK_ZONES.indexOf(P.z?.id), LD = li >= 0 ? lmDesign(P.z.id) : null;
+    if (LD && !P.z.duel) {
+      let best = null;
+      for (let x = Math.round(WP * 0.12); x < WP * 0.88; x += 24) {
+        let prev = solid(x, 0);
+        for (let y = 8; y < HP - 8; y += 8) {
+          const sd = solid(x, y);
+          if (sd === prev) continue;
+          prev = sd;
+          if (!sd) continue;
+          let yy = y;
+          while (yy > y - 8 && solid(x, yy - 1)) yy--;
+          // 발밑 폭(그림 폭의 70%)이 고르게 평평해야 선다
+          const fw = LD.w * LD.hp * 4.7 * 0.35;
+          let flat = !0;
+          for (const f of [-1, -0.66, -0.33, 0.33, 0.66, 1]) if (!solid(x + fw * f, yy + 8) || solid(x + fw * f, yy - 8)) { flat = !1; break; }
+          if (!flat) continue;
+          let clear = 0;
+          for (let q = yy - 4; q > yy - 900 && !solid(x, q) && !solid(x - 40, q) && !solid(x + 40, q); q -= 4) clear += 4;
+          const ug = P.kind !== "sky" && yy > surf(x) + 24, hd = Math.min(ug ? 420 : 560, Math.round(LD.hp * 470), clear - 24);
+          if (hd < (ug ? 170 : 230)) continue;
+          // 지상 구역은 지표(하늘섬·땅속 말고), 하늘 구역은 섬 위, 동굴은 큰 굴
+          const sky = P.kind === "ground" && yy < surf(x) - 160;
+          const sc = hd - Math.abs(x - WP / 2) * 0.12 - (ug && P.kind === "ground" ? 400 : 0) - (sky ? 400 : 0);
+          (!best || sc > best.sc) && (best = { x, y: yy, hd, sc });
+        }
+      }
+      best && out.push({ x: best.x, y: best.y + 6, k: "p_lm", s: Math.round(best.hd / 20) * 20, v: li, sc: 1, acc: null, hang: 0, g: 0, lm: 1 });
+      best && (P.landmark = { x: best.x, y: best.y, h: Math.round(best.hd / 20) * 20, id: P.z.id });
     }
   }
   for (let x = 40; x < WP - 40; x += 8) {
@@ -5937,7 +5977,7 @@ export function drawChunk(P, z, S, r, l, s, o) {
   const R = rng((P.seed ^ Math.imul(S + 1, 0x85ebca6b)) >>> 0);
   const out = { clouds: [], chests: [], spawns: [], hazards: [], peak: null, deep: null, ug: null, natural: 1 };
   const inR = (r) => r.x1 > x0 - 40 && r.x0 < x0 + vt * TS + 40;
-  out.fine = { F, x0, kind: P.kind, pkey: P.pkey, render: P.prof.render, zone: z.id, ox: x0, mats: (P.mats ?? []).filter(inR), walls: (P.walls ?? []).filter((r) => r.x1 > x0 - 140 && r.x0 < x0 + vt * TS + 140), spec: (P.spec ?? []).filter(inR), props: (P.props ?? []).filter((p) => p.x > x0 - 96 && p.x < x0 + vt * TS + 96) };
+  out.fine = { F, x0, kind: P.kind, pkey: P.pkey, render: P.prof.render, zone: z.id, ox: x0, mats: (P.mats ?? []).filter(inR), walls: (P.walls ?? []).filter((r) => r.x1 > x0 - 140 && r.x0 < x0 + vt * TS + 140), spec: (P.spec ?? []).filter(inR), props: (P.props ?? []).filter((p) => { const m = p.lm ? p.s * 0.9 + 16 : 96; return p.x > x0 - m && p.x < x0 + vt * TS + m; }) };
   out.gy = gy;
   out.flat = flat;
   out.trees = (P.trees ?? []).filter((T) => T.x + T.w / 2 + 8 > x0 && T.x - T.w / 2 - 8 < x0 + vt * TS).map((T) => ({ key: T.key, x: (T.x - x0 - 8) / TS, py: T.y, row: Math.floor(T.y / TS), nat: 1 }));

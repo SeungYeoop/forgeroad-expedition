@@ -22,6 +22,7 @@ const mute = (c, k = 0.22) => mix(c, 0x6e5e48, k);
 import { VEG, bufToRGBA, selOutRGBA } from "./proppaint.js";
 import { VEG2 } from "./proppaint2.js";
 import * as G3 from "./bg3d.js";
+import { landmark, LANDMARK_ZONES } from "./landmarks.js";
 function hash(a, b, c) {
   let h = (a * 374761393 + b * 668265263 + c * 1274126177) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -995,6 +996,13 @@ const CACHE = new Map();
 export function paintProp(kind, s, v, pal, sc = 1, g = 0, e = null) {
   const key = [kind, s, v, pal.top, pal.rock, pal.acc, sc, g, e ? e.h + "x" + e.w : ""].join(":");
   if (CACHE.has(key)) return CACHE.get(key);
+  // (⑥ 6-5) 구역 랜드마크: s = 그림 높이(px), v = 구역 번호 (landmarks.js)
+  if (kind === "p_lm") {
+    const L = landmark(LANDMARK_ZONES[v], s, pal.lmTint ?? null);
+    const res = L ? { w: L.w, h: L.h, data: L.data, ax: Math.round(L.w / 2), ay: L.ay } : { w: 1, h: 1, data: new Uint8ClampedArray(4), ax: 0, ay: 0 };
+    CACHE.set(key, res);
+    return res;
+  }
   const R = rng((v + 1) * 7919 + s * 131 + kind.length * 17);
   const d = KINDS[kind](s, R, pal, e);
   const W = Math.ceil(d.W * sc) + 8, H = Math.ceil(d.H * sc) + 8;

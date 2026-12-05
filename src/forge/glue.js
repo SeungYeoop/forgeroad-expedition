@@ -5,6 +5,7 @@ import * as TEN from "./tension.js";
 import * as IT from "./items.js";
 import * as VFX from "./vfx.js";
 import * as ATMO from "./atmo.js";
+import * as SCAPE from "./scape.js";
 import * as SFG from "./scapefg.js";
 import * as DEPTH from "./depth.js";
 import * as NATANIM from "./natanim.js";
@@ -2140,7 +2141,9 @@ export function update(sc, dt) {
   updateZones(sc, dt);
   VFX.updateVfx(sc, dt);
   ATMO.update(sc, dt);
-  NATANIM.update(sc, dt, natAnimSrc(sc));
+  const naSrc = natAnimSrc(sc);
+  NATANIM.update(sc, dt, naSrc);
+  SCAPE.farLandmark?.(sc, naSrc); // ⑥ 6-5 먼 겹 랜드마크
   DEV.update(sc, dt, devSrc(sc));
   R.j.setSpace && R.j.setSpace(audioSpace(sc));
   updateEnts(sc, dt);

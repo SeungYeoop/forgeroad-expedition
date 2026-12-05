@@ -6,6 +6,7 @@ import * as G3 from "./bg3d.js";
 import { mass, mix, hash, vn, fbm } from "./bgart.js";
 import * as FGR from "./scapefg.js";
 import { pixelizeCanvas } from "./bgpix.js";
+import { landmark } from "./landmarks.js";
 const W = 640, H = 360, LH = 600;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
@@ -276,4 +277,41 @@ export function region(sc, reg) {
     console.warn("scape", e);
   }
   return m;
+}
+
+// ── (⑥ 6-5) 먼 겹의 랜드마크: 구역 랜드마크를 작게 (실루엣 두 톤) — 길잡이 ──
+//   src = { P, ox } (glue natAnimSrc): 랜드마크 소품의 구역 x로, 카메라가 그 아래 올 때 화면 가운데에 오게 시차 0.07
+const LM_F = 0.07;
+export function farLandmark(sc, src) {
+  const b = sc.bg, m = sc._mood;
+  if (!b?.layers || !m || !src?.P) return;
+  const key = (src.P.z?.id ?? "") + ":" + src.P.seed;
+  if (sc._lmFar?.key !== key) {
+    sc._lmFar?.img?.destroy();
+    sc._lmFar = { key, img: null };
+    const p = src.P.props?.find((q) => q.k === "p_lm"), id = src.P.z?.id;
+    if (!p || !id) return;
+    const tk = `lmfar__${id}`;
+    if (!sc.textures.exists(tk)) {
+      const L = landmark(id, 84);
+      if (!L) return;
+      const S = stops(m, 0.1), dark = rgbOf(at4(S, 0.28)).map((q) => q * 255), lit = rgbOf(at4(S, 0.5)).map((q) => q * 255);
+      const cv = document.createElement("canvas");
+      (cv.width = L.w), (cv.height = L.ay);
+      const g = cv.getContext("2d"), I = g.createImageData(L.w, L.ay);
+      for (let i = 0; i < L.w * L.ay; i++) {
+        if (!L.data[i * 4 + 3]) continue;
+        const l = (L.data[i * 4] * 0.3 + L.data[i * 4 + 1] * 0.59 + L.data[i * 4 + 2] * 0.11) / 255, c = l > 0.5 ? lit : dark;
+        (I.data[i * 4] = c[0]), (I.data[i * 4 + 1] = c[1]), (I.data[i * 4 + 2] = c[2]), (I.data[i * 4 + 3] = 255);
+      }
+      g.putImageData(I, 0, 0);
+      sc.textures.addCanvas(tk, cv);
+    }
+    sc._lmFar.img = sc.add.image(0, 0, tk).setOrigin(0.5, 1).setScrollFactor(0).setDepth(-99.15);
+    sc._lmFar.x = p.x;
+  }
+  const o = sc._lmFar;
+  if (!o.img) return;
+  const cam = sc.cameras.main, cx = cam.scrollX + W / 2 - src.ox;
+  o.img.setPosition(Math.round(W / 2 + (o.x - cx) * LM_F), Math.round(H * 0.7)).setAlpha(b.layers[0]?.alpha ?? 1).setVisible((sc.mnObjs?.k ?? 0) < 0.5);
 }

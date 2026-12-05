@@ -1106,11 +1106,12 @@ export function* pixFine(ch, base, region, S) {
   }
   // ── 8) 소품 (3D 픽셀 그림, 설계도 구역): 아무것도 안 그려진 공기 칸에만 ──
   const PP = { top: P.top, rock: P.rock, acc: P.accent ?? 0xffe060 };
+  const LMH = mix(P.rock ?? 0x6a6a7a, 0x2a3450, 0.6); // 랜드마크를 묻히는 먼 공기 색
   const propSprite = (p) => paintProp(p.k, p.s, p.v, p.acc != null ? { ...PP, acc: p.acc } : PP, p.sc ?? 1, p.g ?? 0, p.ext ? { h: p.s, w: p.v } : null);
   if (S.props && S.props.length) {
     let nP = 0;
     // 앞 소품 먼저, 뒤 장식은 남은 빈 칸에 (앞 소품 뒤에 보인다)
-    const order = S.props.filter((p) => !p.bg).concat(S.props.filter((p) => p.bg));
+    const order = S.props.filter((p) => !p.bg && !p.lm).concat(S.props.filter((p) => p.lm), S.props.filter((p) => p.bg));
     for (const p of order) {
       (++nP & 7) === 0 && (yield);
       const D = propSprite(p);
@@ -1122,6 +1123,11 @@ export function* pixFine(ch, base, region, S) {
         for (let i = 0; i < D.w; i++) {
           const x = bx + i, s4 = (j * D.w + i) * 4;
           if (x < 0 || x >= PW || !D.data[s4 + 3]) continue;
+          if (p.lm) {
+            // (⑥ 6-5) 랜드마크: 뒷벽 층에 — 뒷벽이 없는 하늘 앞에도 선다 (지형 뒤, 먼 쪽이라 조금 흐리게)
+            wallBuf[y * PW + x] = pack(mix((D.data[s4] << 16) | (D.data[s4 + 1] << 8) | D.data[s4 + 2], LMH, 0.3));
+            continue;
+          }
           if (p.bg) {
             // 뒤 장식: 뒷벽이 있는 곳에만, 조금 어둡게 (깊이감) — 뒷벽 층에 그려 뒷벽과 같은 깊이로 움직인다
             if (!wallBuf[y * PW + x]) continue;

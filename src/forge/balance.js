@@ -329,6 +329,17 @@ export const FOE_TUNE = {
   mb_firefly: { hp: 0.33, atk: 3.0 },
   mb_crayfish: { hp: 0.41, atk: 1.59 },
   mb_toadking: { hp: 1.0, atk: 1.0 },
+  // ds_ (③ 역할 틀, 1:1 결투 기준 — 단계 1로 맞춘 mash 일반 ~11초·55% / 정예 ~30초·120%)
+  ds_drop: { hp: 0.33, atk: 1.31 },
+  ds_giant: { hp: 1.0, atk: 0.82 },
+  ds_newt: { hp: 0.68, atk: 3.0 },
+  ds_leech: { hp: 1.0, atk: 2.2 },
+  ds_moss: { hp: 0.67, atk: 1.55 },
+  ds_eel: { hp: 1.0, atk: 1.0 },
+  ds_beetle: { hp: 0.59, atk: 1.94 },
+  ds_echo: { hp: 0.43, atk: 3.0 },
+  ds_centipede: { hp: 1.0, atk: 1.59 },
+  ds_basilisk: { hp: 1.0, atk: 1.41 },
 };
 const tune = (id, o) => { const t = FOE_TUNE[id]; t && ((o.hp *= t.hp ?? 1), (o.atk *= t.atk ?? 1)); return o; };
 // 몬스터 하나의 세기. zid = 서 있는 구역(없으면 사는 구역) — 던전·빌려 쓰는 구역이면 그 구역 단계로

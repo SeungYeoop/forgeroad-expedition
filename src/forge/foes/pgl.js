@@ -16,6 +16,7 @@ const BONE = mat([0x2a2418, 0x4a4030, 0x6e6248, 0x948666, 0xb8aa86, 0xd8ccaa, 0x
 const smooth = (P, n = 6) => { const out = []; for (let i = 0; i < P.length; i++) { const p0 = P[(i - 1 + P.length) % P.length], p1 = P[i], p2 = P[(i + 1) % P.length], p3 = P[(i + 2) % P.length]; for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t; out.push([0, 1].map((a) => 0.5 * (2 * p1[a] + (-p0[a] + p2[a]) * t + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * t2 + (-p0[a] + 3 * p1[a] - 3 * p2[a] + p3[a]) * t3))); } } return out; };
 const L2 = (a, c, t) => a + (c - a) * t;
 export const OK = 0.66, CK = 0.7; // 오우거·켄타우로스 크기 (설계 그림 → 실제 픽셀)
+const ROCK = mat([0x141210, 0x2a2622, 0x423c34, 0x5c544a, 0x786e62, 0x968a7c, 0xb8ac9a], { tex: "stone", amp: 0.8 });
 const EYEW = 0xe8d878, PUP = 0x140808, MOUTH = 0x160808;
 
 // ════ [정예] 들판 오우거 ════ 회녹색 거구 (키 ≈ 78px). 앞 3/4 각도: 가슴·배가 보는 사람 쪽, 얼굴은 오른쪽을 본다
@@ -42,12 +43,14 @@ export function ogreFrame(p = {}) {
   // 가까운 팔 흔들기 · 몽둥이 쥔 손 위치 (down 늘어뜨림 / up 치켜듦 / mid 휘두르는 중 / smash 내려찍음)
   const sw = p.swing ?? 0;
   J.eN = [22.5 - sw * 2 - (p.roar ?? 0) * 4, 47 + b + sw * 0.5 - (p.roar ?? 0) * 3], J.wN = [20.5 - sw * 4 - (p.roar ?? 0) * 7, 57.5 + b - (p.roar ?? 0) * 6];
+  // 가까운 팔 자세를 직접 (잡기 · 돌 뜯기 · 팔꿈치): [팔꿈치, 손목]
+  p.nArm && ((J.eN = [p.nArm[0][0], p.nArm[0][1] + b]), (J.wN = [p.nArm[1][0], p.nArm[1][1] + b]));
   const CL = { down: [[69, 57 + b], [80, 87]], up: [[72, 22 + b], [83, 5 + b]], mid: [[76, 34 + b], [96, 24 + b]], smash: [[73, 58 + b], [97, 84]] };
   const cp = typeof p.club === "string" || !p.club ? CL[p.club ?? "down"] : p.club;
   J.wF = cp[0];
   J.eF = ik(J.sF, J.wF, 11.5, 11, J.wF[1] < J.sF[1] + 8 ? -1 : 1);
   // ── 오른쪽 팔 (먼 쪽, 어깨는 몸통 뒤) ──
-  const farZ = J.wF[1] < 50 ? 30 : -6;
+  const farZ = p.farZ ?? (J.wF[1] < 50 ? 30 : -6);
   S.add(capF(J.sF, J.eF, 5.4, 4.6), M.armF, { z: farZ });
   S.add(capF(J.eF, J.wF, 4.6, 4), M.armF, { z: farZ });
   S.add(capF(lerp(J.eF, J.wF, 0.4), lerp(J.eF, J.wF, 0.9), 4.4, 4), p.block ? M.lea : LEAD, { z: farZ + 1, h: 4 });
@@ -126,11 +129,18 @@ export function ogreFrame(p = {}) {
   for (const t of [0.55, 0.8]) { const q = lerp(J.eN, J.wN, t); S.add(ellR(q[0] + 0.5, q[1], 0.95, 0.95), M.iron, { on: 1, h: 0.9 }); }
   S.add(ellR(J.wN[0] - 0.4, J.wN[1] + 3.4, 4.6, 4.3), M.armN, { h: 4.5, lift: 2 });
   p.block || S.carve(capF([J.wN[0] - 3.5, J.wN[1] + 2.6], [J.wN[0] + 2.5, J.wN[1] + 3], 0.45), 1.1, !1);
+  // 뜯어 든 바위 (손 위)
+  p.rock && S.add(polyF([[J.wN[0] - 7, J.wN[1] + 1], [J.wN[0] - 4, J.wN[1] - 6], [J.wN[0] + 3, J.wN[1] - 7.5], [J.wN[0] + 7.5, J.wN[1] - 2], [J.wN[0] + 5, J.wN[1] + 3], [J.wN[0] - 3, J.wN[1] + 3.5]]), p.block ? M.bone : ROCK, { h: 6, lift: 5 });
   S.add(minus(ellR(J.sN[0] - 0.5, J.sN[1] - 0.5, 7.4, 6, -0.3), (x, y) => y > J.sN[1] + 3.5 - (x - J.sN[0]) * 0.3), M.iron, { lift: 3, h: 3 });
   S.add(minus(ellR(J.sN[0] - 2, J.sN[1] + 2.5, 6.2, 4.4, -0.4), (x, y) => y < J.sN[1] + 1.5 || y > J.sN[1] + 6.2 - (x - J.sN[0]) * 0.3), M.iron, { lift: 4, h: 2 });
   p.block || S.decal(J.sN[0] + 2, J.sN[1] - 3, 0xe8eef4).decal(J.sN[0] - 3, J.sN[1] - 3.5, 0xe8eef4);
   // ── 오른쪽 주먹 + 몽둥이 (땅으로) ──
-  const c1 = cp[1], cd = Math.hypot(c1[0] - J.wF[0], c1[1] - J.wF[1]), ux = (c1[0] - J.wF[0]) / cd, uy = (c1[1] - J.wF[1]) / cd;
+  const c1 = p.bare ? [J.wF[0] + (cp[1][0] - J.wF[0]) * (p.stub ?? 0), J.wF[1] + (cp[1][1] - J.wF[1]) * (p.stub ?? 0)] : cp[1], cd = Math.hypot(c1[0] - J.wF[0], c1[1] - J.wF[1]) || 1, ux = (c1[0] - J.wF[0]) / cd, uy = (c1[1] - J.wF[1]) / cd;
+  if (p.bare && !p.stub) {
+    S.add(ellR(J.wF[0], J.wF[1], 4.4, 4.1), M.armF, { h: 4.5, lift: 2 });
+    const C0 = S.render({ debug: p.debug, rim: !p.block });
+    return p.hurt ? flash(C0) : C0;
+  }
   const c0 = [J.wF[0] + ux * 3.5, J.wF[1] + uy * 3.5];
   S.add(U(capF([J.wF[0] - ux * 2, J.wF[1] - uy * 2], c0, 2.4, 2.8), capF(c0, c1, 2.8, 5.4), ellR(c1[0] - ux * 0.5, c1[1] - uy * 0.5, 5.4, 4.6)), M.wood);
   for (const t of [0.5, 0.82]) { const q = lerp(c0, c1, t), w = 3.1 + t * 2.4; S.add(capF([q[0] + uy * w, q[1] - ux * w], [q[0] - uy * w, q[1] + ux * w], 1.15), M.iron, { on: 1, h: 1.4, lift: 0.8 }); }
@@ -257,21 +267,58 @@ export function centaurFrame(p = {}) {
 const LP = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 const OCL = { down: [[69, 57], [80, 87]], up: [[72, 22], [83, 5]], mid: [[76, 34], [96, 24]], smash: [[73, 58], [97, 84]] };
 const club = (a, c, t) => [LP(OCL[a][0], OCL[c][0], t), LP(OCL[a][1], OCL[c][1], t)];
+// 몽둥이 자리 더: back 허리 뒤로 틂(쓸기 예고) · front 앞으로 쓴 끝
+OCL.back = [[50, 44], [25, 40]];
+OCL.front = [[84, 48], [103, 51]];
+// 가까운 팔 자세 [팔꿈치, 손목]
+const NA = { open: [[16, 40], [7, 31]], reach: [[42, 44], [62, 46]], lift: [[34, 28], [40, 14]], back: [[18, 30], [12, 16]], low: [[24, 60], [28, 82]], over: [[30, 24], [36, 8]], fwd: [[44, 36], [64, 34]], elbW: [[22, 44], [30, 52]], elb: [[11, 40], [22, 33]] };
+const na = (a, c, t) => [LP(NA[a][0], NA[c][0], t), LP(NA[a][1], NA[c][1], t)];
+const OGRE_ANIMS = {
+  idle: [6, 6], move: [8, 9], wind: [4, 8, !1], atk: [3, 14, !1], rec: [3, 7, !1], hurt: [2, 10, !1], stomp: [4, 10, !1], roar: [4, 8, !1],
+  sweepW: [4, 8, !1], sweep: [3, 16, !1], grabW: [4, 8, !1], grab: [3, 14, !1], carry: [2, 6, !1], toss: [3, 12, !1],
+  rockW: [5, 8, !1], rockT: [3, 12, !1], elbW: [2, 10, !1], elb: [2, 14, !1], pant: [6, 5], stuck: [2, 4],
+};
+function ogrePose(nm, f, n) {
+  const t = f / Math.max(1, n - 1), ph = (f / n) * Math.PI * 2, s = Math.sin(ph), c = Math.cos(ph);
+  let P = {};
+  if (nm === "idle") P = { bob: s * 0.8, swing: s * 0.15 };
+  if (nm === "move") P = { bob: -Math.abs(c) * 1.4 + 0.5, swing: s * 0.8, nLeg: [3.5 * s, 3.5 * Math.max(0, c)], fLeg: [-3.5 * s, 3.5 * Math.max(0, -c)] };
+  if (nm === "wind") P = { club: club("down", "up", t), bob: -t, roar: t > 0.6 ? 0.3 : 0, nArm: t > 0.5 ? na("over", "over", 0) : void 0 };
+  if (nm === "atk") P = { club: f === 0 ? OCL.mid : OCL.smash, bob: f === 0 ? 0 : 2, roar: 0.5, nLeg: [-1, 0], fLeg: [2, 0] };
+  if (nm === "rec") P = { club: club("smash", "down", t), bob: 2 * (1 - t) };
+  // 땅에 박힌 몽둥이를 뽑으려 버둥 (빈틈)
+  if (nm === "stuck") P = { club: OCL.smash, bob: 2 + f, roar: 0.2, fLeg: [2, 0], nLeg: [-1, f ? 1 : 0] };
+  if (nm === "hurt") P = { hurt: f === 0, roar: 0.3, bob: 1 };
+  if (nm === "stomp") P = { nLeg: [[2, 6], [3, 12], [3, 13], [0, 0]][f], bob: [-1, -2, -2, 2][f], swing: [-0.5, -1, -1, 0.5][f], roar: f === 3 ? 0.6 : 0.2 };
+  if (nm === "roar") P = { roar: [0.4, 1, 1, 0.6][f], bob: [0, -1.5, -1.5, 0][f], swing: -0.5, nArm: f && f < 3 ? NA.open : void 0 };
+  // 쓸기: 허리를 뒤로 틀어 몽둥이를 몸 뒤로 → 앞으로 낮게
+  if (nm === "sweepW") P = { club: club("down", "back", t), farZ: t > 0.4 ? -8 : void 0, bob: t * 1.5, nLeg: [-2 * t, 0], fLeg: [2 * t, 0], roar: t > 0.7 ? 0.3 : 0 };
+  if (nm === "sweep") P = { club: f === 0 ? club("back", "front", 0.45) : OCL.front, bob: [1.5, 2, 1.5][f], roar: 0.5, nLeg: [-2, 0], fLeg: [3, 0], swing: 1 };
+  // 잡기: 왼손을 크게 벌림 → 앞으로 움켜쥠 → 들어올림 → 등 뒤로 내던짐
+  if (nm === "grabW") P = { nArm: na("open", "open", 0), bob: -t, roar: 0.3 * t, swing: -1 };
+  if (nm === "grab") P = { nArm: f === 0 ? na("open", "reach", 0.5) : NA.reach, bob: f ? 1.5 : 0.5, nLeg: [2, 0], roar: 0.4 };
+  if (nm === "carry") P = { nArm: NA.lift, bob: -1 + f, roar: 0.8 };
+  if (nm === "toss") P = { nArm: f === 0 ? NA.lift : f === 1 ? na("lift", "back", 0.6) : NA.back, bob: [0, -1.5, 1][f], roar: 1, nLeg: [-2, 0] };
+  // 돌 던지기: 쪼그려 땅에서 바위를 뜯음 → 머리 위로 → 던짐
+  if (nm === "rockW") P = { nArm: f < 2 ? na("low", "low", 0) : f < 4 ? na("low", "over", (f - 2) / 2) : NA.over, rock: f >= 2, bob: [3, 5, 4, 1, -1][f], nLeg: [0, 0], roar: f >= 3 ? 0.4 : 0 };
+  if (nm === "rockT") P = { nArm: f === 0 ? NA.over : NA.fwd, rock: f === 0, bob: [-1, 1, 1.5][f], roar: 0.7, fLeg: [2, 0] };
+  // 팔꿈치: 등 뒤에 붙은 사람에게 가까운 팔을 뒤로 꺾어 찍음
+  if (nm === "elbW") P = { nArm: NA.elbW, bob: -0.5, swing: 0 };
+  if (nm === "elb") P = { nArm: NA.elb, bob: 1, roar: 0.5, nLeg: [-2, 0] };
+  // 숨참: 어깨가 크게 오르내리고 입을 벌림
+  if (nm === "pant") P = { bob: 1.5 + s * 1.6, roar: 0.5 + 0.3 * Math.max(0, s), swing: 0.3 + s * 0.3 };
+  return P;
+}
+// 맨손판(…B): 60%에 몽둥이가 부러진 뒤. crack = 부러지는 순간(손에 남은 토막)
+const BARE = ["idle", "move", "wind", "atk", "rec", "hurt", "stomp", "roar", "sweepW", "sweep", "grabW", "grab", "carry", "toss", "rockW", "rockT", "elbW", "elb", "pant"];
 export const pxOgre = {
   fw: Math.round(104 * OK), fh: Math.round(92 * OK), w: 28, h: 46,
-  anims: { idle: [6, 6], move: [8, 9], wind: [4, 8, !1], atk: [3, 14, !1], rec: [3, 7, !1], hurt: [2, 10, !1], stomp: [4, 10, !1], roar: [4, 8, !1] },
+  anims: { ...OGRE_ANIMS, ...Object.fromEntries(BARE.map((k) => [k + "B", OGRE_ANIMS[k]])), crack: [3, 8, !1] },
   px(nm, f, n) {
-    const t = f / Math.max(1, n - 1), ph = (f / n) * Math.PI * 2, s = Math.sin(ph), c = Math.cos(ph);
-    let P = {};
-    if (nm === "idle") P = { bob: s * 0.8, swing: s * 0.15 };
-    if (nm === "move") P = { bob: -Math.abs(c) * 1.4 + 0.5, swing: s * 0.8, nLeg: [3.5 * s, 3.5 * Math.max(0, c)], fLeg: [-3.5 * s, 3.5 * Math.max(0, -c)] };
-    if (nm === "wind") P = { club: club("down", "up", t), bob: -t, roar: t > 0.6 ? 0.3 : 0 };
-    if (nm === "atk") P = { club: f === 0 ? OCL.mid : OCL.smash, bob: f === 0 ? 0 : 2, roar: 0.5, nLeg: [-1, 0], fLeg: [2, 0] };
-    if (nm === "rec") P = { club: club("smash", "down", t), bob: 2 * (1 - t) };
-    if (nm === "hurt") P = { hurt: f === 0, roar: 0.3, bob: 1 };
-    if (nm === "stomp") P = { nLeg: [[2, 6], [3, 12], [3, 13], [0, 0]][f], bob: [-1, -2, -2, 2][f], swing: [-0.5, -1, -1, 0.5][f], roar: f === 3 ? 0.6 : 0.2 };
-    if (nm === "roar") P = { roar: [0.4, 1, 1, 0.6][f], bob: [0, -1.5, -1.5, 0][f], swing: -0.5 };
-    return ogreFrame(P);
+    if (nm === "crack") return ogreFrame({ club: OCL.smash, bare: f > 0, stub: [0, 0.3, 0.3][f], bob: [2, 1, 0][f], roar: [0.3, 1, 0.8][f] });
+    const bare = nm.endsWith("B") && nm !== "B";
+    const P = ogrePose(bare ? nm.slice(0, -1) : nm, f, n);
+    return ogreFrame(bare ? { ...P, bare: 1, stub: 0.3 } : P);
   },
 };
 

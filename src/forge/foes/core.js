@@ -369,7 +369,8 @@ function actions(e) {
       return (d?.[0] ?? 1) / f;
     },
     hold(name, k = 0) {
-      e.fz.anim = { name: "hold", f: frameOf(e.def.id, name, k) };
+      const sf = e.fz.sfx && SPECS[e.def.id]?._fi?.[name + e.fz.sfx] ? e.fz.sfx : "";
+      e.fz.anim = { name: "hold", f: frameOf(e.def.id, name + sf, k) };
     },
     frame(f) {
       e.fz.anim = { name: "hold", f };
@@ -609,6 +610,8 @@ function homeStep(e, A, dt) {
     e.fz.wait = 0.4;
   }
 }
+// 자세 꼬리표 (몽둥이가 부러진 오우거 "B" 등): 꼬리표 붙은 동작 그림이 있으면 그것을
+const fiOf = (s, fz, nm) => (fz?.sfx && s._fi?.[nm + fz.sfx]) || s._fi?.[nm];
 export function anim(e) {
   const fz = e.fz, s = SPECS[e.def.id];
   if (!fz || !s) return;
@@ -617,11 +620,12 @@ export function anim(e) {
   // 가볍게 맞음: 걷기·서 있기 중이면 맞는 그림을 잠깐 (공격 동작은 끊지 않는다)
   if (e._flinchT > 0 && FLINCH_OK.has(a.name) && s._fi?.hurt) {
     e.sprite.anims.isPlaying && e.sprite.anims.stop();
-    return void e.sprite.setFrame(s._fi.hurt[1] ?? s._fi.hurt[0]);
+    const H = fiOf(s, fz, "hurt");
+    return void e.sprite.setFrame(H[1] ?? H[0]);
   }
   if (a.name === "hold") f = a.f;
   else {
-    const list = s._fi?.[a.name] ?? s.anims?.[a.name] ?? (a.name === "move" ? F.MOVE : F.IDLE);
+    const list = fiOf(s, fz, a.name) ?? s.anims?.[a.name] ?? (a.name === "move" ? F.MOVE : F.IDLE);
     const k = Math.floor(a.t * (a.fps ?? 6));
     f = Array.isArray(list) ? list[a.loop ? k % list.length : Math.min(list.length - 1, k)] : 0;
   }
@@ -666,12 +670,12 @@ export function onDie(e) {
 export function hurtFrame(e) {
   const s = SPECS[e.def.id];
   // 버팀이 무너짐: 비틀거림·엉덩방아 동작을 경직 시간에 맞춰 재생
-  const B = e._brk, L = B && s?._fi?.[B.kind];
+  const B = e._brk, L = B && s?._fi && fiOf(s, e.fz, B.kind);
   if (L) {
     const k = Math.floor(Math.max(0, Math.min(0.999, (e.host.time.now - B.t0) / B.dur)) * L.length);
     return L[k];
   }
-  return s?._fi?.hurt?.[0] ?? 8;
+  return (s?._fi && fiOf(s, e.fz, "hurt"))?.[0] ?? 8;
 }
 // 가볍게 맞음 (버팀은 남아 있음): 공격 중이 아니면 0.12초 움찔
 const FLINCH_OK = new Set(["idle", "walk", "move", "laugh", "tired", "stalk"]);

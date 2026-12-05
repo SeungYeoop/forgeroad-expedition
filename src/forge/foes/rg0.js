@@ -1484,67 +1484,230 @@ register("gm_mandrake", {
   },
 });
 
-// ════ [정예] 초원 오우거 ════ 몽둥이 내려찍기(양옆으로 땅울림) · 발구르기(가까우면 굳음) · 체력 절반에 포효하고 빨라짐
+// ════ [정예] 초원 오우거 ════ 무게와 압박 (품질 계획 ③ 4-3, 2026-12-05)
+//   내려찍기: 두 손을 머리 뒤로 → 쾅, 몽둥이가 땅에 박힘 (0.7 / 0.15 / 1.2) · 늦게 내려찍기: 같은 자세로 0.35초 더 버팀 (1.05 / 0.15 / 1.4)
+//   쓸기: 허리를 뒤로 틂 → 낮게 쓸어 점프로 넘음 (0.55 / 0.2 / 0.9) · 잡아 던지기: 왼손을 벌림 → 움켜 들어 등 뒤로 (0.6 / 0.2 / 1.3, 막기로 못 막음)
+//   돌 던지기: 땅에서 바위를 뜯음 (0.8 / — / 0.8, 다른 적도 맞음) · 발 구르기: 무릎을 듦 → 땅 위만 맞음 (0.5 / 0.1 / 0.9)
+//   반응: 등 뒤로 돌면 팔꿈치 · 시전을 보면 돌 던지기 · 자세: 60%에 몽둥이가 부러져 맨손(빠르고 짧음) · 30%: 고함 1초 → 세 번 연속 찍기 → 숨참 2초
 register("gm_ogre", {
   atkMul: 1.9,
   ...pxOgre, speed: 40, sight: 280, heavy: 1,
   *brain(e, A) {
-    const M = e.fz.mem;
-    M.cd = 1.2;
+    const M = e.fz.mem, host = e.host;
+    const B = () => (M.bare ? 0.8 : 1); // 맨손: 예고 · 빈틈이 짧다
+    const dust = (x, n, c = 0x9a8a6a) => A.burst("dust", x, -2, n, c);
+    // ── 내려찍기 (late = 0.35초 더 버팀) ──
+    function* smash(late, chain) {
+      used(e, late ? "lateSmash" : chain ? "chainSmash" : "smash");
+      A.face(), A.stop(1);
+      const tl = (chain ? 0.55 : 0.7) * B();
+      A.tele(tl + (late ? 0.35 : 0));
+      const w = A.once("wind", 4 / tl);
+      yield w;
+      if (late) yield* delay(e, A, "wind", 0.35);
+      A.once("atk");
+      yield 0.06;
+      const R = M.bare ? 40 : 56;
+      let hit = !1;
+      for (let t = 0; t < 0.15; t += DT) (!hit && (hit = A.melee(R, 56, M.bare ? 1.3 : 1.7, { knock: 2.2 })), yield 0);
+      A.shake(M.bare ? 4 : 7);
+      A.sound("explosion", M.bare ? 0.4 : 0.7);
+      dust(R - 16, 14), A.burst("chunk", R - 16, -2, 8, 0x7a6a50);
+      hitFoes(e, e.cx + (e.facing > 0 ? 0 : -R), e.body.y - 40, R, 40, 0.3);
+      // 60%: 내려찍다 몽둥이가 부러진다
+      if (!M.bare && e.hp < e.maxHp * 0.6) return yield* crack();
+      // 땅에 박힌 몽둥이를 뽑느라 버둥 (빈틈)
+      if (!chain) {
+        A.play(M.bare ? "recB" : "stuck");
+        yield (late ? 1.4 : 1.2) * B();
+      } else yield 0.25;
+    }
+    function* crack() {
+      used(e, "crack");
+      M.bare = 1;
+      e.fz.sfx = "B";
+      e.speed *= 1.3;
+      A.once("crack");
+      A.sound("breakHit", 1);
+      A.shake(5);
+      A.burst("chunk", 30, -6, 14, 0x765028), A.burst("chunk", 34, -4, 6, 0x6c7680);
+      yield 1.1;
+    }
+    // ── 쓸기: 낮게 (점프로 넘는다) ──
+    function* sweep() {
+      used(e, "sweep");
+      A.face(), A.stop(1);
+      A.tele(0.55 * B());
+      yield A.once("sweepW", 4 / (0.55 * B()));
+      A.once("sweep");
+      A.sound("swing", 0.8);
+      const R = M.bare ? 44 : 66, done = new Set();
+      let hit = !1;
+      for (let t = 0; t < 0.2; t += DT) {
+        !hit && (hit = A.melee(R, 24, M.bare ? 1.1 : 1.4, { knock: 2.6, back: -16 }));
+        hitFoes(e, e.cx + (e.facing > 0 ? -16 : -R + 16), e.body.y - 24, R, 24, 0.3, { done });
+        yield 0;
+      }
+      dust(40, 6);
+      yield 0.9 * B();
+    }
+    // ── 잡아 던지기: 막기로 못 막음 ──
+    function* grab() {
+      used(e, "grab");
+      A.face(), A.stop(1);
+      A.tele(0.6 * B());
+      yield A.once("grabW", 4 / (0.6 * B()));
+      A.once("grab");
+      e.body.vx = e.facing * 140;
+      let got = !1;
+      for (let t = 0; t < 0.2 && !got; t += DT) (got = e.playerInRect(e.facing > 0 ? e.cx : e.cx - 40, e.body.y - 44, 40, 44) && !(A.p.iframes > 0) && !A.p.dead), yield 0;
+      A.stop(1);
+      if (got) {
+        used(e, "grabHit");
+        const p = A.p;
+        A.play("carry");
+        for (let t = 0; t < 0.45; t += DT) (p.body.x = e.cx + e.facing * 4, p.body.y = e.body.y - 50, p.body.vx = p.body.vy = 0, yield 0);
+        A.once("toss");
+        A.sound("swing", 0.9);
+        yield 0.08;
+        e.hit(1.5, !1, void 0, void 0, 0.2);
+        p.body.vx = -e.facing * 360, p.body.vy = -300;
+        A.shake(5);
+        yield 0.5;
+      } else yield 1.3 * B();
+    }
+    // ── 돌 던지기: 땅에서 바위를 뜯어 포물선 (다른 적도 맞음) ──
+    function* rock() {
+      used(e, "rock");
+      A.face(), A.stop(1);
+      A.tele(0.8);
+      A.once("rockW", 5 / 0.8);
+      for (let t = 0; t < 0.8; t += DT) (t > 0.25 && t < 0.3 && (A.burst("chunk", -16, -2, 6, 0x5c544a), A.sound("thud", 0.4)), yield 0);
+      A.once("rockT");
+      yield 0.08;
+      const p = A.p, ox = e.cx + e.facing * 4, oy = e.body.y - 60, g = 600, tx = p.cx + (p.body.vx ?? 0) * 0.25, T = Math.max(0.5, Math.min(0.9, Math.abs(tx - ox) / 240));
+      A.shoot({ sprite: "p_rock", speed: 0, gravity: g, life: 2.6, radius: 9 }, ox, oy, 0, 1.2, {
+        opts: {
+          vx: (tx - ox) / T, vy: (p.body.y - 10 - oy - 0.5 * g * T * T) / T, scale: 2,
+          onDone: (pr) => {
+            host.fx.burst("chunk", pr.x, pr.y, 8, 0x786e62), host.fx.burst("dust", pr.x, pr.y, 6, 0x9a8a6a), host.fx.shake(2);
+            live(e) && hitFoes(e, pr.x - 22, pr.y - 30, 44, 34, 0.3);
+          },
+        },
+      });
+      A.sound("swing", 0.7);
+      yield 0.8;
+      cool(e, "rock", 3.5, 5);
+    }
+    // ── 발 구르기: 땅 위에 있으면 맞음 ──
+    function* stomp() {
+      used(e, "stomp");
+      A.face(), A.stop(1);
+      A.tele(0.5 * B());
+      A.once("stomp", 3 / (0.5 * B()));
+      yield 0.5 * B();
+      A.shake(6), A.sound("explosion", 0.5);
+      dust(0, 16), dust(-30, 6), dust(30, 6);
+      host.fx.anim("ring", e.cx, e.body.y - 2, { scale: 1.6, tint: 0xc8b080 });
+      let hit = !1;
+      for (let t = 0; t < 0.1; t += DT) {
+        !hit && A.p.body.onGround && e.playerInRect(e.cx - 100, e.body.y - 14, 200, 28) && ((hit = !0), e.hit(0.9, !1, "earth"), A.afflict({ type: "stun", chance: 1, dur: 0.6 }));
+        yield 0;
+      }
+      yield 0.9 * B();
+      cool(e, "stomp", 3, 4.5);
+    }
+    // ── 반응: 등 뒤에 붙으면 팔꿈치 ──
+    function* elbow() {
+      used(e, "elbow");
+      A.stop(1);
+      A.tele(0.34);
+      yield A.once("elbW", 2 / 0.34);
+      A.once("elb");
+      A.sound("swing", 0.5);
+      let hit = !1;
+      for (let t = 0; t < 0.1; t += DT) {
+        !hit && e.playerInRect(e.facing > 0 ? e.cx - 40 : e.cx, e.body.y - 46, 40, 46) && ((hit = !0), e.hit(1, !0, void 0, void 0, 2), A.shake(2));
+        yield 0;
+      }
+      yield 0.5;
+      A.face();
+      cool(e, "elbow", 1.6, 2.4);
+    }
+    // ── 30%: 고함 1초 → 세 번 연속 찍기 → 숨참 2초 ──
+    function* frenzy() {
+      M.rage = 1;
+      used(e, "frenzy");
+      A.stop(1), A.face();
+      A.tele(1);
+      A.once("roar", 4);
+      A.sound("bossRoar", 0.7);
+      A.shake(5);
+      yield 1;
+      for (let k = 0; k < 3; k++) {
+        A.face();
+        // 한 걸음 다가서며
+        for (let t = 0; t < 0.25 && Math.abs(A.dx) > 36; t += DT) (A.walk(dirTo(A), e.speed * 2.2), yield 0);
+        yield* smash(!1, 1);
+      }
+      A.play("pant");
+      A.sound("snort", 0.5);
+      yield 2;
+    }
+    cool(e, "rock", 1.5, 2.5), cool(e, "stomp", 1, 2);
     for (;;) {
-      M.cd -= DT * (M.rage ? 1.35 : 1);
       if (!e.aggro) {
         A.play("idle"), A.stop();
         yield 0.2;
         continue;
       }
-      if (!M.rage && e.hp < e.maxHp * 0.5) {
-        M.rage = 1;
-        A.stop(1), A.face();
-        yield A.once("roar");
-        A.sound("bossRoar", 0.6);
-        A.shake(6);
-        e.speed *= 1.4;
-        yield 0.3;
-      }
-      const d = Math.abs(A.dx);
-      if (d < 70 && Math.abs(A.dy) < 50 && M.cd <= 0) {
+      if (!M.seen) {
+        M.seen = 1;
         A.face(), A.stop(1);
-        if (d < 42 && Math.random() < 0.45) {
-          // 발구르기: 한 발을 들었다가 쿵 → 가까우면 굳음
-          A.tele(0.55, { bar: [e.cx, 200] });
-          yield A.once("stomp", 6) * 0.5;
-          A.once("stomp", 10);
-          yield 0.2;
-          A.shake(7);
-          A.sound("explosion", 0.5);
-          A.burst("dust", 0, -2, 14, 0x9a8a6a);
-          if (near(e, A, 100, 40) && A.p.body.onGround) (e.hit(0.9, !1, "earth"), A.afflict({ type: "stun", chance: 1, dur: 0.6 }));
-          yield 0.6;
-        } else {
-          // 몽둥이 내려찍기: 머리 위로 크게 들었다가 → 쾅 + 양옆으로 땅울림 파도
-          A.tele(0.8, { bar: [e.cx + e.facing * 36, 90] });
-          yield A.once("wind");
-          yield 0.15;
-          A.once("atk");
-          yield 0.08;
-          A.melee(54, 56, 1.7, { knock: 2.4 });
-          A.fxHeavy(36, -14, 1, 0xd8c090);
-          A.shake(8);
-          A.sound("explosion", 0.7);
-          A.burst("dust", 36, -2, 16, 0x9a8a6a);
-          A.burst("chunk", 36, -2, 8, 0x7a6a50);
-          for (const dir of [-1, 1]) A.shoot({ sprite: "p_wave", speed: 230, life: 1, radius: 10 }, e.cx + e.facing * 36, e.body.y - 10, dir > 0 ? 0 : Math.PI, 0.6, { el: "earth", opts: { tint: 0xc8b080 } });
-          yield 0.25;
-          yield A.once("rec");
-        }
-        A.play("idle");
-        M.cd = 1.6 + Math.random() * 0.6;
+        A.once("roar", 6);
+        A.sound("bossRoar", 0.4);
+        yield 0.7;
         continue;
       }
-      if (d > 48) (A.play("move"), A.walk(Math.sign(A.dx), e.speed));
-      else (A.play("idle"), A.stop(), A.face());
-      yield 0;
+      const c = read(e, A);
+      if (!M.rage && c.hp < 0.3 && A.ground) {
+        yield* frenzy();
+        continue;
+      }
+      const behind = Math.sign(A.dx) !== e.facing && c.d < 44 && c.ay < 40;
+      if (behind && ready(e, "elbow")) {
+        yield* elbow();
+        continue;
+      }
+      const R = M.bare ? 48 : 70, inR = c.d < R && c.ay < 50;
+      const pick = A.ground && choose(e, {
+        smash: inR ? 2.2 : 0,
+        late: inR && M.lastPick === "smash" ? 2 : inR ? 0.8 : 0,
+        sweep: c.d < (M.bare ? 50 : 76) && c.ay < 40 ? 2 : 0,
+        grab: c.d < 46 && c.ay < 40 ? 1.6 : 0,
+        stomp: c.d < 90 && c.ay < 30 && ready(e, "stomp") ? 1.4 : 0,
+        rock: c.d > 90 && c.d < 320 && ready(e, "rock") ? 2.2 + (c.pCast ? 4 : 0) : c.pCast && ready(e, "rock") ? 4 : 0,
+      });
+      if (pick && !turn(e, "melee")) {
+        A.play("idle"), A.stop(), A.face();
+        yield 0.2;
+        continue;
+      }
+      if (pick === "smash") yield* smash(!1);
+      else if (pick === "late") yield* smash(!0);
+      else if (pick === "sweep") yield* sweep();
+      else if (pick === "grab") yield* grab();
+      else if (pick === "stomp") yield* stomp();
+      else if (pick === "rock") yield* rock();
+      else {
+        if (c.d > R - 14) A.play("move"), A.walk(dirTo(A), e.speed);
+        else A.play("idle"), A.stop(), A.face();
+        yield 0;
+        continue;
+      }
+      A.play("idle");
+      free(e);
+      yield 0.15;
     }
   },
 });

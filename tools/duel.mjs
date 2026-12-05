@@ -107,6 +107,8 @@ try {
     p.body.x = D.px; p.body.y = D.py; p.body.vx = p.body.vy = 0; p.stunT = 0; p.iframes = 0; p.sprite?.setAlpha(1);
     for (let k = 0; k < 20; k++) (D.tm += 1000 / 60), sc.sys.step(D.tm, 1000 / 60);
     const e = sc.spawnEnemy(${JSON.stringify(fid)}, p.cx + 150, p.body.y - 4);
+    // NOSUMMON=1: 부르는 정예 혼자만 잰다 (봇은 졸개를 잡지 않으니)
+    ${process.env.NOSUMMON ? "sc.__sp0 ??= sc.spawnEnemy; sc.spawnEnemy = function (id, x, y, o) { return o?.summoned ? null : sc.__sp0.call(this, id, x, y, o); };" : ""}
     if (!e) return "spawn failed";
     e.aggro = !0;
     D.e = e; D.mode = ${JSON.stringify(mode)};

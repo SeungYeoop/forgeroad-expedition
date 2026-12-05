@@ -348,6 +348,8 @@ function actions(e) {
     stop(k = 0.3) {
       Rb.vx *= 1 - k;
       Math.abs(Rb.vx) < 4 && (Rb.vx = 0);
+      // 나는 것은 세로도 멈춘다 (앞 기술의 솟구침이 남아 하늘 높이 떠오르던 것)
+      e.def.flying && ((Rb.vy *= 1 - k), Math.abs(Rb.vy) < 4 && (Rb.vy = 0));
     },
     // 날기: 목표점으로 부드럽게
     flyTo(x, y, speed) {
@@ -510,6 +512,8 @@ export function think(e, dt) {
   fz.anim.t += dt * ts;
   fz.teleT > 0 && (fz.teleT -= dt);
   s.tick && s.tick(e, e.fA, dt);
+  // 나는 것의 높이 한도 (spec.altCap px): 맞아 밀려 올라간 속도가 남아 하늘로 떠나지 않게
+  if (s.altCap && e.aggro && e.def.flying && e.host.player && e.host.player.body.y - e.body.y > s.altCap) e.body.vy = Math.max(e.body.vy, 110);
   // 겁: 우두머리(정예)가 죽어 3초 도망 — 하던 생각은 버리고 끝나면 처음부터 (품질 계획 ③ 4-5)
   if (e._fearT > 0) {
     e._fearT -= dt;

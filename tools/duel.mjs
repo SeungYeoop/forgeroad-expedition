@@ -21,6 +21,8 @@ ws.onmessage = (ev) => {
 const send = (m, p = {}) => new Promise((r) => { const k = ++id; pend.set(k, r); ws.send(JSON.stringify({ id: k, method: m, params: p })); });
 const ev = async (e) => { const r = await send("Runtime.evaluate", { expression: e, awaitPromise: true, returnByValue: true }); return r.result?.exceptionDetails ? "ERR " + r.result.exceptionDetails.exception?.description?.slice(0, 500) : r.result?.result?.value; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// 창이 가려지면 브라우저가 프레임을 멈춰 로딩이 안 끝난다 — 기다리는 동안 게임을 직접 몇 프레임씩 돌린다
+const PUMP = '(() => { const g = window.__game; if (!g?.loop) return 0; let t = Math.max(window.__pumpT ?? 0, performance.now()); for (let k = 0; k < 20; k++) { t += 1000 / 60; try { g.loop.step(t); } catch (err) {} } window.__pumpT = t; return 1; })()';
 let fid = fidArg.split(",")[0];
 const pct = (a, k) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * k))] : 0; };
 const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
@@ -32,7 +34,7 @@ try {
   await sleep(9000);
   async function boot() {
     await ev('window.__game.loop.wake(); window.__devUnlock = 1; for (const k of ["Title", "Run", "GameOver", "Result"]) window.__game.scene.isActive(k) && k !== "Run" && window.__game.scene.stop(k); window.__game.scene.start("Run")');
-    for (let i = 0; i < 240; i++) { await sleep(500); if (await ev("!!(window.__run && window.__run.player && !window.__run.frLoad && window.__run.world && window.__run.hud && window.__run.hud())")) break; }
+    for (let i = 0; i < 240; i++) { await sleep(500); await ev(PUMP); if (await ev("!!(window.__run && window.__run.player && !window.__run.frLoad && window.__run.world && window.__run.hud && window.__run.hud())")) break; }
     await sleep(2000);
   }
   await boot();
@@ -45,7 +47,7 @@ try {
     curZone = zone;
     await ev("window.__game.loop.wake(), 1");
     await ev(`(() => { window.__FG.travel(window.__run, ${JSON.stringify(zone)}, "L"); return 1; })()`);
-    for (let i = 0; i < 600; i++) { await sleep(250); if (await ev("!window.__run.frLoad")) break; i % 40 === 39 && (await ev("window.__game.loop.wake(), 1")); }
+    for (let i = 0; i < 600; i++) { await sleep(250); await ev(PUMP); if (await ev("!window.__run.frLoad")) break; i % 40 === 39 && (await ev("window.__game.loop.wake(), 1")); }
     await sleep(2500);
     // 여러 개를 동시에 돌리면 로딩이 밀린다 — 준비가 안 됐으면 바로 실패로 끝내 다시 돌리게 한다
     const rdy = 'JSON.stringify((() => { const r = window.__run; return { run: !!r, pl: !!r?.player, w: !!r?.world, fr: !!r?.frLoad, zb: !!r?.zoneBusy }; })())';

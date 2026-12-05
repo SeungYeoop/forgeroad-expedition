@@ -1,7 +1,7 @@
 // 역할 틀 (품질 계획 ③ 3-4~, 2026-12-05) — 그래스메어에서 만든 결투 두뇌를 공용으로 뽑은 것
 //   종마다 설정만 쓴다: duel(e, A, C) — C = {
 //     keep: [lo, hi] 평소 거리 · fly: 나는 것 · alt: 나는 높이 · idle: wander/hover 옵션 · hide: 숨어 기다림(매복)
-//     seen: 알아챌 때 동작 이름 · seenSound
+//     seen: 알아챌 때 동작 이름 · seenSound · hideAnim: 숨은 동작 · stance: 싸우는 중 서 있기·걷기 동작(방패 세움 등)
 //     moves: { 이름: { w(c) 점수(0 = 못 씀), cd: [a, b] 대기(시작할 때 건다), kind: "melee" | "ranged", *run(K, c) } }
 //     react: { behind · spam · cast · close: 기술 이름 } — 등 뒤에 붙음 / 같은 공격만 3번 / 시전 / 바짝 붙음
 //     low: *run(K) 체력 30%에 한 번 (lowAt 바꿀 수 있음) · posture: { at, sfx, *run(K) } 정예 자세 바꾸기
@@ -345,7 +345,7 @@ export function* duel(e, A, C) {
   for (;;) {
     // 평소
     if (!e.aggro) {
-      if (C.hide) (M.hidden = 1), A.play(an(e, "hide", "idle")), A.stop(1), yield 0.1;
+      if (C.hide) (M.hidden = 1), A.play(an(e, C.hideAnim ?? "hide", "dormant", "perch", "idle")), A.stop(1), yield 0.1;
       else if (C.fly) yield* hover(e, A, C.idle ?? {});
       else yield* wander(e, A, C.idle ?? {});
       continue;
@@ -407,9 +407,9 @@ export function* duel(e, A, C) {
       A.play(an(e, "move", "idle"));
       A.flyTo(A.p.cx + side * ((lo + hi) / 2) + Math.sin(M.ph * 1.3) * 22, A.p.body.y - (C.alt ?? 80) + Math.cos(M.ph * 2) * 10, e.speed);
       A.face();
-    } else if (c.d > hi) A.play(an(e, "move")), A.walk(dirTo(A), e.speed);
-    else if (c.d < lo) A.play(an(e, "move")), A.walk(-dirTo(A), e.speed * 0.7), A.face();
-    else A.play(an(e, "idle")), A.stop(), A.face();
+    } else if (c.d > hi) A.play(an(e, C.stance, "move")), A.walk(dirTo(A), e.speed);
+    else if (c.d < lo) A.play(an(e, C.stance, "move")), A.walk(-dirTo(A), e.speed * 0.7), A.face();
+    else A.play(an(e, C.stance, "idle")), A.stop(), A.face();
     yield 0;
   }
 }

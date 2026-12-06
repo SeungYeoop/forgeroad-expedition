@@ -577,6 +577,7 @@ export const BESTIARY = {
 export const ZONE_BOSSES = [
   { id: "gb_harr", name: "늙은 엄니 하르", tpl: "scorpion", hp: 48, zone: "g1_0", type: "보스", pattern: "돌진해 돌담에 박힘 · 흙 뒤집기 · 몸 떨어 창 뿌리기 · 뒷발. 2단계는 불붙은 들판" },
   { id: "gb_eik", name: "이끼뿔 에이크", tpl: "scorpion", hp: 48, zone: "gm1_0", type: "보스", pattern: "뿔 쓸기 · 뛰어 찍기 · 덩굴 채찍 · 꽃가루 숨. 덩굴 발판이 자라고 시듦, 3단계에 뿔이 부러져 빨라짐" },
+  { id: "gb_volg", name: "종유 등딱지 볼그", tpl: "scorpion", hp: 48, zone: "g1_1", type: "보스", pattern: "집게 찍기 · 옆걸음 돌진 · 거품 · 물 휩쓸기. 벽을 들이받으면 종유석이 떨어져 등딱지를 깸, 2단계는 물이 허리까지" },
   { id: "gb_grim", name: "쇠먹는 그륌", tpl: "scorpion", hp: 48, zone: "g0_1", type: "보스", pattern: "땅에서 솟기 · 광석 뱉기 · 벽 파고 돌진. 광차를 밀어 부딪히면 광석 껍질이 깨짐" },
   { id: "gb_queen", name: "잎날 여왕", tpl: "scorpion", hp: 48, zone: "gm1_m1", type: "보스", pattern: "낫 교차 · 순간 베기 · 잎 비. 가라앉는 잎 발판 · 잎 더미에 숨었다 덮침" },
   { id: "gb_orn", name: "다리지기 오른", tpl: "scorpion", hp: 48, zone: "g1_m1", type: "보스", pattern: "팔 내려찍기 · 돌 굴리기 · 판 던지기. 2단계에 돌다리가 무너져 물가에서 싸움" },

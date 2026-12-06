@@ -79,7 +79,7 @@ try {
         for (const q of sc.projectiles.list) {
           if (!q.active || q.owner !== "enemy" || !(q.g > 0)) continue;
           let x = q.x, y = q.y, vy = q.vy;
-          for (let t = 0; t < Math.min(1, q.life); t += 0.03) { x += q.vx * 0.03; vy += q.g * 0.03; y += vy * 0.03; if (y >= p.body.y - 6) break; }
+          for (let t = 0; t < Math.min(1.6, q.life); t += 0.03) { x += q.vx * 0.03; vy += q.g * 0.03; y += vy * 0.03; if (y >= p.body.y - 6) break; }
           Math.abs(x - p.cx) < 30 && (land = x);
         }
         // 세이르 · 깃털 비: 빛이 내리는 빈자리로 · 바닥 바람날: 다가오면 뛰어넘기 · 낚아채기: 스쳐 오면 뛰기
@@ -88,7 +88,7 @@ try {
         const spk = (sc._bossWarn ?? []).find((q) => q.w <= 34 && Math.abs(p.cx - q.x) < 26 && q.t0 - now < 0.1 && q.t0 - now > -0.05);
         if ((blade || spk) && (p.body.onGround || Math.abs(p.body.vy) < 1)) h.jump = !0;
         // 세이르 · 돌풍: 바람날이 다 지나갈 때까지 제자리 (넘으며 다가가면 다음 날에 내려앉는다)
-        else if (/^gust|^roll/.test(an)) 0;
+        else if (/^gust|^roll|^wash/.test(an)) 0;
         else if (/^grab$/.test(an) && e.body.vx * dx < 0 && ad < 170 && Math.abs(e.body.y - p.body.y) < 50) h.jump = !0;
         else if (safe) Math.abs(p.cx - safe.x) > 10 && go(safe.x > p.cx ? 1 : -1);
         else if (land !== null) go(p.cx >= land ? 1 : -1);
@@ -108,7 +108,7 @@ try {
         else if (/^cross/.test(an) && front && ad < 160) go(-dir);
         else if (/^dash$/.test(an) && e.body.vx * dx < 0 && ad < 160) h.jump = !0;
         // 볼그 · 옆걸음 돌진: 달려오면 뛰어넘기 · 집게 찍기: 물러나기
-        else if (/^side$/.test(an) && e.body.vx * dx < 0 && ad < half + 110) h.jump = !0;
+        else if (/^side$/.test(an) && e.body.vx * dx < 0 && ad < half + 130) h.jump = !0;
         else if (/^pinch/.test(an) && front && ad < 175) go(-dir);
         // 그륌 · 물기: 물러나기
         else if (/^bite/.test(an) && front && ad < 130) go(-dir);

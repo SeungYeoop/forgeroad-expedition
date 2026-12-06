@@ -5,6 +5,11 @@
 //   OUT=결과 json · TEST_URL · CDP · FOE=대역 몬스터(window.__bossTest) · TRACE=1 · ATKMUL/HPMUL 시험 배율
 import fs from "node:fs";
 const url = process.env.TEST_URL || "http://localhost:5173/";
+// 노랑(단계 4 이상): 그 단계 장비를 낀 주인공과 같게 — 보스 체력 ÷ 1.4^(s-1) · 공격 ÷ 1.22^(s-1) (balance.js GROW)
+{
+  const { stageOf, GROW } = await import("../src/forge/balance.js"), s = stageOf(process.argv[2]);
+  if (s >= 4 && !process.env.HPMUL && !process.env.ATKMUL && !process.env.RAW) { process.env.HPMUL = String(1 / Math.pow(GROW.hp, s - 1)); process.env.ATKMUL = String(1 / Math.pow(GROW.atk, s - 1)); console.log("stage", s, "HPMUL", (+process.env.HPMUL).toFixed(3), "ATKMUL", (+process.env.ATKMUL).toFixed(3)); }
+}
 const [zid = "g1_0", modeArg = "both", nArg = "100", secArg = "300"] = process.argv.slice(2);
 const created = await (await fetch(`http://127.0.0.1:${process.env.CDP ?? 9333}/json/new?` + encodeURIComponent(url), { method: "PUT" })).json();
 const ws = new WebSocket(created.webSocketDebuggerUrl);
@@ -52,13 +57,14 @@ try {
       if (!e || e.dead || !D.mode || sc.bossIntro) return;
       const dx = e.cx - p.cx, ad = Math.abs(dx), dir = Math.sign(dx) || 1, half = (e.body.w ?? 60) / 2;
       // 가려는데 막혀 있으면(돌담 등) 뛰어넘는다
-      const go = (s) => { s > 0 ? (h.right = !0) : (h.left = !0); D.want = s; };
+      const go = (s) => { if (sc.time.now < (D.bladeT ?? 0)) return; s > 0 ? (h.right = !0) : (h.left = !0); D.want = s; };
       const stuck = Math.abs(p.cx - (D.lx ?? 0)) < 0.4; D.lx = p.cx; D.stk = stuck && D.want ? (D.stk ?? 0) + 1 : 0; D.want = 0;
       D.stk > 6 && p.body.onGround !== !1 && ((h.jump = !0), (D.stk = 0));
       h.aimX = e.cx; h.aimY = e.body.y - (e.body.h ?? 40) * 0.5;
       const fz = e.fz ?? {}, an = fz.anim?.name ?? "";
       // 에다 · 뿌리 매듭: 남아 있으면 매듭부터 끊는다 (가까운 것부터, 높으면 뛰어 · 두 번 뛰기)
-      const kn = (sc._bossKnots ?? []).slice().sort((a, c) => Math.abs(a.x - p.cx) - Math.abs(c.x - p.cx))[0];
+      // 펜 · 안개 종: 안개가 짙으면 가까운 종을 친다 (펜이 덮치는 중이 아니면)
+      const kn = (sc._bossKnots ?? (sc._bossMist ? sc._bossBells : null) ?? []).slice().sort((a, c) => Math.abs(a.x - p.cx) - Math.abs(c.x - p.cx))[0];
       const knotGo = () => {
         const tdx = kn.x - p.cx, up = p.body.y - kn.y;
         Math.abs(tdx) > 18 && go(Math.sign(tdx));
@@ -69,7 +75,7 @@ try {
       };
       if (D.mode === "dodge") {
         for (const q of sc.projectiles.list) if (q.active && q.owner === "enemy" && Math.hypot(q.x - p.cx, q.y - p.cy) < 26 + (q.radius ?? 5) + Math.hypot(q.vx ?? 0, q.vy ?? 0) * 0.05) D.dodge(Math.sign(p.cx - q.x) || -dir);
-        const busy = (fz.teleT ?? 0) > 0 || Math.abs(e.body.vx) > 200 || /^(scrape|charge|digW|dig|shakeW|shake|kickW|kick|stomp|skid|sweep|leap|land|vine|pollen|pinch|side|wash|bubble|whip|stab|seed|squeeze|tunW|bite)/.test(an);
+        const busy = (fz.teleT ?? 0) > 0 || Math.abs(e.body.vx) > 200 || /^(scrape|charge|digW|dig|shakeW|shake|kickW|kick|stomp|skid|sweep|leap|land|vine|pollen|pinch|side|wash|bubble|whip|stab|seed|squeeze|tunW|bite|cut|late|bash|crash|throw|catch|swing|slam|ring|pull|lunge|spin|tail|burst|dive)/.test(an);
         // 공격마다 피하는 길 (사람이 예고를 보고 고르는 것): 창 뿌리기 = 붙기 · 흙 뒤집기 = 물러나기 · 뒷발 = 앞으로 · 짓밟기 = 뛰기
         const zn = (sc._foeZones ?? []).find((z) => z.t > 0 && Math.abs(p.cx - z.x) < z.w / 2 + 16 && Math.abs(p.body.y - z.y) < 30);
         const now = sc.time.now / 1000, wn = (sc._bossWarn ?? []).find((q) => now < q.t1 && now > q.t0 - 1 && Math.abs(p.cx - q.x) < q.w / 2 + 14);
@@ -84,9 +90,9 @@ try {
         }
         // 세이르 · 깃털 비: 빛이 내리는 빈자리로 · 바닥 바람날: 다가오면 뛰어넘기 · 낚아채기: 스쳐 오면 뛰기
         const safe = sc._bossSafe && sc.time.now / 1000 < sc._bossSafe.t1 ? sc._bossSafe : null;
-        const blade = sc.projectiles.list.find((q) => q.active && q.owner === "enemy" && !(q.g > 0) && Math.abs(q.vx ?? 0) > 200 && (q.x - p.cx) * Math.sign(q.vx) < 0 && Math.abs(q.y - p.body.y) < 34 && (Math.abs(q.x - p.cx) - 18 - (q.radius ?? 6) * 1.5) / Math.max(60, Math.abs(q.vx - p.body.vx)) < 0.2);
+        const blade = sc.projectiles.list.find((q) => q.active && q.owner === "enemy" && !(q.g > 0) && Math.abs(q.vx ?? 0) > 150 && (q.x - p.cx) * Math.sign(q.vx) < 0 && Math.abs(q.y - p.body.y) < 34 && (Math.abs(q.x - p.cx) - 18 - (q.radius ?? 6) * 1.5) / Math.max(60, Math.abs(q.vx) * 0.7, Math.abs(q.vx - p.body.vx)) < 0.2);
         const spk = (sc._bossWarn ?? []).find((q) => q.w <= 34 && Math.abs(p.cx - q.x) < 26 && q.t0 - now < 0.1 && q.t0 - now > -0.05);
-        if ((blade || spk) && (p.body.onGround || Math.abs(p.body.vy) < 1)) h.jump = !0;
+        if ((blade || spk) && (p.body.onGround || Math.abs(p.body.vy) < 1)) (h.jump = !0), blade && (D.bladeT = sc.time.now + 700);
         // 세이르 · 돌풍: 바람날이 다 지나갈 때까지 제자리 (넘으며 다가가면 다음 날에 내려앉는다)
         else if (/^gust|^roll|^wash/.test(an)) 0;
         else if (/^grab$/.test(an) && e.body.vx * dx < 0 && ad < 170 && Math.abs(e.body.y - p.body.y) < 50) h.jump = !0;
@@ -95,6 +101,13 @@ try {
         else if (zn || wn) { const q = zn ?? wn; go(p.cx >= q.x ? 1 : -1); }
         // 돌진: 다가오면 뛰어넘는다 (판정 높이 56px · 점프 83px)
         else if (/^charge/.test(an) && e.body.vx * dir < 0 && ad < half + 125) h.jump = !0;
+        // 로데릭 · 방패 돌진: 다가오면 뛰어넘기 · 칼 공격은 앞에서 닿는 거리 밖으로
+        else if (/^bash$/.test(an) && e.body.vx * dir < 0 && ad < half + 120) h.jump = !0;
+        else if (/^(cut|late)/.test(an) && front && ad < 200) go(-dir);
+        // 발타 · 종 휘두르기 · 내려찍기: 닿는 거리 밖으로
+        else if (e.def?.id === "gb_balta" && /^(swing|slam)/.test(an) && front && ad < 250) go(-dir);
+        // 펜 · 후려치기: 물러나기
+        else if (e.def?.id === "gb_fen" && /^sweep/.test(an) && front && ad < 150) go(-dir);
         // 창 뿌리기: 가까우면 바짝 붙고, 멀면 250px 밖으로
         else if (/^shake/.test(an)) ad < 105 ? ad > half * 0.3 && go(dir) : ad < 300 && go(-dir);
         // 흙 뒤집기: 가까우면 몸에 바짝 붙고, 멀면 280px 밖으로
@@ -111,6 +124,10 @@ try {
         else if (/^side$/.test(an) && e.body.vx * dx < 0 && ad < half + 130) h.jump = !0;
         else if (/^pinch/.test(an) && front && ad < 175) go(-dir);
         // 그륌 · 물기: 물러나기
+        // 노크 · 물기 돌진 · 굴리기: 다가오면 뛰어넘기 · 꼬리: 앞으로
+        else if (e.def?.id === "gb_nok" && /^(lunge|spin)$/.test(an) && e.body.vx * dir < 0 && ad < half + 140) h.jump = !0;
+        else if (e.def?.id === "gb_nok" && /^tail/.test(an) && !front && ad < 220) go(-dir);
+        else if (e.def?.id === "gb_fen" && /^bite$/.test(an) && e.body.vx * dir < 0 && ad < half + 140) h.jump = !0;
         else if (/^bite/.test(an) && front && ad < 130) go(-dir);
         // 에이크 · 뿔 쓸기: 앞에서 가까우면 휘두르는 순간 뛴다
         else if (/^sweep/.test(an) && front && ad < 190) (an === "sweep" || (fz.teleT ?? 0) < 0.22) && (h.jump = !0);
@@ -186,7 +203,7 @@ try {
     let k = 0, lastX = p.cx, still = 0;
     for (; k < ${maxSec} * 60 && !e.dead && D.rec.taken < 100; k++) {
       step();
-      ${process.env.TRACE ? "k % 30 === 0 && tr.push((e.fz?.anim?.name ?? '-') + ':' + Math.round(e.cx - p.cx) + ':w' + (e.fz?.wait ?? 0).toFixed(1) + ':c' + ((e.fz?.mem.charge ?? 0) - e.life).toFixed(1) + ':g' + (e.body.onGround ? 1 : 0) + ':x' + Math.round(e.cx) + ':px' + Math.round(p.cx) + ':dy' + Math.round(e.body.y - p.body.y) + ':bh' + Math.round(e.body.h) + ':st' + (e.stunT ?? 0).toFixed(1) + ':' + Math.round(e.hp / e.maxHp * 100) + ':' + Math.round(D.rec.taken));" : ""}
+      ${process.env.TRACE ? "k % 30 === 0 && tr.push((e.fz?.anim?.name ?? '-') + ':' + Math.round(e.cx - p.cx) + ':w' + (e.fz?.wait ?? 0).toFixed(1) + ':c' + ((e.fz?.mem.charge ?? 0) - e.life).toFixed(1) + ':g' + (e.body.onGround ? 1 : 0) + ':x' + Math.round(e.cx) + ':px' + Math.round(p.cx) + ':dy' + Math.round(e.body.y - p.body.y) + ':bh' + Math.round(e.body.h) + ':st' + (e.stunT ?? 0).toFixed(1) + ':' + Math.round(e.hp / e.maxHp * 100) + ':' + Math.round(D.rec.taken) + ':k' + (sc._bossKnots ?? []).map((q) => Math.round(q.x - p.cx) + '/' + Math.round(p.body.y - q.y)).join(','));" : ""}
       (p.cx < ${b.x0} - 30 || p.cx > ${b.x1} + 30 || e.cx < ${b.x0} - 30 || e.cx > ${b.x1} + 30 || p.body.y > ${b.y} + 40) && out.outside++;
     }
     const used = [...(e.fz?.mem.used ?? [])], hit = [...D.rec.hitKeys].map((s) => s.split(":")[1]);

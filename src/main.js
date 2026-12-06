@@ -18804,7 +18804,7 @@ class Er extends zt.Scene {
       (this.run.cleanDist ?? -1) < 0 && (this.run.cleanDist = Math.floor(this.maxDist)));
   }
   spawnEnemy(T, C, E, R) {
-    if (this.enemies.length > 60 && !(R != null && R.boss)) return null; // 구역 보스는 수 제한과 상관없이
+    if (this.enemies.length > 60 && !(R != null && (R.boss || R.force))) return null; // 구역 보스(와 보스가 꼭 부르는 것)는 수 제한과 상관없이
     // 지운 옛 몬스터(보스가 부르는 졸개 등)는 지금 구역의 몬스터로 바꿔 부른다
     (se[T] && FG.foeReady(T)) || (T = FG.foeAlias(this, T, C, E));
     if (!T || !se[T]) return null;

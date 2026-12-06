@@ -57,9 +57,19 @@ try {
       D.stk > 6 && p.body.onGround !== !1 && ((h.jump = !0), (D.stk = 0));
       h.aimX = e.cx; h.aimY = e.body.y - (e.body.h ?? 40) * 0.5;
       const fz = e.fz ?? {}, an = fz.anim?.name ?? "";
+      // 에다 · 뿌리 매듭: 남아 있으면 매듭부터 끊는다 (가까운 것부터, 높으면 뛰어 · 두 번 뛰기)
+      const kn = (sc._bossKnots ?? []).slice().sort((a, c) => Math.abs(a.x - p.cx) - Math.abs(c.x - p.cx))[0];
+      const knotGo = () => {
+        const tdx = kn.x - p.cx, up = p.body.y - kn.y;
+        Math.abs(tdx) > 18 && go(Math.sign(tdx));
+        if (up > 40 && Math.abs(tdx) < 70) p.body.onGround ? (h.jump = !0) : p.body.vy > -60 && !D.dj && ((h.jump = !0), (D.dj = 1));
+        p.body.onGround && (D.dj = 0);
+        Math.abs(tdx) < 44 && Math.abs(up) < 46 && (h.attackHeld = !0);
+        p.facing = Math.sign(tdx) || 1; h.aimX = kn.x; h.aimY = kn.y - 10;
+      };
       if (D.mode === "dodge") {
         for (const q of sc.projectiles.list) if (q.active && q.owner === "enemy" && Math.hypot(q.x - p.cx, q.y - p.cy) < 26 + (q.radius ?? 5) + Math.hypot(q.vx ?? 0, q.vy ?? 0) * 0.05) D.dodge(Math.sign(p.cx - q.x) || -dir);
-        const busy = (fz.teleT ?? 0) > 0 || Math.abs(e.body.vx) > 200 || /^(scrape|charge|digW|dig|shakeW|shake|kickW|kick|stomp|skid|sweep|leap|land|vine|pollen)/.test(an);
+        const busy = (fz.teleT ?? 0) > 0 || Math.abs(e.body.vx) > 200 || /^(scrape|charge|digW|dig|shakeW|shake|kickW|kick|stomp|skid|sweep|leap|land|vine|pollen|pinch|side|wash|bubble|whip|stab|seed|squeeze|tunW|bite)/.test(an);
         // 공격마다 피하는 길 (사람이 예고를 보고 고르는 것): 창 뿌리기 = 붙기 · 흙 뒤집기 = 물러나기 · 뒷발 = 앞으로 · 짓밟기 = 뛰기
         const zn = (sc._foeZones ?? []).find((z) => z.t > 0 && Math.abs(p.cx - z.x) < z.w / 2 + 16 && Math.abs(p.body.y - z.y) < 30);
         const now = sc.time.now / 1000, wn = (sc._bossWarn ?? []).find((q) => now < q.t1 && now > q.t0 - 1 && Math.abs(p.cx - q.x) < q.w / 2 + 14);
@@ -72,7 +82,14 @@ try {
           for (let t = 0; t < Math.min(1, q.life); t += 0.03) { x += q.vx * 0.03; vy += q.g * 0.03; y += vy * 0.03; if (y >= p.body.y - 6) break; }
           Math.abs(x - p.cx) < 30 && (land = x);
         }
-        if (land !== null) go(p.cx >= land ? 1 : -1);
+        // 세이르 · 깃털 비: 빛이 내리는 빈자리로 · 바닥 바람날: 다가오면 뛰어넘기 · 낚아채기: 스쳐 오면 뛰기
+        const safe = sc._bossSafe && sc.time.now / 1000 < sc._bossSafe.t1 ? sc._bossSafe : null;
+        const blade = sc.projectiles.list.find((q) => q.active && q.owner === "enemy" && !(q.g > 0) && Math.abs(q.vx ?? 0) > 200 && (q.x - p.cx) * Math.sign(q.vx) < 0 && Math.abs(q.x - p.cx) < 95 && Math.abs(q.y - p.body.y) < 34);
+        const spk = (sc._bossWarn ?? []).find((q) => q.w <= 34 && Math.abs(p.cx - q.x) < 26 && q.t0 - now < 0.1 && q.t0 - now > -0.05);
+        if ((blade || spk) && p.body.onGround) h.jump = !0;
+        else if (/^grab$/.test(an) && e.body.vx * dx < 0 && ad < 170 && Math.abs(e.body.y - p.body.y) < 50) h.jump = !0;
+        else if (safe) Math.abs(p.cx - safe.x) > 10 && go(safe.x > p.cx ? 1 : -1);
+        else if (land !== null) go(p.cx >= land ? 1 : -1);
         else if (zn || wn) { const q = zn ?? wn; go(p.cx >= q.x ? 1 : -1); }
         // 돌진: 다가오면 뛰어넘는다 (판정 높이 56px · 점프 83px)
         else if (/^charge/.test(an) && e.body.vx * dir < 0 && ad < half + 125) h.jump = !0;
@@ -83,19 +100,29 @@ try {
         // 떨어지는 조각이 남아 있으면 붙은 자리에서 기다린다
         else if (ad < half + 10 && sc.projectiles.list.some((q) => q.active && q.owner === "enemy")) 0;
         else if (/^kick/.test(an)) go(-dir);
+        // 오른 · 내려찍기: 앞에서 가까우면 팔이 닿지 않는 곳으로 (박힌 동안은 다시 붙어 때린다)
+        else if (/^slamW|^slam$/.test(an) && front && ad < 180) go(-dir);
+        // 여왕 · 낫 교차: 물러나기 · 순간 베기: 달려오면 뛰어넘기
+        else if (/^cross/.test(an) && front && ad < 160) go(-dir);
+        else if (/^dash$/.test(an) && e.body.vx * dx < 0 && ad < 160) h.jump = !0;
+        // 볼그 · 옆걸음 돌진: 달려오면 뛰어넘기 · 집게 찍기: 물러나기
+        else if (/^side$/.test(an) && e.body.vx * dx < 0 && ad < half + 110) h.jump = !0;
+        else if (/^pinch/.test(an) && front && ad < 175) go(-dir);
+        // 그륌 · 물기: 물러나기
+        else if (/^bite/.test(an) && front && ad < 130) go(-dir);
         // 에이크 · 뿔 쓸기: 앞에서 가까우면 휘두르는 순간 뛴다
         else if (/^sweep/.test(an) && front && ad < 190) (an === "sweep" || (fz.teleT ?? 0) < 0.22) && (h.jump = !0);
         // 꽃가루 숨: 가까우면 등 뒤로 빠져나가고, 멀면 더 멀리
         else if (/^pollen/.test(an)) front ? (ad < 150 ? go(dir) : ad < 360 && go(-dir)) : ad < 70 && go(-dir);
         else if (/^stomp/.test(an) && front && ad < 140) (fz.teleT ?? 0) < 0.3 && (h.jump = !0);
         else if (busy && ad < 90) go(-dir);
+        else if (kn) knotGo();
         else if (ad > half + 20) { const nx = p.cx + dir * 24; (sc._foeZones ?? []).some((z) => z.t > 0 && Math.abs(nx - z.x) < z.w / 2 + 12 && Math.abs(p.body.y - z.y) < 30) || go(dir); }
-        ad < half + 34 && !busy && (h.attackHeld = !0);
-        p.facing = dir;
+        !kn && ad < half + 34 && !busy && (h.attackHeld = !0);
+        kn || (p.facing = dir);
       } else {
-        p.facing = dir;
-        if (ad > half + 10) go(dir);
-        ad < half + 34 && (h.attackHeld = !0);
+        if (kn) knotGo();
+        else { p.facing = dir; if (ad > half + 10) go(dir); ad < half + 34 && (h.attackHeld = !0); }
       }
     };
     D.dodge = (dirX) => {
@@ -107,7 +134,10 @@ try {
     };
     p.__origHurt ??= p.hurt;
     p.hurt = function (S) {
-      const R = D.rec, before = this.hp;
+      // 측정 중엔 죽지 않게: 맞기 전에 체력을 넉넉히 (잃은 양만 센다)
+      const R = D.rec;
+      R && (this.hp = this.maxHp * 5);
+      const before = this.hp;
       p.__origHurt.call(this, S);
       if (!R || this.hp >= before) return;
       const lost = ((before - this.hp) / this.maxHp) * 100;
@@ -127,7 +157,7 @@ try {
   })()`));
   const fightSrc = (mode, maxSec) => `(() => {
     const sc = window.__run, p = sc.player, D = window.__duel, BR = window.__BR;
-    const step = () => { D.tm += 1000 / 60; sc.sys.step(D.tm, 1000 / 60); if (p.hp < p.maxHp && D.rec) { const l = ((p.maxHp - p.hp) / p.maxHp) * 100; D.rec.taken += l; D.rec.by.dot = (D.rec.by.dot ?? 0) + l; p.hp = p.maxHp; } p.dead && (p.dead = !1); };
+    const step = () => { D.tm += 1000 / 60; sc.sys.step(D.tm, 1000 / 60); if (p.hp < p.maxHp && D.rec && p.hp <= p.maxHp) { const l = ((p.maxHp - p.hp) / p.maxHp) * 100; D.rec.taken += l; D.rec.by.dot = (D.rec.by.dot ?? 0) + l; p.hp = p.maxHp; } p.dead && (p.dead = !1); };
     BR.reset(sc);
     for (const e of sc.enemies) e.remove?.();
     sc.enemies.length = 0; sc._foeZones && (sc._foeZones.length = 0);

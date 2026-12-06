@@ -21,6 +21,7 @@ import * as T2 from "./title2.js";
 export { UK };
 import "./foes/rg0.js";
 import "./foes/rharr.js";
+import "./foes/reik.js";
 import "./foes/regions.js"; // 새 지역 몬스터 행동 (모스바크·그린스텝·스톤브리지·리프크라운·아이언베인·드립스톤·루트홀로우)
 import { sahar } from "./foes/m6.js";
 import { kryos } from "./foes/m5.js";

@@ -141,7 +141,7 @@ try {
       R && (this.hp = this.maxHp * 5);
       const before = this.hp;
       p.__origHurt.call(this, S);
-      if (!R || this.hp >= before) return;
+      if (!R || this.hp >= before) return void (R && (this.hp = this.maxHp));
       const lost = ((before - this.hp) / this.maxHp) * 100;
       R.taken += lost;
       const an = D.e?.fz?.anim?.name ?? "?";

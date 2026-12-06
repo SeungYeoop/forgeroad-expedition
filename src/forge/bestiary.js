@@ -577,6 +577,7 @@ export const BESTIARY = {
 export const ZONE_BOSSES = [
   { id: "gb_harr", name: "늙은 엄니 하르", tpl: "scorpion", hp: 48, zone: "g1_0", type: "보스", pattern: "돌진해 돌담에 박힘 · 흙 뒤집기 · 몸 떨어 창 뿌리기 · 뒷발. 2단계는 불붙은 들판" },
   { id: "gb_eik", name: "이끼뿔 에이크", tpl: "scorpion", hp: 48, zone: "gm1_0", type: "보스", pattern: "뿔 쓸기 · 뛰어 찍기 · 덩굴 채찍 · 꽃가루 숨. 덩굴 발판이 자라고 시듦, 3단계에 뿔이 부러져 빨라짐" },
+  { id: "gb_queen", name: "잎날 여왕", tpl: "scorpion", hp: 48, zone: "gm1_m1", type: "보스", pattern: "낫 교차 · 순간 베기 · 잎 비. 가라앉는 잎 발판 · 잎 더미에 숨었다 덮침" },
   { id: "gb_orn", name: "다리지기 오른", tpl: "scorpion", hp: 48, zone: "g1_m1", type: "보스", pattern: "팔 내려찍기 · 돌 굴리기 · 판 던지기. 2단계에 돌다리가 무너져 물가에서 싸움" },
   { id: "gb_sair", name: "구름매 세이르", tpl: "scorpion", hp: 48, zone: "g0_m1", type: "보스", pattern: "내리꽂기 · 깃털 비 · 바닥 바람날 · 낚아채기. 떠 있는 섬 셋이 단계마다 하나씩 무너짐" },
 ];

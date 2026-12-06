@@ -531,6 +531,65 @@ const KINDS = {
     R() < 0.5 && parts.push({ d: S.box(9, 9, 6.5, 3, 2.5, 0.8, 0.2), m: 1, sub: 1 });
     return { W: 40, H: 22, parts, mats: [{ c: st, tex: stoneTex(41) }, { c: sh(st, 0.08), tex: stoneTex(42) }, { c: c.acc, gloss: 0.5 }] };
   },
+  // ④ 보스 방 예고: 쪼개진 둥근 방패 (나무판 · 쇠 방패심 · 테), 땅에 비스듬히 누움 + 떨어져 나간 판자
+  p_shieldbrk(s, R, c) {
+    const r = 8.5 + s * 1.5, n = [0.28 + R() * 0.2, 0.86, 0.42], nl = Math.hypot(...n), N = n.map((v) => v / nl), cy = r * 0.62;
+    const disk = (rr, th, off = 0) => (x, y, z) => {
+      const px = x, py = y - cy, pz = z, d = px * N[0] + py * N[1] + pz * N[2] - off;
+      const qx = px - d * N[0], qy = py - d * N[1], qz = pz - d * N[2];
+      return Math.max(Math.abs(d) - th, len3(qx, qy, qz) - rr);
+    };
+    const parts = [
+      { d: disk(r, 0.9), m: 0 },
+      // 쇠테: 가장자리 고리만
+      { d: (x, y, z) => { const py = y - cy, d = x * N[0] + py * N[1] + z * N[2], q = len3(x - d * N[0], py - d * N[1], z - d * N[2]); return Math.max(Math.abs(d) - 1.1, Math.abs(q - r + 0.35) - 0.75); }, m: 1 },
+      { d: S.sphere(N[0] * 1.4, cy + N[1] * 1.4, N[2] * 1.4, 2.3), m: 1 },
+      // 쪼개진 자리 (가장자리 한 조각이 떨어져 나감)
+      { d: S.box(r * 0.62, cy + r * 0.25, 0, r * 0.42, r * 0.5, 4, 0.3), m: 0, sub: 1 },
+    ];
+    // 떨어진 판자 두 쪽
+    for (let k = 0; k < 2; k++) {
+      const x = r + 3 + k * 4 + R() * 2, l = 3 + R() * 2.5, a = R() * 0.8 - 0.4;
+      parts.push({ d: S.capsule(x - Math.cos(a) * l, 0.9, 2 + k, x + Math.cos(a) * l, 0.9 + Math.sin(a) * 0.6, 2 - k, 0.9), m: 2 });
+    }
+    const paint = [0x8a3226, 0x2a5068, 0x8a6a24][Math.floor(R() * 3)];
+    const plank = woodTex(51, "x");
+    return {
+      W: Math.round(r * 2 + 22), H: Math.round(r * 1.6 + 8), parts,
+      mats: [
+        // 칠한 나무판: 두 빛깔로 나눈 칠 (한쪽은 벗겨져 나무가 드러남) + 판자 이음 줄
+        { c: paint, tex: (x, y, z) => plank(x, y, z) + (Math.abs(((x * 0.55 + 40) % 2.6) - 1.3) < 0.2 ? -0.35 : 0) + (x * 0.8 + z * 0.3 > 1.5 ? 0.28 : 0) + (vn3(x * 0.9, y * 0.9, z * 0.9, 59) > 0.66 ? 0.3 : 0) },
+        { c: 0x5c6068, gloss: 0.5, tex: (x, y, z) => (vn3(x * 1.2, y * 1.2, z * 1.2, 52) > 0.7 ? -0.3 : 0) },
+        { c: 0x6a5238, tex: woodTex(53) },
+      ],
+    };
+  },
+  // ④ 보스 방 예고: 부러진 창 (땅에 꽂힌 자루 + 갈라진 끝) · 떨어진 창날과 반쪽 자루
+  p_spearbrk(s, R, c) {
+    const lean = (R() < 0.5 ? -1 : 1) * (0.22 + R() * 0.3), h = 15 + s * 5 + R() * 3, tx = Math.sin(lean) * h, ty = Math.cos(lean) * h;
+    const parts = [{ d: S.capsule(0, -2, 0, tx, ty, 0, 0.8), m: 0 }];
+    // 쪼개진 끝: 가는 가시 셋
+    for (let k = 0; k < 3; k++) parts.push({ d: S.capsule(tx * 0.96, ty * 0.96, 0, tx + (R() - 0.5) * 1.6, ty + 1 + R() * 2.2, (R() - 0.5) * 0.8, 0.28), m: 0 });
+    // 떨어진 반쪽 자루 + 쇠 창날 (잎 모양: 납작한 타원 두 개)
+    const fx = 9 + R() * 4, fz = -2.5;
+    parts.push({ d: S.capsule(fx - 7, 0.8, fz, fx + 4, 0.9, fz + 0.5, 0.75), m: 0 });
+    parts.push({ d: S.ellip(fx + 8.5, 0.7, fz + 0.4, 4.2, 0.55, 1.5), m: 1 }, { d: S.box(fx + 4.4, 0.8, fz + 0.4, 0.8, 0.8, 0.8, 0.2), m: 1 });
+    // 흙이 패인 자리
+    parts.push({ d: S.ellip(0, -0.4, 0, 3.2, 1, 2.2), m: 2 });
+    return { W: 34, H: Math.round(h + 8), parts, mats: [{ c: 0x6e5236, tex: woodTex(54) }, { c: 0x8e949e, gloss: 0.8, tex: (x, y, z) => (vn3(x * 1.4, y, z * 1.4, 55) > 0.72 ? -0.35 : 0) }, { c: mix(c.rock, 0x3a2c22, 0.6), tex: stoneTex(56) }] };
+  },
+  // ④ 보스 방 예고: 큰 발톱이 할퀴고 지나간 흙 (뒤집힌 흙덩이 · 드러난 돌 조각)
+  p_gouge(s, R, c) {
+    const parts = [], soil = mix(c.rock, 0x3e3026, 0.55);
+    for (let k = 0; k < 7 + s * 3; k++) {
+      const x = (R() - 0.5) * (22 + s * 6), z = (R() - 0.5) * 7, r = 1.2 + R() * 1.8;
+      parts.push({ d: S.ellip(x, r * 0.5, z, r * 1.3, r * 0.75, r), m: R() < 0.75 ? 0 : 1, k: 0.8 });
+    }
+    // 세 줄 고랑 (흙을 깎아 낸다)
+    const a = (R() - 0.5) * 0.4;
+    for (let k = -1; k <= 1; k++) parts.push({ d: S.capsule(-12, 0.6 + k * 0.1, k * 2.2 - a * 12, 12, 0.6, k * 2.2 + a * 12, 0.7), m: 0, sub: 1 });
+    return { W: 38 + s * 6, H: 10, parts, mats: [{ c: soil, tex: stoneTex(57) }, { c: mix(c.rock, 0x8a8478, 0.4), tex: stoneTex(58) }] };
+  },
   // 해골 더미
   p_skulls(s, R, c) {
     const parts = [], n = 5 + s * 3;

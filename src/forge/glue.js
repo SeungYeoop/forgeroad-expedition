@@ -10,6 +10,7 @@ import * as SFG from "./scapefg.js";
 import * as DEPTH from "./depth.js";
 import * as NATANIM from "./natanim.js";
 import * as DEV from "./devices.js";
+import * as BR from "./bossroom.js";
 import { showLoad, DESC as ZONE_DESC } from "./loadscreen.js";
 import { warmProps, prepaintStep } from "./terrain.js";
 import * as PROPS from "./props3d.js";
@@ -100,6 +101,7 @@ export function bind(refs) {
   SFG.bindFg(R);
   NATANIM.bindAnim(R);
   DEV.bindDevices(R);
+  BR.bindBossRoom(R);
   DEPTH.bindDepth(R);
   FOES.bindFoes(R);
   PK.bindPassives(R, sd), HM.bindHumans(R.ht);
@@ -2145,6 +2147,7 @@ export function update(sc, dt) {
   NATANIM.update(sc, dt, naSrc);
   SCAPE.farLandmark?.(sc, naSrc); // ⑥ 6-5 먼 겹 랜드마크
   DEV.update(sc, dt, devSrc(sc));
+  BR.update(sc, dt, bossSrc(sc)); // ④ 보스 방 문 (devices가 dyn을 비운 뒤에 문을 넣는다)
   R.j.setSpace && R.j.setSpace(audioSpace(sc));
   updateEnts(sc, dt);
   updatePickups(sc, dt);
@@ -3328,6 +3331,7 @@ export function toggleRecall(sc) {
   if (sc.hud?.()?.modalOpen) return;
   if (sc.frDuel) return;
   if (GF2.sealedIn(sc)) return void (recallSay(sc, "돌문이 닫혀 있다"), R.j.play("error"));
+  if (sc.bossLock) return void (recallSay(sc, "쇠살문이 닫혀 있다"), R.j.play("error"));
   if (inCombat(sc)) return void (recallSay(sc, "전투 중에는 귀환할 수 없다"), R.j.play("error"));
   const cost = recallCost(sc);
   if (goldHave(sc) < cost) return void (recallSay(sc, `골드 부족 · 귀환 ${cost.toLocaleString()}G`), R.j.play("error"));
@@ -7298,6 +7302,15 @@ function audioSpace(sc) {
 }
 // 장치(사다리·승강기·무너지는 판…)가 있는 구역 플랜
 export const devMove = DEV.devMove;
+// ④ 보스 방: 옛 투기장(엔진 조각 2개 + 문 칸)은 쓰지 않는다
+export const NEW_BOSS = 1;
+// ④ 보스 방: 지금 구역의 설계 (방이 있는 구역만)
+function bossSrc(sc) {
+  const z = zoneOfPlayer(sc);
+  if (!z || z.kind !== "zone" || !planReady(sc, z)) return null;
+  const P = ZG.planOf(z, planOpts(sc, z));
+  return P?.boss ? { key: z.id + ":" + P.seed, P, z, ox: sc.world.lx(z.c0 * 32), gx0: z.c0 * 512 } : null;
+}
 function devSrc(sc) {
   const z = zoneOfPlayer(sc);
   if (!z || !planReady(sc, z)) return null;

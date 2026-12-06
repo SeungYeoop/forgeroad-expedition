@@ -8766,7 +8766,7 @@ class Xn {
   isArena(S) {
     if (S < 0) return !1;
     const rg = qi(Math.max(0, Nn(S) + vt / 2));
-    if (!rg.boss) return !1;
+    if (!rg.boss || FG.NEW_BOSS) return !1; // ④ 새 보스 방(natgen bossRoom)으로 바꿨다
     const v = ts(rg.end);
     return S === v || S === v + 1;
   }
@@ -8791,7 +8791,7 @@ class Xn {
       t = bs(h),
       a = ni(Math.max(0, R)),
       v = ts(m.end),
-      o = !!m.boss && (S === v || S === v + 1),
+      o = !FG.NEW_BOSS && !!m.boss && (S === v || S === v + 1),
       n = !o && S > 2 && !FG.peakChunk(S) && E.chance(m.ceiling),
       i = new Un(T, n, E);
     i.safePits = m.idx === 0;

@@ -96,7 +96,7 @@ export const exitsOf = (z, seed) => EXITS.get(`${z.id}:${seed}`) ?? null;
 // ── 다른 스레드(natworker)에서 만든 설계를 주고받기 ──
 export const planKey = (z, seed) => `${z.id}:${seed}`;
 export const hasPlan = (z, seed) => PLANS.has(planKey(z, seed));
-const KEEP = ["base", "props", "kind", "pkey", "seed", "attempt", "W", "WP", "HP", "Ft", "LW", "LH", "isZone", "arenaFrom", "upX", "downX", "gy", "h", "spots", "hzSpots", "pads", "peak", "chest", "deep", "ugTop", "islands", "check", "tries", "ms", "repairs", "trees", "mats", "walls", "feats", "spec", "roomTags", "structs"];
+const KEEP = ["boss", "base", "props", "kind", "pkey", "seed", "attempt", "W", "WP", "HP", "Ft", "LW", "LH", "isZone", "arenaFrom", "upX", "downX", "gy", "h", "spots", "hzSpots", "pads", "peak", "chest", "deep", "ugTop", "islands", "check", "tries", "ms", "repairs", "trees", "mats", "walls", "feats", "spec", "roomTags", "structs"];
 export function packPlan(P) {
   const data = { d: P.F.d };
   for (const k of KEEP) data[k] = P[k];
@@ -143,6 +143,7 @@ export function makePlan(z, o, attempt) {
   else if (kind === "cave") buildCave(P);
   else buildSky(P);
   P.tm = { build: now() - t0, an: 0, rep: 0 };
+  bossRoom(P, o);
   specks(P);
   blockSnap(P);
   // 고치기: 길이 이어질 때까지 자연스러운 턱·굴을 덧붙인다
@@ -206,7 +207,214 @@ export function makePlan(z, o, attempt) {
   P.props &&= P.props.filter((p) => p.bg || p.hang || !P.spec.some((r) => (r.t === 13 || r.t === 21) && p.x >= r.x0 - 2 && p.x < r.x1 + 2 && p.y + 1 >= r.y0 - 4 && p.y + 1 < r.y1 + 4));
   for (const r of P.spec) if (DYN_SPEC.has(r.t)) cutShape(P, r.x0 - 4, r.y0 - 4, r.x1 + 4, r.y1 + 4, (px, py) => Math.min(px - r.x0, r.x1 - px, py - r.y0, r.y1 - py) + 0.5);
   P.spec.some((r) => DYN_SPEC.has(r.t)) && blockSnap(P);
+  bossDress(P);
   return P;
+}
+// ── 보스 방 (④ 4-1) ─────────────────────────────────────
+// 구역 오른쪽 끝, 출구로 이어지는 줄(base)에 새 공간을 판다: 예고 복도(반 화면) → 보스 방 → 출구 칸
+//   방 바깥은 바위 껍질로 감싸 위아래 지도와 섞이지 않게 한다 (지도의 나머지는 그대로, 방에 걸친 것만 치운다)
+//   P.boss = { a 복도 시작, x0 왼문, x1 오른문, y 바닥, top 천장 } (구역 px)
+export const BOSS_W = 1024, BOSS_PRE = 320;
+export const bossBox = (P) => P.boss && { x0: P.boss.L - 24, x1: P.WP, y0: Math.min(P.boss.top, P.boss.yA - 140) - 72, y1: Math.max(P.boss.y, P.boss.yA) + 96 };
+function bossRoom(P, o) {
+  if (!P.isZone || P.z.ring > 2 || P.z.duel || o?.noBoss) return;
+  const { WP, N, F } = P;
+  const B = P.base ?? FLOOR * TS, X0 = WP - BOSS_W, X1 = WP - 96;
+  const sd = (P.seed % 997) * 1.7, R = rng((P.seed ^ 0xb055) >>> 0);
+  // 구역마다 다른 방 모양 (같은 무늬 반복 금지): 구역 이름으로 정한다 (같은 구역은 늘 같은 모양)
+  const V = rng((strHash(P.z.id) ^ 0x5b055) >>> 0);
+  const H = (P.kind === "sky" ? 440 : 400) + V.int(0, 6) * 8, CH = 112 + V.int(0, 3) * 8;
+  const roof = ["dome", "lean", "teeth", "tiers", "twin"][V.int(0, 4)], pk = V.range(0.32, 0.68), ex = V.range(0.3, 0.7);
+  const solid = (x, y) => F.v(x, y) > 0;
+  // 위아래를 잇는 사다리·밧줄·덩굴·바람·승강기는 지우지 않는다: 복도는 그 오른쪽에서 시작한다
+  const y0 = B - H - 300, y1 = B + 140;
+  let A = X0 - BOSS_PRE;
+  for (const r of P.spec ?? []) if (CLIMB_SPEC.has(r.t) && r.y1 > y0 && r.y0 < y1 && r.x1 > A - 80 && r.x0 < X0 - 40) A = Math.max(A, r.x1 + 48);
+  A = Math.min(A, X0 - 96);
+  // 다가오는 길 높이: 복도 왼쪽 밖에서 base에 가장 가까운 바닥 (없으면 base)
+  let yA = B;
+  {
+    let bd = 1e9;
+    for (let y = B - 360; y <= B + 160; y += 4) if (!solid(A - 96, y - 4) && solid(A - 96, y + 4) && !solid(A - 96, y - 56) && Math.abs(y - B) < bd) ((bd = Math.abs(y - B)), (yA = y));
+    yA = Math.round(yA / BLK) * BLK;
+  }
+  // 복도 왼쪽 끝: 바위 속이면 공기가 나올 때까지 늘린다 (동굴) — 사다리 자리는 넘지 않는다
+  let L = A - 60;
+  while (L > A - 720 && solid(L, yA - 40) && solid(L, yA - 80) && !(P.spec ?? []).some((r) => CLIMB_SPEC.has(r.t) && L - 16 < r.x1 + 24 && L > r.x0 && r.y1 > yA - 120 && r.y0 < yA)) L -= 16;
+  // 복도 바닥: 원래 길 높이(yA)에서 방 바닥(B)까지 높이가 제각각인 단으로 (곧은 비탈 없이)
+  const steps = [];
+  {
+    let y = yA;
+    const n = Math.ceil(Math.abs(B - yA) / 40);
+    const xs = Array.from({ length: n }, () => R.range(A - 20, X0 - 90)).sort((p, q) => p - q);
+    for (let i = 0; i < n; i++) {
+      const left = B - y, h = i === n - 1 ? left : Math.sign(left) * Math.min(Math.abs(left), R.int(3, 7) * 8);
+      y += h;
+      steps.push([Math.round(xs[i] / BLK) * BLK, y]);
+    }
+  }
+  const fy = (x) => {
+    let y = yA;
+    for (const [sx, sy] of steps) if (x >= sx) y = sy;
+    return x >= X0 - 80 ? B : y;
+  };
+  // 천장 모양 (구역마다 하나): 둥근 지붕 · 한쪽으로 기운 지붕 · 종유석 이빨 · 층진 천장 · 두 봉우리
+  const teeth = Array.from({ length: V.int(3, 5) }, () => [V.range(0.12, 0.88), V.range(26, 46), V.range(50, 110)]);
+  const tiers = Array.from({ length: 3 }, (_, i) => [0.18 + i * 0.27 + V.range(-0.05, 0.05), V.range(0.55, 1)]);
+  const ceil = (x) => {
+    const t = clamp((x - X0) / (X1 - X0), 0, 1);
+    const s0 = t < pk ? t / pk : (1 - t) / (1 - pk); // 0 (벽) → 1 (봉우리)
+    let k = Math.sin((Math.PI / 2) * s0);
+    if (roof === "lean") k = Math.pow(s0, 0.35) * (0.75 + 0.25 * t);
+    if (roof === "tiers") {
+      let lv = 0.35;
+      for (const [tx, hv] of tiers) if (t > tx - 0.06 && t < tx + 0.2) lv = Math.max(lv, hv);
+      k = Math.min(Math.pow(Math.sin(Math.PI * t), 0.3), lv);
+    }
+    if (roof === "twin") k = Math.pow(Math.abs(Math.sin(Math.PI * 2 * t * 0.98 + 0.03)), 0.5) * 0.75 + Math.pow(Math.sin(Math.PI * t), 0.6) * 0.25;
+    let y = B - CH - (H - CH) * Math.pow(k, ex);
+    if (roof === "teeth") for (const [tx, w, d] of teeth) { const u = (t - tx) * (X1 - X0) / w; Math.abs(u) < 1 && (y += d * (1 - u * u) * (1 - u * u)); }
+    // 매달린 바위가 바닥 쪽으로 너무 내려오지 않게 (보스가 설 높이)
+    y = Math.min(y, B - 260 + (t < 0.08 || t > 0.92 ? 200 : 0));
+    return y + N.n2(x / 90 + sd, 3.1) * 18 + N.n2(x / 23 + sd, 7.7) * 6;
+  };
+  // 벽에서 나온 바위 턱 0~2개 (위에서 싸울 자리)
+  const shelves = [];
+  for (let i = 0, n = V.int(0, 2); i < n; i++) {
+    const left = V() < 0.5, w = V.int(6, 11) * 8, yy = B - V.int(8, 10) * 8;
+    shelves.push(left ? [X0 - 12, X0 + w, yy] : [X1 - w, X1 + 12, yy]);
+  }
+  const cor = (x) => fy(x) - CH + N.n2(x / 60 + sd, 11.3) * 12;
+  // 방 안쪽 (양수 = 안쪽 거리)
+  const inner = (x, y) => {
+    let v = -1e9;
+    // 복도 + 출구 칸 (낮은 굴)
+    if (x < X0 + 40 || x > X1 - 40) v = Math.max(v, Math.min(x - L, y - cor(x), fy(x) - y));
+    // 방: 양 옆은 울퉁불퉁한 바위벽
+    if (x > X0 - 60 && x < X1 + 60) {
+      const wl = X0 + N.n2(y / 50 + sd, 1.3) * 10, wr = X1 + N.n2(y / 50 + sd, 5.9) * 10;
+      v = Math.max(v, Math.min(x - wl, wr - x, y - ceil(x), B - y));
+    }
+    for (const [a, b2, yy] of shelves) if (x > a && x < b2 && y > yy - 2 && y < yy + 18 + (x - a) * 0.15) v = Math.min(v, -2);
+    return v;
+  };
+  // 1) 껍질: 안쪽에서 30~75px 두께 바위 (바깥 윤곽은 울퉁불퉁)
+  //    지상: 방 위를 층진 바위 언덕으로 덮는다 (언덕 위 하늘은 비워 갇히는 곳이 없게)
+  if (P.kind === "ground") {
+    const top = B - H - 96;
+    const cuts = [0, V.range(0.2, 0.35), V.range(0.45, 0.65), 1], lv = [0, V.range(0.3, 0.5), V.range(0.65, 0.85), 1];
+    const hill = (x) => {
+      const u = clamp((x - (A - 40)) / 380, 0, 1);
+      let k = 1;
+      for (let i = 0; i < 3; i++) if (u < cuts[i + 1]) {
+        // 단마다 짧고 가파른 턱 (곧은 긴 비탈 없이)
+        const w = (u - cuts[i]) / (cuts[i + 1] - cuts[i]), e = w > 0.7 ? (w - 0.7) / 0.3 : 0;
+        k = lv[i] + (lv[i + 1] - lv[i]) * e * e * (3 - 2 * e);
+        break;
+      }
+      return yA + (top - yA) * k + N.n2(x / 120 + sd, 2.2) * 16 * k + N.n2(x / 31 + sd, 8.4) * 6;
+    };
+    cutShape(P, A - 40, y0, WP, B - CH, (x, y) => Math.min(hill(x) - 6 - y, y - (hill(x) - 300)));
+    addShape(P, A - 40, y0, WP, y1, (x, y) => Math.min(y - hill(x), x - (A - 40)));
+  } else
+    addShape(P, Math.max(L, A - 40), y0, WP, y1, (x, y) => {
+      const t = 52 + N.n2(x / 70 + sd, y / 70) * 22 + N.n2(x / 19, y / 19 + sd) * 6;
+      const v = inner(x, y) + t;
+      // 복도 왼쪽 입구는 막지 않는다
+      // 왼쪽 끝은 위로 갈수록 물러나는 울퉁불퉁한 바위 끝 (곧은 세로 모서리 없이)
+      const e = x - A + 20 - Math.max(0, fy(x) - CH - y) * 1.1 + N.n2(y / 37 + sd, 4.4) * 30 + N.n2(y / 11, sd) * 7;
+      return x < A + 420 ? Math.min(v, e * 0.6) : v;
+    });
+  // 문 자리 위 바위 덩어리 (열린 쇠살문이 들어가 숨는 곳): 입구 위로 두툼하게
+  const DL = X0 - 28, DR = X1 + 28;
+  for (const dx of [DL, DR]) addShape(P, dx - 70, B - CH - 260, dx + 70, B - CH + 8, (x, y) => {
+    // 아래가 넓고 위로 좁아지는 바위 혹 (방 쪽으로 기울어, 바깥 옆면이 곧게 서지 않게)
+    const u = clamp((B - CH - y) / 250, 0, 1), cx = dx + (dx === DL ? 18 : -18) * u;
+    const ex = (x - cx) / (24 + (1 - u) * 46 + N.n2(y / 30 + sd, dx) * 9), ey = (y - (B - CH - 110)) / 140;
+    return (1 - Math.sqrt(ex * ex + ey * ey)) * 40 + N.n2(x / 17, y / 17 + sd) * 5;
+  });
+  // 2) 복도 바닥 아래는 바위로 채우고 (단), 안쪽을 판다
+  addShape(P, L - 8, Math.min(B, yA) - 8, X0, Math.max(B, yA) + 80, (x, y) => Math.min(y - fy(x), x - L + 8));
+  cutShape(P, L - 40, y0, WP, Math.max(B, yA) + 4, (x, y) => inner(x, y));
+  // 3) 방 바닥: 칸 경계에 평평하게
+  flatFloor(P, X0 - 80, WP - 34, B, 16, 64, 24);
+  P.boss = { a: A, L, yA, x0: X0, x1: X1, y: B, top: Math.round(Math.min(...[0.2, 0.35, 0.5, 0.65, 0.8].map((t) => ceil(X0 + (X1 - X0) * t)))), ex: WP - 56, h: H, ch: CH, doors: [DL, DR], steps, roof, shelves };
+  // 방에 걸친 장치·뒷벽·방 표시는 치운다
+  const bx = { ...bossBox(P), y0: P.kind === "ground" ? y0 : P.boss.top - 96 }, hit = (r) => r.x1 > bx.x0 && r.x0 < bx.x1 && r.y1 > bx.y0 && r.y0 < bx.y1;
+  // 방 자리를 지나던 오르내리는 장치(사다리·밧줄·덩굴)는 복도 왼쪽으로 옮겨 다시 잇는다 (위·아래 끝이 방 밖에 있는 것만)
+  //   새 굴(폭 24) + 끝에서 원래 자리까지 가로 굴(높이 56)
+  //   같은 높이로 이어지는 것은 하나만 (나란히 선 사다리 묶음 없이), 사이 간격은 제각각
+  let xn = Math.min(A, L) - 80;
+  const doneU = [], doneD = [];
+  for (const r of (P.spec ?? []).filter((r) => hit(r) && [6, 7, 8].includes(r.t) && r.y1 - r.y0 > 40)) {
+    let upOut = r.y0 + 24 < bx.y0 - 8, dnOut = r.y1 > bx.y1 - 8;
+    // 옛 굴 자국 메우기 (양옆이 바위인 곳만: 방을 지나던 좁은 틈이 남지 않게)
+    for (let y = Math.max(r.y0, bx.y1 - 40); y < r.y1 - 8; y += 4) solid(r.x0 - 10, y) && solid(r.x1 + 10, y) && addShape(P, r.x0 - 4, y - 2, r.x1 + 4, y + 6, (x, yy) => Math.min(x - r.x0 + 3, r.x1 + 3 - x, yy - y + 1, y + 5 - yy));
+    upOut && doneU.some((v) => Math.abs(v - r.y0) < 120) && (upOut = !1);
+    dnOut && doneD.some((v) => Math.abs(v - r.y1) < 120) && (dnOut = !1);
+    if (!upOut && !dnOut) continue;
+    upOut && doneU.push(r.y0), dnOut && doneD.push(r.y1);
+    const xs = Math.round(xn / BLK) * BLK;
+    xn -= R.int(8, 14) * 8;
+    const ya = upOut ? r.y0 : yA - 24, yb = dnOut ? r.y1 : yA;
+    cutShape(P, xs - 16, ya - 8, xs + 16, yb, (x, y) => Math.min(x - (xs - 12), xs + 12 - x, y - ya + 4, yb - 2 - y));
+    for (const [fl, on] of [[r.y0 + 24, upOut], [r.y1, dnOut]]) {
+      if (!on) continue;
+      const a = Math.min(xs, r.x0) - 16, b2 = Math.max(xs, r.x1) + 16;
+      cutShape(P, a - 4, fl - 64, b2 + 4, fl, (x, y) => Math.min(x - a, b2 - x, y - (fl - 56), fl - 2 - y));
+      addShape(P, a - 4, fl - 4, b2 + 4, fl + 24, (x, y) => (Math.abs(x - xs) < 14 && fl !== r.y1 ? -1 : Math.min(x - a + 8, b2 + 8 - x, y - fl + 0.5, fl + 16 - y)));
+    }
+    P.spec.push({ x0: xs - 8, x1: xs + 8, y0: ya, y1: yb, t: r.t });
+  }
+  P.spec = (P.spec ?? []).filter((r) => !hit(r));
+  P.specReq && (P.specReq = P.specReq.filter((r) => !(r.x1 != null && hit(r))));
+  P.walls = (P.walls ?? []).filter((r) => !hit(r));
+  P.mats = (P.mats ?? []).filter((r) => !hit(r));
+  P.roomTags = (P.roomTags ?? []).filter((r) => !hit(r));
+  // 방 뒷벽 (바위)
+  // 방 뒷벽: 안쪽 천장 선을 따라 16px 띠로 (바깥 하늘까지 네모로 삐져나오지 않게)
+  // 복도 입구 쪽 뒷벽 끝: 8px 줄마다 들쭉날쭉 (곧은 세로 모서리 없이)
+  const WX = Math.max(L - 8, A + 24);
+  for (let y = Math.round(fy(WX) - CH - 24); y < fy(WX); y += 8) {
+    const xs = Math.round((A - 4 + Math.max(0, N.n2(y / 21 + sd, 9.1)) * 30 + N.n2(y / 7, sd + 3) * 6) / 4) * 4;
+    xs < WX && P.walls.push({ x0: xs, y0: y, x1: WX, y1: y + 8, m: "rock", keep: 1, boss: 1 });
+  }
+  for (let x = WX; x < WP; x += 16) {
+    let t = 1e9;
+    for (const xx of [x, x + 8, x + 16]) {
+      if (xx < X0 + 40 || xx > X1 - 40) t = Math.min(t, cor(xx));
+      if (xx > X0 - 60 && xx < X1 + 60) t = Math.min(t, ceil(xx));
+    }
+    P.walls.push({ x0: x, y0: Math.round(t) - 20, x1: x + 16, y1: x < X0 ? fy(x) : B, m: "rock", keep: 1, boss: 1 });
+  }
+  P.roomTags.push({ x0: L, x1: WP, y0: B - H, y1: B + 8, role: "boss", safe: 1 });
+}
+// 방 안을 비우고 예고 구간을 꾸민다 (소품·적 자리·나무를 방 밖으로)
+function bossDress(P) {
+  if (!P.boss) return;
+  const b = P.boss, bx = bossBox(P);
+  const inB = (x, y) => x > bx.x0 && x < bx.x1 && y > bx.y0 && y < bx.y1;
+  P.props = (P.props ?? []).filter((p) => !inB(p.x, p.y));
+  P.spots = (P.spots ?? []).filter((p) => !inB(p.x, p.y));
+  P.trees = (P.trees ?? []).filter((t) => !inB(t.x, t.y));
+  P.hzSpots = (P.hzSpots ?? []).filter((h) => !inB(((h.x0 + h.x1) / 2) * TS, h.y));
+  P.pads = (P.pads ?? []).filter((p) => !inB((p.xa + p.xb) / 2, p.y ?? b.y));
+  P.chest && inB(P.chest.x, P.chest.y) && (P.chest = null);
+  // 예고: 뼈·해골·부서진 방패·꽂힌 창·긁힌 자국 (같은 간격 반복 없이 무리 지어)
+  const R = rng((P.seed ^ 0xb0551) >>> 0), fy = (x) => { let y = b.yA; for (const [sx, sy] of b.steps) if (x >= sx) y = sy; return x >= b.x0 - 80 ? b.y : y; };
+  const put = (x, k, s, o = {}) => P.props.push({ x: Math.round(x), y: fy(x) - 1, k, s, v: R.int(0, 3), acc: null, hang: 0, ...o });
+  let x = Math.max(b.L + 30, b.a - 40) + R.range(0, 30);
+  const kinds = [["p_bones", 0, 1], ["p_shieldbrk", 0, 1], ["p_spearbrk", 0, 1], ["p_skulls", 0, 0], ["p_bones", 1, 1], ["p_gouge", 0, 2]];
+  for (let i = 0; x < b.x0 - 30 && i < 7; i++) {
+    const [k, s0, s1] = kinds[R.int(0, kinds.length - 1)];
+    put(x, k, R.int(s0, s1));
+    x += R.range(38, 78);
+  }
+  // 방 바닥의 얕은 홈(1~2칸)은 메운다 (고치기 굴이 지나간 깊은 구멍은 그대로)
+  for (let x = b.x0 + 4; x < b.x1 - 4; x += 8)
+    if (!P.F.solid(x, b.y + 4) && P.F.solid(x, b.y + 20)) addShape(P, x - 4, b.y - 4, x + 4, b.y + 20, (px, py) => Math.min(px - x + 4, x + 4 - px, py - b.y + 0.5));
+  // 문 양옆 화로 (방 안을 밝힌다)
+  for (const fx of [b.x0 + 46, b.x1 - 46]) put(fx, "p_brazier", 1, { bg: 1 });
 }
 // 고인 물 바로잡기 (2026-11-28): 고인 물은 아래와 양옆이 막힌 곳에만 있어야 한다
 //   8px 기둥마다 밑이 바위(또는 다른 물)인지 보고, 밑이 막힌 기둥끼리 묶는다.
@@ -417,7 +625,9 @@ export function linkUnreached(P, A, why = null) {
         for (let m = colN[c]; m < colN[c + 1]; m++) if (!seen[m] && !reach[m] && Math.abs(nY[m] - nY[a]) <= 12) ((seen[m] = 1), st.push(m));
       }
     }
-    cl.length >= 6 && clusters.push(cl);
+    // 보스 방 둘레(방 안 천장 틈·껍질 위)는 잇지 않는다
+    const bb = P.boss && bossBox(P), inBB = (m) => bb && nC[m] * 8 + 4 > bb.x0 && nY[m] > bb.y0 - 24 && nY[m] < bb.y1;
+    cl.length >= 6 && !cl.some(inBB) && clusters.push(cl);
   }
   why && (why.clusters = clusters.length, why.sizes = clusters.map((c) => c.length).sort((a, b) => b - a).slice(0, 12).join(","));
   const reachNear = (x, y) => {
@@ -6077,6 +6287,13 @@ export function drawChunk(P, z, S, r, l, s, o) {
         }
       }
     }
+  }
+  // ④ 보스 방·복도에는 적·상자·함정을 두지 않는다 (보스가 따로 나온다)
+  if (P.boss) {
+    const bb = bossBox(P), inB = (q) => { const gx = x0 + q.x * TS + 8, gy = q.py ?? q.row * TS; return gx > bb.x0 && gx < bb.x1 && gy > bb.y0 && gy < bb.y1; };
+    out.spawns = out.spawns.filter((q) => !inB(q));
+    out.chests = out.chests.filter((q) => !inB(q));
+    out.hazards = out.hazards.filter((q) => !inB(q));
   }
   return out;
 }

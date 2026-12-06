@@ -11,11 +11,12 @@ import { pxSlime, pxSlimeMini } from "./pg0.js";
 import { pxGoblin } from "./pgob.js";
 import { pxWolf, pxBoar, pxWasp, pxMandrake } from "./pgm2.js";
 import { pxOgre, pxCentaur } from "./pgl.js";
+import { pxHarr } from "./pharr.js";
 
 import { NEW_MODELS } from "./newmodels.js";
 
 export const MODELS = {
   frb0: grayburn, frb1: elkharn, frb2: grauk, frb3: globrak, frb4: ignar, frb5: kryos, frb6: sahar,
-  gm_slime: pxSlime, gm_slime_mini: pxSlimeMini, gm_goblin: pxGoblin, gm_wolf: pxWolf, gm_boar: pxBoar, gm_wasp: pxWasp, gm_mandrake: pxMandrake, gm_ogre: pxOgre, gm_centaur: pxCentaur,
+  gm_slime: pxSlime, gm_slime_mini: pxSlimeMini, gm_goblin: pxGoblin, gm_wolf: pxWolf, gm_boar: pxBoar, gm_wasp: pxWasp, gm_mandrake: pxMandrake, gm_ogre: pxOgre, gm_centaur: pxCentaur, gb_harr: pxHarr,
   ...NEW_MODELS,
 };

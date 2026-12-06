@@ -1,7 +1,7 @@
 // 포지로드 월드 데이터: 지역 12곳, 몬스터·엘리트·보스.
 // 원본 엔진(끝없는 경계)의 스프라이트·AI를 재사용하고 이름·수치·색은 기획서 기준.
 import REGIONS from "./regions.json";
-import { ALL_FOES } from "./bestiary.js";
+import { ALL_FOES, ZONE_BOSSES } from "./bestiary.js";
 
 // 지역마다 적 체력 배율 (기획서 0-4). 엔진은 거리 배율을 따로 적용하므로 기준값을 나눠서 쓴다.
 export const REGION_MULT = [1, 1.5, 2.2, 3.2, 4.6, 6.5, 9, 12.5, 17, 23, 31, 42];
@@ -115,6 +115,8 @@ for (const m of ALL_FOES) {
   const o = { id: m.id, name: m.name, tpl: m.tpl, sprite: m.tpl, tint: 0xffffff, amt: 0, hp: m.hp, weak: null, resist: null, region: 0, page: m.page, zone: m.zone, band: m.band, pattern: m.pattern, drop: null, type: m.type };
   m.e ? FR_ELITES.push({ ...o, scale: 1, tip: "" }) : FR_MONSTERS.push(o);
 }
+// ④ 구역 보스: 정예 틀로 (체력은 bossroom이 balance.js로 다시 정한다)
+for (const m of ZONE_BOSSES) FR_ELITES.push({ id: m.id, name: m.name, tpl: m.tpl, sprite: m.tpl, tint: 0xffffff, amt: 0, hp: m.hp, weak: null, resist: null, region: 0, page: -1, zone: m.zone, band: "ground", pattern: m.pattern, drop: null, type: m.type, scale: 1, tip: "", zboss: 1 });
 // 갈라져 나오는 꼬마 슬라임 (명단에는 없다)
 FR_MONSTERS.push({ id: "gm_slime_mini", name: "꼬마 슬라임", tpl: "hound", sprite: "hound", tint: 0xffffff, amt: 0, hp: 4, weak: null, resist: null, region: 0, page: -1, pattern: "작고 빠른 박치기", drop: null, type: "근접" });
 

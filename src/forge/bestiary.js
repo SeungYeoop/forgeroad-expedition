@@ -573,6 +573,10 @@ export const BESTIARY = {
   },
 };
 
+// ④ 구역 보스 (도감 쪽은 4-27에서): 구역마다 하나. 그림·행동은 foes/p*.js · r*.js, 방 흐름은 bossroom.js
+export const ZONE_BOSSES = [
+  { id: "gb_harr", name: "늙은 엄니 하르", tpl: "scorpion", hp: 48, zone: "g1_0", type: "보스", pattern: "돌진해 돌담에 박힘 · 흙 뒤집기 · 몸 떨어 창 뿌리기 · 뒷발. 2단계는 불붙은 들판" },
+];
 export const BLUE_ZONES = Object.keys(BESTIARY).filter((z) => BESTIARY[z].page < 8);
 // 모든 몬스터 목록 (도감 쪽 번호 · 지역 · 층 띠 붙임)
 export const ALL_FOES = [];

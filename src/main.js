@@ -16015,7 +16015,7 @@ class Cs {
       // 시야선: 벽 너머의 플레이어는 새로 알아채지 못한다. 싸우다 4초 넘게 못 보면 놓친다 (맞으면 시야와 상관없이 알아챈다)
       los = FG.foeSees(this, C, S),
       o = inT && !C.dead && v < E.sight * (this.aggro ? 1.6 : 1) && Math.abs(a) < 140 && (los || (this.aggro && this._blindFor < 4));
-    this.aggro && !los && this.sinceHit > 4 && this._blindFor >= 4 && !this.opts?.midBoss && !this.opts?.exam && !this.opts?.lair && !this.opts?.summoned && ((this.aggro = !1), this.def.foe ? FG.foeGoHome(this) : this.state === "chase" && this.setState("return", 5));
+    this.aggro && !los && this.sinceHit > 4 && this._blindFor >= 4 && !this.opts?.boss && !this.opts?.midBoss && !this.opts?.exam && !this.opts?.lair && !this.opts?.summoned && ((this.aggro = !1), this.def.foe ? FG.foeGoHome(this) : this.state === "chase" && this.setState("return", 5));
     if (
       (inT || FG.leashTick(this, S),
       o && this.state !== "hidden" && this.state !== "burrowed" && (this.aggro = !0),

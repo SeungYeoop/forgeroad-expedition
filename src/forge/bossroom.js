@@ -169,7 +169,7 @@ const killedBefore = (id) => (R?.it?.data?.bossKills?.[id] ?? 0) > 0;
 function start(sc, S, D) {
   const b = S.rm.b, ox = S.ox ?? 0, F = BF();
   K.ensure?.(sc, D.id); // 그림이 아직 없으면 지금 굽는다 (없으면 엔진이 다른 몬스터로 바꿔 부른다)
-  const e = sc.spawnEnemy(D.id, Math.round(ox + b.x1 - 170), b.y - 2, { boss: S.zid, noGold: !0 });
+  const e = sc.spawnEnemy(D.id, Math.round(ox + b.x1 - (D.spawnIn ?? 200)), b.y - 2, { boss: S.zid, noGold: !0 });
   // 못 불렀으면 문을 다시 연다 (갇히지 않게)
   if (!e || e.def.id !== D.id) return void (e && e.remove(), unlock(sc));
   e.isBoss = !0;

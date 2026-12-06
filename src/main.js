@@ -15807,6 +15807,7 @@ class Cs {
   }
   invulnerable() {
     return (
+      (this.isBoss && this.host.bossIntro) || // ④ 구역 보스: 들어감 · 단계 전환 동안
       this.state === "burrowed" || (this.def.ai === "blinker" && this.state === "windup" && this.st > this.windup * 0.4)
     );
   }
@@ -15844,9 +15845,9 @@ class Cs {
         E > 0 &&
         ((this.body.vx = C.dir * C.knock * E * 0.8), C.knockUp && !this.def.flying && armd === 1 && (this.body.vy = -C.knockUp * E)),
       this.def.foe && FG.foeFlinch(this, C),
-      C.stagger > 0 && this.def.ai !== "golden")
+      C.stagger > 0 && this.def.ai !== "golden" && !this.isBoss)
     ) {
-      // 버티기 게이지: 충격이 쌓여 넘칠 때만 경직 (가벼운 공격은 스킬을 끊지 못한다)
+      // 버티기 게이지 (구역 보스는 따로: 피해 몫마다 무릎 — bossroom.js): 충격이 쌓여 넘칠 때만 경직 (가벼운 공격은 스킬을 끊지 못한다)
       const now = this.host.time.now, guard = (this._poiseUntil ?? 0) > now;
       const R = C.stagger * (1 - this.heavy * 0.6) * (this.isElite ? 0.6 : 1) * armd;
       const cap = (this.isElite ? (this.rare ? 3.2 : 2.4) : 1.1) * (this.traits.includes("armored") ? 1.6 : 1) * (1 + this.heavy);
@@ -16197,6 +16198,7 @@ class Cs {
     const T = Math.round(S.y - this.sprite.displayHeight),
       C =
         it.data.settings.enemyHpBars &&
+        !this.isBoss &&
         !this.dead &&
         this.hp < this.maxHp &&
         this.sprite.visible &&
@@ -18802,7 +18804,7 @@ class Er extends zt.Scene {
       (this.run.cleanDist ?? -1) < 0 && (this.run.cleanDist = Math.floor(this.maxDist)));
   }
   spawnEnemy(T, C, E, R) {
-    if (this.enemies.length > 60) return null;
+    if (this.enemies.length > 60 && !(R != null && R.boss)) return null; // 구역 보스는 수 제한과 상관없이
     // 지운 옛 몬스터(보스가 부르는 졸개 등)는 지금 구역의 몬스터로 바꿔 부른다
     (se[T] && FG.foeReady(T)) || (T = FG.foeAlias(this, T, C, E));
     if (!T || !se[T]) return null;
@@ -19135,6 +19137,8 @@ class Er extends zt.Scene {
     this.camLook = ie(this.camLook, E.facing * 56 + E.body.vx * 0.15, Math.min(1, T * 2.2));
     let R = E.x + this.camLook - ot / 2,
       h = E.body.y - xt * 0.62;
+    const bc = FG.bossCam(this); // ④ 구역 보스: 들어감은 보스로, 싸움은 둘 사이로
+    bc && ((R = bc.x - ot / 2), (h = bc.y - xt * 0.62));
     (this.arenaLock && (R = (this.arenaLock.l + this.arenaLock.r) / 2 - ot / 2), (h = Ut(h, 0, Oe - xt)));
     const m = this.arenaLock ? 4 : 7;
     ((this.camX = ie(this.camX, R, Math.min(1, T * m))), (this.camY = ie(this.camY, h, Math.min(1, T * 4))));

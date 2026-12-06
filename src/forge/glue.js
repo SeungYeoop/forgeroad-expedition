@@ -101,7 +101,7 @@ export function bind(refs) {
   SFG.bindFg(R);
   NATANIM.bindAnim(R);
   DEV.bindDevices(R);
-  BR.bindBossRoom(R);
+  BR.bindBossRoom(R, { bal: () => BAL.BOSS_FLOW, spec: (e) => FOES.SPECS[e.def.id], onKill: (sc, e) => (onBossKilled(sc, e), sc.fr && (sc.fr.restPending = 0)), preload: (sc, id) => FOES.preloadRegion(sc, -1, [id]), ensure: (sc, id) => FOES.ensure(sc, id), stats: (sc, e, zid, D) => bossStats(e, zid, D) });
   DEPTH.bindDepth(R);
   FOES.bindFoes(R);
   PK.bindPassives(R, sd), HM.bindHumans(R.ht);
@@ -3208,6 +3208,12 @@ export function hookBuild(sc) {
   };
   b.offerShop = () => [offerDef(sc, randomItem(sc)), offerDef(sc, randomItem(sc)), offerDef(sc, null, !0)];
 }
+// ④ 구역 보스 체력·공격: 보통 몬스터의 D.hp배 (없으면 BOSS_FLOW.hp)
+function bossStats(e, zid, D) {
+  try { e.maxHp = e.hp = BAL.bigHp(D.id, SE, zid, D.hp ?? BAL.BOSS_FLOW.hp); } catch (er) { e.maxHp = e.hp = Math.round(e.maxHp * (D.hp ?? BAL.BOSS_FLOW.hp)); }
+  e.atk *= D.atk ?? BAL.BOSS_FLOW.atk;
+}
+export const bossCam = (sc) => BR.cam(sc);
 export function onBossKilled(sc, T) {
   try { fameOnKill(sc, { def: {} }, 40); } catch (e) {}
   const fr = sc.fr;
@@ -6724,7 +6730,7 @@ function playerLayer(sc) {
   return v;
 }
 export function inTerritory(e, p) {
-  if (e.opts?.midBoss || e.opts?.exam || e.opts?.hunted || e.opts?.lair || e.opts?.summoned || e.def.ai === "golden" || !e.host?.world || !p || p.dead) return !0;
+  if (e.opts?.boss || e.opts?.midBoss || e.opts?.exam || e.opts?.hunted || e.opts?.lair || e.opts?.summoned || e.def.ai === "golden" || !e.host?.world || !p || p.dead) return !0;
   const sc = e.host;
   if (!e._terr) {
     const L = layerOfPos(sc, e.homeX, e._hy ?? e.body.y);

@@ -577,6 +577,7 @@ export const BESTIARY = {
 export const ZONE_BOSSES = [
   { id: "gb_harr", name: "늙은 엄니 하르", tpl: "scorpion", hp: 48, zone: "g1_0", type: "보스", pattern: "돌진해 돌담에 박힘 · 흙 뒤집기 · 몸 떨어 창 뿌리기 · 뒷발. 2단계는 불붙은 들판" },
   { id: "gb_eik", name: "이끼뿔 에이크", tpl: "scorpion", hp: 48, zone: "gm1_0", type: "보스", pattern: "뿔 쓸기 · 뛰어 찍기 · 덩굴 채찍 · 꽃가루 숨. 덩굴 발판이 자라고 시듦, 3단계에 뿔이 부러져 빨라짐" },
+  { id: "gb_sair", name: "구름매 세이르", tpl: "scorpion", hp: 48, zone: "g0_m1", type: "보스", pattern: "내리꽂기 · 깃털 비 · 바닥 바람날 · 낚아채기. 떠 있는 섬 셋이 단계마다 하나씩 무너짐" },
 ];
 export const BLUE_ZONES = Object.keys(BESTIARY).filter((z) => BESTIARY[z].page < 8);
 // 모든 몬스터 목록 (도감 쪽 번호 · 지역 · 층 띠 붙임)

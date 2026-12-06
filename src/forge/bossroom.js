@@ -307,6 +307,10 @@ export function cam(sc) {
     const gap = ex - p.x, far = Math.abs(gap) > W - 140;
     x = far ? p.x + Math.sign(gap) * (W / 2 - 70) : p.x + gap * 0.5;
     y = p.body.y + (ey - p.body.y) * 0.25;
+    // 높이 뜬 보스(새 등): 머리가 화면 위 끝 30px 안에 들게 올리되, 주인공 발은 아래 끝 60px 안에 (체력바 위)
+    const H = R?.xt ?? 360;
+    const top = e.body.y - Math.max(e.body.h ?? 60, (e.sprite?.displayHeight ?? 0) * 0.8);
+    y = Math.max(p.body.y - H / 2 + 60, Math.min(y, top - 16 + H / 2));
   }
   // 방 양 끝 밖이 덜 보이게
   x = Math.max(ox + b.x0 - 60 + W / 2, Math.min(ox + b.x1 + 60 - W / 2, x));

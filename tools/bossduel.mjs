@@ -84,9 +84,11 @@ try {
         }
         // 세이르 · 깃털 비: 빛이 내리는 빈자리로 · 바닥 바람날: 다가오면 뛰어넘기 · 낚아채기: 스쳐 오면 뛰기
         const safe = sc._bossSafe && sc.time.now / 1000 < sc._bossSafe.t1 ? sc._bossSafe : null;
-        const blade = sc.projectiles.list.find((q) => q.active && q.owner === "enemy" && !(q.g > 0) && Math.abs(q.vx ?? 0) > 200 && (q.x - p.cx) * Math.sign(q.vx) < 0 && Math.abs(q.x - p.cx) < 95 && Math.abs(q.y - p.body.y) < 34);
+        const blade = sc.projectiles.list.find((q) => q.active && q.owner === "enemy" && !(q.g > 0) && Math.abs(q.vx ?? 0) > 200 && (q.x - p.cx) * Math.sign(q.vx) < 0 && Math.abs(q.y - p.body.y) < 34 && (Math.abs(q.x - p.cx) - 18) / Math.max(60, Math.abs(q.vx - p.body.vx)) < 0.2);
         const spk = (sc._bossWarn ?? []).find((q) => q.w <= 34 && Math.abs(p.cx - q.x) < 26 && q.t0 - now < 0.1 && q.t0 - now > -0.05);
         if ((blade || spk) && p.body.onGround) h.jump = !0;
+        // 세이르 · 돌풍: 바람날이 다 지나갈 때까지 제자리 (넘으며 다가가면 다음 날에 내려앉는다)
+        else if (/^gust/.test(an)) 0;
         else if (/^grab$/.test(an) && e.body.vx * dx < 0 && ad < 170 && Math.abs(e.body.y - p.body.y) < 50) h.jump = !0;
         else if (safe) Math.abs(p.cx - safe.x) > 10 && go(safe.x > p.cx ? 1 : -1);
         else if (land !== null) go(p.cx >= land ? 1 : -1);
@@ -184,7 +186,7 @@ try {
     let k = 0, lastX = p.cx, still = 0;
     for (; k < ${maxSec} * 60 && !e.dead && D.rec.taken < 100; k++) {
       step();
-      ${process.env.TRACE ? "k % 30 === 0 && tr.push((e.fz?.anim?.name ?? '-') + ':' + Math.round(e.cx - p.cx) + ':w' + (e.fz?.wait ?? 0).toFixed(1) + ':c' + ((e.fz?.mem.charge ?? 0) - e.life).toFixed(1) + ':g' + (e.body.onGround ? 1 : 0) + ':x' + Math.round(e.cx) + ':px' + Math.round(p.cx) + ':st' + (e.stunT ?? 0).toFixed(1) + ':' + Math.round(e.hp / e.maxHp * 100) + ':' + Math.round(D.rec.taken));" : ""}
+      ${process.env.TRACE ? "k % 30 === 0 && tr.push((e.fz?.anim?.name ?? '-') + ':' + Math.round(e.cx - p.cx) + ':w' + (e.fz?.wait ?? 0).toFixed(1) + ':c' + ((e.fz?.mem.charge ?? 0) - e.life).toFixed(1) + ':g' + (e.body.onGround ? 1 : 0) + ':x' + Math.round(e.cx) + ':px' + Math.round(p.cx) + ':dy' + Math.round(e.body.y - p.body.y) + ':bh' + Math.round(e.body.h) + ':st' + (e.stunT ?? 0).toFixed(1) + ':' + Math.round(e.hp / e.maxHp * 100) + ':' + Math.round(D.rec.taken));" : ""}
       (p.cx < ${b.x0} - 30 || p.cx > ${b.x1} + 30 || e.cx < ${b.x0} - 30 || e.cx > ${b.x1} + 30 || p.body.y > ${b.y} + 40) && out.outside++;
     }
     const used = [...(e.fz?.mem.used ?? [])], hit = [...D.rec.hitKeys].map((s) => s.split(":")[1]);

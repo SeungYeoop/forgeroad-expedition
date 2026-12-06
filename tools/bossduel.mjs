@@ -152,7 +152,7 @@ try {
       // 공격 한 번에 한 번만 센다 (지금 진행 중인 공격 = 마지막으로 쓴 것)
       const u = D.e?.fz?.mem.used ?? [], key = u.length + ":" + u.at(-1);
       (S?.melee !== !1 || S.attacker) && R.hitKeys.add(key);
-      S?.melee === !1 && (R.log ??= []).length < 40 && R.log.push([an, Math.round(p.cx - (S.srcX ?? 0)), Math.round(D.e.cx - p.cx), Math.round(p.body.y - D.e.body.y), (D.e.fz?.mem.used ?? []).slice(-2).join("/"), +(sc.time.now / 1000 - (D.e.fz?.teleAt ?? 0)).toFixed(2), p.body.onGround ? "g" : "air", Math.round(p.body.vx)].join(" "));
+      (S?.melee === !1 || ${process.env.LOGM ? 1 : 0}) && (R.log ??= []).length < 40 && R.log.push([an, Math.round(p.cx - (S.srcX ?? 0)), Math.round(D.e.cx - p.cx), Math.round(p.body.y - D.e.body.y), (D.e.fz?.mem.used ?? []).slice(-2).join("/"), +(sc.time.now / 1000 - (D.e.fz?.teleAt ?? 0)).toFixed(2), p.body.onGround ? "g" : "air", Math.round(p.body.vx)].join(" "));
       this.hp = this.maxHp;
     };
     return JSON.stringify({ pmax: p.maxHp, atk: Math.round(p.stats.atk), room: ${JSON.stringify(b)} });

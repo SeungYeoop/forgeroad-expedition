@@ -13,6 +13,7 @@ import { pxWolf, pxBoar, pxWasp, pxMandrake } from "./pgm2.js";
 import { pxOgre, pxCentaur } from "./pgl.js";
 import { pxHarr } from "./pharr.js";
 import { pxEik } from "./peik.js";
+import { pxGrim } from "./pgrim.js";
 import { pxQueen } from "./pqueen.js";
 import { pxOrn } from "./porn.js";
 import { pxSair } from "./psair.js";
@@ -21,6 +22,6 @@ import { NEW_MODELS } from "./newmodels.js";
 
 export const MODELS = {
   frb0: grayburn, frb1: elkharn, frb2: grauk, frb3: globrak, frb4: ignar, frb5: kryos, frb6: sahar,
-  gm_slime: pxSlime, gm_slime_mini: pxSlimeMini, gm_goblin: pxGoblin, gm_wolf: pxWolf, gm_boar: pxBoar, gm_wasp: pxWasp, gm_mandrake: pxMandrake, gm_ogre: pxOgre, gm_centaur: pxCentaur, gb_harr: pxHarr, gb_eik: pxEik, gb_queen: pxQueen, gb_orn: pxOrn, gb_sair: pxSair,
+  gm_slime: pxSlime, gm_slime_mini: pxSlimeMini, gm_goblin: pxGoblin, gm_wolf: pxWolf, gm_boar: pxBoar, gm_wasp: pxWasp, gm_mandrake: pxMandrake, gm_ogre: pxOgre, gm_centaur: pxCentaur, gb_harr: pxHarr, gb_eik: pxEik, gb_grim: pxGrim, gb_queen: pxQueen, gb_orn: pxOrn, gb_sair: pxSair,
   ...NEW_MODELS,
 };

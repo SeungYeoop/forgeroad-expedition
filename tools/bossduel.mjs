@@ -84,11 +84,11 @@ try {
         }
         // 세이르 · 깃털 비: 빛이 내리는 빈자리로 · 바닥 바람날: 다가오면 뛰어넘기 · 낚아채기: 스쳐 오면 뛰기
         const safe = sc._bossSafe && sc.time.now / 1000 < sc._bossSafe.t1 ? sc._bossSafe : null;
-        const blade = sc.projectiles.list.find((q) => q.active && q.owner === "enemy" && !(q.g > 0) && Math.abs(q.vx ?? 0) > 200 && (q.x - p.cx) * Math.sign(q.vx) < 0 && Math.abs(q.y - p.body.y) < 34 && (Math.abs(q.x - p.cx) - 18) / Math.max(60, Math.abs(q.vx - p.body.vx)) < 0.2);
+        const blade = sc.projectiles.list.find((q) => q.active && q.owner === "enemy" && !(q.g > 0) && Math.abs(q.vx ?? 0) > 200 && (q.x - p.cx) * Math.sign(q.vx) < 0 && Math.abs(q.y - p.body.y) < 34 && (Math.abs(q.x - p.cx) - 18 - (q.radius ?? 6) * 1.5) / Math.max(60, Math.abs(q.vx - p.body.vx)) < 0.2);
         const spk = (sc._bossWarn ?? []).find((q) => q.w <= 34 && Math.abs(p.cx - q.x) < 26 && q.t0 - now < 0.1 && q.t0 - now > -0.05);
-        if ((blade || spk) && p.body.onGround) h.jump = !0;
+        if ((blade || spk) && (p.body.onGround || Math.abs(p.body.vy) < 1)) h.jump = !0;
         // 세이르 · 돌풍: 바람날이 다 지나갈 때까지 제자리 (넘으며 다가가면 다음 날에 내려앉는다)
-        else if (/^gust/.test(an)) 0;
+        else if (/^gust|^roll/.test(an)) 0;
         else if (/^grab$/.test(an) && e.body.vx * dx < 0 && ad < 170 && Math.abs(e.body.y - p.body.y) < 50) h.jump = !0;
         else if (safe) Math.abs(p.cx - safe.x) > 10 && go(safe.x > p.cx ? 1 : -1);
         else if (land !== null) go(p.cx >= land ? 1 : -1);

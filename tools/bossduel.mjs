@@ -77,7 +77,7 @@ try {
         for (const q of sc.projectiles.list) if (q.active && q.owner === "enemy" && Math.hypot(q.x - p.cx, q.y - p.cy) < 26 + (q.radius ?? 5) + Math.hypot(q.vx ?? 0, q.vy ?? 0) * 0.05) D.dodge(Math.sign(p.cx - q.x) || -dir);
         const busy = (fz.teleT ?? 0) > 0 || Math.abs(e.body.vx) > 200 || /^(scrape|charge|digW|dig|shakeW|shake|kickW|kick|stomp|skid|sweep|leap|land|vine|pollen|pinch|side|wash|bubble|whip|stab|seed|squeeze|tunW|bite|cut|late|bash|crash|throw|catch|swing|slam|ring|pull|lunge|spin|tail|burst|dive|(sw|gr|sp|bw)[123W]$|tongue|sting|pinch_?|rise)/.test(an);
         // 공격마다 피하는 길 (사람이 예고를 보고 고르는 것): 창 뿌리기 = 붙기 · 흙 뒤집기 = 물러나기 · 뒷발 = 앞으로 · 짓밟기 = 뛰기
-        const zn = (sc._foeZones ?? []).find((z) => z.t > 0 && Math.abs(p.cx - z.x) < z.w / 2 + 16 && Math.abs(p.body.y - z.y) < 30);
+        const zn = [...(sc._foeZones ?? []), ...(sc._bossHaz ?? [])].find((z) => z.t > 0 && Math.abs(p.cx - z.x) < z.w / 2 + 16 && Math.abs(p.body.y - z.y) < 30);
         const now = sc.time.now / 1000, wn = (sc._bossWarn ?? []).find((q) => now < q.t1 && now > q.t0 - 1 && Math.abs(p.cx - q.x) < q.w / 2 + 14);
         const front = dx * e.facing < 0; let zc = null;
         // 떨어지는 덩이·조각: 착지점을 읽고 그 자리를 비킨다 (사람이 눈으로 보고 하는 것)
@@ -103,7 +103,7 @@ try {
         // 늪할멈 · 두꺼비 혀: 혀가 튀어나오는 순간 뛰어넘기
         else if (e.def?.id === "gb_bog" && /^tongueW/.test(an) && front && ad < 280 && (fz.teleT ?? 0) < 0.16) h.jump = !0;
         else if (land !== null) go(p.cx >= land ? 1 : -1);
-        else if (zn || wn) { const q = zn ?? wn; go(p.cx >= q.x ? 1 : -1); }
+        else if (zn || wn) { const q = wn ?? zn; /* 큰 공격 예고가 장판보다 먼저 */ go(p.cx >= q.x ? 1 : -1); }
         // 돌진: 다가오면 뛰어넘는다 (판정 높이 56px · 점프 83px)
         else if (/^charge/.test(an) && e.body.vx * dir < 0 && ad < half + 125) h.jump = !0;
         // 로데릭 · 방패 돌진: 다가오면 뛰어넘기 · 칼 공격은 앞에서 닿는 거리 밖으로
@@ -121,6 +121,8 @@ try {
         }
         // 발타 · 종 휘두르기 · 내려찍기: 닿는 거리 밖으로
         else if (e.def?.id === "gb_balta" && /^(swing|slam)/.test(an) && front && ad < 250) go(-dir);
+        // 아란 · 다리 찌르기: 닿는 거리 밖으로
+        else if (e.def?.id === "gb_aran" && /^stab/.test(an) && front && ad < 215) go(-dir);
         // 펜 · 후려치기: 물러나기
         else if (e.def?.id === "gb_fen" && /^sweep/.test(an) && front && ad < 150) go(-dir);
         // 창 뿌리기: 가까우면 바짝 붙고, 멀면 250px 밖으로
@@ -151,7 +153,7 @@ try {
         else if (/^stomp/.test(an) && front && ad < 140) (fz.teleT ?? 0) < 0.3 && (h.jump = !0);
         else if (busy && ad < 90) go(-dir);
         else if (kn) knotGo();
-        else if (ad > half + 20) { const nx = p.cx + dir * 24; (sc._foeZones ?? []).some((z) => z.t > 0 && Math.abs(nx - z.x) < z.w / 2 + 12 && Math.abs(p.body.y - z.y) < 30) || go(dir); }
+        else if (ad > half + 20) { const nx = p.cx + dir * 24; [...(sc._foeZones ?? []), ...(sc._bossHaz ?? [])].some((z) => z.t > 0 && Math.abs(nx - z.x) < z.w / 2 + 12 && Math.abs(p.body.y - z.y) < 30) || go(dir); }
         !kn && ad < half + 34 && !busy && !(e.def?.id === "gb_ire" && (/^guard/.test(an) || fz.mem?.guard)) && (h.attackHeld = !0);
         kn || (p.facing = dir);
       } else {
@@ -184,7 +186,7 @@ try {
       // 공격 한 번에 한 번만 센다 (지금 진행 중인 공격 = 마지막으로 쓴 것)
       const u = D.e?.fz?.mem.used ?? [], key = u.length + ":" + u.at(-1);
       (S?.melee !== !1 || S.attacker) && R.hitKeys.add(key);
-      (S?.melee === !1 || ${process.env.LOGM ? 1 : 0}) && (R.log ??= []).length < 40 && R.log.push([an, Math.round(p.cx - (S.srcX ?? 0)), Math.round(D.e.cx - p.cx), Math.round(p.body.y - D.e.body.y), (D.e.fz?.mem.used ?? []).slice(-2).join("/"), +(sc.time.now / 1000 - (D.e.fz?.teleAt ?? 0)).toFixed(2), p.body.onGround ? "g" : "air", Math.round(p.body.vx), ${process.env.STK ? 1 : 0} ? new Error().stack.split(String.fromCharCode(10)).slice(2, 6).map((l) => l.split("/").pop().split("?")[0] + ":" + l.split(":").slice(-2, -1)).join(">") : ""].join(" "));
+      D.e && (S?.melee === !1 || ${process.env.LOGM ? 1 : 0}) && (R.log ??= []).length < 40 && R.log.push([an, Math.round(p.cx - (S.srcX ?? 0)), Math.round(D.e.cx - p.cx), Math.round(p.body.y - D.e.body.y), (D.e.fz?.mem.used ?? []).slice(-2).join("/"), +(sc.time.now / 1000 - (D.e.fz?.teleAt ?? 0)).toFixed(2), p.body.onGround ? "g" : "air", Math.round(p.body.vx), ${process.env.STK ? 1 : 0} ? new Error().stack.split(String.fromCharCode(10)).slice(2, 6).map((l) => l.split("/").pop().split("?")[0] + ":" + l.split(":").slice(-2, -1)).join(">") : ""].join(" "));
       this.hp = this.maxHp;
     };
     return JSON.stringify({ pmax: p.maxHp, atk: Math.round(p.stats.atk), room: ${JSON.stringify(b)} });

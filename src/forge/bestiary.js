@@ -577,6 +577,9 @@ export const BESTIARY = {
 export const ZONE_BOSSES = [
   { id: "gb_harr", name: "늙은 엄니 하르", tpl: "scorpion", hp: 48, zone: "g1_0", type: "보스", pattern: "돌진해 돌담에 박힘 · 흙 뒤집기 · 몸 떨어 창 뿌리기 · 뒷발. 2단계는 불붙은 들판" },
   { id: "gb_eik", name: "이끼뿔 에이크", tpl: "scorpion", hp: 48, zone: "gm1_0", type: "보스", pattern: "뿔 쓸기 · 뛰어 찍기 · 덩굴 채찍 · 꽃가루 숨. 덩굴 발판이 자라고 시듦, 3단계에 뿔이 부러져 빨라짐" },
+  { id: "gb_nok", name: "뿌리 악어 노크", tpl: "scorpion", hp: 48, zone: "gm2_1", type: "보스", pattern: "솟구침 · 물기 돌진 · 죽음 굴리기 · 꼬리. 밀물엔 물속에 숨고 썰물엔 걸어 다님, 굴리고 나면 뒤집혀 배가 드러남" },
+  { id: "gb_amor", name: "모래지기 아모르", tpl: "scorpion", hp: 48, zone: "g2_1", type: "보스", pattern: "모래 칼 · 느린 모래 · 되감기(방금 공격을 그 자리에서 다시). 모래시계를 뒤집을 때마다 모래 더미가 반대쪽으로 쏟아짐" },
+  { id: "gb_aran", name: "거미 여왕 아란", tpl: "scorpion", hp: 48, zone: "gm1_2", type: "보스", pattern: "다리 찌르기 · 실 뭉치 · 매달려 덮치기 · 알 낳기. 매달린 동안 실 매듭을 끊으면 떨어져 뒤집힘" },
   { id: "gb_fen", name: "안개 어미 펜", tpl: "scorpion", hp: 48, zone: "gm2_2", type: "보스", pattern: "안개 물기 · 후려치기 · 덮치기 · 울음(새끼 부르기). 종을 치면 안개가 걷힘, 종은 셋뿐" },
   { id: "gb_ire", name: "거울 기사 이레", tpl: "scorpion", hp: 48, zone: "g2_2", type: "보스", pattern: "내가 든 무기 계열의 세 번 치기 · 반사 · 조각 비. 거울마다 비친 모습이 걸어 나옴, 거울을 깨면 분신이 줄지만 바닥에 조각이 남음" },
   { id: "gb_zahar", name: "세 그림자 자하르", tpl: "scorpion", hp: 48, zone: "g2_m1", type: "보스", pattern: "순간 베기 · 교차 돌진 · 모래 벽. 모래 분신 둘과 함께 나옴, 진짜만 발자국이 남음, 3단계에 하나로 합쳐짐" },

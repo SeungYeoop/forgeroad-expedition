@@ -117,9 +117,9 @@ export function lock(sc) {
   if (!S || S.locked) return;
   S.locked = !0;
   sc.bossLock = { zone: S.key };
-  // 방 안에 들어와 있던 다른 적은 치운다 (보스와 둘만 남는다)
+  // 방 안에 들어와 있던 다른 적은 치운다 (보스와 둘만 남는다) · 보스 방 장치(gb_*: 종 · 거울 · 실 매듭 …)는 남긴다
   const b = S.rm.b, ox = S.ox ?? 0;
-  for (const e of sc.enemies ?? []) !e.dead && !e.isBoss && e.cx > ox + b.x0 - 20 && e.cx < ox + b.x1 + 20 && Math.abs(e.body.y - b.y) < b.h + 40 && e.remove();
+  for (const e of sc.enemies ?? []) !e.dead && !e.isBoss && !/^gb_/.test(e.def?.id ?? "") && e.cx > ox + b.x0 - 20 && e.cx < ox + b.x1 + 20 && Math.abs(e.body.y - b.y) < b.h + 40 && e.remove();
   sc.enemies && (sc.enemies = sc.enemies.filter((e) => !e.removed));
   for (const d of S.doors) sc.tweens.add({ targets: d, open: 0, duration: 320, ease: "Quad.easeIn", onComplete: () => (sc.cameras.main.shake(140, 0.004), R?.j.play("thud")) });
   R?.j.play("block");

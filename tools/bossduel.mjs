@@ -40,9 +40,16 @@ try {
   await ev(`(() => { window.__FG.travel(window.__run, ${JSON.stringify(zid)}, "L"); return 1; })()`);
   for (let i = 0; i < 600; i++) { await sleep(250); await ev(PUMP); if (await ev("!window.__run.frLoad")) break; }
   await sleep(2500);
-  const b = JSON.parse(await ev(`(async () => { const s = window.__run, w = s.world, N = await import("/src/forge/natgen.js"), Z = await import("/src/forge/zones.js"), z = Z.ZONES.find((q) => q.id === ${JSON.stringify(zid)});
+  // 하늘 구역은 로딩이 길다: 방이 주인공 근처(구역 안)에 잡힐 때까지 기다림
+  let b = null;
+  for (let k = 0; k < 120; k++) {
+    b = JSON.parse(await ev(`(async () => { const s = window.__run, w = s.world, N = await import("/src/forge/natgen.js"), Z = await import("/src/forge/zones.js"), z = Z.ZONES.find((q) => q.id === ${JSON.stringify(zid)});
     const P = N.planOf(z, { seed: w.gen.seed, Ft: 528, up: Z.upChunk(z), down: Z.downChunk(z) }); const ox = w.lx(z.c0 * 32);
     return JSON.stringify(P.boss ? { x0: P.boss.x0 + ox, x1: P.boss.x1 + ox, y: P.boss.y, a: P.boss.a + ox, yA: P.boss.yA } : null); })()`));
+    const px = +(await ev("window.__run.player.body.x"));
+    if (!b || Math.abs(b.x0 - px) < 30000) break;
+    await sleep(500); await ev(PUMP);
+  }
   if (!b) throw new Error("방 없음");
   // 봇 · 기록 설치 (게임 고리를 재우고 장면 갱신만 직접 돌린다)
   console.log("setup", await ev(`(() => {
@@ -78,7 +85,7 @@ try {
         const busy = (fz.teleT ?? 0) > 0 || Math.abs(e.body.vx) > 200 || /^(scrape|charge|digW|dig|shakeW|shake|kickW|kick|stomp|skid|sweep|leap|land|vine|pollen|pinch|side|wash|bubble|whip|stab|seed|squeeze|tunW|bite|cut|late|bash|crash|throw|catch|swing|slam|ring|pull|lunge|spin|tail|burst|dive|(sw|gr|sp|bw)[123W]$|tongue|sting|pinch_?|rise)/.test(an);
         // 공격마다 피하는 길 (사람이 예고를 보고 고르는 것): 창 뿌리기 = 붙기 · 흙 뒤집기 = 물러나기 · 뒷발 = 앞으로 · 짓밟기 = 뛰기
         const zn = [...(sc._foeZones ?? []), ...(sc._bossHaz ?? [])].find((z) => z.t > 0 && Math.abs(p.cx - z.x) < z.w / 2 + 16 && Math.abs(p.body.y - z.y) < 30);
-        const now = sc.time.now / 1000, wn = (sc._bossWarn ?? []).find((q) => now < q.t1 && now > q.t0 - 1 && Math.abs(p.cx - q.x) < q.w / 2 + 14);
+        const now = sc.time.now / 1000, wn = (sc._bossWarn ?? []).find((q) => q.w > 34 && now < q.t1 && now > q.t0 - 1 && Math.abs(p.cx - q.x) < q.w / 2 + 14); /* 좁은 표시(34 이하)는 뛰어넘기 신호 */
         const front = dx * e.facing < 0; let zc = null;
         // 떨어지는 덩이·조각: 착지점을 읽고 그 자리를 비킨다 (사람이 눈으로 보고 하는 것)
         let land = null;
@@ -101,7 +108,6 @@ try {
         else if (/^grab$/.test(an) && e.body.vx * dx < 0 && ad < 170 && Math.abs(e.body.y - p.body.y) < 50) h.jump = !0;
         else if (safe) { Math.abs(p.cx - safe.x) > 10 && go(safe.x > p.cx ? 1 : -1); safe.y != null && p.body.y > safe.y + 4 && Math.abs(p.cx - safe.x) < 70 && p.body.onGround && (h.jump = !0); }
         // 늪할멈 · 두꺼비 혀: 혀가 튀어나오는 순간 뛰어넘기
-        else if (e.def?.id === "gb_bog" && /^tongueW/.test(an) && front && ad < 280 && (fz.teleT ?? 0) < 0.16) h.jump = !0;
         else if (land !== null) go(p.cx >= land ? 1 : -1);
         else if (zn || wn) { const q = wn ?? zn; /* 큰 공격 예고가 장판보다 먼저 */ go(p.cx >= q.x ? 1 : -1); }
         // 돌진: 다가오면 뛰어넘는다 (판정 높이 56px · 점프 83px)
@@ -145,8 +151,6 @@ try {
         else if (e.def?.id === "gb_nok" && /^(lunge|spin)$/.test(an) && e.body.vx * dir < 0 && ad < half + 140) h.jump = !0;
         else if (e.def?.id === "gb_nok" && /^tail/.test(an) && !front && ad < 220) go(-dir);
         else if (e.def?.id === "gb_fen" && /^bite$/.test(an) && e.body.vx * dir < 0 && ad < half + 140) h.jump = !0;
-        /* 늪할멈 · 혀 낚아채기: 낮게 튀어나오니 예고 끝에 뛰어넘기 */
-        else if (e.def?.id === "gb_bog" && /tongueW$/.test(an) && (fz.teleT ?? 0) < 0.22 && front && ad < 340) p.body.onGround && (h.jump = !0);
         else if (/^bite/.test(an) && front && ad < 130) go(-dir);
         // 에이크 · 뿔 쓸기: 앞에서 가까우면 휘두르는 순간 뛴다
         else if (/^sweep/.test(an) && front && ad < 190) (an === "sweep" || (fz.teleT ?? 0) < 0.22) && (h.jump = !0);

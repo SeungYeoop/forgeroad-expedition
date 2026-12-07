@@ -60,7 +60,7 @@ try {
     sc.readInput = function () {
       sc.__origRI.call(this);
       const h = this.inp, e = D.e;
-      h.left = h.right = !1; h.attackHeld = h.attack = !1; h.dash = h.jump = !1; h.special = !1; h.skills = [!1, !1, !1, !1]; h.interact = !1;
+      h.left = h.right = !1; h.attackHeld = h.attack = !1; h.dash = h.jump = !1; h.jumpHeld = (D.jhT ?? 0) > sc.time.now; /* 높이 뛸 때만 누르고 있기 */ h.special = !1; h.skills = [!1, !1, !1, !1]; h.interact = !1;
       if (!e || e.dead || !D.mode || sc.bossIntro) return;
       const dx = e.cx - p.cx, ad = Math.abs(dx), dir = Math.sign(dx) || 1, half = (e.body.w ?? 60) / 2;
       // 가려는데 막혀 있으면(돌담 등) 뛰어넘는다
@@ -106,7 +106,7 @@ try {
         // 세이르 · 돌풍: 바람날이 다 지나갈 때까지 제자리 (넘으며 다가가면 다음 날에 내려앉는다)
         else if (/^gust|^roll|^wash/.test(an)) 0;
         else if (/^grab$/.test(an) && e.body.vx * dx < 0 && ad < 170 && Math.abs(e.body.y - p.body.y) < 50) h.jump = !0;
-        else if (safe) { Math.abs(p.cx - safe.x) > 10 && go(safe.x > p.cx ? 1 : -1); safe.y != null && p.body.y > safe.y + 4 && Math.abs(p.cx - safe.x) < 70 && p.body.onGround && (h.jump = !0); }
+        else if (safe) { const sdx = safe.x - p.cx, low = safe.y != null && p.body.y > safe.y + 4; /* 발판 바로 밑이면 옆으로 비켰다가 비스듬히 뛰어오름 (밑에서는 머리가 막힘) */ if (low && p.body.onGround && Math.abs(sdx) < 34) go(sdx > 0 ? -1 : 1); else { Math.abs(sdx) > 10 && go(sdx > 0 ? 1 : -1); low && Math.abs(sdx) < 70 && (p.body.onGround ? ((h.jump = !0), (D.jhT = sc.time.now + 350)) : p.body.vy > -60 && !D.dj && ((h.jump = !0), (D.dj = 1), (D.jhT = sc.time.now + 350))); } p.body.onGround && (D.dj = 0); }
         // 늪할멈 · 두꺼비 혀: 혀가 튀어나오는 순간 뛰어넘기
         else if (land !== null) go(p.cx >= land ? 1 : -1);
         else if (zn || wn) { const q = wn ?? zn; /* 큰 공격 예고가 장판보다 먼저 */ let g = p.cx >= q.x ? 1 : -1; const rb = sc._br?.rm?.b, rox = sc._br?.ox ?? 0; /* 벽 쪽이 막혔으면 반대로 (보스 밑을 지나) */ rb && (g > 0 ? q.x + q.w / 2 + 20 > rox + rb.x1 : q.x - q.w / 2 - 20 < rox + rb.x0) && (g = -g); go(g); }
@@ -192,7 +192,7 @@ try {
       // 공격 한 번에 한 번만 센다 (지금 진행 중인 공격 = 마지막으로 쓴 것)
       const u = D.e?.fz?.mem.used ?? [], key = u.length + ":" + u.at(-1);
       (S?.melee !== !1 || S.attacker) && R.hitKeys.add(key);
-      D.e && (S?.melee === !1 || ${process.env.LOGM ? 1 : 0}) && (R.log ??= []).length < 40 && R.log.push([an, Math.round(p.cx - (S.srcX ?? 0)), Math.round(D.e.cx - p.cx), Math.round(p.body.y - D.e.body.y), (D.e.fz?.mem.used ?? []).slice(-2).join("/"), +(sc.time.now / 1000 - (D.e.fz?.teleAt ?? 0)).toFixed(2), p.body.onGround ? "g" : "air", Math.round(p.body.vx), ${process.env.STK ? 1 : 0} ? new Error().stack.split(String.fromCharCode(10)).slice(2, 6).map((l) => l.split("/").pop().split("?")[0] + ":" + l.split(":").slice(-2, -1)).join(">") : ""].join(" "));
+      D.e && (S?.melee === !1 || ${process.env.LOGM ? 1 : 0}) && (R.log ??= []).length < 40 && R.log.push([an + (sc._bossSafe ? '@S' + Math.round(sc._bossSafe.x - p.cx) + '/' + Math.round(p.body.y - (sc._bossSafe.y ?? p.body.y)) : ''), Math.round(p.cx - (S.srcX ?? 0)), Math.round(D.e.cx - p.cx), Math.round(p.body.y - D.e.body.y), (D.e.fz?.mem.used ?? []).slice(-2).join("/"), +(sc.time.now / 1000 - (D.e.fz?.teleAt ?? 0)).toFixed(2), p.body.onGround ? "g" : "air", Math.round(p.body.vx), ${process.env.STK ? 1 : 0} ? new Error().stack.split(String.fromCharCode(10)).slice(2, 6).map((l) => l.split("/").pop().split("?")[0] + ":" + l.split(":").slice(-2, -1)).join(">") : ""].join(" "));
       this.hp = this.maxHp;
     };
     return JSON.stringify({ pmax: p.maxHp, atk: Math.round(p.stats.atk), room: ${JSON.stringify(b)} });
@@ -226,7 +226,7 @@ try {
     let k = 0, lastX = p.cx, still = 0;
     for (; k < ${maxSec} * 60 && !e.dead && D.rec.taken < 100; k++) {
       step();
-      ${process.env.TRACE ? "k % 30 === 0 && tr.push((e.fz?.anim?.name ?? '-') + ':' + Math.round(e.cx - p.cx) + ':w' + (e.fz?.wait ?? 0).toFixed(1) + ':c' + ((e.fz?.mem.charge ?? 0) - e.life).toFixed(1) + ':g' + (e.body.onGround ? 1 : 0) + ':x' + Math.round(e.cx) + ':px' + Math.round(p.cx) + ':dy' + Math.round(e.body.y - p.body.y) + ':bh' + Math.round(e.body.h) + ':st' + (e.stunT ?? 0).toFixed(1) + ':' + Math.round(e.hp / e.maxHp * 100) + ':' + Math.round(D.rec.taken) + ':k' + (sc._bossKnots ?? []).map((q) => Math.round(q.x - p.cx) + '/' + Math.round(p.body.y - q.y)).join(',') + ':d' + (sc._dbg ?? ''));" : ""}
+      ${process.env.TRACE ? "k % 30 === 0 && tr.push((e.fz?.anim?.name ?? '-') + ':' + (sc._bossSafe ? 'S' + Math.round(sc._bossSafe.x - p.cx) + '/' + Math.round(p.body.y - (sc._bossSafe.y ?? p.body.y)) + ':' : '') + Math.round(e.cx - p.cx) + ':w' + (e.fz?.wait ?? 0).toFixed(1) + ':c' + ((e.fz?.mem.charge ?? 0) - e.life).toFixed(1) + ':g' + (e.body.onGround ? 1 : 0) + ':x' + Math.round(e.cx) + ':px' + Math.round(p.cx) + ':dy' + Math.round(e.body.y - p.body.y) + ':bh' + Math.round(e.body.h) + ':st' + (e.stunT ?? 0).toFixed(1) + ':' + Math.round(e.hp / e.maxHp * 100) + ':' + Math.round(D.rec.taken) + ':k' + (sc._bossKnots ?? []).map((q) => Math.round(q.x - p.cx) + '/' + Math.round(p.body.y - q.y)).join(',') + ':d' + (sc._dbg ?? ''));" : ""}
       (p.cx < ${b.x0} - 30 || p.cx > ${b.x1} + 30 || e.cx < ${b.x0} - 30 || e.cx > ${b.x1} + 30 || p.body.y > ${b.y} + 40) && out.outside++;
     }
     const used = [...(e.fz?.mem.used ?? [])], hit = [...D.rec.hitKeys].map((s) => s.split(":")[1]);

@@ -577,6 +577,7 @@ export const BESTIARY = {
 export const ZONE_BOSSES = [
   { id: "gb_harr", name: "늙은 엄니 하르", tpl: "scorpion", hp: 48, zone: "g1_0", type: "보스", pattern: "돌진해 돌담에 박힘 · 흙 뒤집기 · 몸 떨어 창 뿌리기 · 뒷발. 2단계는 불붙은 들판" },
   { id: "gb_eik", name: "이끼뿔 에이크", tpl: "scorpion", hp: 48, zone: "gm1_0", type: "보스", pattern: "뿔 쓸기 · 뛰어 찍기 · 덩굴 채찍 · 꽃가루 숨. 덩굴 발판이 자라고 시듦, 3단계에 뿔이 부러져 빨라짐" },
+  { id: "gb_ire", name: "거울 기사 이레", tpl: "scorpion", hp: 48, zone: "g2_2", type: "보스", pattern: "내가 든 무기 계열의 세 번 치기 · 반사 · 조각 비. 거울마다 비친 모습이 걸어 나옴, 거울을 깨면 분신이 줄지만 바닥에 조각이 남음" },
   { id: "gb_zahar", name: "세 그림자 자하르", tpl: "scorpion", hp: 48, zone: "g2_m1", type: "보스", pattern: "순간 베기 · 교차 돌진 · 모래 벽. 모래 분신 둘과 함께 나옴, 진짜만 발자국이 남음, 3단계에 하나로 합쳐짐" },
   { id: "gb_rod", name: "빈 갑옷 로데릭", tpl: "scorpion", hp: 48, zone: "g2_m2", type: "보스", pattern: "대검 3연베기 · 방패 돌진 · 늦은 찍기 · 투구 던지기. 벽을 들이받으면 샹들리에가 떨어짐, 2단계 쇠창살 · 3단계 투구가 따로 싸움" },
   { id: "gb_balta", name: "종지기 발타", tpl: "scorpion", hp: 48, zone: "gm1_m2", type: "보스", pattern: "종 휘두르기 · 내려찍기 · 울림 파동 · 사슬 당기기. 울림은 돌기둥 뒤에서만 피함, 기둥은 울릴 때마다 금이 가고 천장 종이 떨어짐" },

@@ -116,7 +116,8 @@ try {
         else if (e.def?.id === "gb_ire" && fz.mem?.reach && front && ad < fz.mem.reach) {
           // 벽에 몰렸으면 구르기로 이레를 지나 등 뒤로 (사람이 하는 것)
           const rb = sc._br?.rm?.b, rox = sc._br?.ox ?? 0, back = rb ? (dir > 0 ? p.cx - (rox + rb.x0) : rox + rb.x1 - p.cx) : 999;
-          back < 70 ? (go(dir), D.dodge(dir)) : (go(-dir), (fz.teleT ?? 0) > 0 && (fz.teleT ?? 0) < 0.12 && ad < 160 && D.dodge(-dir));
+          const tt = fz.teleT ?? 0;
+          back < 160 ? ((fz.mem.fin && tt > 0 && ad < 200) || (tt > 0 && tt < 0.12 && ad < 160) ? (go(dir), D.dodge(dir)) : back < 50 ? 0 : go(-dir)) : (go(-dir), tt > 0 && tt < 0.12 && ad < 160 && D.dodge(-dir));
         }
         // 발타 · 종 휘두르기 · 내려찍기: 닿는 거리 밖으로
         else if (e.def?.id === "gb_balta" && /^(swing|slam)/.test(an) && front && ad < 250) go(-dir);
@@ -266,7 +267,7 @@ try {
       sec: [+avg(R.filter((r) => r.won).map((r) => r.sec)).toFixed(1), pct(R.map((r) => r.sec), 0.1), pct(R.map((r) => r.sec), 0.9)],
       taken: [+avg(R.map((r) => r.taken)).toFixed(1), +pct(R.map((r) => r.taken), 0.1).toFixed(1), +pct(R.map((r) => r.taken), 0.9).toFixed(1)],
       per, out: R.reduce((a, r) => a + r.out, 0),
-      by: Object.fromEntries(Object.entries(R.reduce((o, r) => { for (const [k, v] of Object.entries(r.by ?? {})) o[k] = (o[k] ?? 0) + v / R.length; return o; }, {})).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([k, v]) => [k, +v.toFixed(1)])),
+      by: Object.fromEntries(Object.entries(R.reduce((o, r) => { for (const [k0, v] of Object.entries(r.by ?? {})) { const k = k0.replace(/@[-0-9]+,?[-0-9]*/, ""); o[k] = (o[k] ?? 0) + v / R.length; } return o; }, {})).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([k, v]) => [k, +v.toFixed(1)])),
     };
     out[mode] = s;
     console.log(mode, JSON.stringify(s));

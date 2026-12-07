@@ -121,6 +121,9 @@ for (const m of ZONE_BOSSES) FR_ELITES.push({ id: m.id, name: m.name, tpl: m.tpl
 FR_MONSTERS.push({ id: "gb_edaknot", name: "뿌리 매듭", tpl: "hound", sprite: "hound", tint: 0xffffff, amt: 0, hp: 6, weak: null, resist: null, region: 0, page: -1, pattern: "끊으면 에다의 심장이 드러남", drop: null, type: "근접" });
 // 보스 방 장치 (명단에는 없다)
 FR_MONSTERS.push({ id: "gb_zaharecho", name: "모래 분신", tpl: "hound", sprite: "hound", tint: 0xffffff, amt: 0, hp: 6, weak: null, resist: null, region: 0, page: -1, pattern: "한 대 맞으면 모래로 흩어짐", drop: null, type: "근접" });
+// 보스 방 장치 (명단에는 없다)
+FR_MONSTERS.push({ id: "gb_iremirror", name: "선 거울", tpl: "hound", sprite: "hound", tint: 0xffffff, amt: 0, hp: 6, weak: null, resist: null, region: 0, page: -1, pattern: "깨면 분신이 안 나오지만 바닥에 조각이 깔림", drop: null, type: "근접" });
+FR_MONSTERS.push({ id: "gb_ireecho", name: "비친 모습", tpl: "hound", sprite: "hound", tint: 0xffffff, amt: 0, hp: 6, weak: null, resist: null, region: 0, page: -1, pattern: "거울에서 걸어 나와 한 번 베고 스러짐", drop: null, type: "근접" });
 // 갈라져 나오는 꼬마 슬라임 (명단에는 없다)
 FR_MONSTERS.push({ id: "gm_slime_mini", name: "꼬마 슬라임", tpl: "hound", sprite: "hound", tint: 0xffffff, amt: 0, hp: 4, weak: null, resist: null, region: 0, page: -1, pattern: "작고 빠른 박치기", drop: null, type: "근접" });
 

@@ -22,6 +22,7 @@ export { UK };
 import "./foes/rg0.js";
 import "./foes/rharr.js";
 import "./foes/reik.js";
+import "./foes/rire.js";
 import "./foes/rzahar.js";
 import "./foes/rrod.js";
 import "./foes/rbalta.js";

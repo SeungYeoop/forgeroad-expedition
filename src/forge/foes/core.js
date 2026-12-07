@@ -470,6 +470,8 @@ export function updateZones(host, dt) {
       !p.dead && p.body.onGround && Math.abs(p.cx - z.x) < z.w / 2 && Math.abs(p.body.y - z.y) < 10 && host.surfaceFlags && (host.surfaceFlags.ice = !0);
     } else if (!p.dead && z.cd <= 0 && Math.abs(p.cx - z.x) < z.w / 2 + 4 && Math.abs(p.body.y - z.y) < 14) {
       z.cd = 0.5;
+      // 피해 없는 장판(배율 0): 상태만 건다 (맞은 판정·최소 피해 없이)
+      if (!(z.mult > 0)) { z.st && p.statuses?.apply(z.st, 0); z.t <= 0 && zs.splice(i, 1); continue; }
       host.hurtPlayer({ dmg: z.atk * z.mult, element: z.el, status: z.st, knock: 0.3, dir: p.cx < z.x ? -1 : 1, melee: !1, srcX: z.x });
     }
     z.t <= 0 && zs.splice(i, 1);

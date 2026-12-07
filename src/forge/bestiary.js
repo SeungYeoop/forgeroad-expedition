@@ -577,6 +577,7 @@ export const BESTIARY = {
 export const ZONE_BOSSES = [
   { id: "gb_harr", name: "늙은 엄니 하르", tpl: "scorpion", hp: 48, zone: "g1_0", type: "보스", pattern: "돌진해 돌담에 박힘 · 흙 뒤집기 · 몸 떨어 창 뿌리기 · 뒷발. 2단계는 불붙은 들판" },
   { id: "gb_eik", name: "이끼뿔 에이크", tpl: "scorpion", hp: 48, zone: "gm1_0", type: "보스", pattern: "뿔 쓸기 · 뛰어 찍기 · 덩굴 채찍 · 꽃가루 숨. 덩굴 발판이 자라고 시듦, 3단계에 뿔이 부러져 빨라짐" },
+  { id: "gb_lumen", name: "빛먹는 나방 루멘", tpl: "scorpion", hp: 48, zone: "g0_m2", type: "보스", pattern: "가루 기둥 · 날개 베기 · 빛 빨기. 빛꽃 봉오리를 치면 꽃이 켜져 루멘이 내려앉아 빪, 꽃은 단계마다 줄어듦" },
   { id: "gb_irsa", name: "늪구름 뱀 이르사", tpl: "scorpion", hp: 48, zone: "gm2_m1", type: "보스", pattern: "꿰뚫기 · 섬 조이기 · 독비 · 물기. 감긴 섬은 부서짐, 섬은 단계마다 다시 떠오름" },
   { id: "gb_siana", name: "유리 전갈 시아나", tpl: "scorpion", hp: 48, zone: "g2_0", type: "보스", pattern: "집게 · 꼬리 찌르기 · 모래 속 이동 · 빛 꺾기. 솟은 자리는 모래가 꺼지고, 유리 기둥이 햇빛을 꺾어 바닥을 훑음" },
   { id: "gb_maw", name: "등불 삼킨 자", tpl: "scorpion", hp: 48, zone: "g0_2", type: "보스", pattern: "삼키기 · 어둠 물기 · 꼬리. 화로 넷을 켜야 방이 보이고 잘 다침, 아귀가 켜진 화로의 불을 삼킴" },

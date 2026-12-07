@@ -577,6 +577,8 @@ export const BESTIARY = {
 export const ZONE_BOSSES = [
   { id: "gb_harr", name: "늙은 엄니 하르", tpl: "scorpion", hp: 48, zone: "g1_0", type: "보스", pattern: "돌진해 돌담에 박힘 · 흙 뒤집기 · 몸 떨어 창 뿌리기 · 뒷발. 2단계는 불붙은 들판" },
   { id: "gb_eik", name: "이끼뿔 에이크", tpl: "scorpion", hp: 48, zone: "gm1_0", type: "보스", pattern: "뿔 쓸기 · 뛰어 찍기 · 덩굴 채찍 · 꽃가루 숨. 덩굴 발판이 자라고 시듦, 3단계에 뿔이 부러져 빨라짐" },
+  { id: "gb_rod", name: "빈 갑옷 로데릭", tpl: "scorpion", hp: 48, zone: "g2_m2", type: "보스", pattern: "대검 3연베기 · 방패 돌진 · 늦은 찍기 · 투구 던지기. 벽을 들이받으면 샹들리에가 떨어짐, 2단계 쇠창살 · 3단계 투구가 따로 싸움" },
+  { id: "gb_balta", name: "종지기 발타", tpl: "scorpion", hp: 48, zone: "gm1_m2", type: "보스", pattern: "종 휘두르기 · 내려찍기 · 울림 파동 · 사슬 당기기. 울림은 돌기둥 뒤에서만 피함, 기둥은 울릴 때마다 금이 가고 천장 종이 떨어짐" },
   { id: "gb_eda", name: "뿌리 어미 에다", tpl: "scorpion", hp: 48, zone: "gm1_1", type: "보스", pattern: "뿌리 찌르기 · 채찍 · 씨앗 · 조이기. 뿌리 매듭 셋을 끊으면 심장이 드러남, 단계마다 매듭 자리가 바뀜" },
   { id: "gb_volg", name: "종유 등딱지 볼그", tpl: "scorpion", hp: 48, zone: "g1_1", type: "보스", pattern: "집게 찍기 · 옆걸음 돌진 · 거품 · 물 휩쓸기. 벽을 들이받으면 종유석이 떨어져 등딱지를 깸, 2단계는 물이 허리까지" },
   { id: "gb_grim", name: "쇠먹는 그륌", tpl: "scorpion", hp: 48, zone: "g0_1", type: "보스", pattern: "땅에서 솟기 · 광석 뱉기 · 벽 파고 돌진. 광차를 밀어 부딪히면 광석 껍질이 깨짐" },

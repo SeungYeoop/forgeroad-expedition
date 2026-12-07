@@ -145,6 +145,8 @@ try {
         else if (e.def?.id === "gb_nok" && /^(lunge|spin)$/.test(an) && e.body.vx * dir < 0 && ad < half + 140) h.jump = !0;
         else if (e.def?.id === "gb_nok" && /^tail/.test(an) && !front && ad < 220) go(-dir);
         else if (e.def?.id === "gb_fen" && /^bite$/.test(an) && e.body.vx * dir < 0 && ad < half + 140) h.jump = !0;
+        /* 늪할멈 · 혀 낚아채기: 낮게 튀어나오니 예고 끝에 뛰어넘기 */
+        else if (e.def?.id === "gb_bog" && /tongueW$/.test(an) && (fz.teleT ?? 0) < 0.22 && front && ad < 340) p.body.onGround && (h.jump = !0);
         else if (/^bite/.test(an) && front && ad < 130) go(-dir);
         // 에이크 · 뿔 쓸기: 앞에서 가까우면 휘두르는 순간 뛴다
         else if (/^sweep/.test(an) && front && ad < 190) (an === "sweep" || (fz.teleT ?? 0) < 0.22) && (h.jump = !0);

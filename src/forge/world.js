@@ -128,6 +128,8 @@ FR_MONSTERS.push({ id: "gb_ireecho", name: "비친 모습", tpl: "hound", sprite
 FR_MONSTERS.push({ id: "gb_fenbell", name: "안개 종", tpl: "hound", sprite: "hound", tint: 0xffffff, amt: 0, hp: 6, weak: null, resist: null, region: 0, page: -1, pattern: "때리면 울려 안개가 걷힘", drop: null, type: "근접" });
 // 보스 방 장치 (명단에는 없다)
 FR_MONSTERS.push({ id: "gb_aransilk", name: "실 매듭", tpl: "hound", sprite: "hound", tint: 0xffffff, amt: 0, hp: 6, weak: null, resist: null, region: 0, page: -1, pattern: "끊으면 매달린 아란이 떨어짐", drop: null, type: "근접" });
+// 보스 방 장치 (명단에는 없다)
+FR_MONSTERS.push({ id: "gb_mawbrazier", name: "꺼진 화로", tpl: "hound", sprite: "hound", tint: 0xffffff, amt: 0, hp: 6, weak: null, resist: null, region: 0, page: -1, pattern: "치면 불이 붙어 방이 밝아짐", drop: null, type: "근접" });
 // 갈라져 나오는 꼬마 슬라임 (명단에는 없다)
 FR_MONSTERS.push({ id: "gm_slime_mini", name: "꼬마 슬라임", tpl: "hound", sprite: "hound", tint: 0xffffff, amt: 0, hp: 4, weak: null, resist: null, region: 0, page: -1, pattern: "작고 빠른 박치기", drop: null, type: "근접" });
 

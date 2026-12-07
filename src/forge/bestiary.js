@@ -577,6 +577,8 @@ export const BESTIARY = {
 export const ZONE_BOSSES = [
   { id: "gb_harr", name: "늙은 엄니 하르", tpl: "scorpion", hp: 48, zone: "g1_0", type: "보스", pattern: "돌진해 돌담에 박힘 · 흙 뒤집기 · 몸 떨어 창 뿌리기 · 뒷발. 2단계는 불붙은 들판" },
   { id: "gb_eik", name: "이끼뿔 에이크", tpl: "scorpion", hp: 48, zone: "gm1_0", type: "보스", pattern: "뿔 쓸기 · 뛰어 찍기 · 덩굴 채찍 · 꽃가루 숨. 덩굴 발판이 자라고 시듦, 3단계에 뿔이 부러져 빨라짐" },
+  { id: "gb_siana", name: "유리 전갈 시아나", tpl: "scorpion", hp: 48, zone: "g2_0", type: "보스", pattern: "집게 · 꼬리 찌르기 · 모래 속 이동 · 빛 꺾기. 솟은 자리는 모래가 꺼지고, 유리 기둥이 햇빛을 꺾어 바닥을 훑음" },
+  { id: "gb_maw", name: "등불 삼킨 자", tpl: "scorpion", hp: 48, zone: "g0_2", type: "보스", pattern: "삼키기 · 어둠 물기 · 꼬리. 화로 넷을 켜야 방이 보이고 잘 다침, 아귀가 켜진 화로의 불을 삼킴" },
   { id: "gb_nok", name: "뿌리 악어 노크", tpl: "scorpion", hp: 48, zone: "gm2_1", type: "보스", pattern: "솟구침 · 물기 돌진 · 죽음 굴리기 · 꼬리. 밀물엔 물속에 숨고 썰물엔 걸어 다님, 굴리고 나면 뒤집혀 배가 드러남" },
   { id: "gb_amor", name: "모래지기 아모르", tpl: "scorpion", hp: 48, zone: "g2_1", type: "보스", pattern: "모래 칼 · 느린 모래 · 되감기(방금 공격을 그 자리에서 다시). 모래시계를 뒤집을 때마다 모래 더미가 반대쪽으로 쏟아짐" },
   { id: "gb_aran", name: "거미 여왕 아란", tpl: "scorpion", hp: 48, zone: "gm1_2", type: "보스", pattern: "다리 찌르기 · 실 뭉치 · 매달려 덮치기 · 알 낳기. 매달린 동안 실 매듭을 끊으면 떨어져 뒤집힘" },

@@ -79,7 +79,7 @@ try {
         // 공격마다 피하는 길 (사람이 예고를 보고 고르는 것): 창 뿌리기 = 붙기 · 흙 뒤집기 = 물러나기 · 뒷발 = 앞으로 · 짓밟기 = 뛰기
         const zn = (sc._foeZones ?? []).find((z) => z.t > 0 && Math.abs(p.cx - z.x) < z.w / 2 + 16 && Math.abs(p.body.y - z.y) < 30);
         const now = sc.time.now / 1000, wn = (sc._bossWarn ?? []).find((q) => now < q.t1 && now > q.t0 - 1 && Math.abs(p.cx - q.x) < q.w / 2 + 14);
-        const front = dx * e.facing < 0;
+        const front = dx * e.facing < 0; let zc = null;
         // 떨어지는 덩이·조각: 착지점을 읽고 그 자리를 비킨다 (사람이 눈으로 보고 하는 것)
         let land = null;
         for (const q of sc.projectiles.list) {
@@ -93,6 +93,9 @@ try {
         const blade = sc.projectiles.list.find((q) => q.active && q.owner === "enemy" && !(q.g > 0) && Math.abs(q.vx ?? 0) > 150 && (q.x - p.cx) * Math.sign(q.vx) < 0 && Math.abs(q.y - p.body.y) < 34 && (Math.abs(q.x - p.cx) - 18 - (q.radius ?? 6) * 1.5) / Math.max(60, Math.abs(q.vx) * 0.7, Math.abs(q.vx - p.body.vx)) < 0.2);
         const spk = (sc._bossWarn ?? []).find((q) => q.w <= 34 && Math.abs(p.cx - q.x) < 26 && q.t0 - now < 0.1 && q.t0 - now > -0.05);
         if ((blade || spk) && (p.body.onGround || Math.abs(p.body.vy) < 1)) (h.jump = !0), blade && (D.bladeT = sc.time.now + 700);
+        // 자하르 · 순간 베기(진짜 · 분신): 무릎 높이로 미끄러져 오니 예고 끝에 뛰어넘기 · 교차 돌진: 달려오면 뛰어넘기
+        else if (e.def?.id === "gb_zahar" && (zc = [e, ...(sc._br?.zahar?.echo ?? [])].find((k) => !k.dead && k.fz?.anim?.name === "cutW" && (k.fz.teleT ?? 0) < 0.1 && Math.abs(k.cx - p.cx) < 250 && (p.cx - k.cx) * (k.fz.mem?.cutDir ?? k.facing) > 0))) p.body.onGround && (h.jump = !0);
+        else if (e.def?.id === "gb_zahar" && /^dash/.test(an)) an === "dash" && e.body.vx * dx < 0 && ad < 140 ? p.body.onGround && (h.jump = !0) : an === "dashW" && ad < 120 && go(-dir);
         // 세이르 · 돌풍: 바람날이 다 지나갈 때까지 제자리 (넘으며 다가가면 다음 날에 내려앉는다)
         else if (/^gust|^roll|^wash/.test(an)) 0;
         else if (/^grab$/.test(an) && e.body.vx * dx < 0 && ad < 170 && Math.abs(e.body.y - p.body.y) < 50) h.jump = !0;
@@ -106,6 +109,9 @@ try {
         // 로데릭 · 방패 돌진: 다가오면 뛰어넘기 · 칼 공격은 앞에서 닿는 거리 밖으로
         else if (/^bash$/.test(an) && e.body.vx * dir < 0 && ad < half + 120) h.jump = !0;
         else if (/^(cut|late)/.test(an) && front && ad < 200) go(-dir);
+        // 자하르 · 모래 벽: 물결이 지나갈 때까지 제자리 (다가오면 위에서 뛰어넘음)
+        else if (e.def?.id === "gb_zahar" && /^wall/.test(an)) an === "wallW" && ad < 150 && go(-dir);
+        // 자하르 · 순간 베기(진짜 · 분신): 무릎 높이로 미끄러져 오니 예고 끝에 뛰어넘기
         // 이레 · 세 번 치기: 무기 꼴마다 닿는 거리 밖으로 · 반사 방패: 치지 않고 기다린다
         else if (e.def?.id === "gb_ire" && fz.mem?.reach && front && ad < fz.mem.reach) {
           // 벽에 몰렸으면 구르기로 이레를 지나 등 뒤로 (사람이 하는 것)
@@ -177,7 +183,7 @@ try {
       // 공격 한 번에 한 번만 센다 (지금 진행 중인 공격 = 마지막으로 쓴 것)
       const u = D.e?.fz?.mem.used ?? [], key = u.length + ":" + u.at(-1);
       (S?.melee !== !1 || S.attacker) && R.hitKeys.add(key);
-      (S?.melee === !1 || ${process.env.LOGM ? 1 : 0}) && (R.log ??= []).length < 40 && R.log.push([an, Math.round(p.cx - (S.srcX ?? 0)), Math.round(D.e.cx - p.cx), Math.round(p.body.y - D.e.body.y), (D.e.fz?.mem.used ?? []).slice(-2).join("/"), +(sc.time.now / 1000 - (D.e.fz?.teleAt ?? 0)).toFixed(2), p.body.onGround ? "g" : "air", Math.round(p.body.vx)].join(" "));
+      (S?.melee === !1 || ${process.env.LOGM ? 1 : 0}) && (R.log ??= []).length < 40 && R.log.push([an, Math.round(p.cx - (S.srcX ?? 0)), Math.round(D.e.cx - p.cx), Math.round(p.body.y - D.e.body.y), (D.e.fz?.mem.used ?? []).slice(-2).join("/"), +(sc.time.now / 1000 - (D.e.fz?.teleAt ?? 0)).toFixed(2), p.body.onGround ? "g" : "air", Math.round(p.body.vx), ${process.env.STK ? 1 : 0} ? new Error().stack.split(String.fromCharCode(10)).slice(2, 6).map((l) => l.split("/").pop().split("?")[0] + ":" + l.split(":").slice(-2, -1)).join(">") : ""].join(" "));
       this.hp = this.maxHp;
     };
     return JSON.stringify({ pmax: p.maxHp, atk: Math.round(p.stats.atk), room: ${JSON.stringify(b)} });
@@ -216,7 +222,7 @@ try {
     }
     const used = [...(e.fz?.mem.used ?? [])], hit = [...D.rec.hitKeys].map((s) => s.split(":")[1]);
     const hpLeft = e.dead ? 0 : e.hp / e.maxHp;
-    const res = { log: D.rec.log ?? [], hpLeft, won: e.dead || S.mode === "slow" || S.mode === "dying" || S.mode === "done", sec: +(k / 60).toFixed(1), taken: +D.rec.taken.toFixed(1), hp: +(e.hp / e.maxHp).toFixed(2), phase: S.phase, used, hit, by: D.rec.by, out: out.outside, tr: tr.join(" ") };
+    const res = { log: [...(D.rec.log ?? []), ...(sc._dbgL ?? []).splice(0)], hpLeft, won: e.dead || S.mode === "slow" || S.mode === "dying" || S.mode === "done", sec: +(k / 60).toFixed(1), taken: +D.rec.taken.toFixed(1), hp: +(e.hp / e.maxHp).toFixed(2), phase: S.phase, used, hit, by: D.rec.by, out: out.outside, tr: tr.join(" ") };
     D.mode = null; D.e = null;
     return JSON.stringify(res);
   })()`;

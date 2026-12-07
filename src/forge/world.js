@@ -119,6 +119,8 @@ for (const m of ALL_FOES) {
 for (const m of ZONE_BOSSES) FR_ELITES.push({ id: m.id, name: m.name, tpl: m.tpl, sprite: m.tpl, tint: 0xffffff, amt: 0, hp: m.hp, weak: null, resist: null, region: 0, page: -1, zone: m.zone, band: "ground", pattern: m.pattern, drop: null, type: m.type, scale: 1, tip: "", zboss: 1 });
 // 에다의 뿌리 매듭 (명단에는 없다)
 FR_MONSTERS.push({ id: "gb_edaknot", name: "뿌리 매듭", tpl: "hound", sprite: "hound", tint: 0xffffff, amt: 0, hp: 6, weak: null, resist: null, region: 0, page: -1, pattern: "끊으면 에다의 심장이 드러남", drop: null, type: "근접" });
+// 보스 방 장치 (명단에는 없다)
+FR_MONSTERS.push({ id: "gb_zaharecho", name: "모래 분신", tpl: "hound", sprite: "hound", tint: 0xffffff, amt: 0, hp: 6, weak: null, resist: null, region: 0, page: -1, pattern: "한 대 맞으면 모래로 흩어짐", drop: null, type: "근접" });
 // 갈라져 나오는 꼬마 슬라임 (명단에는 없다)
 FR_MONSTERS.push({ id: "gm_slime_mini", name: "꼬마 슬라임", tpl: "hound", sprite: "hound", tint: 0xffffff, amt: 0, hp: 4, weak: null, resist: null, region: 0, page: -1, pattern: "작고 빠른 박치기", drop: null, type: "근접" });
 

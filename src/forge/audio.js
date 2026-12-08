@@ -8,6 +8,7 @@ import { mulberry, makeWaves, makeNoise, makeIR, driveCurve, gainN, filt } from 
 import { Track, styleKey, STYLES } from "./audmusic.js";
 import { SFX, GAP, LVL } from "./audsfx.js";
 import { Ambience } from "./audamb.js";
+import { Sampler } from "./audsamp.js";
 
 const MUSIC_K = 0.5, SFX_K = 1.0, AMB_K = 1.5, LOOK = 0.3;
 
@@ -16,6 +17,7 @@ export class AudioEngine {
     this.ctx = null;
     this.sfxVol = 0.7;
     this.musicVol = 0.5;
+    this.ambVol = 0.7;
     this.last = {};
     this.tracks = [];
     this.track = null;
@@ -132,9 +134,12 @@ export class AudioEngine {
     const dg = g(0.7);
     this.drive.connect(dg);
     dg.connect(this.sfxIn);
-    // 환경음 버스
-    this.ambBus = g(this.sfxVol * AMB_K);
+    // 환경음 버스 (설정 "환경음" 크기)
+    this.ambBus = g(this.ambVol * AMB_K);
     this.ambBus.connect(this.master);
+    // 녹음 음원 재생층 (소리 계획 1단계) — 공통 묶음은 바로 불러옴
+    this.samp = new Sampler(this);
+    this.samp.load("core");
   }
   noiseSrc(t, end, buf = this.noiseM) {
     const s = this.ctx.createBufferSource();
@@ -153,16 +158,17 @@ export class AudioEngine {
     this.init();
     this.ctx && this.ctx.state === "suspended" && this.ctx.resume();
   }
-  setVolumes(m, s) {
+  setVolumes(m, s, a) {
     this.musicVol = m;
     this.sfxVol = s;
+    a != null && (this.ambVol = a);
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     this.musicBus.gain.setTargetAtTime(m * MUSIC_K, t, 0.05);
     this.sfxBus.gain.setTargetAtTime(s * SFX_K, t, 0.05);
     this.verbMV.gain.setTargetAtTime(m * MUSIC_K, t, 0.05);
     this.verbSV.gain.setTargetAtTime(s * SFX_K, t, 0.05);
-    this.ambBus.gain.setTargetAtTime(s * AMB_K, t, 0.05);
+    this.ambBus.gain.setTargetAtTime(this.ambVol * AMB_K, t, 0.05);
   }
   // 큰 효과음 때 음악을 잠깐 줄인다
   duck(amt, t, len) {
@@ -172,8 +178,13 @@ export class AudioEngine {
       p.setTargetAtTime(1, t + len, 0.35);
     }
   }
-  play(name, amt = 1, at) {
+  // at: 예약 시각(오프라인 렌더) 또는 위치 {x, y} (위치 소리)
+  play(name, amt = 1, at, pos) {
     if (!this.ctx || this.sfxVol <= 0) return;
+    if (at && typeof at === "object") (pos = at), (at = undefined);
+    // 녹음 음원이 있으면 그것으로, 아직 없거나 불러오는 중이면 합성음으로 대신
+    if (this.samp && this.samp.play(name, amt, at, pos)) return;
+    if (pos && this.samp && this.samp.known(name) && !SFX[name]) return;
     const fn = SFX[name];
     if (!fn) return;
     const now = this.ctx.currentTime;
@@ -236,6 +247,7 @@ export class AudioEngine {
       tr.scheduleUntil(Math.min(t1, tr.stopAt ?? 1e9), now);
       return true;
     });
+    this.samp && this.samp.tick(now);
     this.amb && this.amb.scheduleUntil(t1, now);
     this.cave && this.cave.scheduleUntil(t1, now);
     if (this.cave && this.space < 0.05 && !this.cave.dead) {

@@ -2179,6 +2179,12 @@ export function update(sc, dt) {
   DEV.update(sc, dt, devSrc(sc));
   BR.update(sc, dt, bossSrc(sc)); // ④ 보스 방 문 (devices가 dyn을 비운 뒤에 문을 넣는다)
   R.j.setSpace && R.j.setSpace(audioSpace(sc));
+  // 소리 1단계: 듣는 자리 = 카메라 가운데, 구역 음원 묶음
+  if (R.j.samp) {
+    const cm = sc.cameras.main, zv = cm.width / cm.zoom;
+    R.j.samp.setListener(cm.scrollX + zv / 2, cm.scrollY + cm.height / cm.zoom / 2, zv / 2);
+    R.j.samp.useZone("z_" + (zoneOfPlayer(sc)?.id ?? "none"));
+  }
   updateEnts(sc, dt);
   updatePickups(sc, dt);
   LOOK.update(sc, dt);

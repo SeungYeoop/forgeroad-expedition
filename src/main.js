@@ -7046,7 +7046,7 @@ function Ve() {
     lastSettledRun: null,
     pendingResult: null,
     recentRuns: [],
-    settings: { music: 0.5, sfx: 0.7, shake: !0, damageNumbers: !0, autoPause: !0, enemyHpBars: !0, foreground: !0, react: !0, shadows: !0 },
+    settings: { music: 0.5, sfx: 0.7, amb: 0.7, shake: !0, damageNumbers: !0, autoPause: !0, enemyHpBars: !0, foreground: !0, react: !0, shadows: !0 },
     tutorialDone: !1,
     achievements: [],
     fr: FG.saveDefaults(),
@@ -12922,13 +12922,19 @@ function $s(A) {
     {
       label: () => `배경음: ${Ts(S.music)}`,
       apply: () => {
-        ((S.music = Ss(S.music)), j.setVolumes(S.music, S.sfx), it.touch());
+        ((S.music = Ss(S.music)), j.setVolumes(S.music, S.sfx, S.amb ?? 0.7), it.touch());
       },
     },
     {
       label: () => `효과음: ${Ts(S.sfx)}`,
       apply: () => {
-        ((S.sfx = Ss(S.sfx)), j.setVolumes(S.music, S.sfx), it.touch(), j.play("coin"));
+        ((S.sfx = Ss(S.sfx)), j.setVolumes(S.music, S.sfx, S.amb ?? 0.7), it.touch(), j.play("coin"));
+      },
+    },
+    {
+      label: () => `환경음: ${Ts(S.amb ?? 0.7)}`,
+      apply: () => {
+        ((S.amb = Ss(S.amb ?? 0.7)), j.setVolumes(S.music, S.sfx, S.amb), it.touch());
       },
     },
     {
@@ -15063,7 +15069,7 @@ class pr extends zt.Scene {
       this.cameras.main.setBounds(0, 0, be, xt),
       this.cameras.main.startFollow(this.player.sprite, !0, 0.12, 0.12, 0, 60),
       this.cameras.main.fadeIn(500),
-      j.setVolumes(it.data.settings.music, it.data.settings.sfx),
+      j.setVolumes(it.data.settings.music, it.data.settings.sfx, it.data.settings.amb ?? 0.7),
       j.playMusic("hub", { root: 62, scale: [0, 2, 4, 5, 7, 9, 11], tempo: 92, wave: "triangle", mood: 9, hub: !0 }),
       FG.hubQuest(this),
       (window.__hub = this));
@@ -18084,7 +18090,7 @@ class Er extends zt.Scene {
               );
         }),
       this.evm.update(0),
-      j.setVolumes(it.data.settings.music, it.data.settings.sfx),
+      j.setVolumes(it.data.settings.music, it.data.settings.sfx, it.data.settings.amb ?? 0.7),
       (window.__run = this));
   }
   hud() {

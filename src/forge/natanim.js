@@ -198,15 +198,7 @@ export function update(sc, dt, src) {
     });
   }
   // ── 물 덮개: 캐릭터(깊이 20)·적보다 앞에 반투명 물빛 → 물에 들어가면 잠겨 보인다 ──
-  A.wg ??= sc.add.graphics().setDepth(22.5);
-  A.wg.clear();
-  for (const r of A.water) {
-    if (r.x1 < vx0 || r.x0 > vx1 || r.y1 < vy0 || r.y0 > vy1) continue;
-    const X = ox + r.x0, Wd = r.x1 - r.x0, Hd = r.y1 - r.y0;
-    A.wg.fillStyle(0x2f6fb8, 0.34).fillRect(X, r.y0 + 3, Wd, Hd - 3);
-    A.wg.fillStyle(0x7fc4f0, 0.35).fillRect(X, r.y0 + 2, Wd, 2);
-    A.wg.fillStyle(0x0c2448, 0.18).fillRect(X, r.y0 + Math.min(Hd, 26), Wd, Math.max(0, Hd - 26));
-  }
+  //   (⑤ 5-2) 덮개는 water.js가 수면 스프링 높이를 따라 그린다
   // ── 수면 반짝임 (흘러가는 밝은 줄) ──
   let nl = 0;
   for (const r of A.water) {

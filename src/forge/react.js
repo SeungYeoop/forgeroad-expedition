@@ -5,6 +5,7 @@
 //          지나감 · 공격 · 맞힘이 힘을 준다. 샹들리에 빛도 같이 흔들린다(natanim이 p._sx/_sy를 더함).
 //   설정 "살아 있는 풀 · 흔들림"을 끄면 풀은 없고 매단 것은 멈춰 있다(그림은 그대로).
 import { paintProp } from "./natprops.js";
+import * as WATER from "./water.js";
 let R = null;
 export const bindReact = (r) => (R = r);
 export const reactOn = () => R?.it?.data?.settings?.react !== false;
@@ -94,6 +95,7 @@ function hookWeapon(sc) {
   };
 }
 function clear(S) {
+  WATER.clear(S.water), (S.water = null);
   for (const o of S.imgs) o.destroy();
   for (const q of S.swings) q.img?.destroy();
   S.imgs = [], S.swings = [], S.tufts.clear(), S.cols.clear();
@@ -105,6 +107,7 @@ function build(S, sc, src) {
   S.dens = GRASS[z?.id] ?? 0;
   S.wind = WIND[z?.id] ?? (S.dens ? 0.3 : 0.12);
   S.gtex = S.dens ? tuftTex(sc, z.id, pal) : null;
+  S.water = WATER.build(sc, src.P, src.ox); // ⑤ 5-2 물
   for (const p of src.P.props ?? []) {
     if (!swingProp(p)) continue;
     const [key, D] = propTex(sc, p, pal);
@@ -219,6 +222,8 @@ export function update(sc, dt, src) {
     const d = q.L / 0.6 * 0.78;
     q.p._sx = -d * Math.sin(q.th), q.p._sy = d * (Math.cos(q.th) - 1);
   }
+  // ── 물 (5-2) ──
+  S.water && WATER.update(S.water, sc, dt, on, sc._na?.lights);
   // ── 긴 풀 ──
   let n = 0;
   const vis = (S.vis = []);

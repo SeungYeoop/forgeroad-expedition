@@ -256,6 +256,7 @@ function scene(sc, o) {
   }
   if (o.moon) {
     const [mx, my] = o.moon;
+    sc._moonScr = [mx, mc]; // ⑤ 5-2 수면 달 비침 (water.js)
     const g2 = add(sc.add.image(mx, my, "vx_glow").setDepth(D + 0.035).setData('hi', 0.035).setTint(mo ? mo.sky[2] : 0x6a80ff).setBlendMode(ADD).setScale(20).setAlpha(0.2));
     const g = add(sc.add.image(mx, my, "vx_glow").setDepth(D + 0.036).setData('hi', 0.036).setTint(mc).setBlendMode(ADD).setScale(8).setAlpha(0.34));
     add(sc.add.image(mx, my, moonKey(sc)).setDepth(D + 0.04).setData('hi', 0.04).setScale(o.ms ?? 1).setTint(mo ? mc : 0xffffff));

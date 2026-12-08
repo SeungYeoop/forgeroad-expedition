@@ -577,6 +577,8 @@ export const BESTIARY = {
 export const ZONE_BOSSES = [
   { id: "gb_harr", name: "늙은 엄니 하르", tpl: "scorpion", hp: 48, zone: "g1_0", type: "보스", pattern: "돌진해 돌담에 박힘 · 흙 뒤집기 · 몸 떨어 창 뿌리기 · 뒷발. 2단계는 불붙은 들판" },
   { id: "gb_eik", name: "이끼뿔 에이크", tpl: "scorpion", hp: 48, zone: "gm1_0", type: "보스", pattern: "뿔 쓸기 · 뛰어 찍기 · 덩굴 채찍 · 꽃가루 숨. 덩굴 발판이 자라고 시듦, 3단계에 뿔이 부러져 빨라짐" },
+  { id: "gb_miko", name: "포자 군주 미코", tpl: "scorpion", hp: 48, zone: "gm2_m2", type: "보스", pattern: "갓 찍기 · 포자 구름 · 균사 손. 튀는 버섯 갓을 밟으면 높이 뜀, 바람이 포자 구름을 밀어냄" },
+  { id: "gb_os", name: "뼈룡 오스", tpl: "scorpion", hp: 48, zone: "g1_2", type: "보스", pattern: "물기 · 머리 떨어뜨리기 · 팔 휘두르기 · 갈비 가시. 벽 화석에서 머리 · 팔 · 갈비가 번갈아 나옴, 빠진 갈비는 다시 붙음" },
   { id: "gb_bog", name: "두꺼비 탄 늪할멈", tpl: "scorpion", hp: 48, zone: "gm2_0", type: "보스", pattern: "혀 낚아채기 · 뛰어 깔기 · 솥 던지기 · 저주 인형. 늪물이 차고 빠짐(둔덕 위로), 2단계에 할멈과 두꺼비가 갈라져 싸움" },
   { id: "gb_mord", name: "잿날개 모르드", tpl: "scorpion", hp: 48, zone: "g1_m2", type: "보스", pattern: "불 훑기 · 내려앉기 · 꼬리 · 재 폭풍. 나무 발판은 불에 두 번 닿으면 타서 무너짐" },
   { id: "gb_lumen", name: "빛먹는 나방 루멘", tpl: "scorpion", hp: 48, zone: "g0_m2", type: "보스", pattern: "가루 기둥 · 날개 베기 · 빛 빨기. 빛꽃 봉오리를 치면 꽃이 켜져 루멘이 내려앉아 빪, 꽃은 단계마다 줄어듦" },

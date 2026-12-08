@@ -281,6 +281,8 @@ try {
     console.log(mode, JSON.stringify(s));
   }
   process.env.OUT && fs.writeFileSync(process.env.OUT, JSON.stringify({ zid, ...out }, null, 1));
+} catch (err) {
+  console.log("FAIL", String(err?.stack ?? err).slice(0, 600));
 } finally {
   await ev("window.__game?.loop.wake(), 1").catch(() => {});
   console.log(JSON.stringify({ errors: [...new Set(errors)].slice(0, 15) }));

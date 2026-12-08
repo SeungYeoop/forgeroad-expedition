@@ -7,6 +7,7 @@
 import { paintProp } from "./natprops.js";
 import * as WATER from "./water.js";
 import * as BREAKS from "./breaks.js";
+import * as CRIT from "./critters.js";
 let R = null;
 export const bindReact = (r) => (R = r);
 export const reactOn = () => R?.it?.data?.settings?.react !== false;
@@ -98,6 +99,7 @@ function hookWeapon(sc) {
 function clear(S) {
   WATER.clear(S.water), (S.water = null);
   BREAKS.clear(S.brk), (S.brk = null);
+  CRIT.clear(S.crit), (S.crit = null);
   for (const o of S.imgs) o.destroy();
   for (const q of S.swings) q.img?.destroy();
   S.imgs = [], S.swings = [], S.tufts.clear(), S.cols.clear();
@@ -111,6 +113,7 @@ function build(S, sc, src) {
   S.gtex = S.dens ? tuftTex(sc, z.id, pal) : null;
   S.water = WATER.build(sc, src.P, src.ox); // ⑤ 5-2 물
   S.brk = BREAKS.build(sc, z, src.ox); // ⑤ 5-3 부서지는 것
+  S.crit = CRIT.build(sc, z); // ⑤ 5-4 생물
   sc._reactSnd = (n, v) => { try { R?.j?.play?.(n, v); } catch (e) {} };
   for (const p of src.P.props ?? []) {
     if (!swingProp(p)) continue;
@@ -167,6 +170,7 @@ function tuftAt(S, x, y) {
 }
 function cut(S, x, y, w, h, set) {
   S.brk && BREAKS.hit(S.brk, S.scene, x, y, w, h, S.scene.player?.facing ?? 0, set); // 부서지는 것은 설정과 상관없이
+  CRIT.alarm(S.crit, x + w / 2, y + h / 2, 170); // 휘두르는 소리
   if (!S.dens || !reactOn()) return;
   const sc = S.scene;
   for (const q of S.vis ?? []) {
@@ -179,6 +183,7 @@ function cut(S, x, y, w, h, set) {
 }
 function poke(S, x, y, f = 1, r = 90) {
   if (!reactOn()) return;
+  CRIT.alarm(S.crit, x, y, 420); // 싸움 소리: 화면 안 생물이 놀람
   for (const q of S.swings) {
     const dx = q.x - x, dy = q.y + q.L - y, d = Math.hypot(dx, dy);
     if (d > r) continue;
@@ -230,6 +235,7 @@ export function update(sc, dt, src) {
   // ── 물 (5-2) ──
   S.water && WATER.update(S.water, sc, dt, on, sc._na?.lights);
   S.brk && BREAKS.update(S.brk, sc, dt);
+  S.crit && CRIT.update(S.crit, sc, dt, on, S.water);
   // ── 긴 풀 ──
   let n = 0;
   const vis = (S.vis = []);

@@ -6,6 +6,7 @@
 //   설정 "살아 있는 풀 · 흔들림"을 끄면 풀은 없고 매단 것은 멈춰 있다(그림은 그대로).
 import { paintProp } from "./natprops.js";
 import * as WATER from "./water.js";
+import * as BREAKS from "./breaks.js";
 let R = null;
 export const bindReact = (r) => (R = r);
 export const reactOn = () => R?.it?.data?.settings?.react !== false;
@@ -79,7 +80,7 @@ function ensure(sc) {
   const S = { scene: sc, alive: !0, key: null, tufts: new Map(), cols: new Map(), imgs: [], swings: [], t: 0, gust: 0 };
   sc.events.once("shutdown", () => (S.alive = !1));
   // 공격 판정 칸이 풀을 벤다 · 맞힘이 매단 것을 민다
-  S.cut = (x, y, w, h) => cut(S, x, y, w, h);
+  S.cut = (x, y, w, h, set) => cut(S, x, y, w, h, set);
   S.poke = (x, y, f = 1) => poke(S, x, y, f);
   sc._react = S;
   hookWeapon(sc);
@@ -90,12 +91,13 @@ function hookWeapon(sc) {
   if (!pr || pr.__rxHit || typeof pr.hitRect !== "function") return;
   pr.__rxHit = pr.hitRect;
   pr.hitRect = function (x, y, w, h, ...a) {
-    try { this.p?.host?._react?.cut?.(x, y, w, h); } catch (e) {}
+    try { this.p?.host?._react?.cut?.(x, y, w, h, a[0]); } catch (e) {} // a[0] = 이번 휘두르기에 맞은 것 집합
     return pr.__rxHit.call(this, x, y, w, h, ...a);
   };
 }
 function clear(S) {
   WATER.clear(S.water), (S.water = null);
+  BREAKS.clear(S.brk), (S.brk = null);
   for (const o of S.imgs) o.destroy();
   for (const q of S.swings) q.img?.destroy();
   S.imgs = [], S.swings = [], S.tufts.clear(), S.cols.clear();
@@ -108,6 +110,8 @@ function build(S, sc, src) {
   S.wind = WIND[z?.id] ?? (S.dens ? 0.3 : 0.12);
   S.gtex = S.dens ? tuftTex(sc, z.id, pal) : null;
   S.water = WATER.build(sc, src.P, src.ox); // ⑤ 5-2 물
+  S.brk = BREAKS.build(sc, z, src.ox); // ⑤ 5-3 부서지는 것
+  sc._reactSnd = (n, v) => { try { R?.j?.play?.(n, v); } catch (e) {} };
   for (const p of src.P.props ?? []) {
     if (!swingProp(p)) continue;
     const [key, D] = propTex(sc, p, pal);
@@ -161,7 +165,8 @@ function tuftAt(S, x, y) {
   }
   return q;
 }
-function cut(S, x, y, w, h) {
+function cut(S, x, y, w, h, set) {
+  S.brk && BREAKS.hit(S.brk, S.scene, x, y, w, h, S.scene.player?.facing ?? 0, set); // 부서지는 것은 설정과 상관없이
   if (!S.dens || !reactOn()) return;
   const sc = S.scene;
   for (const q of S.vis ?? []) {
@@ -224,6 +229,7 @@ export function update(sc, dt, src) {
   }
   // ── 물 (5-2) ──
   S.water && WATER.update(S.water, sc, dt, on, sc._na?.lights);
+  S.brk && BREAKS.update(S.brk, sc, dt);
   // ── 긴 풀 ──
   let n = 0;
   const vis = (S.vis = []);

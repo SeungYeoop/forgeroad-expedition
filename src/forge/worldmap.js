@@ -1,6 +1,6 @@
 // 세계 지도 (2026-11-29 · 알비온식 4판): 어두운 허공에 떠 있는 땅덩어리들 (worldmap_gen.js가 그린다)
 //   휠로 확대(맞춤~3배) · 끌어서 이동 · 가 본 구역만 밝게, 안 가 본 구역은 검은 실루엣 · 이름은 양피지 띠
-import { ZONES, cell, HUB_ID, dangerOf, isLocked, isSealed, LAYER_NAME, zoneOfPocket } from "./zones.js";
+import { ZONES, cell, HUB_ID, dangerOf, isLocked, isSealed, LAYER_NAME, zoneOfPocket, zoneBoss } from "./zones.js";
 import * as ALB from "./albkit.js";
 import { MW, MH, mix, HUBPAL, buildStatic } from "./worldmap_gen.js";
 import { stakePinKey, burnKey } from "./guildart2.js";
@@ -168,7 +168,7 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
     const name = z === HUB_ID ? "갈림길 요새" : z?.name;
     if (!name) continue;
     const t = ct(hud, 0, 0, name, "tiny", "#3a2414").setOrigin(0.5, 0);
-    const iconW = z === HUB_ID ? 0 : 9, bossW = z !== HUB_ID && z.boss ? 10 : 0;
+    const iconW = z === HUB_ID ? 0 : 9, zb = z !== HUB_ID ? zoneBoss(z) : null, bossW = zb ? 10 : 0;
     const w = Math.ceil(t.width) + 10 + iconW + bossW;
     const rb = mark(hud.add.image(0, 0, ribbonKey(hud, w)).setOrigin(0.5, 0), a.x, a.y, 3.5);
     rb.oy = -1;
@@ -181,8 +181,8 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
       gi.fillStyle(D.color).fillTriangle(-3, 0, 0, -3, 3, 0).fillTriangle(-3, 0, 0, 3, 3, 0);
       const mi = mark(gi, a.x, a.y);
       mi.ox = -w / 2 + 9, mi.oy = 7;
-      if (z.boss) {
-        const dead = extra.bossKills?.[z.reg?.boss];
+      if (zb) {
+        const dead = extra.bossKills?.[zb.id];
         const gb = hud.add.graphics();
         gb.fillStyle(dead ? 0x6a6a70 : 0x9a1a14).fillCircle(0, 0, 3.5).fillRect(-2, 2, 4, 2);
         gb.fillStyle(0xf4e6d0).fillRect(-2, -1, 1, 2).fillRect(1, -1, 1, 2);
@@ -288,7 +288,7 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
       else {
         const D = dangerOf(z), lk = isLocked(z.id);
         tipT.setText(v ? z.name : "미지의 땅").setColor(v ? "#e2bf98" : "#8a8278");
-        tipS.setText(`${LAYER_NAME(z.y)} · ${lk ? (isSealed(z.id) ? "봉인" : "닫힘") : `${D.name} ${D.label}`}${k === hk ? " · 지금 여기" : ""}${v && z.boss ? " · 보스" : ""}`).setColor(lk ? "#c87a70" : D.css);
+        tipS.setText(`${LAYER_NAME(z.y)} · ${lk ? (isSealed(z.id) ? "봉인" : "닫힘") : `${D.name} ${D.label}`}${k === hk ? " · 지금 여기" : ""}${v && zoneBoss(z) ? " · 보스" : ""}`).setColor(lk ? "#c87a70" : D.css);
       }
     }
     if (k < 0) return;

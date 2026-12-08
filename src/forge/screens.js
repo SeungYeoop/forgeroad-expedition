@@ -4,6 +4,7 @@ import * as PAPER from "./paper.js";
 import * as ALB from "./albkit.js";
 import * as ZN from "./zones.js";
 import { FR_BOSSES } from "./world.js";
+import { ZONE_BOSSES } from "./bestiary.js";
 import { drawCodex, drawZoneCodex, stopCodex } from "./codex.js";
 
 export const ink = (css) => {
@@ -694,9 +695,9 @@ export function makeScreens(R, D) {
       note(this, bx, ny, 190, 154, 8, 0.012);
       pin(this, bx + 95, ny + 5, 0xd8a020);
       this.t(bx + 12, ny + 10, "토벌 기록", "small", q.textDim).setDepth(206);
-      R.Mi.forEach((b, i) => {
+      ZONE_BOSSES.forEach((b, i) => {
         const k = T.bossKills[b.id] ?? 0;
-        this.t(bx + 12 + (i % 2) * 88, ny + 26 + Math.floor(i / 2) * 11, `${k > 0 ? b.name : "???"}${k > 0 ? ` ×${k}` : ""}`, "tiny", k > 0 ? q.text : q.textDim).setDepth(206);
+        this.t(bx + 12 + (i % 2) * 88, ny + 26 + Math.floor(i / 2) * 10, `${k > 0 ? b.name : "???"}${k > 0 ? ` ×${k}` : ""}`, "tiny", k > 0 ? q.text : q.textDim).setDepth(206);
       });
       // 지역
       note(this, bx, ny + 160, 190, 94, 9, -0.015);
@@ -1067,7 +1068,7 @@ export function makeScreens(R, D) {
     return m < 1 ? "방금" : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`;
   };
   const RING = [null, ["파랑", 0x4a90ff, "위험 낮음"], ["노랑", 0xffc83a, "위험"], ["빨강", 0xff4a3a, "매우 위험 · 봉인"]];
-  const bossList = () => ZN.FR_WORLD.filter((r) => r.boss).map((r) => ({ b: FR_BOSSES.find((x) => x.id === r.boss), z: ZN.BY_ID[r.id.slice(2)] })).filter((o) => o.b && o.z).sort((a, b) => a.z.ring - b.z.ring || a.z.lvl - b.z.lvl);
+  const bossList = () => ZONE_BOSSES.map((b) => ({ b, z: ZN.BY_ID[b.zone] })).filter((o) => o.b && o.z).sort((a, b) => a.z.ring - b.z.ring || a.z.lvl - b.z.lvl) // ④ 새 구역 보스 24 (봉인된 빨강의 옛 보스는 뺌).sort((a, b) => a.z.ring - b.z.ring || a.z.lvl - b.z.lvl);
   const ACH_DEAD = new Set(["boss_all", "clean_500", "arsenal", "wardrobe5", "smith10", "skill5"]);
   const sumObj = (o) => Object.values(o ?? {}).reduce((s, v) => s + (+v || 0), 0);
   const ACH_PROG = { first_run: ["runs", 1], runs_10: ["runs", 10], runs_50: ["runs", 50], kills_100: ["kills", 100], kills_1000: ["kills", 1e3], kills_5000: ["kills", 5e3], elite_50: ["eliteKills", 50], boss_first: [(T) => sumObj(T.bossKills), 1], gold_10k: ["totalGold", 1e4], gold_100k: ["totalGold", 1e5], train100: [(T) => sumObj(T.training), 100] };
@@ -1161,21 +1162,25 @@ export function makeScreens(R, D) {
     // 지역 보스
     const by = y0 + 17 + 3 * 15 + 6;
     secHead(this, rx, by, rw, "지역 보스", `토벌 ${slain} / ${bosses.length}`);
-    const hy = by + 16, cx = [0, 150, 286, 344];
-    colHead(this, rx, hy, 148, "보스", !0), colHead(this, rx + cx[1], hy, 134, "사는 곳"), colHead(this, rx + cx[2], hy, 56, "위험"), colHead(this, rx + cx[3], hy, rw - cx[3], "토벌");
+    // 24마리: 두 단 · 단마다 보스(위험 색 칸) | 사는 곳 | 토벌
+    const hy = by + 16, half = Math.floor((rw - 4) / 2), cx = [0, Math.round(half * 0.47), Math.round(half * 0.8)];
+    const per = Math.ceil(bosses.length / 2), rh = Math.max(9, Math.min(13, Math.floor((B.by + B.bh + 2 - hy - 13) / Math.max(1, per))));
+    for (let c = 0; c < 2; c++) {
+      const x0 = rx + c * (half + 4);
+      colHead(this, x0, hy, cx[1] - 2, "보스", !0), colHead(this, x0 + cx[1], hy, cx[2] - cx[1] - 2, "사는 곳"), colHead(this, x0 + cx[2], hy, half - cx[2], "토벌");
+      [cx[1], cx[2]].forEach((q) => vline(this, x0 + q - 1, hy + 13, Math.min(per, bosses.length - c * per) * rh));
+    }
     bosses.forEach((o, k) => {
-      const y = hy + 13 + k * 13;
-      if (y + 13 > B.by + B.bh + 2) return;
+      const c = k < per ? 0 : 1, x0 = rx + c * (half + 4), y = hy + 13 + (k - c * per) * rh;
+      if (y + rh > B.by + B.bh + 2) return;
       const n = T.bossKills?.[o.b.id] ?? 0, known = n > 0 || seen[o.z.id];
-      stripe(this, rx, y, rw, 13, k);
-      known ? bold(this, rx + 6, y + 2, o.b.name, "tiny", n ? ALB.C.ink : ALB.C.ink2) : at(this, rx + 6, y + 2, "??? (만나지 못함)", "tiny", ALB.C.label);
-      at(this, rx + cx[1] + 6, y + 2, seen[o.z.id] ? o.z.name : "밟지 않은 땅", "tiny", seen[o.z.id] ? ALB.C.ink : ALB.C.label);
-      const [rn, rc] = RING[o.z.ring];
-      A(this, sc.add.rectangle(rx + cx[2] + 6, y + 3, 7, 7, rc).setOrigin(0).setStrokeStyle(1, 0x2a1a10), 206);
-      at(this, rx + cx[2] + 16, y + 2, rn, "tiny", ALB.C.ink);
-      n ? bold(this, rx + cx[3] + 6, y + 2, `✔ ×${n}`, "tiny", "#1d6418") : at(this, rx + cx[3] + 6, y + 2, "-", "tiny", ALB.C.label);
+      stripe(this, x0, y, half, rh, k - c * per);
+      const [, rc] = RING[o.z.ring];
+      A(this, sc.add.rectangle(x0 + 4, y + 3, 6, 6, rc).setOrigin(0).setStrokeStyle(1, 0x2a1a10), 206);
+      known ? bold(this, x0 + 13, y + 2, o.b.name, "tiny", n ? ALB.C.ink : ALB.C.ink2) : at(this, x0 + 13, y + 2, "???", "tiny", ALB.C.label);
+      at(this, x0 + cx[1] + 4, y + 2, seen[o.z.id] ? o.z.name : "밟지 않은 땅", "tiny", seen[o.z.id] ? ALB.C.ink : ALB.C.label);
+      n ? bold(this, x0 + cx[2] + 4, y + 2, `✔ ×${n}`, "tiny", "#1d6418") : at(this, x0 + cx[2] + 4, y + 2, "-", "tiny", ALB.C.label);
     });
-    [cx[1], cx[2], cx[3]].forEach((c) => vline(this, rx + c - 1, hy + 13, Math.min(bosses.length, 14) * 13));
   };
   // 업적: 2열 · 메달 · 이름 · 설명 · 보상 · 진행 막대
   Board.prototype.albAchieve = function (T, B, live, done) {

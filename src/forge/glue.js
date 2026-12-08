@@ -3242,13 +3242,15 @@ export function onBossKilled(sc, T) {
   try { fameOnKill(sc, { def: {} }, 40); } catch (e) {}
   const fr = sc.fr;
   if (!fr) return;
-  // 보스: 35%로 마법 하나 (마법을 얻는 몇 안 되는 길)
-  if (Math.random() < 0.35) {
+  // 보스: 35%로 마법 하나 (마법을 얻는 몇 안 되는 길) — 숫자는 balance.js BOSS_FLOW
+  const BF = BAL.BOSS_FLOW;
+  if (Math.random() < (BF.magic ?? 0.35)) {
     const mg = randomItem(sc, "마법", 1, 1);
     mg?.kind === "magic" && sc.time.delayedCall(400, () => sc.fr && dropItem(sc, T.cx, T.cy - 10, mg));
   }
   T.def?.relic && fr.relicIds.push(T.def.relic);
-  gainStone(sc, 1);
+  gainStone(sc, BF.stones ?? 1);
+  // 전설 레시피: 생기면 BF.legend 확률로 여기서 준다 (지금 0)
   const [bx, by] = T?.body ? tc(T) : [sc.player.cx, sc.player.cy];
   dropMat(sc, bx, by - 6, 6 + Math.floor(Math.random() * 4));
   fr.restPending = 1;

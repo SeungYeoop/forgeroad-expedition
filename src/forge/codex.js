@@ -527,7 +527,7 @@ export function drawZoneCodex(P, K) {
   const { A, R, j, SAVE, X0, Y0, X1, Y1, H } = K; // H: 알비온 그리기 도우미 (secHead, at, bold, dt, inset, colHead)
   const sc = P.scene, T = SAVE.data;
   const ZN = K.ZN, seen = K.seen ?? {};
-  const kills = (id) => (id.startsWith("frb") ? T.bossKills?.[id] : T.codex?.[id]) ?? 0;
+  const kills = (id) => (id.startsWith("frb") || id.startsWith("gb_") ? T.bossKills?.[id] : T.codex?.[id]) ?? 0;
   const zones = ZN.ZONES.filter((z) => z.kind === "zone");
   const bestZones = zones.filter((z) => BESTIARY[z.id]);
   const S = (P.cz = P.cz ?? { zid: (bestZones.find((z) => seen[z.id]) ?? bestZones[0]).id, sel: null, anim: null });
@@ -539,7 +539,7 @@ export function drawZoneCodex(P, K) {
   // 몬스터 목록 (층 띠 순서: 위 → 아래)
   const bands = B ? Object.keys(B.bands).sort((a, b) => BAND_ORDER.indexOf(a) - BAND_ORDER.indexOf(b)) : [];
   const roster = bands.flatMap((bd) => B.bands[bd].map((m) => ({ ...m, band: bd })));
-  const bossId = Z.boss ? reg?.boss : null, boss = bossId ? FR_BOSSES.find((b) => b.id === bossId) : null;
+  const boss = ZN.zoneBoss(Z), bossId = boss?.id ?? null; // ④ 새 구역 보스 (bestiary ZONE_BOSSES)
   preloadRegion(sc, 0, [...roster.map((m) => m.id), ...(bossId ? [bossId] : [])]);
   S.sel = S.sel && (roster.some((m) => m.id === S.sel) || S.sel === bossId) ? S.sel : roster[0]?.id ?? bossId;
   S.bossId = bossId;
@@ -565,7 +565,7 @@ export function drawZoneCodex(P, K) {
       const [col] = RING_C[z.ring], isSeen = !!seen[z.id], has = !!BESTIARY[z.id], on = z.id === S.zid;
       const c = rect(x, y, CS - 1, CS - 1, col, has ? (isSeen ? 0.85 : 0.4) : 0.18, 204);
       has || rect(x + 3, y + CS / 2 - 1, CS - 7, 1, 0x3a2414, 0.5, 205);
-      z.boss && A(P, sc.add.circle(x + CS - 5, y + 4, 2, 0xa01818).setStrokeStyle(1, 0xfff0d0, 0.8), 206);
+      ZN.zoneBoss(z) && A(P, sc.add.circle(x + CS - 5, y + 4, 2, 0xa01818).setStrokeStyle(1, 0xfff0d0, 0.8), 206);
       isSeen && rect(x + 2, y + CS - 5, 3, 3, 0xffffff, 0.9, 206);
       on && A(P, sc.add.rectangle(x - 1, y - 1, CS + 1, CS + 1).setOrigin(0).setStrokeStyle(2, 0x2a1408), 207);
       click(c, () => Object.assign(S, { zid: z.id, sel: null, anim: null }));
@@ -636,8 +636,8 @@ export function drawZoneCodex(P, K) {
     if (boss) {
       card(mx + 1, by + 16, { id: bossId }, 1);
       H.bold(mx + CW + 8, by + 18, kills(bossId) || seen[Z.id] ? boss.name : "???", "small");
-      H.at(mx + CW + 8, by + 32, kills(bossId) ? `「${boss.title}」` : "이 구역 깊은 곳에 산다", "tiny", ALB_LABEL);
-      H.at(mx + CW + 8, by + 44, `체력 ${boss.hp}`, "tiny", "#4a2b16");
+      H.at(mx + CW + 8, by + 32, kills(bossId) ? "구역 보스" : "이 구역 깊은 곳에 산다", "tiny", ALB_LABEL);
+      H.at(mx + CW + 8, by + 44, Z.name, "tiny", "#4a2b16");
     } else H.at(mx + 4, by + 20, "없음", "tiny", ALB_LABEL);
   }
 
@@ -656,7 +656,7 @@ export function drawZoneCodex(P, K) {
   H.at(X1, y + 3, isBoss ? "지역 보스" : m.e ? "정예" : m.type, "tiny", isBoss || m.e ? "#8a1a0e" : ALB_LABEL).setOrigin(1, 0);
   y += 16;
   const rows = isBoss
-    ? [["체력", `${boss.hp}`], ["약점", EL_KO[boss.weak]?.ko ?? boss.weak ?? "-"], ["내성", EL_KO[boss.resist]?.ko ?? boss.resist ?? "-"], ["토벌", n ? `${n}회` : "아직"]]
+    ? [["사는 곳", Z.name], ["약점", EL_KO[boss.weak]?.ko ?? boss.weak ?? "-"], ["내성", EL_KO[boss.resist]?.ko ?? boss.resist ?? "-"], ["토벌", n ? `${n}회` : "아직"]]
     : [["체력", n ? `${m.hp}` : "?"], ["무리", `${m.pack[0]}${m.pack[1] > m.pack[0] ? `~${m.pack[1]}` : ""}마리`], ["사는 곳", `${Z.name} · ${BAND_KO[m.band] ?? m.band}`], ["처치", n ? `${n}마리` : "아직"]];
   rows.forEach(([a, b], k) => {
     const yy = y + k * 12;
@@ -669,8 +669,7 @@ export function drawZoneCodex(P, K) {
   y += 11;
   let txt;
   if (isBoss) {
-    const bd = REGIONS[boss.region]?.boss;
-    txt = n && bd ? bd.phases.map((ph, i) => `${i + 1}단계(${ph.range}) ${ph.patterns.slice(0, 2).join(" · ")}`).join("\n") : "기록 없음";
+    txt = n ? boss.pattern : "기록 없음"; // ④ 새 구역 보스: 도감 한 줄 패턴
   } else txt = n ? m.pattern : "기록 없음";
   const pt = H.at(rx, y, txt, "tiny", n ? "#5a3c24" : ALB_LABEL, { wordWrap: { width: RW, useAdvancedWrap: !0 }, lineSpacing: 1 });
   y += pt.height + 4;
@@ -692,7 +691,7 @@ export function drawZoneCodex(P, K) {
     }
     A(P, sc.add.rectangle(x - 1, y - 1, w + 2, h + 2).setStrokeStyle(2, 0x25262a).setOrigin(0), 207);
     A(P, sc.add.rectangle(x - 2, y - 2, w + 4, h + 4).setStrokeStyle(1, 0x8a8c90, 0.8).setOrigin(0), 207);
-    const spec = SPECS[id], isFoe = !!spec?.model, key = (boss ? "b_" : "e_") + id;
+    const spec = SPECS[id], isFoe = !!spec?.model, key = (spec?.boss || id.startsWith("frb") ? "b_" : "e_") + id; // 새 구역 보스(gb_)는 e_로 굽는다
     const spr = A(P, sc.add.sprite(x + w / 2, y + h - gH + 4, "__DEFAULT").setOrigin(0.5, 1).setVisible(!1), 206);
     const wait = H.dt(x + w / 2, y + h / 2 - 6, "그리는 중…", "tiny", "#f2e6c4").setOrigin(0.5, 0);
     const s0 = { spr, id, spec, key, isFoe, ready: !1, names: [], cur: null, t: 0, frames: [], fps: 6, loop: !0, hold: 0, order: 0, mode: S.anim, box: [x, y, w, h], wait, dark: !kills(id) };

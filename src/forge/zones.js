@@ -6,7 +6,7 @@ import { ZBG, ZPAL } from "./bgzones.js";
 // 엔진은 "거리 줄" 하나로 돌아가므로, 칸마다 줄 위에 [숨은 던전 5조각][구역 8조각] 자리를 따로 잡아 둔다.
 // 난이도·보상은 줄 위치가 아니라 구역 단계로 정한다 (balance.js).
 import { FR_REGIONS } from "./world.js";
-import { BESTIARY } from "./bestiary.js";
+import { BESTIARY, ZONE_BOSSES } from "./bestiary.js";
 import * as ALB from "./albkit.js";
 import * as BAL from "./balance.js";
 
@@ -97,6 +97,8 @@ export const isSealed = (id) => BY_ID[id]?.kind === "zone" && BY_ID[id].ring >= 
 export const isLocked = (id) => (LOCKED.has(id) || isSealed(id)) && !(typeof window !== "undefined" && window.__devUnlock);
 export const lockTag = (id) => (isSealed(id) ? "봉인" : "공사 중");
 export const BY_ID = {};
+// ④ 구역 보스 (새 보스 24 · 4-27): 지도 · 기록 · 도감은 이것만 본다. 옛 보스(z.boss · reg.boss)는 지형 생성에만 남음
+export const zoneBoss = (z) => (z && z.id ? ZONE_BOSSES.find((b) => b.zone === z.id) ?? null : null);
 export const CELLS = {}; // "x,y" → 구역
 export const FR_WORLD = []; // 엔진 지역 목록 (칸마다 하나: 던전 + 구역)
 export const SKY_EDGE = new Set(); // 충돌만 있는 벽 칸 (타일 x)
@@ -348,7 +350,8 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
     row(k++, "상태", lk ? "갈 수 없다" : here === z ? "지금 여기" : s ? "가 본 곳" : "미답", here === z ? "#f0d898" : "#f4e6d0");
     lk || row(k++, "위험 단계", `${z.lvl + 1} / 9`);
     lk || row(k++, "장비 티어", `T${Math.min(6, z.lvl + 1)}`);
-    row(k++, "지역 보스", z.boss ? (extra.bossKills?.[z.reg?.boss] ? "토벌함" : "있음") : "없음", z.boss ? "#ff9a8a" : "#f4e6d0");
+    const zb = zoneBoss(z);
+    row(k++, "지역 보스", zb ? (extra.bossKills?.[zb.id] ? "토벌함" : "있음") : "없음", zb ? "#ff9a8a" : "#f4e6d0");
     const B = BESTIARY[z.id];
     if (B && !lk) {
       const ids = Object.values(B.bands).flat().map((m) => m.id);
@@ -399,7 +402,7 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
         y < 0 && g.fillStyle(0xe8f4ff, s ? 0.55 : 0.2).fillRect(L + 3, T + 3, SZ - 6, 2);
         y > 0 && g.fillStyle(0x3a2414, s ? 0.75 : 0.35).fillRect(L + 3, T + SZ - 5, SZ - 6, 2);
         s && g.fillStyle(0xffffff, 0.9).fillCircle(px, py + 2, 2);
-        if (z.boss) {
+        if (zoneBoss(z)) {
           // 보스: 붉은 방패
           const bx = L + SZ - 9, by = T + 3;
           g.fillStyle(0x08080a).fillTriangle(bx - 1, by + 3, bx + 8, by + 3, bx + 3.5, by + 10).fillRect(bx - 1, by - 1, 9, 5);

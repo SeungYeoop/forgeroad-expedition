@@ -4,6 +4,8 @@
 //   자리: 화면에 들어오는 평평한 땅 윗면(위 32px 비어 있음)에 세계 좌표 해시로 — 평균 230px에 하나, 보스 방 · 물 · 비탈은 뺌.
 import { paintProp } from "./natprops.js";
 import * as HF from "./hitfeel.js";
+// 지형 물음: 아직 안 불러온 칸이면 막힘으로
+const SOL = (c, x, y) => { try { return c.solidAtPx(x, y); } catch (e) { return !0; } };
 
 const K = {
   barrel: { hp: 3, mat: "plant", snd: "thud", own: (v) => barrelRGBA(v) },
@@ -112,10 +114,10 @@ function spotsAt(B, sc, x, y0, y1) {
     let L = B.cols.get(key);
     if (!L) {
       L = [];
-      let prev = C.solidAtPx(x, b * 256 - 2);
+      let prev = SOL(C, x, b * 256 - 2);
       for (let y = b * 256; y < b * 256 + 256; y += 2) {
-        const s = C.solidAtPx(x, y);
-        if (s && !prev && !C.solidAtPx(x, y - 16) && !C.solidAtPx(x, y - 32) && C.solidAtPx(x - 8, y + 2) && C.solidAtPx(x + 8, y + 2) && !C.solidAtPx(x - 8, y - 4) && !C.solidAtPx(x + 8, y - 4)) L.push(y);
+        const s = SOL(C, x, y);
+        if (s && !prev && !SOL(C, x, y - 16) && !SOL(C, x, y - 32) && SOL(C, x - 8, y + 2) && SOL(C, x + 8, y + 2) && !SOL(C, x - 8, y - 4) && !SOL(C, x + 8, y - 4)) L.push(y);
         prev = s;
       }
       B.cols.set(key, L);

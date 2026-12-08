@@ -8,6 +8,9 @@ import { paintProp } from "./natprops.js";
 import * as WATER from "./water.js";
 import * as BREAKS from "./breaks.js";
 import * as CRIT from "./critters.js";
+import * as WEATHER from "./weather.js";
+// 지형 물음: 아직 안 불러온 칸이면 막힘으로
+const SOL = (c, x, y) => { try { return c.solidAtPx(x, y); } catch (e) { return !0; } };
 let R = null;
 export const bindReact = (r) => (R = r);
 export const reactOn = () => R?.it?.data?.settings?.react !== false;
@@ -100,6 +103,7 @@ function clear(S) {
   WATER.clear(S.water), (S.water = null);
   BREAKS.clear(S.brk), (S.brk = null);
   CRIT.clear(S.crit), (S.crit = null);
+  WEATHER.clear(S.wx), (S.wx = null);
   for (const o of S.imgs) o.destroy();
   for (const q of S.swings) q.img?.destroy();
   S.imgs = [], S.swings = [], S.tufts.clear(), S.cols.clear();
@@ -114,6 +118,7 @@ function build(S, sc, src) {
   S.water = WATER.build(sc, src.P, src.ox); // ⑤ 5-2 물
   S.brk = BREAKS.build(sc, z, src.ox); // ⑤ 5-3 부서지는 것
   S.crit = CRIT.build(sc, z); // ⑤ 5-4 생물
+  S.wx = WEATHER.build(sc, z); // ⑤ 5-5 날씨 · 발자국 · 젖음
   sc._reactSnd = (n, v) => { try { R?.j?.play?.(n, v); } catch (e) {} };
   for (const p of src.P.props ?? []) {
     if (!swingProp(p)) continue;
@@ -135,15 +140,15 @@ function surfacesAt(S, sc, x, y0, y1) {
     let L = S.cols.get(key);
     if (!L) {
       L = [];
-      let prev = C.solidAtPx(x, b * 256 - 2);
+      let prev = SOL(C, x, b * 256 - 2);
       for (let y = b * 256; y < b * 256 + 256; y += 2) {
-        const s = C.solidAtPx(x, y);
+        const s = SOL(C, x, y);
         if (s && !prev) {
           // 위 26px 비어 있고 하늘이 트였는지 (동굴 바닥 · 천장 밑은 빼기)
-          let ok = !C.solidAtPx(x, y - 14) && !C.solidAtPx(x, y - 26);
-          for (let k = 1; ok && k <= 6; k++) C.solidAtPx(x, y - 26 - k * 30) && (ok = !1);
+          let ok = !SOL(C, x, y - 14) && !SOL(C, x, y - 26);
+          for (let k = 1; ok && k <= 6; k++) SOL(C, x, y - 26 - k * 30) && (ok = !1);
           // 비탈은 빼기 (양옆 6px 높이차)
-          ok && (C.solidAtPx(x - 6, y - 8) || C.solidAtPx(x + 6, y - 8) || !C.solidAtPx(x - 6, y + 6) || !C.solidAtPx(x + 6, y + 6)) && (ok = !1);
+          ok && (SOL(C, x - 6, y - 8) || SOL(C, x + 6, y - 8) || !SOL(C, x - 6, y + 6) || !SOL(C, x + 6, y + 6)) && (ok = !1);
           ok && L.push(y);
         }
         prev = s;
@@ -236,6 +241,7 @@ export function update(sc, dt, src) {
   S.water && WATER.update(S.water, sc, dt, on, sc._na?.lights);
   S.brk && BREAKS.update(S.brk, sc, dt);
   S.crit && CRIT.update(S.crit, sc, dt, on, S.water);
+  S.wx && WEATHER.update(S.wx, sc, dt, on);
   // ── 긴 풀 ──
   let n = 0;
   const vis = (S.vis = []);

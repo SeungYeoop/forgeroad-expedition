@@ -227,17 +227,19 @@ export function clear(C) {
   C.list = [];
 }
 const CELLW = 300, MAX = 6;
+// 지형 물음: 아직 안 불러온 칸이면 막힘으로 (멀리 달아난 생물)
+const SOL = (c, x, y) => { try { return c.solidAtPx(x, y); } catch (e) { return !0; } };
 function groundY(sc, x, y) {
   const c = sc.collider;
-  if (c.solidAtPx(x, y - 1)) { for (let k = 0; k < 10 && c.solidAtPx(x, y - 1); k++) y -= 2; return c.solidAtPx(x, y - 1) ? null : y; }
-  for (let k = 0; k < 6; k++) { if (c.solidAtPx(x, y)) return y; y += 2; }
+  if (SOL(c, x, y - 1)) { for (let k = 0; k < 10 && SOL(c, x, y - 1); k++) y -= 2; return SOL(c, x, y - 1) ? null : y; }
+  for (let k = 0; k < 6; k++) { if (SOL(c, x, y)) return y; y += 2; }
   return null;
 }
 // 화면 안 땅 자리 (평평 · 위 비어 있음)
 function findGround(sc, x, y0, y1) {
   const c = sc.collider;
-  let prev = c.solidAtPx(x, y0 - 2);
-  for (let y = y0; y < y1; y += 2) { const s = c.solidAtPx(x, y); if (s && !prev && !c.solidAtPx(x, y - 20) && c.solidAtPx(x - 10, y + 2) && c.solidAtPx(x + 10, y + 2)) return y; prev = s; }
+  let prev = SOL(c, x, y0 - 2);
+  for (let y = y0; y < y1; y += 2) { const s = SOL(c, x, y); if (s && !prev && !SOL(c, x, y - 20) && SOL(c, x - 10, y + 2) && SOL(c, x + 10, y + 2)) return y; prev = s; }
   return null;
 }
 export function alarm(C, x, y, r = 220) {
@@ -245,7 +247,7 @@ export function alarm(C, x, y, r = 220) {
   for (const q of C.list) Math.hypot(q.x - x, q.y - y) < r && (q.state !== "flee") && ((q.state = "flee"), (q.t = 0), (q.fx = Math.sign(q.x - x) || 1));
 }
 export function update(C, sc, dt, on, water) {
-  if (!C?.ids.length) return;
+  if (!C?.ids.length || !sc.collider?.solidAtPx || !sc.player?.body) return;
   if (!on) { C.list.length && clear(C); return; }
   const cam = sc.cameras.main, p = sc.player, t = (C.t += dt);
   const vx0 = cam.scrollX, vx1 = cam.scrollX + cam.width / cam.zoom, vy0 = cam.scrollY, vy1 = cam.scrollY + cam.height / cam.zoom;

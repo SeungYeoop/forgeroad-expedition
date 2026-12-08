@@ -115,6 +115,10 @@ export function installFinePhysics(proto, K) {
   proto.solidAtPx = function (x, y) {
     return this.fsolid(Math.floor(x) + this.originChunk * CPX, Math.floor(y));
   };
+  // 한쪽 발판 윗줄인가 (구역 픽셀) — 날씨가 나무판 · 구름 지붕 밑에 내리지 않게
+  proto.platAtPx = function (x, y) {
+    return !!this.fplat(Math.floor(x) + this.originChunk * CPX, Math.floor(y));
+  };
   const shp = (b) => {
     let s = b._sh;
     if (!s || s.w !== b.w || s.h !== b.h) {

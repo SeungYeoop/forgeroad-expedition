@@ -32,6 +32,7 @@ export function stopFor(sc, C, crit) {
 // 무기 · 특수 타격 하나: 멈춤 · 떨림 · (멈춤 끝) 파편 · 카메라 · 숫자
 export function onHit(sc, T, C, crit, shakeOn, numArgs) {
   const S = st(sc), dur = stopFor(sc, C, crit);
+  try { T?.cx != null && sc._react?.poke?.(T.cx, T.cy ?? T.body?.y, crit || C.heavy ? 1.6 : 1); } catch (e) {} // ⑤ 5-1 맞힘이 매단 것 · 풀을 민다
   dur > 0 && sc.fx.stop(dur);
   const spr = T.sprite;
   spr && !S.frozen.some((f) => f.spr === spr) && S.frozen.push({ spr, x: spr.x, dir: C.dir || 1, T, tick: S.tick });

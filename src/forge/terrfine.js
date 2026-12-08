@@ -10,6 +10,7 @@
 import { H, sh, mix, pack, CAP, ramp, BIOMES, lvq } from "./terrpal.js";
 import { LIGHTFIX, RIM_BASE } from "./lightfix.js";
 import { paintProp } from "./natprops.js";
+import { swingProp } from "./react.js";
 import { makeDetail } from "./terrdetail.js";
 import { art } from "./detailart.js";
 import { visAt, OB } from "./outline.js";
@@ -1135,6 +1136,7 @@ export function* pixFine(ch, base, region, S) {
     const order = S.props.filter((p) => !p.bg && !p.lm).concat(S.props.filter((p) => p.lm), S.props.filter((p) => p.bg));
     for (const p of order) {
       (++nP & 7) === 0 && (yield);
+      if (swingProp(p)) continue; // ⑤ 5-1 흔드는 매단 것은 react.js가 따로 그린다
       const D = propSprite(p);
       const bx = Math.round(p.x - MX - D.ax), by = Math.round(p.y - OY - D.ay);
       if (bx + D.w < 0 || bx >= PW || by + D.h < 0 || by >= PH) continue;

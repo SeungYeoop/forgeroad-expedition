@@ -9,6 +9,7 @@ import * as SCAPE from "./scape.js";
 import * as SFG from "./scapefg.js";
 import * as DEPTH from "./depth.js";
 import * as NATANIM from "./natanim.js";
+import * as REACT from "./react.js";
 import * as DEV from "./devices.js";
 import * as BR from "./bossroom.js";
 import { showLoad, DESC as ZONE_DESC } from "./loadscreen.js";
@@ -124,6 +125,7 @@ export function bind(refs) {
   ATMO.bindAtmo(R);
   SFG.bindFg(R);
   NATANIM.bindAnim(R);
+  REACT.bindReact(R);
   DEV.bindDevices(R);
   BR.bindBossRoom(R, { bal: () => BAL.BOSS_FLOW, spec: (e) => FOES.SPECS[e.def.id], onKill: (sc, e) => (onBossKilled(sc, e), sc.fr && (sc.fr.restPending = 0)), preload: (sc, id) => FOES.preloadRegion(sc, -1, [id]), ensure: (sc, id) => FOES.ensure(sc, id), stats: (sc, e, zid, D) => bossStats(e, zid, D) });
   DEPTH.bindDepth(R);
@@ -2169,6 +2171,7 @@ export function update(sc, dt) {
   ATMO.update(sc, dt);
   const naSrc = natAnimSrc(sc);
   NATANIM.update(sc, dt, naSrc);
+  REACT.update(sc, dt, naSrc && { ...naSrc, z: zoneOfPlayer(sc) }); // ⑤ 5-1 긴 풀 · 매단 것 흔들림
   SCAPE.farLandmark?.(sc, naSrc); // ⑥ 6-5 먼 겹 랜드마크
   DEV.update(sc, dt, devSrc(sc));
   BR.update(sc, dt, bossSrc(sc)); // ④ 보스 방 문 (devices가 dyn을 비운 뒤에 문을 넣는다)

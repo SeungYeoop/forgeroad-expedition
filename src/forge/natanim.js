@@ -76,7 +76,7 @@ function build(A, P) {
     const h = h0 * (p.sc ?? 1);
     if (L) {
       const cy = p.hang ? p.y + h * AT[p.k] : p.y - h * AT[p.k];
-      lights.push({ x: p.x, y: cy, r: L[0] * Math.sqrt(p.sc ?? 1), tint: L[1] || (p.acc ?? 0x80d0ff), a: L[2], fire: L[3], ph: hash(p.x, p.y) * 6.28, k: p.k, sp: 0, bg: !!p.bg });
+      lights.push({ x: p.x, y: cy, r: L[0] * Math.sqrt(p.sc ?? 1), tint: L[1] || (p.acc ?? 0x80d0ff), a: L[2], fire: L[3], ph: hash(p.x, p.y) * 6.28, k: p.k, sp: 0, bg: !!p.bg, p }); // p._sx/_sy: 흔들리는 매단 빛 (react.js)
       p.k === "p_window" && wins.push({ x: p.x, y: p.y - h * 0.8, w: 20 * (p.sc ?? 1) * (1 + p.s * 0.3), len: 150 + p.s * 30, ph: hash(p.y, p.x) * 6.28, dt: 0, bg: !!p.bg });
     }
     if (p.k === "p_stalac" && p.fall > 40 && !p.bg) drips.push({ x: p.x + (hash(p.x, 3) - 0.5) * 6, y: p.y + h * 0.9, fall: p.fall - h * 0.9, t: 1 + hash(p.x, p.y) * 4 });
@@ -158,7 +158,7 @@ export function update(sc, dt, src) {
   let lo = 0, hi = L.length;
   while (lo < hi) ((hi + lo) >> 1, L[(lo + hi) >> 1].x < vx0 ? (lo = ((lo + hi) >> 1) + 1) : (hi = (lo + hi) >> 1));
   for (let i = lo; i < L.length && L[i].x < vx1; i++) {
-    const l = L[i];
+    const l0 = L[i], l = l0.p?._sx || l0.p?._sy ? { ...l0, x: l0.x + l0.p._sx, y: l0.y + l0.p._sy } : l0;
     if (l.y < vy0 || l.y > vy1) continue;
     const f = l.fire ? 0.8 + 0.13 * Math.sin(t * 11 + l.ph) + 0.09 * Math.sin(t * 23.7 + l.ph * 2) + 0.05 * Math.sin(t * 41 + l.ph * 3) : 0.72 + 0.28 * Math.sin(t * 1.7 + l.ph);
     const o = pool(sc, A.halos, nh++, "na_halo", 1.6);

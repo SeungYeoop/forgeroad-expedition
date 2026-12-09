@@ -15,6 +15,7 @@ Phaser 3.80 · Vite 5 · 순수 JS(ES 모듈). 화면 640×360 도트. 게임 �
   - 동작이 바뀌면 안 되는 작업(정리 · 이름 바꾸기 · 나누기) 뒤에 돌린다
   - 일부러 바꾼 뒤에는 `npm run guard:save` (부분만: `node --import ./tools/json-hook.mjs tools/guard/guard.mjs save data`)
   - 코드를 안 바꿨는데 다르다고 나오면(무작위 값): `npm run guard:learn`
+- 배포 뒤 확인: `node tools/guard/live.mjs` — 라이브 사이트에서 새 저장 → 타이틀 → 거점 → 탐험, 오류 0인지
 - `npm run codemap` — 파일을 만들거나 나눈 뒤 코드 지도 다시 만들기
 - `npm run build`
 

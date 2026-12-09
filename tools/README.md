@@ -15,7 +15,7 @@
 
 1. `npx vite build` → `npx vite preview --port 4173`
 2. 크롬을 원격 디버깅으로 켠다 (PowerShell):
-   `chrome.exe --headless=new --remote-debugging-port=9333 --user-data-dir=<임시폴더> --use-angle=swiftshader --enable-unsafe-swiftshader --window-size=1280,720 http://localhost:4173/`
+   `chrome.exe --headless=new --mute-audio --remote-debugging-port=9333 --user-data-dir=<임시폴더> --use-angle=swiftshader --enable-unsafe-swiftshader --window-size=1280,720 http://localhost:4173/`
 3. `node tools/cdp.mjs <스크립트.js> [스크린샷.png]` — 스크립트는 async 함수 몸통. `LOG=1` 이면 콘솔 출력도 보인다.
 
 - `foetest/gallery.js`: 몬스터 시트를 크게 늘어놓아 그림 확인. 앞에 `window.__LIST=[["fr0_0",[["idle"],["wind",3]],3]];` 를 붙여 실행.

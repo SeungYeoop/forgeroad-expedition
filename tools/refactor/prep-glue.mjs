@@ -1,4 +1,4 @@
-// glue.js 나누기 전 손질 (동작 같음): 엔진 참조 R을 "저장" 절로 옮기고 setR로 넣는다 · _rollChest를 다시 내보내기로
+// glue.js 나누기 전 손질 (동작 같음): 엔진 참조 R을 "저장" 절로 옮기고 setR로 넣는다
 //   node tools/refactor/prep-glue.mjs <glue.js 경로>
 import fs from "node:fs";
 const f = process.argv[2];
@@ -16,8 +16,5 @@ L.splice(h, 0, rLine, "export const setR = (r) => (R = r);", "export const HERO_
 const b = at((l) => l.startsWith("export function bind(refs) {"), "bind");
 if (L[b + 1].trim() !== "R = refs;") throw new Error("bind 첫 줄");
 L[b + 1] = "  setR(refs);";
-// 4) _rollChest 별칭 → 다시 내보내기
-const k = at((l) => l.startsWith("export const _rollChest = rollChest, _lootValue = LT.lootValue;"), "_rollChest");
-L.splice(k, 1, "export { rollChest as _rollChest };", "export const _lootValue = LT.lootValue;");
 fs.writeFileSync(f, L.join("\n"));
 console.log("ok");

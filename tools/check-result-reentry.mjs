@@ -3,8 +3,8 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 // Exercise the production scene's lifecycle without booting the renderer.
-const source = fs.readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
-const sceneSource = source.slice(source.indexOf("class ResultScene extends Phaser.Scene"), source.indexOf("window.__FG = FG;"));
+const source = fs.readFileSync(new URL("../src/engine/scenes/result.js", import.meta.url), "utf8");
+const sceneSource = source.slice(source.indexOf("class ResultScene extends Phaser.Scene"));
 let picks = 0;
 let writes = 0;
 let finish;

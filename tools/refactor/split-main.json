@@ -38,6 +38,6 @@
     { "start": "GATE_L", "file": "scenes/run.js", "head": "Run 장면(탐험)" },
     { "start": "HudScene", "file": "scenes/hud.js", "head": "Hud 장면(체력·마나·창)" },
     { "start": "listOrCount", "file": "scenes/result.js", "head": "Result 장면(결과·쓰러짐)" },
-    { "start": "game", "file": "" }
+    { "startText": "window.__FG = FG", "file": "" }
   ]
 }

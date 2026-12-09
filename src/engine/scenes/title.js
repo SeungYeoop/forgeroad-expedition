@@ -1,0 +1,125 @@
+// Title 장면
+import Phaser from "phaser";
+import * as FG from "../../forge/glue.js";
+import { GAME_H, GAME_W, defField } from "../consts.js";
+import { save } from "../save.js";
+import { sound } from "../sound.js";
+import { InputPad, PAD_BTN } from "../input.js";
+import { SettingsPanel } from "../panels.js";
+import { HUB_FLOOR_Y } from "./hub.js";
+
+export class TitleScene extends Phaser.Scene {
+  constructor() {
+    super("Title");
+    defField(this, "layers", []);
+    defField(this, "recovered", null);
+    defField(this, "started", !1);
+    defField(this, "pad");
+  }
+  init(T) {
+    ((this.recovered = (T == null ? void 0 : T.recovered) ?? null), (this.started = !1));
+  }
+  create() {
+    const W = GAME_W, H = GAME_H;
+    this.layers = [];
+    this.panelOpen = null;
+    this.menuSel = 0;
+    this.wipeArmed = false;
+    this.wipeTimer = null;
+    // 새 타이틀 (2026-11-28): 거점 마을 배경 · 단조 로고 · 철판 메뉴 (forge/title2.js)
+    const items = [
+      { label: save.data.fr?.snap ? "이어 하기" : "모험 시작", sub: "", primary: true, act: () => this.go() },
+      { label: "기록 게시판", sub: "", col: 0, act: () => this.openPanel(() => new (FG.panels().Board)(this, () => this.closePanel())) },
+      { label: "설정", sub: "", col: 1, act: () => this.openPanel(() => new SettingsPanel(this, () => this.closePanel(), () => {})) },
+      { label: "초기화", sub: "", small: true, half: 1,
+        act: () => {
+          if (!this.wipeArmed) {
+            this.wipeArmed = true;
+            this.menu[3].P.set("한 번 더");
+            this.wipeTimer = this.time.delayedCall(4000, () => this.cancelWipe());
+            sound.play("error");
+            return;
+          }
+          save.reset();
+          this.scene.restart({ recovered: null });
+        } },
+      // 맵 갤러리: 모든 구역 지도 그림 (새 탭, map-gallery.html)
+      { label: "맵 갤러리", sub: "", small: true, half: 0, act: () => window.open("map-gallery.html", "_blank") },
+    ];
+    const T2 = FG.buildTitle(this, {
+      ground: HUB_FLOOR_Y,
+      items,
+      version: "v0.2",
+      stats: { runs: save.data.runs ?? 0, gold: save.data.gold ?? 0, zones: FG.seenCount?.() ?? 0, zonesMax: 48, bosses: Object.keys(save.data.bossKills ?? {}).filter((k) => k.startsWith("frb") && save.data.bossKills[k] > 0).length, bossesMax: 12 },
+      onPick: (i, act) => { if (this.panelOpen || this.started) return; this.pick(i); act && this.activate(); },
+    });
+    this.t2 = T2;
+    this.menu = items.map((m, i) => ({ ...m, P: T2.menu[i] }));
+    this.subText = T2.sub;
+    // 아무 키나 누르면 시작 연출 건너뛰기
+    // 타이틀 음악 (오디오가 아직 꺼져 있으면 첫 클릭 · 키 때 시작)
+    sound.playMusic("title", { root: 62, scale: [0, 2, 4, 5, 7, 9, 11], tempo: 80, wave: "triangle", mood: 9, hub: !0 });
+    this.input.keyboard.on("keydown", () => T2.isDone() || T2.finish());
+    this.input.on("pointerdown", () => T2.isDone() || T2.finish());
+    this.pick(0, true);
+    const key = (k, f) => this.input.keyboard.on("keydown-" + k, () => { if (!this.panelOpen && !this.started) f(); });
+    // 메뉴가 가로로 놓인 시안(C)은 화면 순서대로 움직인다
+    const order = T2.order ?? this.menu.map((_, i) => i);
+    const move = (d) => this.pick(order[(order.indexOf(this.menuSel) + d + order.length) % order.length]);
+    key("UP", () => move(-1));
+    key("W", () => move(-1));
+    key("DOWN", () => move(1));
+    key("S", () => move(1));
+    key("LEFT", () => move(-1));
+    key("RIGHT", () => move(1));
+    key("ENTER", () => this.activate());
+    key("SPACE", () => this.activate());
+    this.pad = new InputPad(this);
+    // (어둠에서 밝아지는 연출은 title2가 한다)
+  }
+  cancelWipe() {
+    this.wipeArmed = false;
+    this.wipeTimer?.remove();
+    this.wipeTimer = null;
+    this.menu[3].P.set(this.menu[3].label);
+    this.paintMenu();
+  }
+  paintMenu() {
+    this.menu.forEach((m, i) => m.P?.select(i === this.menuSel));
+  }
+  pick(i, quiet) {
+    if (this.wipeArmed && i !== 3) this.cancelWipe();
+    const changed = this.menuSel !== i;
+    this.menuSel = i;
+    this.subText.setText(this.menu[i].sub);
+    this.paintMenu();
+    if (!quiet && changed) sound.play("click");
+  }
+  activate() {
+    this.panelOpen || this.started || this.menu[this.menuSel].act();
+  }
+  openPanel(f) {
+    (sound.resume(), (this.panelOpen = f()));
+  }
+  closePanel() {
+    (this.panelOpen = null);
+  }
+  go() {
+    this.started ||
+      ((this.started = !0),
+      sound.resume(),
+      sound.play("portal"),
+      this.cameras.main.fadeOut(400),
+      this.time.delayedCall(420, () => {
+        this.recovered ? this.scene.start("Result", { result: this.recovered }) : this.scene.start(save.data.fr?.snap ? "Run" : "Hub");
+      }));
+  }
+  update(time) {
+    FG.titleUpdate(this);
+    this.pad.poll();
+    if (this.panelOpen || this.started) return;
+    const direction = this.pad.navY() || this.pad.navX();
+    if (direction) this.pick((this.menuSel + direction + this.menu.length) % this.menu.length);
+    if (this.pad.justDown(PAD_BTN.A) || this.pad.justDown(PAD_BTN.START)) this.activate();
+  }
+}

@@ -35,7 +35,21 @@ export function listModules() {
   const out = [];
   const walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (f.name.endsWith(".js") && !SKIP.test(f.name)) out.push(p); } };
   walk(path.join(ROOT, "src"));
-  return out.filter((p) => !p.endsWith(path.join("src", "main.js"))).sort();
+  // phaser를 (간접으로라도) 불러오는 모듈은 Node에서 못 연다 (HTMLVideoElement 없음 → 프로세스가 죽음) → 빼고, 실게임 검사가 맡는다
+  const deps = new Map(), IMP = /(?:^|\n)\s*(?:import|export)\s[^;]*?from\s*["']([^"']+)["']/g;
+  for (const p of out) deps.set(p, [...fs.readFileSync(p, "utf8").matchAll(IMP)].map((m) => (m[1].startsWith(".") ? path.resolve(path.dirname(p), m[1]) : m[1])));
+  const phaserish = new Map();
+  const touches = (p, seen = new Set()) => {
+    if (phaserish.has(p)) return phaserish.get(p);
+    if (seen.has(p)) return false;
+    seen.add(p);
+    const r = (deps.get(p) ?? []).some((d) => d === "phaser" || (deps.has(d) && touches(d, seen)));
+    phaserish.set(p, r);
+    return r;
+  };
+  // 엔진 모듈은 맨 끝: 불러올 때 forge 표를 채우는 실행문(FG.HOOKS.bg = … · frRegisterWorld())이 있어 forge 해시보다 먼저 돌면 안 됨
+  const eng = (p) => (p.includes(path.join("src", "engine") + path.sep) ? 1 : 0);
+  return out.filter((p) => !p.endsWith(path.join("src", "main.js")) && !touches(p)).sort((a, b) => eng(a) - eng(b) || (a < b ? -1 : a > b ? 1 : 0));
 }
 
 // 모듈마다 export별 해시. full=true면 비교용 전체 문자열도 돌려준다

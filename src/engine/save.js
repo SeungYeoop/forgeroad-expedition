@@ -1,0 +1,225 @@
+// 저장: 기본값 · 옮기기(migrate) · SaveStore · save(하나뿐인 저장 객체)
+import * as FG from "../forge/glue.js";
+import { defField } from "./consts.js";
+import { ACHIEVEMENTS } from "./data/progress.js";
+
+const SAVE_VERSION = 4,
+  SAVE_KEY_LEGACY = "forgeroad_save_legacy",
+  SAVE_KEY = "forgeroad_save",
+  SAVE_KEY_BACKUP = "forgeroad_save_backup";
+
+function newSaveData() {
+  return {
+    version: SAVE_VERSION,
+    gold: 0,
+    best: 0,
+    totalGold: 0,
+    runs: 0,
+    playTime: 0,
+    kills: 0,
+    eliteKills: 0,
+    bossKills: {},
+    training: {},
+    weapons: { sword: 0 },
+    armors: { cloth: 0 },
+    skills: { shockwave: 1 },
+    skillSlots: 2,
+    equip: { weapons: ["sword", null], armor: "cloth", skills: ["shockwave", null, null, null] },
+    presets: [null, null, null],
+    claimed: [],
+    unlocks: [],
+    titles: [],
+    activeTitle: null,
+    activeRun: null,
+    lastSettledRun: null,
+    pendingResult: null,
+    recentRuns: [],
+    settings: { music: 0.5, sfx: 0.7, amb: 0.7, shake: !0, damageNumbers: !0, autoPause: !0, enemyHpBars: !0, foreground: !0, react: !0, shadows: !0 },
+    tutorialDone: !1,
+    achievements: [],
+    fr: FG.saveDefaults(),
+  };
+}
+
+function migrateSave(A) {
+  const S = newSaveData();
+  if (!A || typeof A != "object") return S;
+  const T = typeof A.version == "number" ? A.version : 1;
+  if (T < 4) {
+    try {
+      localStorage.setItem(SAVE_KEY_LEGACY, JSON.stringify(A));
+    } catch {}
+    return S;
+  }
+  if (T < 2 && Array.isArray(A.skills)) {
+    const E = {};
+    for (const R of A.skills) E[R] = 1;
+    A.skills = E;
+  }
+  // 기본 목록에 없는 항목(운명 보드 · 도감 …)도 그대로 가져온다 (2026-12-02: 다시 들어오면 사라지던 버그)
+  const C = { ...A, ...S };
+  for (const E of Object.keys(S)) {
+    if (A[E] === void 0 || A[E] === null) continue;
+    const R = S[E],
+      h = A[E];
+    (typeof R == "number" && typeof h == "number" && isFinite(h)) ||
+    (typeof R == "boolean" && typeof h == "boolean") ||
+    (Array.isArray(R) && Array.isArray(h))
+      ? (C[E] = h)
+      : R && typeof R == "object" && typeof h == "object" && !Array.isArray(h)
+        ? (C[E] = { ...R, ...h })
+        : (R === null || (typeof R == "string" && typeof h == "string")) && (C[E] = h);
+  }
+  for (
+    C.version = SAVE_VERSION,
+      !C.weapons.sword && C.weapons.sword !== 0 && (C.weapons.sword = 0),
+      C.armors.cloth === void 0 && (C.armors.cloth = 0),
+      C.skills.shockwave === void 0 && (C.skills.shockwave = 1),
+      (!Array.isArray(C.equip.weapons) || C.equip.weapons.length !== 2) && (C.equip.weapons = ["sword", null]),
+      (C.equip.weapons[0] in C.weapons) || (C.equip.weapons[0] = "sword"),
+      C.equip.weapons[1] && !(C.equip.weapons[1] in C.weapons) && (C.equip.weapons[1] = null),
+      (C.equip.armor in C.armors) || (C.equip.armor = "cloth"),
+      Array.isArray(C.equip.skills) || (C.equip.skills = ["shockwave", null, null, null]);
+    C.equip.skills.length < 4;
+  )
+    C.equip.skills.push(null);
+  return (
+    (C.equip.skills = C.equip.skills.map((E) => (E && E in C.skills ? E : null))),
+    (C.gold = Math.max(0, Math.floor(C.gold))),
+    (C.achievements = C.achievements.filter((E) => typeof E == "string")),
+    C
+  );
+}
+
+class SaveStore {
+  constructor() {
+    defField(this, "data", newSaveData());
+    defField(this, "dirty", !1);
+    defField(this, "lastWrite", 0);
+    defField(this, "loadError", null);
+    defField(this, "lastBackup", 0);
+  }
+  load() {
+    try {
+      const S = localStorage.getItem(SAVE_KEY);
+      S ? (this.data = migrateSave(JSON.parse(S))) : (this.data = newSaveData());
+    } catch {
+      this.loadError = "저장 데이터를 읽을 수 없어 백업에서 복구했습니다.";
+      try {
+        const T = localStorage.getItem(SAVE_KEY);
+        T && localStorage.setItem(SAVE_KEY + "_corrupt_" + Date.now(), T);
+        const C = localStorage.getItem(SAVE_KEY_BACKUP);
+        this.data = C ? migrateSave(JSON.parse(C)) : newSaveData();
+      } catch {
+        this.data = newSaveData();
+      }
+    }
+    return this.data;
+  }
+  touch() {
+    this.dirty = !0;
+  }
+  tick(S) {
+    this.dirty && S - this.lastWrite > 1e3 && this.write();
+  }
+  write() {
+    try {
+      const S = JSON.stringify(this.data);
+      (localStorage.setItem(SAVE_KEY, S),
+        Date.now() - this.lastBackup > 3e4 && (localStorage.setItem(SAVE_KEY_BACKUP, S), (this.lastBackup = Date.now())),
+        (this.dirty = !1),
+        (this.lastWrite = performance.now()));
+    } catch (S) {
+      console.warn("save failed", S);
+    }
+  }
+  spend(S) {
+    return S < 0 || this.data.gold < S ? !1 : ((this.data.gold -= S), this.write(), !0);
+  }
+  hasUnlock(S) {
+    return !S || this.data.unlocks.includes(S);
+  }
+  beginRun() {
+    const S = {
+      id: `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e9).toString(36)}`,
+      startedAt: Date.now(),
+      gold: 0,
+      milestoneGold: 0,
+      distance: 0,
+      kills: 0,
+      elites: 0,
+      bosses: 0,
+      bossIds: [],
+      time: 0,
+      prevBest: this.data.best,
+      dmgDealt: 0,
+      dmgTaken: 0,
+      maxHit: 0,
+      cleanDist: -1,
+    };
+    return ((this.data.activeRun = { ...S }), (this.data.pendingResult = null), this.write(), S);
+  }
+  checkpoint(S) {
+    !this.data.activeRun ||
+      this.data.activeRun.id !== S.id ||
+      ((this.data.activeRun = { ...S, bossIds: [...S.bossIds] }), this.touch());
+  }
+
+  settle(S, T = !1) {
+    if (this.data.lastSettledRun === S.id) return this.data.pendingResult;
+    const C = this.data,
+      // 포지로드: 살아서 귀환해야 골드를 가져온다. 쓰러지면 이번 탐험의 골드·거리 보상 모두 잃음
+      E = T ? Math.floor(S.gold + S.milestoneGold) : 0,
+      R = !1;
+    T || (C.claimed = C.claimed.filter((d) => !(S.msDists ?? []).includes(d)));
+    ((C.gold += E),
+      (C.totalGold += E),
+      (C.best = Math.max(C.best, Math.floor(S.distance))),
+      (C.runs += 1),
+      (C.playTime += S.time),
+      (C.kills += S.kills),
+      (C.eliteKills += S.elites));
+    for (const t of S.bossIds) C.bossKills[t] = (C.bossKills[t] ?? 0) + 1;
+    // 도감: 종류별 처치 수
+    C.codex = C.codex ?? {};
+    for (const [t, n] of Object.entries(S.codex ?? {})) C.codex[t] = (C.codex[t] ?? 0) + n;
+    (C.recentRuns.unshift({ dist: Math.floor(S.distance), gold: E, at: Date.now() }),
+      (C.recentRuns = C.recentRuns.slice(0, 8)));
+    const h = this.grantAchievements(S),
+      m = {
+        ...S,
+        total: E,
+        newRecord: R,
+        abandoned: T,
+        claimedNow: [],
+        achievementsNow: h.ids,
+        achievementGold: h.gold,
+      };
+    return ((C.activeRun = null), (C.lastSettledRun = S.id), (C.pendingResult = m), this.write(), m);
+  }
+  grantAchievements(S) {
+    const T = this.data,
+      C = [];
+    let E = 0;
+    for (const R of ACHIEVEMENTS) {
+      if (T.achievements.includes(R.id)) continue;
+      let h = !1;
+      try {
+        h = R.check(T, S);
+      } catch {
+        h = !1;
+      }
+      h && (T.achievements.push(R.id), C.push(R.id), (E += R.gold));
+    }
+    return (E > 0 && ((T.gold += E), (T.totalGold += E)), C.length && !S && this.write(), { ids: C, gold: E });
+  }
+  recoverInterruptedRun() {
+    const S = this.data.activeRun;
+    return S ? this.settle(S, !1) : null;
+  }
+  reset() {
+    ((this.data = newSaveData()), this.write());
+  }
+}
+
+export const save = new SaveStore();

@@ -10,10 +10,10 @@ const OUT = process.env.OUT ?? `shots/baseline_${mode}.json`;
 fs.mkdirSync("shots", { recursive: true });
 
 if (mode === "table") {
-  // main.js의 무기 배열(const ce = [ … ])을 잘라 읽는다
-  const src = fs.readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
-  const a = src.indexOf("const ce = ["), b = src.indexOf("  ae = Object.fromEntries(ce.map");
-  const W = Function("return " + src.slice(a + 11, b).replace(/,\s*$/, ""))();
+  // 무기 표(src/engine/data/weapons.js의 WEAPONS = [ … ])를 잘라 읽는다
+  const src = fs.readFileSync(new URL("../src/engine/data/weapons.js", import.meta.url), "utf8");
+  const a = src.indexOf("WEAPONS = ["), b = src.indexOf("  WEAPON_BY_ID = Object.fromEntries(WEAPONS.map");
+  const W = Function("return " + src.slice(a + 10, b).replace(/,\s*$/, ""))();
   const rows = W.map((w) => {
     const steps = w.combo.map((s) => ({ arc: s.arc, wind: Math.round(s.windup * 1000), act: Math.round(s.active * 1000), rec: Math.round((s.interval - s.windup - s.active) * 1000), total: Math.round(s.interval * 1000), power: s.power }));
     const P = w.combo.reduce((q, s) => q + s.power, 0), T = w.combo.reduce((q, s) => q + s.interval, 0);

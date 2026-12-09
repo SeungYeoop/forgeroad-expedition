@@ -7,7 +7,7 @@ import * as LT from "../src/forge/loot.js";
 import * as IT from "../src/forge/items.js";
 import * as BAL from "../src/forge/balance.js";
 const rd = (p) => fs.readFileSync(new URL("../src/" + p, import.meta.url), "utf8");
-const src = rd("main.js"), tpl = {}, spec = {}, se = {};
+const src = rd("engine/data/monsters.js"), tpl = {}, spec = {}, se = {};
 for (const m of src.matchAll(/id: "(\w+)",\s+name: "[^"]*",([\s\S]{0,700}?)gold: ([\d.]+)/g)) { const n = (k) => +(m[2].match(new RegExp("\b" + k + ": ([\d.]+)"))?.[1] ?? 0); /\bai:/.test(m[2]) && (tpl[m[1]] ??= { atk: n("atk"), def: n("def") }); }
 for (const f of fs.readdirSync(new URL("../src/forge/foes/", import.meta.url))) if (/^r\w+\.js$/.test(f)) for (const b of rd("forge/foes/" + f).split(/register\("/).slice(1)) { const h = b.slice(0, 900), n = (k) => h.match(new RegExp("\b" + k + ": ([\d.]+)"))?.[1]; spec[b.slice(0, b.indexOf('"'))] = { hp: +(n("hpMul") ?? 1), atk: +(n("atkMul") ?? 1), def: n("def") }; }
 for (const Z of Object.values(BESTIARY)) for (const m of Object.values(Z.bands).flat()) { const t = tpl[m.tpl], s = spec[m.id] ?? { hp: 1, atk: 1 }; if (!t) throw "원형 " + m.tpl; se[m.id] = { hp: Math.round(m.hp * s.hp), atk: Math.round(Math.max(4, Math.round(t.atk * 0.55)) * s.atk), def: s.def != null ? +s.def : Math.round(t.def * 0.5) }; }

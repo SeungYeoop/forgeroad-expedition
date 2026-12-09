@@ -100,7 +100,11 @@ function compare(part, base, now) {
   } else if (part === "data") {
     const bk = Object.keys(base.hashes), nk = new Set(Object.keys(now.hashes));
     const changed = bk.filter((k) => nk.has(k) && base.hashes[k] !== now.hashes[k]), gone = bk.filter((k) => !nk.has(k)), added = [...nk].filter((k) => !(k in base.hashes));
-    if (now.failed.length > base.failed.length) fail(part, "불러오기 실패 모듈 늘어남: " + now.failed.join(" / "));
+    // 기준에 있던 모듈이 새로 못 불러와지면 실패 · 새로 생긴 모듈(phaser를 쓰는 엔진 모듈 등)은 알림만
+    const modOf = (s) => s.split(" :: ")[0], baseMods = new Set([...bk.map((k) => k.slice(0, k.lastIndexOf(":"))), ...base.failed.map(modOf)]), baseFailed = new Set(base.failed.map(modOf));
+    const newFail = now.failed.filter((s) => baseMods.has(modOf(s)) && !baseFailed.has(modOf(s))), newModFail = now.failed.filter((s) => !baseMods.has(modOf(s)));
+    if (newFail.length) fail(part, "불러오기 실패 모듈 늘어남: " + newFail.join(" / "));
+    if (newModFail.length) say(`  · 새 모듈 중 Node에서 못 불러오는 것 ${newModFail.length} (phaser 등): ` + newModFail.map(modOf).slice(0, 12).join(" "));
     if (changed.length) fail(part, `값이 바뀐 export ${changed.length}: ` + changed.slice(0, 25).join(" "));
     if (gone.length) say(`  ! 없어진 export ${gone.length} (지운 거면 정상): ` + gone.slice(0, 40).join(" "));
     if (added.length) say(`  · 새 export ${added.length}: ` + added.slice(0, 30).join(" "));

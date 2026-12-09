@@ -36,10 +36,12 @@ const declNames = (st) => {
   if (d.type === "VariableDeclaration") { const o = []; const c = (p) => { if (!p) return; if (p.type === "Identifier") o.push(p.name); else if (p.type === "ObjectPattern") p.properties.forEach((q) => c(q.value ?? q.argument)); else if (p.type === "ArrayPattern") p.elements.forEach(c); else if (p.type === "AssignmentPattern") c(p.left); else if (p.type === "RestElement") c(p.argument); }; d.declarations.forEach((v) => c(v.id)); return o; }
   return [];
 };
-// 계획의 start(이름) → 줄 범위: 그 이름을 선언한 문장부터 다음 항목 앞까지 · file이 ""이면 원래 파일에 남김
+// 계획의 start(이름) 또는 startText(문장 첫머리) → 줄 범위: 그 이름을 선언한 문장부터 다음 항목 앞까지 · file이 ""이면 원래 파일에 남김
 if (plan.parts.some((q) => q.start)) {
   const lineOfName = (nm) => { const st = stmts.find((x) => declNames(x).includes(nm)); if (!st) throw new Error("계획의 start 이름 없음: " + nm); return st.loc.start.line; };
-  const P = plan.parts.map((q) => ({ ...q, from: q.from ?? lineOfName(q.start) }));
+  // startText: 이름 없는 문장(FG.bind(...) 같은 실행문)은 문장 첫머리 글자로 찾는다
+  const lineOfText = (t) => { const st = stmts.find((x) => src.startsWith(t, x.range[0])); if (!st) throw new Error("계획의 startText 문장 없음: " + t); return st.loc.start.line; };
+  const P = plan.parts.map((q) => ({ ...q, from: q.from ?? (q.startText ? lineOfText(q.startText) : lineOfName(q.start)) }));
   P.forEach((q, i) => (q.to = i + 1 < P.length ? P[i + 1].from - 1 : 1e9));
   for (let i = 1; i < P.length; i++) if (P[i].from <= P[i - 1].from) throw new Error(`계획 순서가 파일 순서와 다름: ${P[i - 1].start} → ${P[i].start}`);
   plan.parts = P.filter((q) => q.file);
@@ -119,6 +121,8 @@ for (const p of parts) {
       const lead = src.slice(startOf(st), st.range[0]);
       text = lead + "export " + src.slice(st.range[0], st.range[1]);
     }
+    // 파일 위치 기준 경로 (new URL("./x.js", import.meta.url) · 워커 등) → 새 위치에서 같은 파일을 가리키게
+    text = text.replace(/new URL\((["'])(\.{1,2}\/[^"']+)\1(\s*,\s*import\.meta\.url\))/g, (all, q, rel, tail) => `new URL(${q}${relImport(pathOf(p), path.resolve(srcDir, rel))}${q}${tail}`);
     body.push(text);
   }
   const m = need.get(p);

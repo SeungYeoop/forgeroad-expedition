@@ -1,0 +1,396 @@
+// Hub 장면(거점) · 허수아비
+import Phaser from "phaser";
+import * as FG from "../../forge/glue.js";
+import { TOUCH } from "../../forge/touch.js";
+import { GAME_H, GAME_W, INK, defField } from "../consts.js";
+import { ACH_BY_ID } from "../data/progress.js";
+import { save } from "../save.js";
+import { sound } from "../sound.js";
+import { fmtNum, mkPanel, mkText } from "../ui.js";
+import { InputPad, PAD_BTN, mouseTracker } from "../input.js";
+import { makeBody } from "../world.js";
+import { StatusEffects } from "../status.js";
+import { Player } from "../player.js";
+import { Fx, Projectiles } from "../fx.js";
+import { emptyInput } from "../settings.js";
+import { SettingsPanel } from "../panels.js";
+
+export const HUB_FLOOR_Y = 252;
+
+let hubWidth = 3370;
+
+ // 거점 너비 (hub4 HUB_W와 같게 · 길드 홀 안에서는 홀 너비)
+class HubCollider {
+  move(S, T) {
+    ((S.x += S.vx * T),
+      (S.y += S.vy * T),
+      (S.onGround = !1),
+      (S.hitWall = 0),
+      S.y >= HUB_FLOOR_Y && ((S.y = HUB_FLOOR_Y), (S.vy = 0), (S.onGround = !0), (S.groundCode = 1)),
+      S.x < 20 && ((S.x = 20), (S.vx = 0), (S.hitWall = -1)),
+      S.x > hubWidth - 20 && ((S.x = hubWidth - 20), (S.vx = 0), (S.hitWall = 1)));
+  }
+  solidAtPx(S, T) {
+    return T >= HUB_FLOOR_Y || S < 16 || S > hubWidth - 16;
+  }
+}
+
+class TrainingDummy {
+  constructor(S, T) {
+    defField(this, "kind", "object");
+    defField(this, "dead", !1);
+    defField(this, "statuses", new StatusEffects());
+    defField(this, "hp", 1e9);
+    defField(this, "maxHp", 1e9);
+    defField(this, "body");
+    defField(this, "sprite");
+    defField(this, "total", 0);
+    defField(this, "window", []);
+    ((this.body = makeBody(T, HUB_FLOOR_Y, 16, 28)),
+      (this.sprite = S.add
+        .sprite(T, HUB_FLOOR_Y + 1, "dummy", 0)
+        .setOrigin(0.5, 1)
+        .setDepth(8)));
+  }
+  defense() {
+    return 0;
+  }
+  receive(S, T, C) {
+    return (
+      this.sprite.setFrame(1),
+      this.sprite.scene.time.delayedCall(90, () => this.sprite.setFrame(0)),
+      this.window.push({ t: this.sprite.scene.time.now, d: S }),
+      S
+    );
+  }
+  dps(S) {
+    return ((this.window = this.window.filter((T) => S - T.t < 3e3)), this.window.reduce((T, C) => T + C.d, 0) / 3);
+  }
+}
+
+export class HubScene extends Phaser.Scene {
+  constructor() {
+    super("Hub");
+    defField(this, "isHub", !0);
+    defField(this, "fx");
+    defField(this, "collider", new HubCollider());
+    defField(this, "player");
+    defField(this, "projectiles");
+    defField(this, "dummy");
+    defField(this, "facilities", []);
+    defField(this, "keys");
+    defField(this, "inp", emptyInput());
+    defField(this, "panelOpen", null);
+    defField(this, "prompt");
+    defField(this, "promptBg");
+    defField(this, "goldText");
+    defField(this, "bestText");
+    defField(this, "dpsText");
+    defField(this, "bg", []);
+    defField(this, "leaving", !1);
+    defField(this, "near", null);
+    defField(this, "rmbHeld", !1);
+    defField(this, "pad");
+    defField(this, "mouseT", { t: -1e9 });
+    defField(this, "closedAt", -1e9);
+    defField(this, "toastY", 0);
+  }
+  get ph() {
+    return this;
+  }
+  // DATA.hall: 길드 홀 실내 · DATA.from: 길드 문으로 나옴
+  create(DATA) {
+    var n;
+    const HALL = !!DATA?.hall; this.sys.settings.data = {};
+    hubWidth = HALL ? FG.HALL_W : 3370;
+    ((this.leaving = !1),
+      (this.panelOpen = null),
+      (this.bg = []),
+      (this.closedAt = -1e9),
+      (this.toastY = 0),
+      (this.pad = new InputPad(this)),
+      (this.mouseT = mouseTracker(this)));
+    // 새 거점: 불씨 마을
+    const H2 = HALL ? FG.buildHall(this, HUB_FLOOR_Y) : FG.buildHub(this, HUB_FLOOR_Y);
+    ((this.h2 = H2), (this.fx = new Fx(this)), (this.projectiles = new Projectiles(this)));
+    const dz = H2.facilities.find((f) => f.dummyX);
+    this.dummy = new TrainingDummy(this, dz ? dz.dummyX : HALL ? -400 : 760);
+    const P = () => FG.panels(),
+      cl = () => this.onPanelClose(),
+      OPEN = {
+        forge: () => new (P().FrShop)(this, cl, ["weapon"], "대장간"),
+        armory: () => new (P().FrShop)(this, cl, ["armor"], "방어구 상점 · 방어구"),
+        destiny: () => (FG.toggleDestiny(this), null),
+        dojo: () => new (P().FrShop)(this, cl, ["skill"], "기술 도장 · 스킬"),
+        lab: () => new (P().FrShop)(this, cl, ["magic"], "마법 연구소 · 마법"),
+        // 창고: 알비온식 창고 (왼쪽 창고 · 오른쪽 가방, 2026-11-28)
+        wardrobe: () => (FG.openStashHub(this), null),
+        // 융합로: 융합은 거점에서만 (2026-11-29)
+        fuse: () => (FG.openFuseHub(this), null),
+        // 판매소: 파는 곳은 여기뿐 (2026-11-29)
+        market: () => (FG.openSellHub(this), null),
+        board: () => new (P().Board)(this, cl),
+        // 모험가 길드 (2026-11-30)
+        guild: () => (this.goHall({ hall: 1 }), null),
+        hallExit: () => (this.goHall({ from: "G" }), null),
+        guildBoard: () => FG.openGuildBoard(this, cl),
+        guildDesk: () => FG.openGuildDesk(this, cl),
+        guildAppraise: () => (FG.openAppraiseHub(this), null),
+        guildTavern: () => FG.openGuildTavern(this, cl),
+        guildMap: () => FG.openGuildMap(this, cl),
+        guildYard: () => FG.openGuildYard(this, cl),
+        guildPlates: () => FG.openGuildPlates(this, cl),
+        exit: () => (this.startRun(), null),
+        // 갈림길 요새: 네 갈래 출구 (그 방향 이웃 구역에서 탐험 시작)
+        exitL: () => (FG.setHubDest("L"), this.startRun(), null),
+        exitR: () => (FG.setHubDest("R"), this.startRun(), null),
+        exitU: () => (FG.setHubDest("U"), this.startRun(), null),
+        exitD: () => (FG.setHubDest("D"), this.startRun(), null),
+      };
+    this.facilities = H2.facilities.map((f) => ({ ...f, open: OPEN[f.id] }));
+    // 귀환으로 왔으면 빛기둥 도착 연출
+    HALL || this.time.delayedCall(80, () => FG.hubArrivalFx(this));
+    this.input.keyboard.on("keydown-V", () => this.panelOpen || FG.toggleDestiny(this));
+    // 거점에서도 가방 (2026-11-28)
+    this.input.keyboard.addCapture("TAB");
+    this.input.keyboard.on("keydown-TAB", () => FG.tabHub(this));
+    const t = (i, e, r) => null;
+    const a = FG.hubStats(this);
+    ((this.player = new Player(this, a, HALL ? (DATA.at ? FG.hallAt(DATA.at) : FG.hallAt("door") + 40) : DATA?.from === "G" ? FG.guildDoorX : FG.hubArrivalX(1500), HUB_FLOOR_Y)),
+      (this.player.facing = HALL ? 1 : -1),
+      // 왼쪽 위 돈·기록 라벨은 쓰지 않는다 (2026-11-28 · 돈은 가방[Tab]에서)
+      mkPanel(this, 4, 4, 150, 34, "ui_hud_gold").setScrollFactor(0).setDepth(100).setVisible(!1),
+      this.add.image(16, 15, "icon_gold").setScrollFactor(0).setDepth(101).setVisible(!1),
+      (this.goldText = mkText(this, 26, 8, "", "body", "#ffd84a").setScrollFactor(0).setDepth(101).setVisible(!1)),
+      this.add.image(16, 29, "icon_flag").setScrollFactor(0).setDepth(101).setVisible(!1),
+      (this.bestText = mkText(this, 26, 23, "", "tiny", "#f2e6c4").setScrollFactor(0).setDepth(101).setVisible(!1)),
+      (this.dpsText = mkText(this, this.dummy.body.x ?? 760, HUB_FLOOR_Y - 52, "", "tiny", INK.orange, { stroke: "#140e18", strokeThickness: 3 })
+        .setOrigin(0.5)
+        .setDepth(9)),
+      (this.promptBg = this.add
+        .nineslice(0, 0, "ui_hud_panel", void 0, 80, 18, 6, 6, 6, 6)
+        .setOrigin(0.5)
+        .setDepth(50)
+        .setVisible(!1)),
+      (this.prompt = mkText(this, 0, 0, "", "small", "#f2e6c4").setOrigin(0.5).setDepth(51).setVisible(!1)));
+    const v = mkText(this, GAME_W - 6, 6, "", "tiny", INK.textDim, {
+      stroke: "#140e18",
+      strokeThickness: 3,
+    })
+      .setOrigin(1, 0)
+      .setScrollFactor(0)
+      .setDepth(100);
+    (save.data.runs > 3 && v.setAlpha(0.5),
+      save.loadError &&
+        (mkText(this, GAME_W / 2, 50, save.loadError, "small", INK.red)
+          .setOrigin(0.5)
+          .setScrollFactor(0)
+          .setDepth(100),
+        (save.loadError = null)),
+      void 0); // 시작 안내판은 띄우지 않는다 (2026-11-29)
+    const o = Phaser.Input.Keyboard.KeyCodes;
+    ((this.keys = this.input.keyboard.addKeys({
+      A: o.A,
+      D: o.D,
+      LEFT: o.LEFT,
+      RIGHT: o.RIGHT,
+      SPACE: o.SPACE,
+      W: o.W,
+      SHIFT: o.SHIFT,
+      E: o.E,
+      ONE: o.ONE,
+      TWO: o.TWO,
+      Q: o.Q,
+      R: o.R,
+      F: o.F,
+      ESC: o.ESC,
+    })),
+      this.time.delayedCall(700, () => this.checkAchievements()),
+      (n = this.input.mouse) == null || n.disableContextMenu(),
+      this.cameras.main.setBounds(0, 0, hubWidth, GAME_H),
+      this.cameras.main.startFollow(this.player.sprite, !0, 0.12, 0.12, 0, 60),
+      this.cameras.main.fadeIn(500),
+      sound.setVolumes(save.data.settings.music, save.data.settings.sfx, save.data.settings.amb ?? 0.7),
+      sound.playMusic("hub", { root: 62, scale: [0, 2, 4, 5, 7, 9, 11], tempo: 92, wave: "triangle", mood: 9, hub: !0 }),
+      FG.hubQuest(this),
+      (window.__hub = this));
+  }
+
+  targets() {
+    return [this.dummy];
+  }
+  hitTarget(T, C) {
+    const E = this.player;
+    let R = C.dmg,
+      h = !1;
+    return (
+      !C.noCrit &&
+        Math.random() < E.critChance(C.critBonus ?? 0) &&
+        ((h = !0), (R *= E.stats.critDamage + (C.weaponId ? E.weapons.mods.critDamage : 0))),
+      (R = Math.max(1, Math.round(R))),
+      T.receive(R, h, C),
+      this.fx.number(T.body.x, T.body.y - T.body.h - 4, h ? `${R}!` : `${R}`, h ? "#ffd84a" : "#ffffff", h),
+      this.fx.anim("hitspark", T.body.x, T.body.y - 14, { scale: h ? 1.5 : 1 }),
+      sound.play(h ? "crit" : "hit"),
+      C.source === "weapon" && this.fx.stop(0.03),
+      R
+    );
+  }
+  hurtPlayer(T) {}
+
+  openSettings() {
+    (sound.play("click"),
+      (this.player.body.vx = 0),
+      (this.panelOpen = new SettingsPanel(
+        this,
+        () => this.onPanelClose(),
+        () => {
+          ((this.leaving = !0),
+            this.cameras.main.fadeOut(400),
+            this.time.delayedCall(420, () => this.scene.start("Title", { recovered: null })));
+        },
+      )));
+  }
+  checkAchievements() {
+    save.grantAchievements().ids.forEach((C, E) => {
+      const R = ACH_BY_ID[C];
+      this.time.delayedCall(E * 600, () => this.hubToast(`업적 달성: ${R.name}  +${fmtNum(R.gold)}G`));
+    });
+  }
+  hubToast(T) {
+    const C = 48 + (this.toastY++ % 4) * 16,
+      E = mkText(this, GAME_W / 2, C, T, "small", INK.green, { stroke: "#140e18", strokeThickness: 3 })
+        .setOrigin(0.5, 0)
+        .setScrollFactor(0)
+        .setDepth(160)
+        .setAlpha(0);
+    (sound.play("levelup"),
+      this.tweens.add({
+        targets: E,
+        alpha: 1,
+        duration: 250,
+        hold: 2600,
+        yoyo: !0,
+        onComplete: () => {
+          (E.destroy(), (this.toastY = Math.max(0, this.toastY - 1)));
+        },
+      }));
+  }
+  onPanelClose() {
+    ((this.panelOpen = null),
+      (this.closedAt = this.time.now),
+      this.checkAchievements(),
+      this.player.applyStats(FG.hubStats(this)),
+      (this.player.hp = this.player.maxHp));
+  }
+  // 길드 문: 짧게 어두워졌다가 홀 / 거점으로
+  goHall(d) {
+    this.leaving ||
+      ((this.leaving = !0),
+      sound.play("thud", 0.5),
+      this.cameras.main.fadeOut(260, 0, 0, 0),
+      this.time.delayedCall(280, () => this.scene.restart(d)));
+  }
+  startRun() {
+    this.leaving ||
+      ((this.leaving = !0),
+      sound.play("portal"),
+      this.cameras.main.fadeOut(600, 0, 0, 0),
+      this.time.delayedCall(650, () => this.scene.start("Run")));
+  }
+  update(T, C) {
+    const E = Math.min(0.05, C / 1e3);
+    save.tick(performance.now());
+    const R = this.keys,
+      h = this.input.activePointer,
+      m = Phaser.Input.Keyboard.JustDown,
+      t = this.inp,
+      a = !!this.panelOpen || this.leaving,
+      bg = FG.hubBagOpen(this);
+    ((t.left = !a && (R.A.isDown || R.LEFT.isDown)),
+      (t.right = !a && (R.D.isDown || R.RIGHT.isDown)),
+      (t.jump = !a && (m(R.SPACE) || m(R.W))),
+      (t.jumpHeld = R.SPACE.isDown || R.W.isDown),
+      (t.dash = !a && m(R.SHIFT)));
+    const v = h.positionToCamera(this.cameras.main);
+    ((t.aimX = v.x),
+      (t.aimY = v.y),
+      (t.attackHeld = !a && !bg && ((h.leftButtonDown() && h.y > 40 && !FG.questOver(this, h)) || TOUCH.attack)),
+      (t.special = !a && !bg && h.rightButtonDown() && !this.rmbHeld),
+      (t.specialHeld = !a && !bg && h.rightButtonDown()),
+      (this.rmbHeld = h.rightButtonDown()),
+      (t.swap = m(R.ONE) ? 0 : m(R.TWO) ? 1 : -1),
+      (t.skills = [!a && !bg && m(R.Q), !a && !bg && !!R.E && m(R.E), !a && !bg && m(R.R), !1]));
+    let o = !bg && m(R.F); // 상호작용 키 F (2026-11-29)
+    let n = m(R.ESC);
+    bg && n && (FG.closeBagHub(this), (n = !1));
+    const
+      i = this.pad;
+    if ((i.poll(), i.connected)) {
+      const l = this.panelOpen;
+      if (l) {
+        const s = i.navY();
+        (s && l.nav(s),
+          i.justDown(PAD_BTN.A)
+            ? l.confirm()
+            : i.justDown(PAD_BTN.X)
+              ? l.secondary()
+              : (i.justDown(PAD_BTN.B) || i.justDown(PAD_BTN.START)) && l.close());
+      } else if (
+        !a &&
+        (t.left || (t.left = i.axis.x < -0.35),
+        t.right || (t.right = i.axis.x > 0.35),
+        t.jump || (t.jump = i.justDown(PAD_BTN.A)),
+        t.jumpHeld || (t.jumpHeld = i.down(PAD_BTN.A)),
+        t.dash || (t.dash = i.justDown(PAD_BTN.B)),
+        t.attackHeld || (t.attackHeld = i.down(PAD_BTN.X)),
+        t.special || (t.special = i.justDown(PAD_BTN.Y)),
+        i.justDown(PAD_BTN.UP) && (t.swap = this.player.weapons.slot === 0 ? 1 : 0),
+        i.justDown(PAD_BTN.LB) && (t.skills[0] = !0),
+        i.justDown(PAD_BTN.LT) && (t.skills[2] = !0),
+        i.justDown(PAD_BTN.RT) && (t.skills[3] = !0),
+        i.justDown(PAD_BTN.RB) && (o = !0),
+        i.justDown(PAD_BTN.START) && this.openSettings(),
+        i.preferred(this.mouseT.t))
+      ) {
+        const s = this.player,
+          u = s.body.y - 14;
+        if (i.aim.x || i.aim.y) ((t.aimX = s.cx + i.aim.x * 120), (t.aimY = u + i.aim.y * 120));
+        else {
+          const d = t.left ? -1 : t.right ? 1 : s.facing;
+          ((t.aimX = s.cx + d * 120), (t.aimY = u));
+        }
+      }
+    }
+    (n && !this.panelOpen && !this.leaving && this.time.now - this.closedAt > 150 && this.openSettings(),
+      (this.near = null));
+    for (const l of this.facilities) Math.abs(l.x - this.player.x) < 58 && (this.near = l);
+    if (
+      (o &&
+        !a &&
+        this.near &&
+        (sound.play("click"), (this.player.body.vx = 0), (this.panelOpen = this.near.open())),
+      FG.hubSkillTick(this, E),
+      this.player.update(E, t),
+      this.projectiles.update(E),
+      this.fx.update(E),
+      this.fx.hitstop > 0 && (this.fx.hitstop -= E),
+      this.near && !a)
+    ) {
+      const l = this.near.id === "exit" ? "[F] 탐험 시작 (0m부터)" : this.near.exit ? `[F] ${this.near.name} 으로 출발` : `[F] ${this.near.name}`;
+      (this.prompt
+        .setText(l)
+        .setPosition(this.near.x, HUB_FLOOR_Y - 64)
+        .setVisible(!0),
+        this.promptBg
+          .setSize(this.prompt.width + 12, 16)
+          .setPosition(this.near.x, HUB_FLOOR_Y - 64)
+          .setVisible(!0));
+    } else (this.prompt.setVisible(!1), this.promptBg.setVisible(!1));
+    (this.goldText.setText(fmtNum(save.data.gold)), this.bestText.setText(`밟아 본 구역 ${FG.seenCount()} / 48`));
+    const e = this.dummy.dps(this.time.now);
+    this.dpsText.setText(e > 0 ? `초당 피해 ${e.toFixed(1)}` : "");
+    FG.hubParallax(this, this.h2);
+    FG.hubQuestTick(this, E);
+  }
+}

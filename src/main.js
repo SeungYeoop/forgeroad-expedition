@@ -8523,6 +8523,8 @@ class Bn extends zt.Scene {
     this.menu = items.map((m, i) => ({ ...m, P: T2.menu[i] }));
     this.subText = T2.sub;
     // 아무 키나 누르면 시작 연출 건너뛰기
+    // 타이틀 음악 (오디오가 아직 꺼져 있으면 첫 클릭 · 키 때 시작)
+    j.playMusic("title", { root: 62, scale: [0, 2, 4, 5, 7, 9, 11], tempo: 80, wave: "triangle", mood: 9, hub: !0 });
     this.input.keyboard.on("keydown", () => T2.isDone() || T2.finish());
     this.input.on("pointerdown", () => T2.isDone() || T2.finish());
     this.pick(0, true);
@@ -20251,6 +20253,8 @@ document.addEventListener("visibilitychange", () => {
 window.__game = Ar;
 FG.moonInstall(Ar);
 initTouch({ resume: () => j.resume() });
+// 첫 클릭 · 키 · 터치에서 오디오를 켠다 (브라우저는 사용자 입력 전 소리를 막음) → 타이틀 음악 · 메뉴 소리가 그때부터 남
+for (const ev of ["pointerdown", "keydown", "touchend"]) window.addEventListener(ev, () => j.resume(), { capture: !0, passive: !0 });
 window.__save = it;
 window.__computeStats = xe;
 window.__econ = { trainCost: Zi, weaponUpCost: $i, armorUpCost: Ki };

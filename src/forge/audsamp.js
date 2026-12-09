@@ -73,7 +73,7 @@ export class Sampler {
   space(pos, S) {
     if (!pos || pos.x == null) return [1, 0, 0];
     const dx = pos.x - this.L.x, dy = (pos.y ?? this.L.y) - this.L.y, d = Math.hypot(dx, dy * 1.3);
-    const ref = S.ref ?? 260, far = S.far ?? 900;
+    const ref = S.ref ?? 90, far = S.far ?? 760;
     if (d > far) return [0, 0, 0];
     const g = d <= ref ? 1 : Math.max(0, 1 - (d - ref) / (far - ref)) ** 1.6;
     return [g, Math.max(-0.85, Math.min(0.85, dx / (this.L.hw * 1.6))), Math.min(1, Math.max(0, (d - ref) / (far - ref)))];

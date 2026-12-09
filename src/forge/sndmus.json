@@ -65,10 +65,12 @@
    "mus/boss_1.ogg",
    "mus/boss_2.ogg"
   ],
+  "title": [
+   "mus/title_0.ogg"
+  ],
   "hub": [
    "mus/hub_0.ogg",
-   "mus/hub_1.ogg",
-   "mus/hub_2.ogg"
+   "mus/hub_1.ogg"
   ],
   "result": [
    "mus/result_0.ogg"
@@ -224,15 +226,15 @@
    "dur": 39.72,
    "src": "boss-battle-2-symphonic-metal"
   },
-  "mus/hub_0.ogg": {
+  "mus/title_0.ogg": {
    "dur": 199.86,
    "src": "fantasy-rising-moon"
   },
-  "mus/hub_1.ogg": {
+  "mus/hub_0.ogg": {
    "dur": 129.01,
    "src": "medieval-kings-feast"
   },
-  "mus/hub_2.ogg": {
+  "mus/hub_1.ogg": {
    "dur": 199.85,
    "src": "soliloquy"
   },

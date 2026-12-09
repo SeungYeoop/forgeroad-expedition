@@ -247,6 +247,8 @@ const STY = {
     drums: "rift", crash: 1, amb: "rift",
   },
 };
+// 타이틀: 녹음 곡(Rising Moon)이 있으면 그것, 없으면 거점 합성 음악 · 환경음은 없음
+STY.title = { ...STY.hub, amb: null };
 export const STYLES = STY;
 // 원래 지역 → 곡 성격
 export const REGION_STYLE = {
@@ -256,6 +258,7 @@ export const REGION_STYLE = {
 const MOOD_STYLE = { 0: "folk", 1: "forest", 2: "cave", 3: "desert", 4: "snow", 5: "march", 6: "abyss", 7: "storm", 8: "rift", 9: "hub", 10: "result" };
 export function styleKey(key, spec = {}) {
   if (key === "hub") return "hub";
+  if (key === "title") return "title";
   if (key === "result") return "result";
   if (spec.boss || /^boss/.test(key)) return "boss";
   const id = spec.region ?? key.replace(/^region_/, "");

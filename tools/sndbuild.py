@@ -15,6 +15,8 @@ SOURCES = json.load(open(os.path.join(ROOT, "tools", "sndsources.json"), encodin
 
 RAW = sys.argv[1]
 ONLY = set(sys.argv[2:])
+_dbp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "snddb.json")
+DBO = json.load(open(_dbp, encoding="utf-8")) if os.path.exists(_dbp) else {}
 SR = 44100
 OUT = os.path.join(ROOT, "public", "snd")
 MANP = os.path.join(ROOT, "src", "forge", "sndman.json")
@@ -209,8 +211,7 @@ def build_one(name, R, man, rep, credits):
             if np.abs(p).max() > 0.89:
                 p = limit(p)
         m2, i2 = lufs_m(p, SR)
-        # 리미터에 걸려 목표까지 못 올라간 만큼은 틀 때 더함(vg, 최대 +6dB) → 변주끼리 크기가 같음
-        vg.append(round(min(6, max(0, tgt - (i2 if R.get("loop") else m2))), 1))
+        vg.append(i2 if R.get("loop") else m2)
         fn = f"{grp}/{name}_{i}.ogg"
         # 긴 ogg를 한 번에 쓰면 libsndfile vorbis가 스택을 넘침 → 4096장씩
         with sf.SoundFile(os.path.join(OUT, fn), "w", SR, p.shape[1], format="OGG", subtype="VORBIS", compression_level=R.get("cl", 0.6 if R.get("loop") else 0.4)) as fo:
@@ -221,11 +222,19 @@ def build_one(name, R, man, rep, credits):
         lu.append(m2)
         rep.append(f"{name}\t{i}\t{len(p)/SR:.3f}\t{m2:.1f}\t{20*math.log10(np.abs(p).max()+1e-9):.1f}\t{os.path.getsize(os.path.join(OUT, fn))}")
     S = {"f": files}
-    if max(vg, default=0) > 0.5:
-        S["vg"] = vg
+    # 변주끼리 크기만 맞춤(vg, 가운데 값 기준 ±4dB): 리미터에 걸린 변주가 다른 변주보다 작게 들리지 않게
+    #   소리 전체 크기는 바꾸지 않음 — 짧은 소리(딸깍 · 막기)는 순간 LUFS가 실제보다 작게 재어져 목표까지 올리면 너무 커짐
+    if len(vg) > 1:
+        mid = float(np.median(vg))
+        vg = [round(max(-4, min(4, mid - v)), 1) for v in vg]
+        if max(abs(v) for v in vg) > 0.7:
+            S["vg"] = vg
     for k in ("db", "gap", "poly", "prio", "ref", "far", "verb", "pj", "vj", "duck", "bus", "rate", "fade"):
         if k in R:
             S[k] = R[k]
+    # 크기 맞춤표(tools/snddb.json): 옛 합성음의 이름별 크기를 기준으로 잰 재생 크기 — 표의 db보다 앞섬
+    if name in DBO:
+        S["db"] = DBO[name]
     man["sounds"][name] = S
     man["groups"].setdefault(grp, [])
     for f in files:

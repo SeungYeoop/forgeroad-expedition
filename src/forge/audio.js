@@ -38,6 +38,11 @@ export class AudioEngine {
       if (!AC) return;
       this.attach(new AC({ latencyHint: "interactive" }));
       this.timer = window.setInterval(() => this.tick(), 25);
+      if (this.pendMusic) {
+        const [k, sp] = this.pendMusic;
+        this.pendMusic = null;
+        this.playMusic(k, sp);
+      }
     } catch (e) {
       this.ctx = null;
     }
@@ -191,7 +196,8 @@ export class AudioEngine {
     if (at && typeof at === "object") (pos = at), (at = undefined);
     // 녹음 음원이 있으면 그것으로, 아직 없거나 불러오는 중이면 합성음으로 대신
     if (this.samp && this.samp.play(name, amt, at, pos)) return;
-    if (pos && this.samp && this.samp.known(name) && !SFX[name]) return;
+    // 녹음이 있는 이름은 받는 중이어도 옛 합성음을 내지 않는다 (처음 몇 초 · 놓아준 묶음을 다시 받는 동안은 조용히)
+    if (this.samp && this.samp.known(name) && !this.offline) return;
     const fn = SFX[name];
     if (!fn) return;
     const now = this.ctx.currentTime;
@@ -204,7 +210,9 @@ export class AudioEngine {
     } catch (e) {}
   }
   playMusic(key, spec) {
-    if (!this.ctx || this.currentKey === key) return;
+    // 첫 클릭 전(오디오가 아직 꺼져 있음)에 부른 음악은 기억해 두었다가 켜지는 순간 튼다 (타이틀 음악)
+    if (!this.ctx) return void (this.pendMusic = [key, spec]);
+    if (this.currentKey === key) return;
     this.currentKey = key;
     const now = this.ctx.currentTime, sk = styleKey(key, spec || {});
     for (const tr of this.tracks) tr.fadeOut(now, sk === "boss" ? 0.5 : 1.8);
@@ -225,6 +233,7 @@ export class AudioEngine {
     this.tick();
   }
   stopMusic() {
+    this.pendMusic = null;
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
     for (const tr of this.tracks) tr.fadeOut(now, 0.5);
@@ -281,6 +290,7 @@ export async function renderOffline({ seconds = 20, sampleRate = 44100, music = 
   const E = new AudioEngine();
   E.musicVol = musicVol;
   E.sfxVol = sfxVol;
+  E.offline = !0; // 실험실 · 측정: 녹음 없이 합성음으로
   E.attach(ctx);
   E.mute = mute ? new Set(mute) : null;
   // 게임처럼 조금씩 앞서 예약한다 (0.25초마다 멈춰서 LOOK만큼): 한꺼번에 예약하면 노드가 너무 많이 쌓인다

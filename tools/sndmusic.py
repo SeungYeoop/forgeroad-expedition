@@ -34,7 +34,8 @@ MUSIC = {
     "abyss": [M("dark-descent", "*"), M("a-darkness-opus", "*", t=(0, 200)), M("dark-shrine-loop", "*")],
     "epic": [M("the-fall-of-arcana-epic-game-theme-music", "*"), M("epic-orchestral-fantasy-theme", "*")],
     "boss": [M("colossal-boss-battle-theme", "Colossal Boss Battle Theme/Blackmoor Colossus Loop (No Vocals).wav"), M("determined-pursuit-epic-orchestra-loop", "*"), M("boss-battle-2-symphonic-metal", "boss_battle_#2_metal_loop.wav")],
-    "hub": [M("fantasy-rising-moon", "*", t=(0, 200)), M("medieval-kings-feast", "Kings_Feast_0.mp3"), M("soliloquy", "*", t=(0, 200))],
+    "title": [M("fantasy-rising-moon", "*", t=(0, 200))],
+    "hub": [M("medieval-kings-feast", "Kings_Feast_0.mp3"), M("soliloquy", "*", t=(0, 200))],
     "result": [M("fantasy-lament-for-a-warriors-soul", "Lament_for_a_Warriors_Soul.mp3")],
     "rift": [M("mythica", "*", t=(0, 200)), M("mysterious-ambience-song21", "*"), M("tragic-ambient-main-menu", "*")],
 }

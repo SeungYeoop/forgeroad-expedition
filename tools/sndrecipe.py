@@ -32,12 +32,12 @@ SOUNDS = {
     "magic": {"src": [S(FX, f"Spell_0{n}.wav") for n in (0, 1, 2, 4)] + [S(RPG + "/battle", "magic1.wav"), S("80-cc0-rpg-sfx", "spell_0*.ogg")], "lufs": -19, "maxlen": 1.6, "gap": 0.04, "verb": 0.3},
     "breakHit": {"src": [S("35-wooden-crackshitsdestructions/wood_impact", f"crack{n:02d}.mp3.flac") for n in range(1, 11)], "lufs": -15, "maxlen": 1.2, "tail": -45},
     # ── 몬스터 (3단계에서 역할별로 나눔) ──
-    "gobYell": {"src": [S(FX, "Goblin_00.wav"), S(FX, "Goblin_02.wav"), S(FX, "Goblin_04.wav")], "lufs": -20, "maxlen": 1.6, "ref": 300},
-    "gobGrunt": {"src": [S(FX, "Goblin_01.wav"), S(FX, "Goblin_03.wav")], "lufs": -21, "ref": 300},
-    "growl": {"src": [S(RPG + "/NPC/gutteral beast", "mnstr*.wav")], "lufs": -19, "max": 10, "ref": 320},
+    "gobYell": {"src": [S(FX, "Goblin_00.wav"), S(FX, "Goblin_02.wav"), S(FX, "Goblin_04.wav")], "lufs": -20, "maxlen": 1.6, "ref": 110, "far": 900},
+    "gobGrunt": {"src": [S(FX, "Goblin_01.wav"), S(FX, "Goblin_03.wav")], "lufs": -21, "ref": 110, "far": 900},
+    "growl": {"src": [S(RPG + "/NPC/gutteral beast", "mnstr*.wav")], "lufs": -19, "max": 10, "ref": 110, "far": 900},
     "bite": {"src": [S(RPG + "/NPC/beetle", "bite-small*.wav")], "lufs": -18},
     "bossRoar": {"src": [S(FX, "Dragon_Growl_0*.wav"), S("80-cc0-rpg-sfx", "creature_roar_0*.ogg")], "lufs": -11, "prio": 4, "duck": 0.5, "verb": 0.35, "ref": 600, "far": 2000},
-    "enemyDie": {"src": [S("80-cc0-rpg-sfx", "creature_die_01.ogg"), S("80-cc0-rpg-sfx", "creature_hurt_0*.ogg")], "lufs": -18, "ref": 320},
+    "enemyDie": {"src": [S("80-cc0-rpg-sfx", "creature_die_01.ogg"), S("80-cc0-rpg-sfx", "creature_hurt_0*.ogg")], "lufs": -18, "ref": 110, "far": 900},
     # ── 아이템 · 창 ──
     "coin": {"src": [S(FX, "Pickup_Gold_0*.wav")], "lufs": -21, "gap": 0.035, "bus": "ui", "pj": 0.05},
     "coinBig": {"src": [S(KEN, "handleCoins.ogg"), S("80-cc0-rpg-sfx", "item_coins_04.ogg"), S(RPG + "/inventory", "coin2.wav")], "lufs": -19, "bus": "ui"},
@@ -91,7 +91,7 @@ MB = "monster-or-beast-sounds/Monsters or Beasts"
 RN = "rpg-sound-pack/RPG Sound Pack/NPC"
 ONE = {"tail": -45, "gap": 0.025, "poly": 5, "prio": 2, "max": 10}
 # 위치 소리 기본 거리 (몬스터 목소리)
-VX = {"ref": 300, "far": 1100, "verb": 0.2, "max": 10, "pj": 0.05, "tail": -50}
+VX = {"ref": 110, "far": 900, "verb": 0.2, "max": 10, "pj": 0.05, "tail": -50}
 # 바탕 환경음 (스테레오 · 길게 섞어 이음)
 def BED(sid, path, t=(0, 32), lufs=-30, group=None, **o):
     return {"src": [S(sid, path, t=t)], "loop": 1, "stereo": 1, "lufs": lufs, "bus": "amb", "group": group, "fade": 2.0, "xf": 2.5, **o}
@@ -130,18 +130,18 @@ SOUNDS.update({
     "land_water": {"src": [S(WS, "splash_0[2389].ogg"), S("6-short-water-splashes/ezwa-water_splash", "water_splash-0[25].flac")], "lufs": -20, "maxlen": 0.8},
     "land_wood": {"hp": 70, "src": [S("impact/qubodupImpact", "qubodupImpactWood.flac"), S("fantasy-weapons-and-apparel-sfx-library/sfx", "boots-leather-jump-0*.wav")], "lufs": -21, "maxlen": 0.5},
     "swim": {"src": [S(WS, "splash_09.ogg"), S(WS, "splash_10.ogg"), S(WS, "splash_06.ogg"), S(WS, "splash_15.ogg"), S(FOD + "/water", "*.ogg")], "lufs": -24, "maxlen": 0.6, "max": 8},
-    "splash_s": {"src": [S("6-short-water-splashes/ezwa-water_splash", "water_splash-0*.flac"), S(WS, "splash_0[238].ogg"), S(WS, "splash_1[234].ogg")], "lufs": -20, "maxlen": 1.0, "max": 10, "ref": 280, "far": 900},
-    "splash_l": {"src": [S(WS, "splash_0[1457].ogg"), S(WS, "splash_11.ogg"), S("water-splashes/splash", "splash*.wav"), S("water-splash-and-sand-footsteps", "splash*_0.wav")], "lufs": -17, "maxlen": 1.6, "max": 8, "ref": 320, "far": 1100},
-    "drip": {"src": [S("ambient-water-drips", "amb_waterdrip_*.flac"), S(HOR + "/Bloop Drip", "*.wav")], "lufs": -26, "max": 10, "ref": 240, "far": 800, "verb": 0.5},
+    "splash_s": {"src": [S("6-short-water-splashes/ezwa-water_splash", "water_splash-0*.flac"), S(WS, "splash_0[238].ogg"), S(WS, "splash_1[234].ogg")], "lufs": -20, "maxlen": 1.0, "max": 10, "ref": 110, "far": 800},
+    "splash_l": {"src": [S(WS, "splash_0[1457].ogg"), S(WS, "splash_11.ogg"), S("water-splashes/splash", "splash*.wav"), S("water-splash-and-sand-footsteps", "splash*_0.wav")], "lufs": -17, "maxlen": 1.6, "max": 8, "ref": 140, "far": 1000},
+    "drip": {"src": [S("ambient-water-drips", "amb_waterdrip_*.flac"), S(HOR + "/Bloop Drip", "*.wav")], "lufs": -26, "max": 10, "ref": 80, "far": 700, "verb": 0.5},
     # ── 5단계: 풀 · 쇠사슬 · 부서짐 · 생물 ──
-    "grass_rustle": {"hp": 300, "src": [S(FOL, "Foliage0*.wav")], "lufs": -26, "max": 6, "gap": 0.1, "ref": 200, "far": 700},
-    "grass_cut": {"hp": 250, "src": [S(FOL, "Foliage0[4-6].wav")], "lufs": -22, "rate": 1.12, "max": 3, "ref": 220, "far": 800},
-    "chain_creak": {"src": [S(KEN, "creak*.ogg"), S("fantasy-sound-effects-tinysized-sfx/sfx-cc0", "floor-creak-01.wav"), S("100-cc0-metal-and-wood-sfx", "keys_0[1-4].ogg")], "lufs": -25, "max": 8, "ref": 240, "far": 800},
+    "grass_rustle": {"hp": 300, "src": [S(FOL, "Foliage0*.wav")], "lufs": -26, "max": 6, "gap": 0.1, "ref": 60, "far": 600},
+    "grass_cut": {"hp": 250, "src": [S(FOL, "Foliage0[4-6].wav")], "lufs": -22, "rate": 1.12, "max": 3, "ref": 80, "far": 700},
+    "chain_creak": {"src": [S(KEN, "creak*.ogg"), S("fantasy-sound-effects-tinysized-sfx/sfx-cc0", "floor-creak-01.wav"), S("100-cc0-metal-and-wood-sfx", "keys_0[1-4].ogg")], "lufs": -25, "max": 8, "ref": 90, "far": 700},
     "brk_pot": {"src": [S("5-break-crunch-impacts/impcrunch", "impactcrunch0[45].mp3.flac"), S("breaking-bottle", "Bottle Break.wav")], "lp": 7000, "lufs": -16, "maxlen": 1.2, "tail": -45},
     "brk_squish": {"src": [S("break-pumpkin", "*.ogg"), S("8-wet-squish-slurp-impacts/impsplat", "impactsplat0[3-6].mp3.flac")], "lufs": -17, "maxlen": 0.8, "tail": -45},
     "brk_bone": {"src": [S(HOR, "Bonecrack_0*.wav"), S("fleshy-bone-breaksnap-sfx", "Wet Break [6-9].wav"), S("bones-2", "bones-2.wav", split=1, thr=-30)], "lufs": -16, "maxlen": 0.9, "tail": -45},
-    "flap": {"src": [S("flap-splat-poo-yo-frankie", "bird_flap.flac"), S("dragon-flap-0", "dragonflap.wav")], "lufs": -22, "max": 6, "ref": 260, "far": 900},
-    "scurry": {"src": [S("squeaky-rat/qubodupSqueakyRat", "qubodupSqueakyRat*.flac")], "lufs": -24, "max": 4, "rate": 1.15, "ref": 200, "far": 700, "maxlen": 0.6},
+    "flap": {"src": [S("flap-splat-poo-yo-frankie", "bird_flap.flac"), S("dragon-flap-0", "dragonflap.wav")], "lufs": -22, "max": 6, "ref": 100, "far": 800},
+    "scurry": {"src": [S("squeaky-rat/qubodupSqueakyRat", "qubodupSqueakyRat*.flac")], "lufs": -24, "max": 4, "rate": 1.15, "ref": 70, "far": 600, "maxlen": 0.6},
     "dig": {"src": [S("mining-pick", "Pick Hitting Rock.wav", split=1, thr=-30)], "lufs": -19, "max": 6},
     "fireball": {"src": [S("fireball-1", "*.wav"), S("8-magic-attacks", "04_Fire_explosion_04_medium.wav"), S("fire-evil-spell/spells", "Fire.aif")], "lufs": -17, "maxlen": 1.6, "verb": 0.25},
     "bell": {"src": [S("4-metal-dingsrings", "ding.*.ogg"), S("bell-dingschimes", "bell_ding*.wav")], "lufs": -18, "maxlen": 2.2, "verb": 0.4},
@@ -246,7 +246,7 @@ SOUNDS.update({
     "shoot": {"src": [S("magic-missiles", "Magic Missiles.wav", split=1, thr=-30), S("8-magic-attacks", "25_Wind_01.wav"), S("magic-spell-sfx", "magical_[26].ogg")], "lufs": -19, "maxlen": 1.0, "verb": 0.2},
     "perfectDodge": {"src": [S("wind-hit-time-morph", "qubodup-slomo1.wav"), S("wind-hit-time-morph", "qubodup-megaswosh2.wav")], "lufs": -16, "prio": 4, "verb": 0.3},
     "charge": {"src": [S("8-magic-attacks", "45_Charge_05.wav"), S("electricity-game-sound-pack", "charge.wav")], "lufs": -19, "maxlen": 1.6, "verb": 0.25},
-    "warn": {"src": [S("4-metal-dingsrings", "ding.4.ogg"), S("metal-impact-sounds", "bing1.wav")], "lufs": -20, "db": -5, "gap": 0.25, "maxlen": 0.8, "verb": 0.3, "prio": 3, "ref": 320, "far": 1100},
+    "warn": {"src": [S("4-metal-dingsrings", "ding.4.ogg"), S("metal-impact-sounds", "bing1.wav")], "lufs": -20, "db": -5, "gap": 0.25, "maxlen": 0.8, "verb": 0.3, "prio": 3, "ref": 140, "far": 1000},
     "bigTell": {"src": [S("4-metal-dingsrings", "ding.[12].ogg")], "duck": 0.15, "lufs": -17, "rate": 0.85, "maxlen": 1.6, "verb": 0.4, "prio": 4},
     # 창 · 가방 · 돈 (가죽 · 쇠 · 동전 실제 녹음)
     "open": {"src": [S(FW, "quiver-leather-squeeze-0[1-5].wav"), S(KEN, "bookOpen.ogg")], "lufs": -23, "bus": "ui", "verb": 0, "maxlen": 0.6},

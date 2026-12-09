@@ -263,7 +263,7 @@ function roar(e, amt = 1) {
   J?.play(n, amt, posOf(e, 1));
 }
 // 옛 이름 → 때
-const VCAT = { growl: "alert", gobYell: "alert", gobCackle: "alert", howl: "alert", shriek: "alert", snort: "attack", gobGrunt: "attack", hurt: "hurt" };
+const VCAT = { growl: "alert", gobYell: "alert", gobCackle: "alert", howl: "alert", shriek: "alert", neigh: "alert", snort: "attack", gobGrunt: "attack", hurt: "hurt" };
 function voice(e, cat, amt = 1) {
   const v = voiceOf(e), n = pick("vx_" + v + "_" + cat, ...(cat === "die" ? ["vx_" + v + "_hurt"] : []), "vx_" + v + "_alert", "");
   if (!n) return !1;
@@ -284,7 +284,7 @@ export function foe(e, k, v = 0.6) {
     Math.random() < 0.28 && voice(e, "attack", 0.7);
     return J?.play(n, v, pos);
   }
-  if (k === "buzz") return J?.play(pick("vx_insect_attack", "buzz"), v, pos);
+  if (k === "buzz") return J?.play(pick("vx_insect_attack", "flap", "vx_insect_alert"), v, pos);
   if (k === "flap") return J?.play(pick("flap", k), v, pos);
   if (k === "rattle") return J?.play(pick("vx_bone_alert", "rattle", "breakHit"), v, pos);
   if (k === "heavyHit") return J?.play(pick("hit_stone", "thud"), v * 1.2, pos);
@@ -293,7 +293,9 @@ export function foe(e, k, v = 0.6) {
   if (k === "fireball") return J?.play(pick("fireball", "magic"), v, pos);
   if (k === "bell") return J?.play(pick("bell", "block"), v, pos);
   if (k === "splash") return J?.play(pick("splash_s", "splat"), v, pos);
-  J?.play(has(k) ? k : k, v, pos);
+  // 그 밖: 녹음이 있으면 그 소리, 없으면 그 몬스터 목소리로 (옛 합성음은 내지 않음)
+  if (has(k)) return J?.play(k, v, pos);
+  voice(e, "alert", 0.4 + v * 0.5);
 }
 // 몬스터가 맞음: 재질 소리는 hit()이 냄 — 여기는 아픈 목소리 (몬스터마다 0.7초에 한 번 · 늘 내지는 않음)
 export function foeHurt(e) {

@@ -21,6 +21,9 @@ export class Sampler {
     this.voices = []; // { src, g, name, prio, end }
     this.L = { x: 0, y: 0, hw: 320 }; // 듣는 자리 (glue가 매 장 맞춤)
     this.loops = new Map();
+    // 파일 → 묶음 (이어지는 소리는 처음 부를 때 그 묶음을 불러옴)
+    this.fgrp = new Map();
+    for (const [g, fs] of Object.entries(MAN.groups)) for (const f of fs) this.fgrp.has(f) || this.fgrp.set(f, g);
   }
   // 이 이름의 음원이 있고 다 불러왔는가
   has(name) {
@@ -78,7 +81,8 @@ export class Sampler {
     const E = this.E, ctx = E.ctx, S = MAN.sounds[name];
     if (!ctx || !S) return false;
     const bufs = S.f.map((f) => this.buf.get(f)).filter(Boolean);
-    if (!bufs.length) return false;
+    // 아직 안 불러온 묶음이면 지금 부르기 시작 (이번 한 번은 합성음 · 무음)
+    if (!bufs.length) return void (this.fgrp.has(S.f[0]) && this.load(this.fgrp.get(S.f[0]))), false;
     const now = ctx.currentTime;
     if (at == null) {
       const gap = S.gap ?? 0.03;
@@ -104,7 +108,7 @@ export class Sampler {
     const src = ctx.createBufferSource();
     src.buffer = bufs[vi];
     const pj = S.pj ?? 0.04;
-    src.playbackRate.value = (S.rate ?? 1) * (1 + (E.rnd() * 2 - 1) * pj) * (amt > 1.15 ? 0.97 : 1);
+    src.playbackRate.value = (S.rate ?? 1) * (pos?.r ?? 1) * (1 + (E.rnd() * 2 - 1) * pj) * (amt > 1.15 ? 0.97 : 1);
     const g = ctx.createGain();
     const vol = ONE_K * dbg(S.db ?? 0) * dbg((E.rnd() * 2 - 1) * (S.vj ?? 1.5)) * Math.min(1.6, amt) * dg;
     g.gain.value = vol;
@@ -159,7 +163,7 @@ export class Sampler {
     if (!L) {
       if (target <= 0.001) return;
       const b = this.buf.get(S.f[0]);
-      if (!b) return;
+      if (!b) return void (this.fgrp.has(S.f[0]) && this.load(this.fgrp.get(S.f[0])));
       const src = ctx.createBufferSource(), g = ctx.createGain();
       src.buffer = b;
       src.loop = !0;

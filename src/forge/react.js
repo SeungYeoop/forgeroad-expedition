@@ -4,6 +4,7 @@
 //   매단 것: 사슬 · 거미줄 · 깃발 · 우리 · 샹들리에는 지형 그림에 굽지 않고(terrfine SWING) 여기서 따로 그려 추처럼 흔든다.
 //          지나감 · 공격 · 맞힘이 힘을 준다. 샹들리에 빛도 같이 흔들린다(natanim이 p._sx/_sy를 더함).
 //   설정 "살아 있는 풀 · 흔들림"을 끄면 풀은 없고 매단 것은 멈춰 있다(그림은 그대로).
+import * as SND from "./sndgame.js";
 import { paintProp } from "./natprops.js";
 import * as WATER from "./water.js";
 import * as BREAKS from "./breaks.js";
@@ -181,6 +182,7 @@ function cut(S, x, y, w, h, set) {
   for (const q of S.vis ?? []) {
     if (q.cut > 0 || q.x < x || q.x > x + w || q.y - 10 > y + h || q.y < y) continue;
     q.cut = 20, q.grow = 0;
+    SND.grassCut(q.x, q.y - 6); // 소리 5단계: 베임
     sc.fx?.burst?.("dust", q.x, q.y - 6, 3, S.pal?.top ?? 0x6aaf48);
   }
   // 칼바람이 매단 것도 민다
@@ -231,6 +233,7 @@ export function update(sc, dt, src) {
       for (const m of movers) if (Math.abs(m.x - q.x) < q.D.w / 2 + m.w && m.y > q.y && m.y - 40 < q.y + q.D.h) acc += -(m.vx / q.L) * 3.2;
       q.w += acc * dt;
       q.th = clamp(q.th + q.w * dt, -0.7, 0.7);
+      Math.abs(q.w) > 1.2 && (q.k === "p_chain" || q.k === "p_cage" || q.k === "p_chand") && SND.creak(q.x, q.y + q.L * 0.5, Math.abs(q.w) / 3); // 쇠사슬 삐걱
     } else (q.th = 0), (q.w = 0);
     q.img.setPosition(q.x, q.y).setRotation(q.th);
     // 빛 흔들림 (natanim)
@@ -257,7 +260,10 @@ export function update(sc, dt, src) {
       let tgt = gw * (0.18 + 0.16 * wave);
       for (const m of movers) {
         const dx = q.x - m.x;
-        if (Math.abs(dx) < m.w + 6 && Math.abs(m.y - q.y) < 10) tgt = clamp((Math.abs(m.vx) > 20 ? Math.sign(m.vx) : Math.sign(dx || 1)) * (0.55 + Math.min(0.45, Math.abs(m.vx) / 300)), -1, 1);
+        if (Math.abs(dx) < m.w + 6 && Math.abs(m.y - q.y) < 10) {
+          tgt = clamp((Math.abs(m.vx) > 20 ? Math.sign(m.vx) : Math.sign(dx || 1)) * (0.55 + Math.min(0.45, Math.abs(m.vx) / 300)), -1, 1);
+          Math.abs(m.vx) > 40 && SND.grassRustle(q.x, q.y - 6, Math.abs(m.vx) / 200); // 소리 5단계: 풀 스침
+        }
       }
       // 스프링 (4Hz · 두 번 되흔들림)
       q.w += (-630 * (q.b - tgt) - 11 * q.w) * dt;

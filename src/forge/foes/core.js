@@ -10,6 +10,7 @@ let R = null;
 export const bindFoes = (r) => (R = r);
 export const SPECS = {};
 import { foesOf } from "../bestiary.js";
+import * as SND from "../sndgame.js";
 export const register = (id, spec) => (SPECS[id] = spec);
 // 그림·행동이 다 갖춰진 몬스터인가
 export const hasSpec = (id) => !!(SPECS[id]?.px || SPECS[id]?.model);
@@ -438,7 +439,7 @@ function actions(e) {
       host.fx.shake(a);
     },
     sound(k, v) {
-      R.j.play(k, v);
+      SND.foe(e, k, v);
     },
     rnd: (a, b) => a + Math.random() * (b - a),
     chance: (p) => Math.random() < p,

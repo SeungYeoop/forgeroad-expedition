@@ -8,6 +8,8 @@ import { mulberry, makeWaves, makeNoise, makeIR, driveCurve, gainN, filt } from 
 import { Track, styleKey, STYLES } from "./audmusic.js";
 import { SFX, GAP, LVL } from "./audsfx.js";
 import { Ambience } from "./audamb.js";
+// 녹음 환경음이 있는 갈래는 합성 대신 빈 자리표 (소리는 sndgame.ambience가 녹음 음원으로 냄)
+const stubAmb = (type) => ({ type, rec: !0, dead: !1, stop() { this.dead = !0; }, setLevel() {}, scheduleUntil() {} });
 import { Sampler } from "./audsamp.js";
 
 const MUSIC_K = 0.5, SFX_K = 1.0, AMB_K = 1.5, LOOK = 0.3;
@@ -139,7 +141,7 @@ export class AudioEngine {
     this.ambBus.connect(this.master);
     // 녹음 음원 재생층 (소리 계획 1단계) — 공통 묶음은 바로 불러옴
     this.samp = new Sampler(this);
-    this.samp.load("core");
+    this.samp.load("core").then(() => this.samp.load("fx"));
   }
   noiseSrc(t, end, buf = this.noiseM) {
     const s = this.ctx.createBufferSource();
@@ -221,7 +223,7 @@ export class AudioEngine {
     const now = this.ctx.currentTime;
     this.amb && this.amb.stop(now);
     this.oldAmb = this.amb;
-    this.amb = type ? new Ambience(this, type, now + 0.05, 1 - 0.85 * this.space) : null;
+    this.amb = type ? (this.recAmb?.(type) ? stubAmb(type) : new Ambience(this, type, now + 0.05, 1 - 0.85 * this.space)) : null;
   }
   // 공간: 0 = 트인 곳, 1 = 땅속·굴 안 (효과음이 더 울리고, 환경음이 동굴 소리로 바뀐다)
   setSpace(v) {
@@ -234,7 +236,7 @@ export class AudioEngine {
     const caveAmb = this.amb && this.amb.type === "cave";
     if (!caveAmb) {
       this.amb && this.amb.setLevel(1 - 0.85 * v, t);
-      if (v > 0.05 && !this.cave) this.cave = new Ambience(this, "cave", t + 0.05, 0);
+      if (v > 0.05 && !this.cave) this.cave = this.recAmb?.("cave") ? stubAmb("cave") : new Ambience(this, "cave", t + 0.05, 0);
       this.cave && this.cave.setLevel(v * 0.9, t);
     }
   }

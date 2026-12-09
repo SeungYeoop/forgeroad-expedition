@@ -147,7 +147,9 @@ def build_one(name, R, man, rep, credits):
             srcs += [(sid, os.path.relpath(h, os.path.join(RAW, sid)), opt) for h in hits]
         else:
             srcs.append((sid, fpath, opt))
+    per = {}  # 원본 묶음(글롭 한 줄)마다 변주 → 고를 때 번갈아 (앞 묶음만 다 쓰지 않게)
     for sid, fpath, opt in srcs:
+        vars_ = per.setdefault((sid, opt.get("k", 0) if isinstance(opt, dict) else 0, id(opt)), [])
         path = os.path.join(RAW, sid, fpath)
         if not os.path.exists(path):
             print("  ! 없음", name, path)
@@ -178,6 +180,10 @@ def build_one(name, R, man, rep, credits):
                 nf = int(0.06 * SR); p[-nf:] *= np.linspace(1, 0, nf)[:, None] ** 2
             vars_.append(p)
         credits.add(sid)
+    lists = [v for v in per.values() if v]
+    vars_ = []
+    for i in range(max((len(v) for v in lists), default=0)):
+        vars_ += [v[i] for v in lists if i < len(v)]
     if not vars_:
         print("  ! 변주 없음", name)
         return
@@ -205,7 +211,7 @@ def build_one(name, R, man, rep, credits):
         m2, _ = lufs_m(p, SR)
         fn = f"{grp}/{name}_{i}.ogg"
         # 긴 ogg를 한 번에 쓰면 libsndfile vorbis가 스택을 넘침 → 4096장씩
-        with sf.SoundFile(os.path.join(OUT, fn), "w", SR, p.shape[1], format="OGG", subtype="VORBIS") as fo:
+        with sf.SoundFile(os.path.join(OUT, fn), "w", SR, p.shape[1], format="OGG", subtype="VORBIS", compression_level=R.get("cl", 0.6 if R.get("loop") else 0.4)) as fo:
             q = p.astype(np.float32)
             for k in range(0, len(q), 4096):
                 fo.write(q[k:k + 4096])

@@ -11,6 +11,7 @@ import * as DEPTH from "./depth.js";
 import * as NATANIM from "./natanim.js";
 import * as REACT from "./react.js";
 import * as SHADOWS from "./shadows.js";
+import * as SND from "./sndgame.js";
 import * as DEV from "./devices.js";
 import * as BR from "./bossroom.js";
 import { showLoad, DESC as ZONE_DESC } from "./loadscreen.js";
@@ -87,7 +88,7 @@ import * as SKF from "./skillfx.js";
 import * as PFX from "./pfx.js";
 import * as HF from "./hitfeel.js";
 import * as LFX from "./legendfx.js";
-export { HERO, SKF, PFX, IT }; // IT · PFX: 사진 도구가 빌드 묶음에서도 씀
+export { HERO, SKF, PFX, IT, SND }; // IT · PFX: 사진 도구가 빌드 묶음에서도 씀
 export { isBowArt } from "./weaponart.js"; // 활 동작을 빌린 활 아닌 무기(차크람) 구별
 import { makeMobs } from "./mobs.js";
 import * as HUBART from "./hubart.js";
@@ -128,6 +129,7 @@ export function bind(refs) {
   NATANIM.bindAnim(R);
   REACT.bindReact(R);
   SHADOWS.bindShadows(R);
+  SND.bind(R.j);
   DEV.bindDevices(R);
   BR.bindBossRoom(R, { bal: () => BAL.BOSS_FLOW, spec: (e) => FOES.SPECS[e.def.id], onKill: (sc, e) => (onBossKilled(sc, e), sc.fr && (sc.fr.restPending = 0)), preload: (sc, id) => FOES.preloadRegion(sc, -1, [id]), ensure: (sc, id) => FOES.ensure(sc, id), stats: (sc, e, zid, D) => bossStats(e, zid, D) });
   DEPTH.bindDepth(R);
@@ -2183,7 +2185,12 @@ export function update(sc, dt) {
   if (R.j.samp) {
     const cm = sc.cameras.main, zv = cm.width / cm.zoom;
     R.j.samp.setListener(cm.scrollX + zv / 2, cm.scrollY + cm.height / cm.zoom / 2, zv / 2);
-    R.j.samp.useZone("z_" + (zoneOfPlayer(sc)?.id ?? "none"));
+    const zid = zoneOfPlayer(sc)?.id ?? "none";
+    R.j.samp.useZone("z_" + zid);
+    sc._sndZone = zid;
+    sc._sndOx = naSrc?.ox ?? 0;
+    SND.step(sc, dt); // 소리 5단계: 발소리 · 착지 · 헤엄
+    SND.world(sc, dt); // 비 · 바람 · 천둥 · 횃불
   }
   updateEnts(sc, dt);
   updatePickups(sc, dt);
@@ -3181,7 +3188,7 @@ export function gain(sc, item) {
   // 주운 물건은 늘 가방으로 (자동 장착 없음 · 2026-11-30)
   if (fr.bag.length < fr.bagMax) {
     fr.bag.push(item);
-    R.j.play("buy");
+    SND.ui("pickup", "buy");
   } else {
     // 가방이 가득 참: 팔지 않고 바닥에 떨어뜨린다
     fr.found--;
@@ -4331,7 +4338,7 @@ function dropOn(h, src, tgt) {
       if (old && !backToBag(fr, old)) return fail("가방이 가득 찼습니다");
       fr.equip[tgt.key] = e.item;
       B.forge[src.key] = null;
-      return void ((B.pin = null), applyLoadout(sc), R.j.play("buy"));
+      return void ((B.pin = null), applyLoadout(sc), SND.ui("equip", "buy"));
     }
     if (!backToBag(fr, e?.item, tgt?.type === "bag" ? tgt.key : null)) return fail("가방이 가득 찼습니다");
     B.forge[src.key] = null;
@@ -4354,7 +4361,7 @@ function dropOn(h, src, tgt) {
     src.where === "eq" && applyLoadout(sc);
     return void R.j.play("buy");
   }
-  const changed = () => ((B.pin = null), applyLoadout(sc), R.j.play("buy"));
+  const changed = () => ((B.pin = null), applyLoadout(sc), SND.ui("equip", "buy"));
   if (tgt.type === "stash") {
     if (!fr.stash || src.where === "stash") return;
     if (src.where === "eq" && (src.key === "weapon" || src.key === "armor") && FREE_KEYS.has(itemKey(it))) return fail("기본 장비는 창고에 넣지 않습니다");
@@ -4367,7 +4374,7 @@ function dropOn(h, src, tgt) {
   if (tgt.type === "out") return;
   if (src.where === "out") {
     // 결과물을 꺼내도 다른 칸 자리는 그대로 → 융합로에 올려 둔 재료·융합석은 남긴다
-    const changed = () => ((B.pin = null), applyLoadout(sc), R.j.play("buy"));
+    const changed = () => ((B.pin = null), applyLoadout(sc), SND.ui("equip", "buy"));
     if (tgt.type === "bag") {
       const P = bagSlots(fr);
       if (fr.bag.length >= fr.bagMax) return fail("가방이 가득 찼습니다");
@@ -5647,7 +5654,7 @@ function albStash(h, B, add, slotBox, WX, D) {
   const move = (pred) => {
     let n = 0;
     for (const it of fr.bag.slice()) if (pred(it)) (bagReplace(fr, it, null), fr.stash.push(it), n++);
-    n && (applyLoadout(sc), R.j.play("buy"));
+    n && (applyLoadout(sc), SND.ui("equip", "buy"));
     B.msg = n ? `창고에 ${n}개 넣음` : "넣을 물건이 없습니다";
     renderBag(h);
   };
@@ -5701,7 +5708,7 @@ function drawStash(h, B, add, lt, slotBox) {
   const move = (pred) => {
     let n = 0;
     for (const it of fr.bag.slice()) if (pred(it)) (bagReplace(fr, it, null), fr.stash.push(it), n++);
-    n && (applyLoadout(sc), R.j.play("buy"));
+    n && (applyLoadout(sc), SND.ui("equip", "buy"));
     B.msg = n ? `창고에 ${n}개 넣음` : "넣을 물건이 없습니다";
     renderBag(h);
   };

@@ -3,27 +3,155 @@
 게임에 쓰인 녹음 음원과 음악. 모두 상업적 사용이 허용되는 라이선스(CC0 · CC-BY · OGA-BY)이며, 비상업 전용(NC)은 쓰지 않는다.
 CC-BY · OGA-BY 자료는 아래처럼 작가 · 제목 · 라이선스를 밝힌다. 원본을 잘라 쓰고 크기 · 길이를 다듬었다.
 
+- **10 Impact/Shield Blocks** — StarNinjas · CC0 · https://opengameart.org/content/10-impactshield-blocks
+- **10 Slime/Water Monster/Water** — StarNinjas · CC0 · https://opengameart.org/content/10-slimewater-monsterwater
+- **100 CC0 metal and wood SFX** — rubberduck · CC0 · https://opengameart.org/content/100-cc0-metal-and-wood-sfx
 - **100 CC0 SFX #2** — rubberduck · CC0 · https://opengameart.org/content/100-cc0-sfx-2
+- **11 male human pain/death sounds** — qubodup · CC-BY 3.0 · https://opengameart.org/content/11-male-human-paindeath-sounds
+- **15 monster grunt/pain/death sounds** — qubodup · CC-BY 3.0 · https://opengameart.org/content/15-monster-gruntpaindeath-sounds
+- **15 vocal male strain/hurt/pain/jump sounds** — qubodup · CC0 · https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds
+- **16 Monster Growls** — StarNinjas · CC0 · https://opengameart.org/content/16-monster-growls
 - **2 High Quality Explosions** — qubodup · CC-BY 3.0 · https://opengameart.org/content/2-high-quality-explosions
+- **3 Heal Spells** — DoKashiteru · CC-BY 3.0 · https://opengameart.org/content/3-heal-spells
+- **33 metal clang sounds from cast iron pans** — bart · CC0 · https://opengameart.org/content/33-metal-clang-sounds-cast-iron-pans
 - **35 wooden cracks/hits/destructions** — qubodup · CC0 · https://opengameart.org/content/35-wooden-crackshitsdestructions
 - **37 hits/punches** — qubodup · CC0 · https://opengameart.org/content/37-hitspunches
+- **4 Atmospheric ghostly loops** — qubodup · CC0 · https://opengameart.org/content/4-atmospheric-ghostly-loops
+- **4 dry snow steps** — qubodup · CC0 · https://opengameart.org/content/4-dry-snow-steps
+- **4 Metal Dings/Rings** — StarNinjas · CC0 · https://opengameart.org/content/4-metal-dingsrings
+- **4 Space / Portal Sounds** — Écrivain · CC0 · https://opengameart.org/content/4-space-portal-sounds
+- **40 CC0 water / splash / slime SFX** — rubberduck · CC0 · https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+- **42 Snow and Gravel Footsteps** — qubodup · CC0 · https://opengameart.org/content/42-snow-and-gravel-footsteps
+- **5 break, crunch impacts** — qubodup · CC0 · https://opengameart.org/content/5-break-crunch-impacts
 - **50 RPG sound effects** — Kenney · CC0 · https://opengameart.org/content/50-rpg-sound-effects
 - **51 UI sound effects (buttons, switches and clicks)** — Kenney · CC0 · https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks
+- **6 Short water splashes** — qubodup · CC0 · https://opengameart.org/content/6-short-water-splashes
+- **7 Eating Crunches ** — StarNinjas · CC0 · https://opengameart.org/content/7-eating-crunches
+- **7 mechanical clicks and buzzes** — qubodup · CC0 · https://opengameart.org/content/7-mechanical-clicks-and-buzzes
+- **8 Heals and Buffs SFX** — leohpaz · CC-BY 4.0 · https://opengameart.org/content/8-heals-and-buffs-sfx
+- **8 Magic Attacks** — leohpaz · CC-BY 4.0 · https://opengameart.org/content/8-magic-attacks
 - **8 wet squish, slurp impacts** — qubodup · CC0 · https://opengameart.org/content/8-wet-squish-slurp-impacts
+- **80 CC0 creature SFX** — rubberduck · CC0 · https://opengameart.org/content/80-cc0-creature-sfx
+- **80 CC0 creture SFX #2** — rubberduck · CC0 · https://opengameart.org/content/80-cc0-creture-sfx-2
 - **80 CC0 RPG SFX** — rubberduck · CC0 · https://opengameart.org/content/80-cc0-rpg-sfx
-- **Battle Sound Effects** — Ogrebane · CC-BY 3.0 · https://opengameart.org/content/battle-sound-effects
+- **9 wet snow steps** — qubodup · CC0 · https://opengameart.org/content/9-wet-snow-steps
+- **Acid burn sounds** — mikhog · CC-BY 3.0 · https://opengameart.org/content/acid-burn-sounds
+- **Ambient Bird, Cricket and Frog** — Lamoot · CC-BY 3.0 · https://opengameart.org/content/ambient-bird-cricket-and-frog
+- **Ambient Water Drips** — Lamoot · CC-BY 3.0 · https://opengameart.org/content/ambient-water-drips
+- **Animal or beast sounds** — pauliuw · CC0 · https://opengameart.org/content/animal-or-beast-sounds
+- **Background voices** — pauliuw · CC0 · https://opengameart.org/content/background-voices
+- **Bat Screeches** — AntumDeluge · CC0 · https://opengameart.org/content/bat-screeches
+- **Battle Sound Effects** — Ogrebane · CC0 · https://opengameart.org/content/battle-sound-effects
+- **Bear Growls** — AntumDeluge · CC0 · https://opengameart.org/content/bear-growls
+- **Bell dings/chimes** — PWL · CC0 · https://opengameart.org/content/bell-dingschimes
+- **Bird chirping sounds ** — syncopika · CC0 · https://opengameart.org/content/bird-chirping-sounds
+- **Bird,cricket,frog and mosquito sounds** — Aj_ · CC0 · https://opengameart.org/content/birdcricketfrog-and-mosquito-sounds
+- **Black Smith Sounds** — ItsEddie · CC-BY 3.0 · https://opengameart.org/content/black-smith-sounds
+- **Blacksmith's Hammer** — VishwaJai · CC0 · https://opengameart.org/content/blacksmiths-hammer
+- **Bones 2** — AntumDeluge · CC0 · https://opengameart.org/content/bones-2
+- **Book Pages** — spookymodem · CC-BY 3.0 · https://opengameart.org/content/book-pages
+- **break pumpkin** — TinyWorlds · CC0 · https://opengameart.org/content/break-pumpkin
+- **Breaking Bottle** — spookymodem · CC-BY 3.0 · https://opengameart.org/content/breaking-bottle
+- **Breaking Rock** — themightyglider · CC0 · https://opengameart.org/content/breaking-rock
+- **Bubble Sound Effects** — BMacZero · CC0 · https://opengameart.org/content/bubble-sound-effects
+- **Cave In** — StarNinjas · CC0 · https://opengameart.org/content/cave-in
+- **Chitter** — dklon · CC-BY 3.0 · https://opengameart.org/content/chitter
+- **Coins Sound Effects Library** — Little Robot Sound Factory · CC-BY 3.0 · https://opengameart.org/content/coins-sound-effects-library
+- **Creepy Incoherent Chanting** — OwlishMedia · CC0 · https://opengameart.org/content/creepy-incoherent-chanting
+- **Crow caw** — zeroisnotnull · CC0 · https://opengameart.org/content/crow-caw
+- **Crowd Shouting/Speaking Ambience** — StarNinjas · CC0 · https://opengameart.org/content/crowd-shoutingspeaking-ambience
+- **Crows singing** — IgnasD · CC0 · https://opengameart.org/content/crows-singing
+- **Cure Magic** — Someoneman · CC0 · https://opengameart.org/content/cure-magic
+- **Dark Forest Bird** — Mobeyee Sounds · CC-BY 4.0 · https://opengameart.org/content/dark-forest-bird
+- **Deep Bone Crack/Break SFX** — Zane Little Music · CC0 · https://opengameart.org/content/deep-bone-crackbreak-sfx
 - **Different steps on wood, stone, leaves, gravel and mud** — TinyWorlds · CC0 · https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud
+- **Dog Snarl Grunt Grumble** — qubodup · CC0 · https://opengameart.org/content/dog-snarl-grunt-grumble
 - **Door Open, Door Close Set** — qubodup · CC0 · https://opengameart.org/content/door-open-door-close-set
+- **Dragon Flap** — VishwaJai · CC0 · https://opengameart.org/content/dragon-flap-0
 - **Dripping water loop** — qubodup · CC0 · https://opengameart.org/content/dripping-water-loop
+- **Electricity Game Sound Pack** — faxcorp · CC0 · https://opengameart.org/content/electricity-game-sound-pack
+- **Electricity Sound Effects** — BMacZero · CC0 · https://opengameart.org/content/electricity-sound-effects-0
+- **Evil Screech 1** — Nocturnal_Vanguard · CC0 · https://opengameart.org/content/evil-screech-1
 - **Fantasy Sound Effects Library** — Little Robot Sound Factory · CC-BY 3.0 · https://opengameart.org/content/fantasy-sound-effects-library
+- **Fantasy Sound Effects (Tinysized SFX)** — Vehicle · CC0 · https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx
+- **Fantasy Weapons and Apparel SFX Library** — Vehicle · CC0 · https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library
+- **Fantozzi's Footsteps (Grass/Sand & Stone)** — qubodup · CC0 · https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+- **Fire & Evil Spell** — qubodup · CC-BY 3.0 · https://opengameart.org/content/fire-evil-spell
+- **Fireball** — diligentcircle · CC0 · https://opengameart.org/content/fireball-1
+- **Flap, Splat, Poo (Yo Frankie!)** — Lamoot · CC-BY 3.0 · https://opengameart.org/content/flap-splat-poo-yo-frankie
+- **Fleshy Bone Break/Snap SFX** — Zane Little Music · CC0 · https://opengameart.org/content/fleshy-bone-breaksnap-sfx
+- **Fleshy Fight Sounds** — will_leamon · OGA-BY 3.0 · https://opengameart.org/content/fleshy-fight-sounds
+- **Footsteps on different surfaces** — congusbongus · CC-BY 3.0 · https://opengameart.org/content/footsteps-on-different-surfaces
+- **Forest bird sounds** — pauliuw · CC0 · https://opengameart.org/content/forest-bird-sounds
+- **Freeze Spell** — artisticdude · CC0 · https://opengameart.org/content/freeze-spell-0
+- **Generic Hero Effort Noises** — tinsin · CC-BY 3.0 · https://opengameart.org/content/generic-hero-effort-noises
+- **Ghost** — Ogrebane · CC0 · https://opengameart.org/content/ghost
+- **Ghost Monster Voice Moaning & Growling** — qubodup · CC0 · https://opengameart.org/content/ghost-monster-voice-moaning-growling
+- **Ghostmonster sounds** — iletzy · CC0 · https://opengameart.org/content/ghostmonster-sounds
+- **Goblin Death** — spookymodem · CC-BY 3.0 · https://opengameart.org/content/goblin-death
+- **Goblin Scream** — spookymodem · CC-BY 3.0 · https://opengameart.org/content/goblin-scream
+- **Goblins Sound Pack** — artisticdude · CC0 · https://opengameart.org/content/goblins-sound-pack
 - **Grass Foot Step Sounds (Yo Frankie!)** — Lamoot · CC-BY 3.0 · https://opengameart.org/content/grass-foot-step-sounds-yo-frankie
+- **growl** —  · CC0 · https://opengameart.org/content/growl
 - **GUI Sound Effects** — LokiF · CC0 · https://opengameart.org/content/gui-sound-effects
+- **Guttural Vocals** — Ogrebane · CC-BY 3.0 · https://opengameart.org/content/guttural-vocals
+- **Hit sounds** — pauliuw · CC0 · https://opengameart.org/content/hit-sounds
+- **Horror Sound Effects Library** — Little Robot Sound Factory · CC-BY 3.0 · https://opengameart.org/content/horror-sound-effects-library
+- **Ice breaking/shattering** — IgnasD · CC0 · https://opengameart.org/content/ice-breakingshattering
+- **Ice & Electricity Magic** — qubodup · CC-BY 3.0 · https://opengameart.org/content/ice-electricity-magic
+- **Ice spells** — bart · CC0 · https://opengameart.org/content/ice-spells
 - **Impact** — qubodup · CC0 · https://opengameart.org/content/impact
+- **Insect or alien scream** — qubodup · CC0 · https://opengameart.org/content/insect-or-alien-scream
+- **Insect or alien scream (short)** — qubodup · CC0 · https://opengameart.org/content/insect-or-alien-scream-short
 - **Inventory Sound Effects** — Ogrebane · CC-BY 3.0 · https://opengameart.org/content/inventory-sound-effects
+- **JC Sounds - Nature Ambient Pack Vol 1** — JC Sounds · CC-BY 4.0 · https://opengameart.org/content/jc-sounds-nature-ambient-pack-vol-1
+- **Lava loop** — Lamoot · CC-BY 3.0 · https://opengameart.org/content/lava-loop
+- **Lava splash** — qubodup · CC-BY 3.0 · https://opengameart.org/content/lava-splash
 - **Loopable Dungeon Ambience** — JaggedStone · CC0 · https://opengameart.org/content/loopable-dungeon-ambience
+- **Magic Missiles** — spookymodem · CC-BY 3.0 · https://opengameart.org/content/magic-missiles
+- **Magic Shield** — spookymodem · CC-BY 3.0 · https://opengameart.org/content/magic-shield
+- **Magic Spell SFX** — JaggedStone · CC0 · https://opengameart.org/content/magic-spell-sfx
+- **Male Grunt/Yelling sounds** — HaelDB · CC0 · https://opengameart.org/content/male-gruntyelling-sounds
+- **Medieval sound effects - Weapon impacts** — MedicineStorm · CC0 · https://opengameart.org/content/medieval-sound-effects-weapon-impacts
+- **Medieval sound effects - Weapon Textures** — MedicineStorm · CC0 · https://opengameart.org/content/medieval-sound-effects-weapon-textures
+- **Metal footsteps on concrete** — Thimras · CC0 · https://opengameart.org/content/metal-footsteps-on-concrete
+- **Metal Impact Sounds** — BMacZero · CC0 · https://opengameart.org/content/metal-impact-sounds
+- **MetalSteam** — MidFag · CC-BY 3.0 · https://opengameart.org/content/metalsteam
+- **Mining Pick** — spookymodem · CC-BY 3.0 · https://opengameart.org/content/mining-pick
+- **Monster or beast sounds** — pauliuw · CC0 · https://opengameart.org/content/monster-or-beast-sounds
+- **Moving Boulder** — themightyglider · CC0 · https://opengameart.org/content/moving-boulder
+- **Mutant Frog** — AntumDeluge · CC0 · https://opengameart.org/content/mutant-frog
+- **Nature Sounds Pack ** — Antoinemax · CC-BY 4.0 · https://opengameart.org/content/nature-sounds-pack
+- **Park ambiences** — Thimras · CC0 · https://opengameart.org/content/park-ambiences
+- **Portal sound** — IgnasD · CC0 · https://opengameart.org/content/portal-sound
+- **Rain (loopable)** — Ylmir · CC0 · https://opengameart.org/content/rain-loopable
+- **Robotic mechanic step sounds** — qubodup · CC-BY 3.0 · https://opengameart.org/content/robotic-mechanic-step-sounds
+- **rock_breaking** — Lamoot · CC-BY 3.0 · https://opengameart.org/content/rockbreaking
 - **RPG Sound Pack** — artisticdude · CC0 · https://opengameart.org/content/rpg-sound-pack
+- **Shimmer glitter magic** — qubodup · CC-BY 3.0 · https://opengameart.org/content/shimmer-glitter-magic
+- **Silent beast growls(4)** — pauliuw · CC0 · https://opengameart.org/content/silent-beast-growls4
+- **Slime Monster** — qubodup · CC-BY 3.0 · https://opengameart.org/content/slime-monster
+- **Slimy monster or murder sounds(9)** — pauliuw · CC0 · https://opengameart.org/content/slimy-monster-or-murder-sounds9
+- **Small pest alien/creature** — HaelDB · CC0 · https://opengameart.org/content/small-pest-aliencreature
+- **Smithing Sound** — Varkalandar · CC-BY 3.0 · https://opengameart.org/content/smithing-sound
 - **Sound Effects Pack** — OwlishMedia · CC0 · https://opengameart.org/content/sound-effects-pack
+- **Space Creature SFX Pack** — Vinrax · CC-BY 3.0 · https://opengameart.org/content/space-creature-sfx-pack
+- **Spider Chattering** — spookymodem · CC-BY 3.0 · https://opengameart.org/content/spider-chattering
+- **Squeaky Rat** — qubodup · CC0 · https://opengameart.org/content/squeaky-rat
+- **Steam boiler sound loop** — bart · CC0 · https://opengameart.org/content/steam-boiler-sound-loop
+- **Steam release sounds** — bart · CC0 · https://opengameart.org/content/steam-release-sounds
+- **Stone Door** — bonebrah · CC0 · https://opengameart.org/content/stone-door
+- **Strong Wind Blowing** — Flixberry Entertainment · CC-BY 3.0 · https://opengameart.org/content/strong-wind-blowing
 - **Swamp Environment Audio** — LokiF · CC0 · https://opengameart.org/content/swamp-environment-audio
 - **Swish - bamboo stick weapon swhoshes** — qubodup · CC0 · https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes
 - **Swishes Sound Pack** — artisticdude · CC0 · https://opengameart.org/content/swishes-sound-pack
+- **Teleport** — diligentcircle · CC0 · https://opengameart.org/content/teleport
+- **Teleport Spell** — Ogrebane · CC0 · https://opengameart.org/content/teleport-spell
+- **Thunder, Very Close, Rain, 01** — InspectorJ · CC-BY 3.0 · https://opengameart.org/content/thunder-very-close-rain-01
+- **Ticking clock.** — bart · CC0 · https://opengameart.org/content/ticking-clock
+- **Voices Sound Effects Library** — Little Robot Sound Factory · CC-BY 3.0 · https://opengameart.org/content/voices-sound-effects-library
+- **Water Splash and sand footsteps** — Peludo · CC0 · https://opengameart.org/content/water-splash-and-sand-footsteps
+- **Water splashes** — qubodup · CC-BY 3.0 · https://opengameart.org/content/water-splashes
+- **Wind, hit, time morph** — qubodup · CC0 · https://opengameart.org/content/wind-hit-time-morph
 - **wind1** — Luke.RUSTLTD · CC0 · https://opengameart.org/content/wind1
+- **Zombie / Skeleton / Monster Voice Effects** — ArcadeParty · CC0 · https://opengameart.org/content/zombie-skeleton-monster-voice-effects

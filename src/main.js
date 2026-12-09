@@ -10945,17 +10945,7 @@ class qn {
         { hit: this.hitParams(1, E, h) },
         { scale: 1.1, tint: 13166847 },
       ),
-      j.play(
-        E.arc === "heavy" || E.arc === "smash"
-          ? "swingHeavy"
-          : E.arc === "punch"
-            ? "punch"
-            : E.projectile
-              ? this.id === "staff"
-                ? "magic"
-                : "bow"
-              : "swing",
-      ));
+      FG.SND.swing(this.id, E)); // 소리 2단계: 무기 무게별 휘두름
   }
   updateAttack(S) {
     const T = this.p,
@@ -12297,7 +12287,7 @@ class Ws {
       this.host.fx.burst("spark", this.cx, this.cy, 8, 16736336),
       this.host.fx.shake(C > this.maxHp * 0.15 ? 4 : 2),
       this.host.fx.stop(0.05),
-      j.play("playerHurt"),
+      FG.SND.heroHurt(C > this.maxHp * 0.15),
       S.status && this.statuses.apply(S.status, S.dmg, T.resist),
       this.hp <= 0 && this.run.revives > 0)
     ) {
@@ -12343,6 +12333,7 @@ class Ws {
       FG.HERO.dropWeapon(this),
       this.weapons.hide(),
       this.skills.clearEffects(),
+      FG.SND.heroDie(),
       j.play("death"),
       this.hanim.set("death", !0));
   }
@@ -12467,7 +12458,7 @@ class Ws {
     (this.skills.update(S),
       this.host.collider.move(C, S),
       SPX.afterMove(this, C, S), // 특수가 남긴 물건(차크람 · 볼트 발판 · 룬 원 …)과 발판 딛기
-      C.onGround && !this.wasGround && (j.play("land"), C.vy >= 0 && this.host.fx.burst("dust", C.x, C.y, 3, 14209216)),
+      C.onGround && !this.wasGround && C.vy >= 0 && this.host.fx.burst("dust", C.x, C.y, 3, 14209216), // 착지 소리는 sndgame.step (땅 재질 · 떨어진 속도)
       (this.wasGround = C.onGround),
       // 발 먼지는 달리기 디딤 장에서 (hero.js pick)
       (this.idleT = Math.abs(C.vx) < 5 && C.onGround ? this.idleT + S : 0),
@@ -15892,7 +15883,7 @@ class Cs {
     var T, C, E;
     if (this.dead) return;
     this.def.foe && FG.foeDie(this);
-    ((this.dead = !0), this.clearWarn(), this.host.onEnemyKilled(this), j.play("enemyDie"));
+    ((this.dead = !0), this.clearWarn(), this.host.onEnemyKilled(this), FG.SND.foeDie(this));
     const S = this.host.fx;
     // 재질 · 속성별 죽음 (death.js): 주검 그림이 따로 움직이고 몸은 숨긴 뒤 지운다. 안 되면 옛 하얀 납작 사라짐
     const dead = DE.start(this.host, this);
@@ -18532,9 +18523,9 @@ class Er extends zt.Scene {
         ? HF.onHit(this, T, C, t, !!it.data.settings.shake, [0, 0, o ? `${n}` : t ? `${n}!` : `${n}`, i, t])
         : this.fx.number(T.body.x, T.body.y - T.body.h - 2, o ? `${n}` : t ? `${n}!` : `${n}`, i, t),
       o
-        ? (j.play("block"),
+        ? (FG.SND.block(T.body.x, T.body.y - T.body.h / 2),
           this.fx.burst("spark", T.body.x - (C.dir * T.body.w) / 2, T.body.y - T.body.h / 2, 6, 13687039))
-        : (j.play(t ? "crit" : "hit", C.heavy ? 1.3 : 1),
+        : (FG.SND.hit(T, C, t), // 소리 2단계: 맞은 몸 재질별 · 위치
           // 무기 · 특수 타격의 섬광은 재질별 (hitfeel.js flash) — 그 밖의 피해만 옛 별빛
           C.source === "weapon" || C.source === "special" || C.hfw || C.source === "dot" ||
             this.fx.anim("hitspark", T.body.x - C.dir * 3, T.body.y - T.body.h / 2, {

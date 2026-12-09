@@ -2,6 +2,7 @@
 //   구역 표(7-1)의 작은 생물. 쉬기 · 먹기 · 둘러보기 · 달아나기 네 상태. 120px 안에서 뛰면 달아남, 천천히 걸으면 60px까지 참음.
 //   새는 싸움 소리(맞힘 · 휘두르기)에 화면 안 새가 한꺼번에 날아오름. 화면당 6마리 이하. 때릴 수 없다(충돌 · 판정 없음).
 //   그림: 몸 틀(작은 짐승 · 새 · 벌레 · 개구리 · 도마뱀 · 날벌레 · 물고기)마다 왼쪽 위 빛 3단 명암 + 어두운 외곽선, 오른쪽을 봄.
+import * as SND from "./sndgame.js";
 const OUT = 0x140c08;
 const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const sh = (c, f) => { const g = (s) => { const v = (c >> s) & 255; return Math.max(0, Math.min(255, Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f)))); }; return (g(16) << 16) | (g(8) << 8) | g(0); };
@@ -244,7 +245,7 @@ function findGround(sc, x, y0, y1) {
 }
 export function alarm(C, x, y, r = 220) {
   if (!C) return;
-  for (const q of C.list) Math.hypot(q.x - x, q.y - y) < r && (q.state !== "flee") && ((q.state = "flee"), (q.t = 0), (q.fx = Math.sign(q.x - x) || 1));
+  for (const q of C.list) Math.hypot(q.x - x, q.y - y) < r && (q.state !== "flee") && ((q.state = "flee"), (q.t = 0), (q.fx = Math.sign(q.x - x) || 1), SND.critter(q.S.cls, q.x, q.y));
 }
 export function update(C, sc, dt, on, water) {
   if (!C?.ids.length || !sc.collider?.solidAtPx || !sc.player?.body) return;
@@ -278,7 +279,7 @@ export function update(C, sc, dt, on, water) {
     const q = C.list[i], S = q.S;
     q.t += dt;
     const dx = q.x - p.cx, dy = q.y - p.body.y, d = Math.hypot(dx, dy);
-    if (q.state !== "flee" && !p.dead && d < (run ? 120 : 60) * (S.shy ? 0.6 : 1)) (q.state = "flee"), (q.t = 0), (q.fx = Math.sign(dx) || 1);
+    if (q.state !== "flee" && !p.dead && d < (run ? 120 : 60) * (S.shy ? 0.6 : 1)) (q.state = "flee"), (q.t = 0), (q.fx = Math.sign(dx) || 1), SND.critter(S.cls, q.x, q.y); // 소리: 날갯짓 · 후다닥
     const FR = FRAMES[S.t.name];
     let f = FR[0];
     if (q.state === "flee") {

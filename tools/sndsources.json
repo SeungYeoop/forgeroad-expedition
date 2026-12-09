@@ -62,7 +62,7 @@
  "battle-sound-effects": {
   "title": "Battle Sound Effects",
   "author": "Ogrebane",
-  "lic": "CC-BY 3.0",
+  "lic": "CC0",
   "url": "https://opengameart.org/content/battle-sound-effects"
  },
  "different-steps-on-wood-stone-leaves-gravel-and-mud": {
@@ -172,5 +172,1229 @@
   "author": "artisticdude",
   "lic": "CC0",
   "url": "https://opengameart.org/content/zombies-sound-pack"
+ },
+ "10-impactshield-blocks": {
+  "title": "10 Impact/Shield Blocks",
+  "author": "StarNinjas",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/10-impactshield-blocks"
+ },
+ "10-slimewater-monsterwater": {
+  "title": "10 Slime/Water Monster/Water",
+  "author": "StarNinjas",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/10-slimewater-monsterwater"
+ },
+ "100-cc0-metal-and-wood-sfx": {
+  "title": "100 CC0 metal and wood SFX",
+  "author": "rubberduck",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx"
+ },
+ "11-male-human-paindeath-sounds": {
+  "title": "11 male human pain/death sounds",
+  "author": "qubodup",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/11-male-human-paindeath-sounds"
+ },
+ "12-player-movement-sfx": {
+  "title": "12 Player Movement SFX",
+  "author": "leohpaz",
+  "lic": "CC-BY 4.0",
+  "url": "https://opengameart.org/content/12-player-movement-sfx"
+ },
+ "15-monster-gruntpaindeath-sounds": {
+  "title": "15 monster grunt/pain/death sounds",
+  "author": "qubodup",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/15-monster-gruntpaindeath-sounds"
+ },
+ "15-vocal-male-strainhurtpainjump-sounds": {
+  "title": "15 vocal male strain/hurt/pain/jump sounds",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds"
+ },
+ "150-combat-sound-effects": {
+  "title": "150 Combat Sound Effects",
+  "author": "untamedpixels",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/150-combat-sound-effects"
+ },
+ "16-monster-growls": {
+  "title": "16 Monster Growls",
+  "author": "StarNinjas",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/16-monster-growls"
+ },
+ "3-dark-magic-spells": {
+  "title": "3 dark magic spells",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/3-dark-magic-spells"
+ },
+ "3-heal-spells": {
+  "title": "3 Heal Spells",
+  "author": "DoKashiteru",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/3-heal-spells"
+ },
+ "30-cc0-sfx-loops": {
+  "title": "30 CC0 SFX loops",
+  "author": "rubberduck",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/30-cc0-sfx-loops"
+ },
+ "33-metal-clang-sounds-cast-iron-pans": {
+  "title": "33 metal clang sounds from cast iron pans",
+  "author": "bart",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/33-metal-clang-sounds-cast-iron-pans"
+ },
+ "4-atmospheric-ghostly-loops": {
+  "title": "4 Atmospheric ghostly loops",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/4-atmospheric-ghostly-loops"
+ },
+ "4-dry-snow-steps": {
+  "title": "4 dry snow steps",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/4-dry-snow-steps"
+ },
+ "4-metal-dingsrings": {
+  "title": "4 Metal Dings/Rings",
+  "author": "StarNinjas",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/4-metal-dingsrings"
+ },
+ "4-space-portal-sounds": {
+  "title": "4 Space / Portal Sounds",
+  "author": "Écrivain",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/4-space-portal-sounds"
+ },
+ "40-cc0-water-splash-slime-sfx": {
+  "title": "40 CC0 water / splash / slime SFX",
+  "author": "rubberduck",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ "41-snow-shoe-steps": {
+  "title": "41 snow shoe steps",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/41-snow-shoe-steps"
+ },
+ "42-snow-and-gravel-footsteps": {
+  "title": "42 Snow and Gravel Footsteps",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/42-snow-and-gravel-footsteps"
+ },
+ "5-break-crunch-impacts": {
+  "title": "5 break, crunch impacts",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/5-break-crunch-impacts"
+ },
+ "6-short-water-splashes": {
+  "title": "6 Short water splashes",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/6-short-water-splashes"
+ },
+ "7-eating-crunches": {
+  "title": "7 Eating Crunches ",
+  "author": "StarNinjas",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/7-eating-crunches"
+ },
+ "7-mechanical-clicks-and-buzzes": {
+  "title": "7 mechanical clicks and buzzes",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/7-mechanical-clicks-and-buzzes"
+ },
+ "8-heals-and-buffs-sfx": {
+  "title": "8 Heals and Buffs SFX",
+  "author": "leohpaz",
+  "lic": "CC-BY 4.0",
+  "url": "https://opengameart.org/content/8-heals-and-buffs-sfx"
+ },
+ "8-magic-attacks": {
+  "title": "8 Magic Attacks",
+  "author": "leohpaz",
+  "lic": "CC-BY 4.0",
+  "url": "https://opengameart.org/content/8-magic-attacks"
+ },
+ "80-cc0-creature-sfx": {
+  "title": "80 CC0 creature SFX",
+  "author": "rubberduck",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/80-cc0-creature-sfx"
+ },
+ "80-cc0-creture-sfx-2": {
+  "title": "80 CC0 creture SFX #2",
+  "author": "rubberduck",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/80-cc0-creture-sfx-2"
+ },
+ "9-wet-snow-steps": {
+  "title": "9 wet snow steps",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/9-wet-snow-steps"
+ },
+ "acid-burn-sounds": {
+  "title": "Acid burn sounds",
+  "author": "mikhog",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/acid-burn-sounds"
+ },
+ "air-woosh-move": {
+  "title": "Air Woosh Move",
+  "author": "Almitory",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/air-woosh-move"
+ },
+ "alien-animal-sounds": {
+  "title": "Alien Animal Sounds",
+  "author": "wubitog",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/alien-animal-sounds"
+ },
+ "ambient-bird-cricket-and-frog": {
+  "title": "Ambient Bird, Cricket and Frog",
+  "author": "Lamoot",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/ambient-bird-cricket-and-frog"
+ },
+ "ambient-bird-sounds": {
+  "title": "Ambient Bird Sounds",
+  "author": "isaiah658",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/ambient-bird-sounds"
+ },
+ "ambient-horror": {
+  "title": "Ambient horror",
+  "author": "techiew",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/ambient-horror"
+ },
+ "ambient-mountain-river-wind-and-forest-and-waterfall": {
+  "title": "Ambient Mountain, River, Wind and Forest and Waterfall",
+  "author": "Lamoot",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/ambient-mountain-river-wind-and-forest-and-waterfall"
+ },
+ "ambient-water-drips": {
+  "title": "Ambient Water Drips",
+  "author": "Lamoot",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/ambient-water-drips"
+ },
+ "animal-or-beast-sounds": {
+  "title": "Animal or beast sounds",
+  "author": "pauliuw",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/animal-or-beast-sounds"
+ },
+ "background-rumble-noise": {
+  "title": "Background Rumble Noise",
+  "author": "gryc",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/background-rumble-noise"
+ },
+ "background-voices": {
+  "title": "Background voices",
+  "author": "pauliuw",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/background-voices"
+ },
+ "bat-screeches": {
+  "title": "Bat Screeches",
+  "author": "AntumDeluge",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/bat-screeches"
+ },
+ "beach-ocean-waves": {
+  "title": "Beach Ocean Waves",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/beach-ocean-waves"
+ },
+ "bear-growls": {
+  "title": "Bear Growls",
+  "author": "AntumDeluge",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/bear-growls"
+ },
+ "bell-dingschimes": {
+  "title": "Bell dings/chimes",
+  "author": "PWL",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/bell-dingschimes"
+ },
+ "big-scary-troll-sounds": {
+  "title": "Big scary troll sounds",
+  "author": "Darsycho",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/big-scary-troll-sounds"
+ },
+ "bird-chirping-sounds": {
+  "title": "Bird chirping sounds ",
+  "author": "syncopika",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/bird-chirping-sounds"
+ },
+ "birdcricketfrog-and-mosquito-sounds": {
+  "title": "Bird,cricket,frog and mosquito sounds",
+  "author": "Aj_",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/birdcricketfrog-and-mosquito-sounds"
+ },
+ "birdsong-background-loop": {
+  "title": "Birdsong background loop",
+  "author": "qubodup",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/birdsong-background-loop"
+ },
+ "black-smith-sounds": {
+  "title": "Black Smith Sounds",
+  "author": "ItsEddie",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/black-smith-sounds"
+ },
+ "blacksmiths-hammer": {
+  "title": "Blacksmith's Hammer",
+  "author": "VishwaJai",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/blacksmiths-hammer"
+ },
+ "boiling-water-loops": {
+  "title": "boiling water loops",
+  "author": "TinyWorlds",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/boiling-water-loops"
+ },
+ "bones-2": {
+  "title": "Bones 2",
+  "author": "AntumDeluge",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/bones-2"
+ },
+ "book-pages": {
+  "title": "Book Pages",
+  "author": "spookymodem",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/book-pages"
+ },
+ "break-pumpkin": {
+  "title": "break pumpkin",
+  "author": "TinyWorlds",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/break-pumpkin"
+ },
+ "breaking-bottle": {
+  "title": "Breaking Bottle",
+  "author": "spookymodem",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/breaking-bottle"
+ },
+ "breaking-rock": {
+  "title": "Breaking Rock",
+  "author": "themightyglider",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/breaking-rock"
+ },
+ "bubble-sound-effects": {
+  "title": "Bubble Sound Effects",
+  "author": "BMacZero",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/bubble-sound-effects"
+ },
+ "cat-purr-meow": {
+  "title": "Cat Purr & Meow",
+  "author": "Kerzoven",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/cat-purr-meow"
+ },
+ "catching-fire": {
+  "title": "Catching fire",
+  "author": "themightyglider",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/catching-fire"
+ },
+ "cave-in": {
+  "title": "Cave In",
+  "author": "StarNinjas",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/cave-in"
+ },
+ "cc0-deep-monster-roar": {
+  "title": "CC0 Deep Monster Roar",
+  "author": "trazzz123",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/cc0-deep-monster-roar"
+ },
+ "chitter": {
+  "title": "Chitter",
+  "author": "dklon",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/chitter"
+ },
+ "cloth-swing-sounds": {
+  "title": "Cloth swing sounds",
+  "author": "Vinrax",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/cloth-swing-sounds"
+ },
+ "coins-sound-effects-library": {
+  "title": "Coins Sound Effects Library",
+  "author": "Little Robot Sound Factory",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/coins-sound-effects-library"
+ },
+ "creepy-incoherent-chanting": {
+  "title": "Creepy Incoherent Chanting",
+  "author": "OwlishMedia",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/creepy-incoherent-chanting"
+ },
+ "crickets-ambient-noise-loopable": {
+  "title": "Crickets Ambient Noise - loopable",
+  "author": "Wolfgang_",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/crickets-ambient-noise-loopable"
+ },
+ "crossbow-sounds": {
+  "title": "Crossbow sounds",
+  "author": "HolgiB",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/crossbow-sounds"
+ },
+ "crow-caw": {
+  "title": "Crow caw",
+  "author": "zeroisnotnull",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/crow-caw"
+ },
+ "crowd-shoutingspeaking-ambience": {
+  "title": "Crowd Shouting/Speaking Ambience",
+  "author": "StarNinjas",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/crowd-shoutingspeaking-ambience"
+ },
+ "crows-singing": {
+  "title": "Crows singing",
+  "author": "IgnasD",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/crows-singing"
+ },
+ "cure-magic": {
+  "title": "Cure Magic",
+  "author": "Someoneman",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/cure-magic"
+ },
+ "dark-ambiences": {
+  "title": "Dark Ambiences",
+  "author": "Ogrebane",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/dark-ambiences"
+ },
+ "dark-forest-bird": {
+  "title": "Dark Forest Bird",
+  "author": "Mobeyee Sounds",
+  "lic": "CC-BY 4.0",
+  "url": "https://opengameart.org/content/dark-forest-bird"
+ },
+ "deep-bone-crackbreak-sfx": {
+  "title": "Deep Bone Crack/Break SFX",
+  "author": "Zane Little Music",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/deep-bone-crackbreak-sfx"
+ },
+ "dog-grunt": {
+  "title": "Dog Grunt",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/dog-grunt"
+ },
+ "dog-snarl-grunt-grumble": {
+  "title": "Dog Snarl Grunt Grumble",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/dog-snarl-grunt-grumble"
+ },
+ "dog-sounds": {
+  "title": "Dog sounds",
+  "author": "pauliuw",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/dog-sounds"
+ },
+ "dragon-flap-0": {
+  "title": "Dragon Flap",
+  "author": "VishwaJai",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/dragon-flap-0"
+ },
+ "earth-element-magic-spell": {
+  "title": "Earth Element Magic Spell",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/earth-element-magic-spell"
+ },
+ "electric-sound-effects-library": {
+  "title": "Electric Sound Effects Library",
+  "author": "Little Robot Sound Factory",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/electric-sound-effects-library"
+ },
+ "electricity-game-sound-pack": {
+  "title": "Electricity Game Sound Pack",
+  "author": "faxcorp",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/electricity-game-sound-pack"
+ },
+ "electricity-sound-effects-0": {
+  "title": "Electricity Sound Effects",
+  "author": "BMacZero",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/electricity-sound-effects-0"
+ },
+ "elemental-spell": {
+  "title": "Elemental Spell",
+  "author": "qubodup",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/elemental-spell"
+ },
+ "energy-drain": {
+  "title": "Energy Drain",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/energy-drain"
+ },
+ "evil-creature": {
+  "title": "Evil creature",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/evil-creature"
+ },
+ "evil-screech-1": {
+  "title": "Evil Screech 1",
+  "author": "Nocturnal_Vanguard",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/evil-screech-1"
+ },
+ "fantasy-accessory-sfx-library": {
+  "title": "Fantasy Accessory SFX Library",
+  "author": "Vehicle",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/fantasy-accessory-sfx-library"
+ },
+ "fantasy-magic-spell": {
+  "title": "Fantasy Magic Spell",
+  "author": "Almitory",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/fantasy-magic-spell"
+ },
+ "fantasy-sound-effects-tinysized-sfx": {
+  "title": "Fantasy Sound Effects (Tinysized SFX)",
+  "author": "Vehicle",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx"
+ },
+ "fantasy-weapons-and-apparel-sfx-library": {
+  "title": "Fantasy Weapons and Apparel SFX Library",
+  "author": "Vehicle",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library"
+ },
+ "fantozzis-footsteps-grasssand-stone": {
+  "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone"
+ },
+ "fast-hammer-sfx": {
+  "title": "Fast Hammer SFX",
+  "author": "themightyglider",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/fast-hammer-sfx"
+ },
+ "fire-crackling": {
+  "title": "Fire Crackling",
+  "author": "AntumDeluge",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/fire-crackling"
+ },
+ "fire-evil-spell": {
+  "title": "Fire & Evil Spell",
+  "author": "qubodup",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/fire-evil-spell"
+ },
+ "fire-loop": {
+  "title": "Fire Loop",
+  "author": "qubodup",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/fire-loop"
+ },
+ "fire-staff-sound-effects": {
+  "title": "Fire Staff Sound Effects ",
+  "author": "LEGIT Audio",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/fire-staff-sound-effects"
+ },
+ "fireball-1": {
+  "title": "Fireball",
+  "author": "diligentcircle",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/fireball-1"
+ },
+ "flap-splat-poo-yo-frankie": {
+  "title": "Flap, Splat, Poo (Yo Frankie!)",
+  "author": "Lamoot",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/flap-splat-poo-yo-frankie"
+ },
+ "fleshy-bone-breaksnap-sfx": {
+  "title": "Fleshy Bone Break/Snap SFX",
+  "author": "Zane Little Music",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/fleshy-bone-breaksnap-sfx"
+ },
+ "fleshy-fight-sounds": {
+  "title": "Fleshy Fight Sounds",
+  "author": "will_leamon",
+  "lic": "OGA-BY 3.0",
+  "url": "https://opengameart.org/content/fleshy-fight-sounds"
+ },
+ "flight-or-spell-sound": {
+  "title": "Flight or spell sound",
+  "author": "pauliuw",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/flight-or-spell-sound"
+ },
+ "footsteps-0": {
+  "title": "Footsteps",
+  "author": "GboxMikeFozzy",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/footsteps-0"
+ },
+ "footsteps-leather-cloth-armor": {
+  "title": "Footsteps Leather, Cloth, Armor",
+  "author": "HaelDB",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/footsteps-leather-cloth-armor"
+ },
+ "footsteps-on-different-surfaces": {
+  "title": "Footsteps on different surfaces",
+  "author": "congusbongus",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/footsteps-on-different-surfaces"
+ },
+ "forest-bird-sounds": {
+  "title": "Forest bird sounds",
+  "author": "pauliuw",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/forest-bird-sounds"
+ },
+ "freeze-spell-0": {
+  "title": "Freeze Spell",
+  "author": "artisticdude",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/freeze-spell-0"
+ },
+ "generic-hero-effort-noises": {
+  "title": "Generic Hero Effort Noises",
+  "author": "tinsin",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/generic-hero-effort-noises"
+ },
+ "ghost": {
+  "title": "Ghost",
+  "author": "Ogrebane",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/ghost"
+ },
+ "ghost-voice-pack": {
+  "title": "Ghost Voice Pack",
+  "author": "Sorth",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/ghost-voice-pack"
+ },
+ "ghostmonster-sounds": {
+  "title": "Ghostmonster sounds",
+  "author": "iletzy",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/ghostmonster-sounds"
+ },
+ "goblin-death": {
+  "title": "Goblin Death",
+  "author": "spookymodem",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/goblin-death"
+ },
+ "goblin-scream": {
+  "title": "Goblin Scream",
+  "author": "spookymodem",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/goblin-scream"
+ },
+ "goblins-sound-pack": {
+  "title": "Goblins Sound Pack",
+  "author": "artisticdude",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/goblins-sound-pack"
+ },
+ "growl": {
+  "title": "growl",
+  "author": "",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/growl"
+ },
+ "guttural-vocals": {
+  "title": "Guttural Vocals",
+  "author": "Ogrebane",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/guttural-vocals"
+ },
+ "high-pitch-scream-sounds2": {
+  "title": "High pitch scream sounds(2)",
+  "author": "pauliuw",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/high-pitch-scream-sounds2"
+ },
+ "hit-sounds": {
+  "title": "Hit sounds",
+  "author": "pauliuw",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/hit-sounds"
+ },
+ "horror-sound-effects-library": {
+  "title": "Horror Sound Effects Library",
+  "author": "Little Robot Sound Factory",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/horror-sound-effects-library"
+ },
+ "ice-breakingshattering": {
+  "title": "Ice breaking/shattering",
+  "author": "IgnasD",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/ice-breakingshattering"
+ },
+ "ice-electricity-magic": {
+  "title": "Ice & Electricity Magic",
+  "author": "qubodup",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/ice-electricity-magic"
+ },
+ "ice-spells": {
+  "title": "Ice spells",
+  "author": "bart",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/ice-spells"
+ },
+ "insect-or-alien-scream": {
+  "title": "Insect or alien scream",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/insect-or-alien-scream"
+ },
+ "insect-or-alien-scream-short": {
+  "title": "Insect or alien scream (short)",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/insect-or-alien-scream-short"
+ },
+ "jc-sounds-nature-ambient-pack-vol-1": {
+  "title": "JC Sounds - Nature Ambient Pack Vol 1",
+  "author": "JC Sounds",
+  "lic": "CC-BY 4.0",
+  "url": "https://opengameart.org/content/jc-sounds-nature-ambient-pack-vol-1"
+ },
+ "lava-loop": {
+  "title": "Lava loop",
+  "author": "Lamoot",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/lava-loop"
+ },
+ "lava-splash": {
+  "title": "Lava splash",
+  "author": "qubodup",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/lava-splash"
+ },
+ "magic-missiles": {
+  "title": "Magic Missiles",
+  "author": "spookymodem",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/magic-missiles"
+ },
+ "magic-shield": {
+  "title": "Magic Shield",
+  "author": "spookymodem",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/magic-shield"
+ },
+ "magic-smite": {
+  "title": "Magic Smite",
+  "author": "spookymodem",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/magic-smite"
+ },
+ "magic-spell-sfx": {
+  "title": "Magic Spell SFX",
+  "author": "JaggedStone",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/magic-spell-sfx"
+ },
+ "male-gruntyelling-sounds": {
+  "title": "Male Grunt/Yelling sounds",
+  "author": "HaelDB",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/male-gruntyelling-sounds"
+ },
+ "mech-stomp-step-sound": {
+  "title": "Mech Stomp / Step Sound",
+  "author": "hc",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/mech-stomp-step-sound"
+ },
+ "medieval-sound-effects-weapon-impacts": {
+  "title": "Medieval sound effects - Weapon impacts",
+  "author": "MedicineStorm",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/medieval-sound-effects-weapon-impacts"
+ },
+ "medieval-sound-effects-weapon-textures": {
+  "title": "Medieval sound effects - Weapon Textures",
+  "author": "MedicineStorm",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/medieval-sound-effects-weapon-textures"
+ },
+ "metal-and-wood-impact-sound-effects": {
+  "title": "Metal and Wood Impact Sound Effects",
+  "author": "Ogrebane",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/metal-and-wood-impact-sound-effects"
+ },
+ "metal-footsteps-on-concrete": {
+  "title": "Metal footsteps on concrete",
+  "author": "Thimras",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/metal-footsteps-on-concrete"
+ },
+ "metal-impact-sounds": {
+  "title": "Metal Impact Sounds",
+  "author": "BMacZero",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/metal-impact-sounds"
+ },
+ "metalsteam": {
+  "title": "MetalSteam",
+  "author": "MidFag",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/metalsteam"
+ },
+ "mild-wind-background-noise": {
+  "title": "Mild Wind Background Noise",
+  "author": "Bashar3A",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/mild-wind-background-noise"
+ },
+ "mining-pick": {
+  "title": "Mining Pick",
+  "author": "spookymodem",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/mining-pick"
+ },
+ "monster-battle-sounds": {
+  "title": "Monster Battle Sounds",
+  "author": "PrettyLobster",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/monster-battle-sounds"
+ },
+ "monster-or-beast-sounds": {
+  "title": "Monster or beast sounds",
+  "author": "pauliuw",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/monster-or-beast-sounds"
+ },
+ "monster-snarls": {
+  "title": "Monster snarls",
+  "author": "Darsycho",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/monster-snarls"
+ },
+ "monster-sound-effects-pack": {
+  "title": "Monster Sound Effects Pack",
+  "author": "Ogrebane",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/monster-sound-effects-pack"
+ },
+ "monster-sound-pack-volume-1": {
+  "title": "Monster Sound Pack, Volume 1",
+  "author": "Ogrebane",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/monster-sound-pack-volume-1"
+ },
+ "moving-boulder": {
+  "title": "Moving Boulder",
+  "author": "themightyglider",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/moving-boulder"
+ },
+ "mutant-frog": {
+  "title": "Mutant Frog",
+  "author": "AntumDeluge",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/mutant-frog"
+ },
+ "nature-sounds-pack": {
+  "title": "Nature Sounds Pack ",
+  "author": "Antoinemax",
+  "lic": "CC-BY 4.0",
+  "url": "https://opengameart.org/content/nature-sounds-pack"
+ },
+ "osare-minotaur-sounds": {
+  "title": "Osare Minotaur Sounds",
+  "author": "HaelDB",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/osare-minotaur-sounds"
+ },
+ "park-ambiences": {
+  "title": "Park ambiences",
+  "author": "Thimras",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/park-ambiences"
+ },
+ "portal-sound": {
+  "title": "Portal sound",
+  "author": "IgnasD",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/portal-sound"
+ },
+ "rain-ambient-not-loopable-2-versions-available": {
+  "title": "Rain (Ambient, Not Loopable) 2 Versions Available.",
+  "author": "OveMelaa",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/rain-ambient-not-loopable-2-versions-available"
+ },
+ "rain-and-thunder-loop": {
+  "title": "Rain and Thunder Loop",
+  "author": "DoKashiteru",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/rain-and-thunder-loop"
+ },
+ "rain-long-thunder": {
+  "title": "Rain + Long Thunder",
+  "author": "WuxiaScrub",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/rain-long-thunder"
+ },
+ "rain-loopable": {
+  "title": "Rain (loopable)",
+  "author": "Ylmir",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/rain-loopable"
+ },
+ "rain-on-window-loop": {
+  "title": "Rain on Window Loop",
+  "author": "alxl",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/rain-on-window-loop"
+ },
+ "robotic-mechanic-step-sounds": {
+  "title": "Robotic mechanic step sounds",
+  "author": "qubodup",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/robotic-mechanic-step-sounds"
+ },
+ "rock-walk-step-sound-yo-frankie": {
+  "title": "Rock Walk Step Sound (Yo Frankie!)",
+  "author": "Lamoot",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/rock-walk-step-sound-yo-frankie"
+ },
+ "rockbreaking": {
+  "title": "rock_breaking",
+  "author": "Lamoot",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/rockbreaking"
+ },
+ "sand-spell": {
+  "title": "Sand spell",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/sand-spell"
+ },
+ "scary-monster": {
+  "title": "Scary Monster",
+  "author": "copyc4t",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/scary-monster"
+ },
+ "sea-and-river-wave-sounds": {
+  "title": "Sea and river wave sounds",
+  "author": "RandomMind",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/sea-and-river-wave-sounds"
+ },
+ "sheep-baa": {
+  "title": "Sheep Baa",
+  "author": "AntumDeluge",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/sheep-baa"
+ },
+ "shimmer-glitter-magic": {
+  "title": "Shimmer glitter magic",
+  "author": "qubodup",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/shimmer-glitter-magic"
+ },
+ "short-wind-sound": {
+  "title": "Short wind sound",
+  "author": "remaxim",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/short-wind-sound"
+ },
+ "silent-beast-growls4": {
+  "title": "Silent beast growls(4)",
+  "author": "pauliuw",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/silent-beast-growls4"
+ },
+ "slime-monster": {
+  "title": "Slime Monster",
+  "author": "qubodup",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/slime-monster"
+ },
+ "slimy-monster-or-murder-sounds9": {
+  "title": "Slimy monster or murder sounds(9)",
+  "author": "pauliuw",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/slimy-monster-or-murder-sounds9"
+ },
+ "small-pest-aliencreature": {
+  "title": "Small pest alien/creature",
+  "author": "HaelDB",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/small-pest-aliencreature"
+ },
+ "smithing-sound": {
+  "title": "Smithing Sound",
+  "author": "Varkalandar",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/smithing-sound"
+ },
+ "space-creature-sfx-pack": {
+  "title": "Space Creature SFX Pack",
+  "author": "Vinrax",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/space-creature-sfx-pack"
+ },
+ "space-winds": {
+  "title": "Space Winds",
+  "author": "aquinn",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/space-winds"
+ },
+ "spell-sounds": {
+  "title": "Spell sounds",
+  "author": "HaelDB",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/spell-sounds"
+ },
+ "spider-chattering": {
+  "title": "Spider Chattering",
+  "author": "spookymodem",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/spider-chattering"
+ },
+ "squeaky-rat": {
+  "title": "Squeaky Rat",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/squeaky-rat"
+ },
+ "steam-boiler-sound-loop": {
+  "title": "Steam boiler sound loop",
+  "author": "bart",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/steam-boiler-sound-loop"
+ },
+ "steam-release-sounds": {
+  "title": "Steam release sounds",
+  "author": "bart",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/steam-release-sounds"
+ },
+ "stone-door": {
+  "title": "Stone Door",
+  "author": "bonebrah",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/stone-door"
+ },
+ "stream-sounds": {
+  "title": "Stream Sounds",
+  "author": "kurt",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/stream-sounds"
+ },
+ "strong-wind-blowing": {
+  "title": "Strong Wind Blowing",
+  "author": "Flixberry Entertainment",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/strong-wind-blowing"
+ },
+ "synthesized-fire-sound-effect": {
+  "title": "Synthesized Fire Sound Effect",
+  "author": "Spring Spring",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/synthesized-fire-sound-effect"
+ },
+ "teleport": {
+  "title": "Teleport",
+  "author": "diligentcircle",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/teleport"
+ },
+ "teleport-spell": {
+  "title": "Teleport Spell",
+  "author": "Ogrebane",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/teleport-spell"
+ },
+ "thunder-lightning-ambience-field-recording": {
+  "title": "Thunder / Lightning Ambience - Field Recording",
+  "author": "Gregor Quendel",
+  "lic": "CC-BY 4.0",
+  "url": "https://opengameart.org/content/thunder-lightning-ambience-field-recording"
+ },
+ "thunder-very-close-rain-01": {
+  "title": "Thunder, Very Close, Rain, 01",
+  "author": "InspectorJ",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/thunder-very-close-rain-01"
+ },
+ "ticking-clock": {
+  "title": "Ticking clock.",
+  "author": "bart",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/ticking-clock"
+ },
+ "ui-sound-effects-library": {
+  "title": "UI Sound Effects Library",
+  "author": "Little Robot Sound Factory",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/ui-sound-effects-library"
+ },
+ "ui-sound-effects-pack": {
+  "title": "UI Sound effects pack ",
+  "author": "ViRiX",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/ui-sound-effects-pack"
+ },
+ "voices-of-madness": {
+  "title": "Voices of Madness",
+  "author": "eugeneloza",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/voices-of-madness"
+ },
+ "voices-sound-effects-library": {
+  "title": "Voices Sound Effects Library",
+  "author": "Little Robot Sound Factory",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/voices-sound-effects-library"
+ },
+ "water-flowing-sound": {
+  "title": "Water flowing sound",
+  "author": "erxer1",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/water-flowing-sound"
+ },
+ "water-splash-and-sand-footsteps": {
+  "title": "Water Splash and sand footsteps",
+  "author": "Peludo",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/water-splash-and-sand-footsteps"
+ },
+ "water-splashes": {
+  "title": "Water splashes",
+  "author": "qubodup",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/water-splashes"
+ },
+ "water-step-splashes-yo-frankie": {
+  "title": "Water Step Splashes (Yo Frankie!)",
+  "author": "Lamoot",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/water-step-splashes-yo-frankie"
+ },
+ "water-waves": {
+  "title": "Water Waves",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/water-waves"
+ },
+ "wind": {
+  "title": "Wind",
+  "author": "IgnasD",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/wind"
+ },
+ "wind-hit-time-morph": {
+  "title": "Wind, hit, time morph",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/wind-hit-time-morph"
+ },
+ "wind-loop": {
+  "title": "Wind Loop",
+  "author": "AntumDeluge",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/wind-loop"
+ },
+ "wind-whoosh-loop": {
+  "title": "wind whoosh loop",
+  "author": "SketchMan3",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/wind-whoosh-loop"
+ },
+ "wolf-monster-sound": {
+  "title": "Wolf Monster Sound",
+  "author": "CaveboyTup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/wolf-monster-sound"
+ },
+ "wood-and-metal-sound-effects-volume-2": {
+  "title": "Wood and Metal Sound Effects: Volume 2",
+  "author": "Ogrebane",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/wood-and-metal-sound-effects-volume-2"
+ },
+ "wood-wobbling-rattling": {
+  "title": "Wood Wobbling & Rattling",
+  "author": "qubodup",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/wood-wobbling-rattling"
+ },
+ "wooden-debris": {
+  "title": "Wooden Debris",
+  "author": "spookymodem",
+  "lic": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/wooden-debris"
+ },
+ "zombie-skeleton-monster-voice-effects": {
+  "title": "Zombie / Skeleton / Monster Voice Effects",
+  "author": "ArcadeParty",
+  "lic": "CC0",
+  "url": "https://opengameart.org/content/zombie-skeleton-monster-voice-effects"
  }
 }

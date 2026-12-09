@@ -3,6 +3,7 @@
 //   나오면 1.5초 동안 몸에서 물방울이 떨어짐. 물속은 1px 일렁이는 빛줄 · 잠긴 몸에서 거품이 올라가 수면에서 터짐.
 //   수면에 달과 등불이 일그러져 비침. 물 덮개(잠겨 보이는 반투명)도 여기서 수면 높이를 따라 그린다(깊이 22.5 · 캐릭터 앞).
 //   설정 "살아 있는 풀 · 흔들림"을 끄면 수면은 평평하고 튐 · 거품 · 물방울이 없다(덮개와 비침은 남음).
+import * as SND from "./sndgame.js";
 const COL = 4, MAXP = 160;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -65,6 +66,7 @@ export function update(W, sc, dt, on, lights) {
         const sp = Math.max(0, b.vy ?? 0);
         kick(q, e.cx, clamp(sp * 0.22 + size * 0.8, 14, 70), Math.ceil(size / (COL * 2)));
         splash(W, sc, q, e.cx, b.y, size, sp);
+        SND.splash(e.cx, b.y, (size > 24 ? 1 : 0) + sp / 400); // 소리 5단계: 첨벙
       } else if (!iw && was && e === sc.player) W.drips.push({ e, t: 1.5 });
       if (iw && q) {
         // 수면 근처에서 옆으로 움직이면 잔물결

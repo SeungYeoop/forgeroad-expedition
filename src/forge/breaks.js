@@ -2,6 +2,7 @@
 //   통 · 항아리 · 나무 상자 · 작은 수정 · 버섯 · 뼈 더미. 종류마다 2~3타, 금 가는 장 1~2, 부서지면 조각이 지형에 튐(hitfeel debris).
 //   구역마다 3종(KINDS 표) · 탐험마다 다시 생김(깨진 기록은 sc.fr에만) · 보상 없음 · 충돌 없음(길을 막지 않음).
 //   자리: 화면에 들어오는 평평한 땅 윗면(위 32px 비어 있음)에 세계 좌표 해시로 — 평균 230px에 하나, 보스 방 · 물 · 비탈은 뺌.
+import * as SND from "./sndgame.js";
 import { paintProp } from "./natprops.js";
 import * as HF from "./hitfeel.js";
 // 지형 물음: 아직 안 불러온 칸이면 막힘으로
@@ -172,12 +173,12 @@ export function hit(B, sc, x, y, w, h, dir = 0, set = null) {
     q.cd = 0.2, q.hp--, q.shake = 0.18, q.fl = 0.06;
     const M = K[q.kind], ang = dir ? (dir > 0 ? -0.6 : Math.PI + 0.6) : -Math.PI / 2;
     HF.debris(sc, q.x, q.y - q.h * 0.5, ang, M.mat, !1, q.y);
-    sc._reactSnd?.(M.snd, 0.5);
+    q.hp > 0 && SND.brk(q.kind, !1, q.x, q.y - q.h / 2); // 소리 5단계
     if (q.hp <= 0) {
       // 부서짐: 위로 퍼지는 조각 셋 묶음 · 먼지
       for (let k = 0; k < 3; k++) HF.debris(sc, q.x + (k - 1) * 4, q.y - q.h * 0.4, -Math.PI / 2 + (k - 1) * 0.9, M.mat, !0, q.y);
       sc.fx?.burst?.("dust", q.x, q.y - 4, 6, 0x8a7a64);
-      sc._reactSnd?.(M.snd, 0.9);
+      SND.brk(q.kind, !0, q.x, q.y - q.h / 2);
       (sc.fr ? (sc.fr._broken ??= new Set()) : new Set()).add(q.id);
       B.items.delete(q.id);
     }

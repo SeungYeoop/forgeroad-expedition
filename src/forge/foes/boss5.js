@@ -14,7 +14,7 @@ const zoneIce = (b, x, w, t) => {
 };
 
 export async function bossRun5(b, name, R) {
-  const host = b.host, fx = host.fx, Rb = b.body, p = b.pl(), P2 = b.phase === 2, j = R.j;
+  const host = b.host, fx = host.fx, Rb = b.body, p = b.pl(), P2 = b.phase === 2, j = R.sound;
   b.faceP();
   const map = { legFreeze: "frostBreath", wingBlizzard: "icicleRain", tailSweep: "diveClaw", icePrison: "frostBreath", absoluteZero: "diveClaw" };
   !P2 && map[name] && (name = map[name]);

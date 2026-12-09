@@ -80,7 +80,7 @@ const packKey = (sc) => tex(sc, "gf_pack", 26, 22, (p, r) => {
 });
 // ── 만지는 물체 ── hold > 0 이면 그 자리에서 잠깐 머물러야 한다
 function makeObj(sc, chunk, x, y, o) {
-  const ADD = R.zt.BlendModes.ADD;
+  const ADD = R.Phaser.BlendModes.ADD;
   const spr = sc.add.image(x, y + 1, o.tex).setOrigin(0.5, 1).setDepth(5.5);
   const gl = sc.add.image(x, y - 14, "vx_glow").setTint(o.col).setBlendMode(ADD).setDepth(5.4).setAlpha(0.35).setScale(1.4);
   const bar = sc.add.graphics().setDepth(40);
@@ -104,14 +104,14 @@ function makeObj(sc, chunk, x, y, o) {
   v.interact = () => {
     if (!v.prompt) return;
     if (!o.hold) return done();
-    ch < 0 && ((ch = 0), (hp0 = sc.player.hp), R.j.play("click", 0.6));
+    ch < 0 && ((ch = 0), (hp0 = sc.player.hp), R.sound.play("click", 0.6));
   };
   return v;
 }
 const say = (sc, s, col = "#ffe8b0") => sc.fx?.text?.(sc.player.cx, sc.player.body.y - 40, s, col);
 const doneQ = (sc, q) => {
-  R.j.play("levelup", 0.5);
-  R.it.write();
+  R.sound.play("levelup", 0.5);
+  R.save.write();
 };
 // ── 조각을 불러올 때: 그 조각에 놓일 것들 ──
 export function onChunk(evm, S, T) {
@@ -159,10 +159,10 @@ function takePack(sc, g) {
   let n = 0;
   const left = [];
   for (const k of g.pack.items) { const it = K.mkItem(k); it && K.toBag(sc, it) ? n++ : it && left.push(k); }
-  if (!n) return say(sc, "가방이 가득 찼습니다", "#ffb0a0"), R.j.play("error", 0.5), !1;
-  R.j.play("buy");
+  if (!n) return say(sc, "가방이 가득 찼습니다", "#ffb0a0"), R.sound.play("error", 0.5), !1;
+  R.sound.play("buy");
   left.length ? (g.pack.items = left) : (g.pack = null);
-  R.it.write();
+  R.save.write();
   return !left.length;
 }
 // ── 쫓는 상대 (현상수배 · 무법자) ──
@@ -227,8 +227,8 @@ export function onKill(sc, T, zid) {
     b.k === "clean" && (T.isElite || LT.LOOT[LT.lootOf(T.def?.id)[0]]?.elite || o.hunted || o.lair) && T._fh != null && (sc.frLastHurt ?? -1e9) < T._fh && b.have++;
   }
   for (const q of GU.noteKill(g, T.def?.id, zid, o.hunted)) {
-    q.have >= q.n && R.j.play("levelup", 0.5);
-    R.it.touch();
+    q.have >= q.n && R.sound.play("levelup", 0.5);
+    R.save.touch();
   }
   if (o.hunted) {
     const lids = LT.lootOf(T.def.id), ep = lids[lids.length - 1];
@@ -240,9 +240,9 @@ export function onKill(sc, T, zid) {
 function lairDown(sc, T, zid) {
   const g = st(), d0 = GU.dgAt(g, zid), rank = d0?.rank ?? 2, sealed = d0?.sealed;
   GU.dgClear(g, zid);
-  R.it.write();
+  R.save.write();
   sc.fx.stop(0.25), sc.cameras.main.flash(320, 255, 230, 180), sc.fx.shake(6);
-  R.j.play("bossRoar", 0.6);
+  R.sound.play("bossRoar", 0.6);
   for (let i = 0; i < 1 + (rank >= 5 ? 1 : 0); i++) sc.time.delayedCall(260 + i * 160, () => K.drop(sc, T.cx, T.body.y - 16, LT.makeLoot(`mana.${rank}`, 1)));
   const x = T.cx, y = T.body.y, ch = sc.world.chunkOfLocal?.(x);
   sc.time.delayedCall(900, () => { const o = sc.evm.chest(`lair:${zid}:${g.sorties}`, x + 30, y, rank >= 5 || sealed ? 3 : 2); (o.chunk = ch), sc.evm.objs.push(o), sc.fx.anim("ring", x + 30, y - 10, { scale: 1.6, tint: 0xffe0a0, blend: !0 }); });
@@ -257,7 +257,7 @@ export function update(sc, dt) {
     if (e.aggro && !e._gn && Math.abs(e.cx - p.cx) < 300 && Math.abs(e.body.y - p.body.y) < 170) {
       e._gn = 1;
       K.notice(sc, { title: o.gname ?? e.def.name, sub: "", css: "#ffb090", color: 0xff9070 });
-      sc.cameras.main.shake(240, 0.005), R.j.play("bossRoar", 0.7);
+      sc.cameras.main.shake(240, 0.005), R.sound.play("bossRoar", 0.7);
     }
     e.aggro && (e._au = (e._au ?? 0) - dt) <= 0 && ((e._au = 0.16), sc.fx.burst("rise", e.cx + rnd(-8, 8), e.body.y - 4, 1, o.lair ? 0xff6a3a : 0xc05040));
     for (const h of o.habits ?? []) habit(sc, e, h, dt, p);
@@ -273,31 +273,31 @@ function habit(sc, e, h, dt, p) {
     if (back !== !!M.back) (M.back = back), (e.speed *= back ? 1.6 : 1 / 1.6), (e.atk *= back ? 1.3 : 1 / 1.3);
     back && Math.random() < dt * 8 && sc.fx.burst("dust", e.cx, e.body.y - 2, 1, 0x6a5a4a);
   } else if (h === "rage") {
-    if (!M.rage && e.hp < e.maxHp * 0.45) (M.rage = 1), (e.speed *= 1.3), (e.atk *= 1.2), big(e, 1.1), sc.fx.anim("ring", e.cx, e.cy, { scale: 1.8, tint: 0xff4a2a, blend: !0 }), R.j.play("bossRoar", 0.9), sc.fx.shake(4);
+    if (!M.rage && e.hp < e.maxHp * 0.45) (M.rage = 1), (e.speed *= 1.3), (e.atk *= 1.2), big(e, 1.1), sc.fx.anim("ring", e.cx, e.cy, { scale: 1.8, tint: 0xff4a2a, blend: !0 }), R.sound.play("bossRoar", 0.9), sc.fx.shake(4);
   } else if (h === "call") {
     if (!M.call && e.hp < e.maxHp * 0.6) {
       M.call = 1;
-      R.j.play("gobYell", 0.7);
+      R.sound.play("gobYell", 0.7);
       const L = Object.values(K.zoneOf(sc)?.reg?.layers ?? {}).flatMap((b) => b.enemies).filter((m) => !/mini/.test(m.id));
       for (const d of [-1, 1]) { const m = pick(L); m && sc.time.delayedCall(200, () => { const a = sc.spawnEnemy(m.id, e.cx + d * 46, e.body.y - 4, { summoned: !0 }); a && ((a.aggro = !0), sc.fx.burst("dust", a.cx, a.body.y, 8, 0xc8b8a0)); }); }
     }
   } else if (h === "counter") {
     // 짧은 동안 세 번 넘게 맞으면 몸을 떨다가 사방으로 밀쳐낸다 (떨 때 피한다)
     const n = (e._hitLog ?? []).filter((t) => e.life - t < 1.8).length;
-    if (!M.cw && n >= 4 && e.life > (M.cc ?? 0)) (M.cw = 0.55), (M.cc = e.life + 4), R.j.play("bigTell", 0.8);
+    if (!M.cw && n >= 4 && e.life > (M.cc ?? 0)) (M.cw = 0.55), (M.cc = e.life + 4), R.sound.play("bigTell", 0.8);
     if (M.cw > 0) {
       M.cw -= dt;
       e.sprite.x += Math.sin(e.life * 90) * 1.2;
       if (M.cw <= 0) {
         M.cw = 0;
-        sc.fx.anim("ring", e.cx, e.cy, { scale: 2.6, tint: 0xffd0a0, blend: !0 }), sc.fx.shake(5), R.j.play("thud", 1);
+        sc.fx.anim("ring", e.cx, e.cy, { scale: 2.6, tint: 0xffd0a0, blend: !0 }), sc.fx.shake(5), R.sound.play("thud", 1);
         Math.hypot(p.cx - e.cx, (p.body.y - e.body.y) * 1.2) < 78 && sc.hurtPlayer({ dmg: e.atk * 0.9, element: "phys", knock: 2, dir: p.cx < e.cx ? -1 : 1, melee: !0, srcX: e.cx, attacker: e });
       }
     }
   } else if (h === "flee") {
     if (!M.flee && e.hp < e.maxHp * 0.42 && e.stunT <= 0) {
       M.flee = 1;
-      sc.fx.burst("dust", e.cx, e.cy, 22, 0x8a8a92), R.j.play("dash", 0.8);
+      sc.fx.burst("dust", e.cx, e.cy, 22, 0x8a8a92), R.sound.play("dash", 0.8);
       (M.hid = 3.2), e.sprite.setVisible(!1), (e.invulnerable = () => M.hid > 0);
     }
     if (M.hid > 0) {
@@ -308,7 +308,7 @@ function habit(sc, e, h, dt, p) {
         const nx = p.cx - p.facing * 46, W = sc.world;
         W.solidAtPx?.(nx, p.body.y - 10) || ((e.body.x = nx), (e.body.y = p.body.y - 2));
         e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.12);
-        e.sprite.setVisible(!0), (e.facing = p.facing), sc.fx.burst("dust", e.cx, e.cy, 18, 0x8a8a92), R.j.play("warn", 0.8);
+        e.sprite.setVisible(!0), (e.facing = p.facing), sc.fx.burst("dust", e.cx, e.cy, 18, 0x8a8a92), R.sound.play("warn", 0.8);
       }
     }
   }
@@ -398,10 +398,10 @@ export function duelDone(sc, win) {
   const D = sc.frDuel;
   if (!D || D.over) return;
   D.over = 1;
-  GU.duelEnd(st(), win), R.it.write();
+  GU.duelEnd(st(), win), R.save.write();
   sc.player.hurt = () => {};
-  if (win) (sc.timeScale = 0.35), sc.time.delayedCall(700, () => (sc.timeScale = 1)), R.j.play("levelup");
-  else (sc.player.hurtT = 1.2), (sc.player.body.vx = 0), R.j.play("breakHit", 1), D.foe && ((D.foe.aggro = !1), (D.foe.atk = 0));
+  if (win) (sc.timeScale = 0.35), sc.time.delayedCall(700, () => (sc.timeScale = 1)), R.sound.play("levelup");
+  else (sc.player.hurtT = 1.2), (sc.player.body.vx = 0), R.sound.play("breakHit", 1), D.foe && ((D.foe.aggro = !1), (D.foe.atk = 0));
   sc.fx.stop(0.2);
   for (const s of Object.values(sc.frCrowd ?? {}).flat()) s?.active && s.texture && sc.tweens.add({ targets: s, y: s.y - 7, duration: 130, yoyo: !0, repeat: win ? 9 : 1, delay: Math.random() * 200 });
   K.notice(sc, { title: win ? "승리" : "패배", sub: "", css: win ? "#ffe08a" : "#c8c0c0", color: win ? 0xffe08a : 0xa0a0a0 });
@@ -410,7 +410,7 @@ export function duelDone(sc, win) {
 export function duelLeave(sc) {
   if (sc.cleaned) return;
   sc.dying = !0;
-  R.j.stopMusic();
+  R.sound.stopMusic();
   sc.cameras.main.fadeOut(450, 0, 0, 0);
   sc.time.delayedCall(480, () => {
     if (sc.cleaned) return;

@@ -341,23 +341,23 @@ export function ensureHero(scene, R0, id, lvl = 0) {
   R0g = R0;
   const key = `hero_${id}_body`, tier = armorTier(lvl);
   if (baked.has(id) && scene.textures.exists(key) && bakedTier[id] === tier) return;
-  const A = R0.He[id] ?? R0.le.find((a) => a.id === id) ?? R0.le[0];
+  const A = R0.ARMOR_BY_ID[id] ?? R0.ARMORS.find((a) => a.id === id) ?? R0.ARMORS[0];
   const L = { hair: "brown", beard: 1, ...A.look, tier }, P = C.paint(L, A.id);
   // 공용 장만 지금 그리고, 무기 계열 장은 비워 둔다 (wantFamily → bakeTick이 나눠서 채운다)
   const bs = [], as = [], fs = [];
   for (let i = 0; i < COMMON_N; i++) {
-    const F = drawHero(R0.ht, POSES[i], L, A.id);
-    bs.push(F.body), as.push(F.arm), fs.push(composite(R0.ht, F));
+    const F = drawHero(R0.PixelCanvas, POSES[i], L, A.id);
+    bs.push(F.body), as.push(F.arm), fs.push(composite(R0.PixelCanvas, F));
   }
   const capes = [], hairs = [];
-  for (const s of CAPE_STATES) for (let k = 0; k < 3; k++) capes.push(A.id === "bare" ? new R0.ht(HW, HH) : drawCape(R0.ht, s, k, P));
-  for (const s of HAIR_STATES) for (let k = 0; k < 2; k++) hairs.push(drawHair(R0.ht, s, k, P, L, A.id));
+  for (const s of CAPE_STATES) for (let k = 0; k < 3; k++) capes.push(A.id === "bare" ? new R0.PixelCanvas(HW, HH) : drawCape(R0.PixelCanvas, s, k, P));
+  for (const s of HAIR_STATES) for (let k = 0; k < 2; k++) hairs.push(drawHair(R0.PixelCanvas, s, k, P, L, A.id));
   const N = POSES.length;
   BAKE[id] = { A, L, fams: new Set(), tex: { body: gridSheet(scene, key, bs, N), arm: gridSheet(scene, `hero_${id}_arm`, as, N), full: gridSheet(scene, `hero_${id}_full`, fs, N) } };
   gridSheet(scene, `hero_${id}_capes`, capes);
   gridSheet(scene, `hero_${id}_hair`, hairs);
   // 창(가방 인형·초상)도 지금 등급으로 (처음 등급 0은 bakeUi가 이미 그림)
-  (tier || bakedTier[id] !== void 0) && sheet(scene, R0.Et, `player_${A.id}`, ANIM.idle.f.map((i) => fs[i]));
+  (tier || bakedTier[id] !== void 0) && sheet(scene, R0.addSheet, `player_${A.id}`, ANIM.idle.f.map((i) => fs[i]));
   for (let k = JOBS.length - 1; k >= 0; k--) JOBS[k].id === id && JOBS.splice(k, 1);
   baked.add(id), (bakedTier[id] = tier);
 }
@@ -379,8 +379,8 @@ export function bakeTick(budget = 6) {
     if (!B || !B.tex.body?.source?.length) { JOBS.shift(); continue; }
     const list = FAM_F[J.fam].all;
     if (J.i < list.length) {
-      const fi = list[J.i++], F = drawHero(R0.ht, POSES[fi], B.L, B.A.id);
-      putFrame(B.tex.body, fi, F.body), putFrame(B.tex.arm, fi, F.arm), putFrame(B.tex.full, fi, composite(R0.ht, F));
+      const fi = list[J.i++], F = drawHero(R0.PixelCanvas, POSES[fi], B.L, B.A.id);
+      putFrame(B.tex.body, fi, F.body), putFrame(B.tex.arm, fi, F.arm), putFrame(B.tex.full, fi, composite(R0.PixelCanvas, F));
     }
     if (J.i >= list.length) {
       B.tex.body.refresh(), B.tex.arm.refresh(), B.tex.full.refresh();
@@ -454,10 +454,10 @@ export function tickCloth(p, dt, frame) {
 // 창(UI)용 합친 그림: 모든 갑옷의 대기 장면만
 export function bakeUi(scene, R0) {
   const idle = ANIM.idle.f;
-  for (const A of R0.le) {
+  for (const A of R0.ARMORS) {
     const L = { hair: "brown", beard: 1, ...A.look };
-    const fs = idle.map((i) => composite(R0.ht, drawHero(R0.ht, POSES[i], L, A.id)));
-    sheet(scene, R0.Et, `player_${A.id}`, fs);
+    const fs = idle.map((i) => composite(R0.PixelCanvas, drawHero(R0.PixelCanvas, POSES[i], L, A.id)));
+    sheet(scene, R0.addSheet, `player_${A.id}`, fs);
   }
 }
 

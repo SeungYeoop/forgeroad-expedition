@@ -7,7 +7,7 @@ import { mass, mix, hash, vn } from "./bgart.js";
 let R = null;
 export const bindFg = (r) => (R = r);
 // 설정의 "화면 가리는 앞 배경" (길드 홀 앞 물건 · atmo 위쪽 실루엣도 이 값을 본다)
-export const fgOn = () => R?.it?.data?.settings?.foreground !== false;
+export const fgOn = () => R?.save?.data?.settings?.foreground !== false;
 const W = 640, H = 360;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const at4 = (S, t) => { t = clamp(t) * 3; const i = Math.min(2, Math.floor(t)); return mix(S[i], S[i + 1], t - i); };

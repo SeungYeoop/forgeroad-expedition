@@ -4,16 +4,16 @@ import vm from "node:vm";
 
 // Exercise the production scene's lifecycle without booting the renderer.
 const source = fs.readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
-const sceneSource = source.slice(source.indexOf("class Pr extends zt.Scene"), source.indexOf("window.__FG = FG;"));
+const sceneSource = source.slice(source.indexOf("class ResultScene extends Phaser.Scene"), source.indexOf("window.__FG = FG;"));
 let picks = 0;
 let writes = 0;
 let finish;
 let eligible = true;
 const save = { data: {}, write() { writes++; } };
-const Result = vm.runInNewContext(`${sceneSource}\nPr;`, {
-  zt: { Scene: class {} },
-  Z: (object, key, value) => { object[key] = value; },
-  it: save,
+const Result = vm.runInNewContext(`${sceneSource}\nResultScene;`, {
+  Phaser: { Scene: class {} },
+  defField: (object, key, value) => { object[key] = value; },
+  save,
   FG: {
     resultPick(scene, result, done) {
       if (!eligible) return false;

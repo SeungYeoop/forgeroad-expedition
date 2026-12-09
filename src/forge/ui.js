@@ -247,7 +247,7 @@ export function makeUiTextures(scene, ht, lt) {
 
 // HUD 재배치: 왼쪽 위 메달 + 스킬 줄 + 체력/마나/경험치, 오른쪽 위 재화, 아래쪽은 비운다
 export function remakeHud(hud, R) {
-  const W = R.ot;
+  const W = R.GAME_W;
   for (const o of hud.children.list.slice()) {
     if (o.type === "NineSlice" && Math.abs(o.x - 4) < 1 && Math.abs(o.y - 4) < 1) o.setVisible(!1);
     if (o.texture?.key === "icon_heart") o.setVisible(!1);
@@ -315,7 +315,7 @@ export function remakeHud(hud, R) {
   hud.xpBar?.setPosition(53, 59).setDepth(5).setFillStyle(0x7ad0ff);
   hud.frXpMax = 146;
   // 덩어리 전체를 왼쪽 아래로
-  const H = R.xt, dy = H - 72;
+  const H = R.GAME_H, dy = H - 72;
   for (const o of hud.children.list.slice())
     o !== hud.distText && o !== hud.goldText && o !== hud.goldIcon && o !== hud.killText && o.x < 236 && o.y < 72 && o.y > -20 && o.y !== void 0 && !((o.width ?? 0) > 200) && ![hud.bossName, hud.bossMark].includes(o) && (o.y += dy);
   mask.y += dy;

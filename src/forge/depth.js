@@ -69,7 +69,7 @@ function dayTex(sc) {
 }
 function ensure(sc) {
   if (sc._dp && sc._dp.scene === sc && sc._dp.alive) return sc._dp;
-  const W = R.ot, Hh = R.xt;
+  const W = R.GAME_W, Hh = R.GAME_H;
   const D = { scene: sc, alive: !0, backs: new Map(), walls: new Map() };
   D.cave = sc.add.tileSprite(W / 2, Hh / 2, W, Hh, caveTex(sc)).setScrollFactor(0).setDepth(-90).setAlpha(0);
   dayTex(sc);
@@ -80,7 +80,7 @@ function ensure(sc) {
   D.edge = [0, 1, 2, 3].map(() => sc.add.rectangle(0, 0, 1, 1, 0x000000).setOrigin(0).setScrollFactor(0).setDepth(40).setAlpha(0));
   // (6-6) 배경 막: 배경 겹 위 · 뒷벽 아래
   D.veil = sc.add.rectangle(W / 2, Hh / 2, W + 8, Hh + 8, 0x000000).setScrollFactor(0).setDepth(-60).setAlpha(0);
-  D.glow = sc.add.image(0, 0, "vx_glow").setBlendMode(R.zt.BlendModes.ADD).setTint(0xa8c4ff).setDepth(9).setScale(3).setAlpha(0);
+  D.glow = sc.add.image(0, 0, "vx_glow").setBlendMode(R.Phaser.BlendModes.ADD).setTint(0xa8c4ff).setDepth(9).setScale(3).setAlpha(0);
   sc.events.once("shutdown", () => (D.alive = !1));
   sc._dp = D;
   return D;
@@ -88,7 +88,7 @@ function ensure(sc) {
 export function update(sc) {
   if (!R || !sc.world || !sc.player) return;
   const D = ensure(sc);
-  const cam = sc.cameras.main, W = R.ot, Hh = R.xt;
+  const cam = sc.cameras.main, W = R.GAME_W, Hh = R.GAME_H;
   const vx = cam.scrollX + W / 2, vy = cam.scrollY + Hh / 2;
   const { amount: deep, biome } = undergroundState(sc);
   const LF = LIGHTFIX[(sc.currentRegion?.() ?? sc.bg?.region)?.id?.slice(2)] ?? {};

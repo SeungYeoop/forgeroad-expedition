@@ -53,8 +53,8 @@ const mm = (k, fn) => (MEMO.has(k) || MEMO.set(k, fn()), MEMO.get(k));
 export function buildHub(sc, R, gy) {
   // 레퍼런스 ref08 기준: 역광 하늘 · 구릉 마을 · 침엽수 띠 · 잎 뭉치 나무 · 이엉지붕 긴 집 · 흙 단면 · 비치는 물 · 물풀 전경
   setDither(!1);
-  const { ot: W, xt: Hh, zt } = R;
-  const ADD = zt.BlendModes.ADD;
+  const { GAME_W: W, GAME_H: Hh, Phaser } = R;
+  const ADD = Phaser.BlendModes.ADD;
   const tex = (key, canvas) => (sc.textures.exists(key) || sc.textures.addCanvas(key, canvas), key);
   const SUN = [130, 118];
   sc.add.image(W / 2, Hh / 2, tex("h7_sky", mm("sky", () => skyGold(W, Hh, SUN)))).setScrollFactor(0).setDepth(-100);
@@ -118,7 +118,7 @@ export function buildHub(sc, R, gy) {
       sc.textures.exists(k) && (footShadow(sc, f.x + dx, gy + 1, 7.4), sc.add.sprite(f.x + dx, gy + 1, k, 0).setOrigin(0.5, 1).setDepth(7.5).setFlipX(flip).play(k + "_idle"));
     }
     if (f.name) {
-      R.ct(sc, f.x, Math.max(oy - 8, f.exit ? 66 : 22), f.name, "small", f.exit ? "#fff4d8" : "#ffe8c0", { stroke: "#2a1a0c", strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(9);
+      R.mkText(sc, f.x, Math.max(oy - 8, f.exit ? 66 : 22), f.name, "small", f.exit ? "#fff4d8" : "#ffe8c0", { stroke: "#2a1a0c", strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(9);
       out.facilities.push({ id: f.id, name: f.name, x: f.x, labelY: oy, dummyX: f.dummy ? f.x + f.dummy : null, exit: f.exit });
     }
   }

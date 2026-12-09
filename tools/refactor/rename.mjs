@@ -55,6 +55,15 @@ for (const [from, to] of Object.entries(MAP)) {
     for (let s = r.from; s && s !== mod; s = s.upper) if (s.set.has(to)) { errs.push(`${from}→${to}: ${r.identifier.loc.start.line}줄에서 가려짐`); break; }
   }
   const ids = new Set([...v.identifiers, ...v.references.map((r) => r.identifier)]);
+  // 클래스 몸통 안에서 자기 이름을 부르는 곳 (클래스 범위의 같은 이름 변수)
+  if (d0?.type === "ClassName") {
+    const cs = sm.scopes.find((s) => s.type === "class" && s.block === d0.node);
+    const inner = cs?.variables.find((x) => x.name === from);
+    if (inner) {
+      for (const r of inner.references) ids.add(r.identifier);
+      for (const r of inner.references) for (let s = r.from; s && s !== cs; s = s.upper) if (s.set.has(to)) { errs.push(`${from}→${to}: ${r.identifier.loc.start.line}줄에서 가려짐(클래스 안)`); break; }
+    }
+  }
   for (const id of ids) {
     const p = parent.get(id);
     if (p && p.type === "Property" && p.shorthand && p.value === id) {

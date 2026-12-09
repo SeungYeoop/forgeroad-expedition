@@ -5,7 +5,7 @@
 //   달빛은 그림자를 만들지 않음(윗면 테는 lightfix의 rim). 설정 "빛 그림자"로 끔.
 let R = null;
 export const bindShadows = (r) => (R = r);
-export const shadowsOn = () => R?.it?.data?.settings?.shadows !== false;
+export const shadowsOn = () => R?.save?.data?.settings?.shadows !== false;
 
 const BW = 320, BH = 180, CELL = 2, NA = 360, MAXD = 0.35, SOFT = 7;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

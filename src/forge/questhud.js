@@ -156,8 +156,8 @@ export class QuestHud {
     this.body.scaleY = fold ? 0 : 1;
     this.head = put(h.add.image(PX, PY + QA.HEAD - 3, QA.ruleKey(h)).setOrigin(0), 1);
     this.headShade = put(h.add.image(0, 0, QA.shadeKey(h, 26)).setOrigin(0), -0.1);
-    this.title = put(R.ct(h, PX + 1, PY, "의뢰", "small", "#f0d8a0", { stroke: "#140b06", strokeThickness: 3 }), 2);
-    this.count = put(R.ct(h, PX + 28, PY + 1, "", "tiny", "#c8b088", { stroke: "#140b06", strokeThickness: 2 }), 2);
+    this.title = put(R.mkText(h, PX + 1, PY, "의뢰", "small", "#f0d8a0", { stroke: "#140b06", strokeThickness: 3 }), 2);
+    this.count = put(R.mkText(h, PX + 28, PY + 1, "", "tiny", "#c8b088", { stroke: "#140b06", strokeThickness: 2 }), 2);
     this.btn = put(h.add.image(PX + QA.QW - 8, PY + 7, QA.foldKey(h, !fold, 0)), 2);
     this.hit = put(h.add.zone(PX, PY, QA.QW, QA.HEAD).setOrigin(0).setInteractive({ useHandCursor: !0 }), 3);
     this.hit.on("pointerover", () => ((this.hov = 1), this.btn.setTexture(QA.foldKey(h, !this.fold, 1))));
@@ -166,14 +166,14 @@ export class QuestHud {
     this.onKey = () => this.vis && this.toggle();
     h.input.keyboard.on("keydown-J", this.onKey);
     (this.arrow = h.add.graphics().setScrollFactor(0).setDepth(depth + 4)), (this.mark = h.add.graphics().setScrollFactor(0).setDepth(depth - 1));
-    this.distT = put(R.ct(h, 0, 0, "", "tiny", "#ffe08a", { stroke: "#140e18", strokeThickness: 2 }), 4);
+    this.distT = put(R.mkText(h, 0, 0, "", "tiny", "#ffe08a", { stroke: "#140e18", strokeThickness: 2 }), 4);
     h.events.once("shutdown", () => (this.dead = 1));
   }
   toggle() {
     if (!this.list.length) return;
     this.fold = this.fold ? 0 : 1;
     try { localStorage.setItem(FK, this.fold ? "1" : "0"); } catch {}
-    R.j.play(this.fold ? "close" : "open", 0.6);
+    R.sound.play(this.fold ? "close" : "open", 0.6);
     this.btn.setTexture(QA.foldKey(this.h, !this.fold, this.hov));
     this.h.tweens.killTweensOf(this.body);
     this.h.tweens.add({ targets: this.body, scaleY: this.fold ? 0 : 1, duration: this.fold ? 130 : 210, ease: this.fold ? "Cubic.easeIn" : "Back.easeOut" });
@@ -191,7 +191,7 @@ export class QuestHud {
     const ok = list.filter((r) => r.ok).length;
     this.count.setText(`${ok}/${list.length}`).setColor(ok ? "#a8f090" : "#c8b088");
     if (!list.length) return;
-    const add = (o) => (B.add(o), o), T = (x, y, s, col) => add(R.ct(h, x, y, s, "tiny", col, { stroke: "#140b06", strokeThickness: 2 }));
+    const add = (o) => (B.add(o), o), T = (x, y, s, col) => add(R.mkText(h, x, y, s, "tiny", col, { stroke: "#140b06", strokeThickness: 2 }));
     const cut = (t, s, mw) => { while (s.length > 2 && t.width > mw) ((s = s.slice(0, -1)), t.setText(s + "…")); };
     const H = list.length * QA.ROW + (tg ? QA.TROW : 0) + 12;
     add(h.add.image(-PX, -2, QA.shadeKey(h, H)).setOrigin(0));
@@ -206,7 +206,7 @@ export class QuestHud {
       add(h.add.image(X, y + 16, QA.barKey(h, W - X, Math.min(1, r.have / r.n), r.ok ? 0x5ab046 : col)).setOrigin(0));
       // 진행이 늘면 그 줄만 잠깐 밝아진다
       if (this.was[q.id] != null && r.have > this.was[q.id]) {
-        const g = add(h.add.image(W * 0.55, y + 11, "vx_glow").setTint(r.ok ? 0x9cff8a : 0xffd070).setBlendMode(R.zt.BlendModes.ADD).setDisplaySize(W, 34).setAlpha(0.6));
+        const g = add(h.add.image(W * 0.55, y + 11, "vx_glow").setTint(r.ok ? 0x9cff8a : 0xffd070).setBlendMode(R.Phaser.BlendModes.ADD).setDisplaySize(W, 34).setAlpha(0.6));
         h.tweens.add({ targets: g, alpha: 0, duration: 600, ease: "Cubic.easeOut" });
       }
       y += QA.ROW;
@@ -262,7 +262,7 @@ export class QuestHud {
     moving || (m <= 2 ? (A.fillStyle(0x1a0e06).fillCircle(ax, ay, 4.5), A.fillStyle(0xffd060).fillCircle(ax, ay, 3)) : draw(A, ax, ay, Math.atan2(dy, dx), 0.75, 0xffd060, 1));
     if (tg.y == null) return;
     // 화면 안이면 목표 위 갈매기표, 밖이면 화면 가장자리 화살표
-    const z = cam.zoom || 1, sx = (tg.x - cam.worldView.x) * z, sy = (tg.y - cam.worldView.y) * z, pad = 26, VW = R.ot, VH = R.xt;
+    const z = cam.zoom || 1, sx = (tg.x - cam.worldView.x) * z, sy = (tg.y - cam.worldView.y) * z, pad = 26, VW = R.GAME_W, VH = R.GAME_H;
     if (sx > 4 && sx < VW - 4 && sy > 8 && sy < VH - 4) {
       const bob = Math.round(Math.sin(now / 190) * 2), x = Math.round(sx), y = Math.round(sy) - 14 + bob;
       M.fillStyle(0x1a0e06, 0.9).fillTriangle(x - 7, y - 6, x + 7, y - 6, x, y + 4).fillStyle(0xffd060).fillTriangle(x - 5, y - 5, x + 5, y - 5, x, y + 2).fillStyle(0xfff4c0).fillRect(x - 4, y - 5, 8, 1);

@@ -96,7 +96,7 @@ register("frb0", grayburn);
 const F = (nm, k = 0) => frameOf("frb0", nm, k);
 export async function bossRun(b, name, R) {
   const host = b.host, fx = host.fx, Rb = b.body, p = b.pl(), P2 = b.phase === 2;
-  const j = R.j;
+  const j = R.sound;
   b.faceP();
   // 1단계에서 2단계 기술이 뽑히면 1단계 기술로
   const map = { spin: "combo3", plunge: "thrust", summon: "plant" };

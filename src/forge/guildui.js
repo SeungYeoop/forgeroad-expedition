@@ -16,10 +16,10 @@ export function bindGuild(r, k) {
   (R_ = r), (K_ = k);
 }
 export const INK = "#4a2b16", INK2 = "#6a4a2c", RED = "#8a1a0e";
-const ADD = () => R_.zt.BlendModes.ADD;
+const ADD = () => R_.Phaser.BlendModes.ADD;
 export const yt = (n) => Math.round(n).toLocaleString();
 export const st = () => GU.state(K_.sd());
-export const save = () => R_.it.write();
+export const save = () => R_.save.write();
 
 // ── 창 틀: 가방 UI 장면 위에 그린다. 뒤는 어둡게 덮어 클릭을 막는다 ──
 class Win {
@@ -32,7 +32,7 @@ class Win {
     K_.withBagUI(sc, (ui) => this.closed || ((this.h = ui), ui.input.mouse?.disableContextMenu(), ALB.makeArt(ui), this.play("open"), this.render()));
   }
   play(k, v) {
-    R_.j.play(k, v);
+    R_.sound.play(k, v);
   }
   add(o) {
     this.objs.push(o);
@@ -42,7 +42,7 @@ class Win {
     return this.add(this.h.add.image(x, y, key).setOrigin(0).setDepth(d));
   }
   t(x, y, s, style = "tiny", col = INK, o = {}, d = 95) {
-    return this.add(R_.ct(this.h, x, y, s, style, col, { ...(o.dark ? ALB.darkStyle : ALB.inkStyle), ...o }).setDepth(d));
+    return this.add(R_.mkText(this.h, x, y, s, style, col, { ...(o.dark ? ALB.darkStyle : ALB.inkStyle), ...o }).setDepth(d));
   }
   glow(x, y, col, s, a, d = 92, pulse = 0) {
     const g = this.add(this.h.add.image(x, y, "vx_glow").setTint(col).setBlendMode(ADD()).setDepth(d).setScale(s).setAlpha(a));
@@ -73,7 +73,7 @@ class Win {
   render() {
     if (this.closed || !this.h) return;
     this.clear();
-    const dim = this.add(this.h.add.rectangle(0, 0, R_.ot, R_.xt, 0x0a0604, 0.6).setOrigin(0).setDepth(90).setInteractive());
+    const dim = this.add(this.h.add.rectangle(0, 0, R_.GAME_W, R_.GAME_H, 0x0a0604, 0.6).setOrigin(0).setDepth(90).setInteractive());
     void dim;
     this.draw(this);
   }
@@ -122,7 +122,7 @@ export function openBoard(sc, onClose) {
   return new Win(sc, drawBoard, onClose);
 }
 function drawBoard(W) {
-  const h = W.h, g = st(), B = GA.BD, OX = Math.round((R_.ot - B.W) / 2), OY = Math.round((R_.xt - B.H) / 2);
+  const h = W.h, g = st(), B = GA.BD, OX = Math.round((R_.GAME_W - B.W) / 2), OY = Math.round((R_.GAME_H - B.H) / 2);
   W.img(OX, OY, GA.boardKey(h), 91);
   frame(W, OX, OY, B.W, B.H);
   W.closeBtn(OX + B.W - 16, OY + 4);
@@ -156,7 +156,7 @@ const WC = new Map();
 function wrapCount(h, str, width, font) {
   const k = `${font}|${Math.round(width)}|${str}`;
   if (WC.has(k)) return WC.get(k);
-  const t = R_.ct(h, -999, -999, str, font, "#000", { wordWrap: { width } }), n = t.getWrappedText(str).length;
+  const t = R_.mkText(h, -999, -999, str, font, "#000", { wordWrap: { width } }), n = t.getWrappedText(str).length;
   t.destroy(), WC.set(k, n);
   return n;
 }
@@ -166,7 +166,7 @@ function brush(W, put, w, h) {
   return {
     s: H, w, h,
     text(x, y, str, o = {}) {
-      const t = R_.ct(H, x, y, String(str), o.font ?? "tiny", o.col, { ...(o.col === "#f4dcb0" || o.col === "#d8a868" ? ALB.darkStyle : ALB.inkStyle), align: o.align ?? "left", ...(o.bold ? { fontStyle: "bold" } : {}), ...(o.wrap ? { wordWrap: { width: o.width }, lineSpacing: -1 } : {}) }).setOrigin(o.o ?? 0, 0);
+      const t = R_.mkText(H, x, y, String(str), o.font ?? "tiny", o.col, { ...(o.col === "#f4dcb0" || o.col === "#d8a868" ? ALB.darkStyle : ALB.inkStyle), align: o.align ?? "left", ...(o.bold ? { fontStyle: "bold" } : {}), ...(o.wrap ? { wordWrap: { width: o.width }, lineSpacing: -1 } : {}) }).setOrigin(o.o ?? 0, 0);
       put(t);
       return t.height;
     },
@@ -176,13 +176,13 @@ function brush(W, put, w, h) {
     },
     widest(str) {
       const w0 = str.split(" ").reduce((a, b) => (b.length > a.length ? b : a), ""), k = `w|${w0}`;
-      if (!WC.has(k)) { const t = R_.ct(H, -999, -999, w0, "tiny", "#000"); WC.set(k, t.width), t.destroy(); }
+      if (!WC.has(k)) { const t = R_.mkText(H, -999, -999, w0, "tiny", "#000"); WC.set(k, t.width), t.destroy(); }
       return WC.get(k);
     },
     img: (x, y, key) => put(H.add.image(x, y, key).setOrigin(0)),
     gold(x, y, col, font = "tiny") {
       put(H.add.image(x, y, "icon_gold").setScale(font === "body" ? 1.2 : 0.8));
-      const t = R_.ct(H, x + (font === "body" ? 9 : 7), y, yt(this.q.gold), font, col, col === "#f4dcb0" ? ALB.darkStyle : ALB.inkStyle).setOrigin(0, 0.5);
+      const t = R_.mkText(H, x + (font === "body" ? 9 : 7), y, yt(this.q.gold), font, col, col === "#f4dcb0" ? ALB.darkStyle : ALB.inkStyle).setOrigin(0, 0.5);
       put(t);
     },
     line: (x0, y, x1, col) => put(H.add.rectangle(x0, y, x1 - x0, 1, col, 0.7).setOrigin(0)),
@@ -210,8 +210,8 @@ function boardSheet(W, q, x, y, w, hh) {
 function bigSheet(W, OX, OY) {
   const h = W.h, g = st(), mine = !!W.sel.mine, q = (mine ? g.mine : g.board).find((z) => z.id === W.sel.id);
   if (!q) return void (W.sel = null);
-  const w = 218, hh = 286, x = Math.round(R_.ot / 2 - w / 2), y = Math.round(R_.xt / 2 - hh / 2) - 6, D = 108;
-  const veil = W.add(h.add.rectangle(0, 0, R_.ot, R_.xt, 0x080402, 0.5).setOrigin(0).setDepth(D - 1).setInteractive());
+  const w = 218, hh = 286, x = Math.round(R_.GAME_W / 2 - w / 2), y = Math.round(R_.GAME_H / 2 - hh / 2) - 6, D = 108;
+  const veil = W.add(h.add.rectangle(0, 0, R_.GAME_W, R_.GAME_H, 0x080402, 0.5).setOrigin(0).setDepth(D - 1).setInteractive());
   veil.on("pointerdown", () => W.busy || ((W.sel = null), W.play("click"), W.render()));
   const n0 = W.objs.length, sty = GS.STYLE[q.client] ?? 0, [I1, I2] = GS.inkOf(q), L = GS.BIGL[sty], dk = sty === 2;
   W.img(x - GS.PADX, y - GS.PADY, GS.paperKey(h, sty, w, hh, q.id % 6), D);
@@ -288,7 +288,7 @@ export function openDesk(sc, onClose) {
 }
 const SAY0 = ["“오늘도 무사히 다녀오셨군요.”", "“새 의뢰는 게시판에 붙여 두었어요.”", "“명패는 잃어버리지 마세요. 다시 새기려면 사흘은 걸려요.”"];
 function drawDesk(W) {
-  const h = W.h, g = st(), D = GA.DK, OX = Math.round((R_.ot - D.W) / 2), OY = Math.round((R_.xt - D.H) / 2), P = ([x, y]) => [OX + x, OY + y];
+  const h = W.h, g = st(), D = GA.DK, OX = Math.round((R_.GAME_W - D.W) / 2), OY = Math.round((R_.GAME_H - D.H) / 2), P = ([x, y]) => [OX + x, OY + y];
   W.book && !g.reg && (W.book = 0);
   W.img(OX, OY, GA.deskWallKey(h), 91);
   for (const p of D.lamps) {
@@ -463,7 +463,7 @@ function stampPaper(W, stamp, q, x, y) {
     h.time.delayedCall(1150, () => ((W.busy = 0), (W.say = r.next ? "“다음 부탁이 적혀 있네요. 읽어 보세요.”" : `“${yt(r.gold)} 골드와 명성 ${r.fame}${gifts.length ? `, 그리고 ${gifts[0].name}` : ""}. 수고하셨어요.”`), W.render()));
   } }) });
 }
-const OX0 = () => Math.round((R_.ot - GA.DK.W) / 2);
+const OX0 = () => Math.round((R_.GAME_W - GA.DK.W) / 2);
 export function coins(W, x0, y0, x1, y1, gold) {
   const h = W.h, n = Math.min(16, 4 + Math.floor(gold / 25));
   for (let i = 0; i < n; i++) {
@@ -475,8 +475,8 @@ export function coins(W, x0, y0, x1, y1, gold) {
 }
 // ── 장부 (내 쪽): 왼쪽 명패와 이력, 오른쪽 손글씨 기록 ──
 function drawBook(W) {
-  const h = W.h, g = st(), B = GA.LG, x = Math.round((R_.ot - B.W) / 2), y = Math.round((R_.xt - B.H) / 2), D = 108;
-  const veil = W.add(h.add.rectangle(0, 0, R_.ot, R_.xt, 0x080402, 0.55).setOrigin(0).setDepth(D - 1).setInteractive());
+  const h = W.h, g = st(), B = GA.LG, x = Math.round((R_.GAME_W - B.W) / 2), y = Math.round((R_.GAME_H - B.H) / 2), D = 108;
+  const veil = W.add(h.add.rectangle(0, 0, R_.GAME_W, R_.GAME_H, 0x080402, 0.55).setOrigin(0).setDepth(D - 1).setInteractive());
   veil.on("pointerdown", () => ((W.sel = null), W.play("click"), W.render()));
   W.img(x, y, GA.bookKey(h), D).setInteractive();
   const T = (a, b, s, sty = "small", col = INK, o = {}) => W.t(x + a, y + b, s, sty, col, o, D + 1);

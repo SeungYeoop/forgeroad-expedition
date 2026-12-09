@@ -22,7 +22,7 @@ try {
   for (let i = 0; i < 160 && !(await ev("!!(window.__game && window.__game.textures.exists('w_scythe') && window.__FG.HERO_R && window.__FG.HERO_R())")); i++) await sleep(500);
   await sleep(1000);
   const r = await ev(`(async () => {
-    const WA = await import("/src/forge/weaponart.js"), WG = await import("/src/forge/weapongrid.js"), Ht = window.__FG.HERO_R().ht, S = ${Number(scale)};
+    const WA = await import("/src/forge/weaponart.js"), WG = await import("/src/forge/weapongrid.js"), Ht = window.__FG.HERO_R().PixelCanvas, S = ${Number(scale)};
     const arts = Object.keys(WG.WGRID), cols = 6, cw = 62, chh = 46;
     const c = document.createElement("canvas"); c.width = cw * S * cols; c.height = chh * S * Math.ceil(arts.length / cols) + 30 * S;
     const x = c.getContext("2d"); x.imageSmoothingEnabled = false;

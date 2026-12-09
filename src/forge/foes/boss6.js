@@ -6,7 +6,7 @@ const SANDC = 0xe0b870, GLASSC = 0x8afff0;
 const F = (nm, k = 0) => frameOf("frb6", nm, k);
 
 export async function bossRun6(b, name, R) {
-  const host = b.host, fx = host.fx, Rb = b.body, p = b.pl(), P2 = b.phase === 2, j = R.j;
+  const host = b.host, fx = host.fx, Rb = b.body, p = b.pl(), P2 = b.phase === 2, j = R.sound;
   const dust = (x, n = 3) => { for (let i = 0; i < n; i++) fx.burst("glow", x + (Math.random() - 0.5) * 60, b.groundY - Math.random() * 20, 1, SANDC); };
   b.faceP();
   const map = { sandstorm: "finWave", inhaleExhale: "sandGeyser", crystalShards: "pounce" };

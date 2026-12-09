@@ -6,7 +6,7 @@ import { fgOn } from "./scapefg.js";
 let Z = null, ADD = 1, R = null;
 export function bindAtmo(refs) {
   R = refs;
-  Z = refs.zt;
+  Z = refs.Phaser;
   ADD = Z.BlendModes.ADD;
 }
 const W = 640, H = 360;
@@ -48,11 +48,11 @@ export function bootAtmo(sc) {
   const px = (key, w, h, frames, f) => {
     const list = [];
     for (let i = 0; i < frames; i++) {
-      const b = new R.ht(w, h);
+      const b = new R.PixelCanvas(w, h);
       f(b, i);
       list.push(b);
     }
-    R.Et(sc, key, list, w, h);
+    R.addSheet(sc, key, list, w, h);
   };
   const K = 0x1a1418;
   px("at_bird", 9, 5, 2, (b, i) => {
@@ -76,7 +76,7 @@ export function bootAtmo(sc) {
 // 전경 실루엣 텍스처 (지역별, 640x40 하단 / 640x48 상단)
 function fgTex(sc, key, kind, col, top) {
   if (sc.textures.exists(key)) return key;
-  const b = new R.ht(W, top ? 48 : 40);
+  const b = new R.PixelCanvas(W, top ? 48 : 40);
   const h = top ? 48 : 40;
   const rs = (s) => {
     let x = s;
@@ -108,7 +108,7 @@ function fgTex(sc, key, kind, col, top) {
     }
     b.rect(0, 0, W, 3, col);
   }
-  R.lt(sc, key, b);
+  R.addTex(sc, key, b);
   return key;
 }
 
@@ -253,7 +253,7 @@ export function update(sc, dt) {
         g.setAlpha(1);
         sc.tweens.add({ targets: g, alpha: 0, duration: 260 });
         sc.cameras.main.flash(90, 160, 150, 255, !1);
-        R.j.play("lightning", 0.25);
+        R.sound.play("lightning", 0.25);
       } else if (c.flashes) {
         const f = sc.add.image(rnd(40, W - 40), rnd(H * 0.4, H * 0.7), "vx_glow").setScrollFactor(0).setDepth(-96).setTint(c.flashes).setBlendMode(ADD).setScale(rnd(1.5, 3)).setAlpha(0.7);
         sc.tweens.add({ targets: f, alpha: 0, scale: f.scale * 1.6, duration: 500, onComplete: () => f.destroy() });

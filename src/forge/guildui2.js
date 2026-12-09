@@ -8,13 +8,13 @@ import { makeWin, frameOf2 as frame, INK, INK2, RED, R, K, st, save, yt, coins }
 import { place } from "./guildface.js";
 
 const CHALK = "#e8eadc", CHALK2 = "#a8b4a8";
-const pay = (n) => ((R().it.data.gold ?? 0) >= n ? ((R().it.data.gold -= n), save(), !0) : !1);
+const pay = (n) => ((R().save.data.gold ?? 0) >= n ? ((R().save.data.gold -= n), save(), !0) : !1);
 
 // ══ 술집 ══
 const KEEP = ["“앉게. 오늘은 무슨 바람이 불어서.”", "“새 얼굴이군. 잔은 깨지 말게.”", "“자네 이름이 저쪽 탁자에서 나오더군.”", "“또 왔나. 늘 마시던 걸로?”"];
 export const openTavern = (sc, cl) => makeWin(sc, drawTavern, cl);
 function drawTavern(W) {
-  const h = W.h, g = st(), T = G2.TV, OX = Math.round((R().ot - T.W) / 2), OY = Math.round((R().xt - T.H) / 2), P = ([x, y]) => [OX + x, OY + y];
+  const h = W.h, g = st(), T = G2.TV, OX = Math.round((R().GAME_W - T.W) / 2), OY = Math.round((R().GAME_H - T.H) / 2), P = ([x, y]) => [OX + x, OY + y];
   W.img(OX, OY, G2.tavernWallKey(h), 91);
   for (const p of T.lamps) { const [x, y] = P(p); W.add(h.add.image(x, y - 4, GA.wallLampKey(h)).setOrigin(0.5, 0).setDepth(91.3)); W.glow(x, y + 16, 0xffb050, 3, 0.4, 91.35, 600 + p[0]); }
   W.glow(OX + 440, OY + 170, 0xff7a30, 8, 0.2, 91.4, 900);
@@ -39,7 +39,7 @@ function drawTavern(W) {
     im.on("pointerover", () => can && im.setY(y - 3)), im.on("pointerout", () => im.setY(y));
     im.on("pointerdown", () => {
       if (W.busy || !can) return;
-      if ((R().it.data.gold ?? 0) < price) return void (W.play("error"), (W.say = "“외상은 안 받네.”"), W.render());
+      if ((R().save.data.gold ?? 0) < price) return void (W.play("error"), (W.say = "“외상은 안 받네.”"), W.render());
       const line = GU.buyRumor(g, k);
       if (!line) return void (W.play("error"), (W.say = "“그건 나도 들은 게 없군.”"), W.render());
       pay(price), GU.addTrust(g, "barkeep", 1), save();
@@ -78,7 +78,7 @@ function drawTavern(W) {
 // ══ 승급장 (2026-12-01): 왼쪽 방 = 지금 명패 → 다음 명패 · 세 걸음(명성 → 시험관 → 두루마리) · 승급하면 얻는 것, 오른쪽 = 두루마리 셋과 시험관 ══
 export const openYard = (sc, cl) => makeWin(sc, drawYard, cl);
 function drawYard(W) {
-  const h = W.h, g = st(), Y = G2.YD, OX = Math.round((R().ot - Y.W) / 2), OY = Math.round((R().xt - Y.H) / 2);
+  const h = W.h, g = st(), Y = G2.YD, OX = Math.round((R().GAME_W - Y.W) / 2), OY = Math.round((R().GAME_H - Y.H) / 2);
   W.img(OX, OY, G2.yardKey(h), 91);
   for (const [x, y] of Y.torch) { W.add(h.add.image(OX + x, OY + y - 10, GA.wallLampKey(h)).setOrigin(0.5, 0).setDepth(91.3)); W.glow(OX + x, OY + y + 10, 0xffa040, 4, 0.4, 91.4, 560); }
   frame(W, OX, OY, Y.W, Y.H), W.closeBtn(OX + Y.W - 16, OY + 4);
@@ -201,15 +201,15 @@ function learn(W, tier, b, x, y) {
     W.play("magic", 0.6);
     const o = W.add(h.add.image(x, y - 32, G2.sigilKey(h, PK.PERKS[tier][b][2], col)).setDepth(120));
     W.glow(x, y - 32, col, 3, 0.8, 119);
-    h.tweens.add({ targets: o, x: R().ot / 2, y: R().xt / 2, scale: 3, duration: 620, ease: "Cubic.easeOut" });
+    h.tweens.add({ targets: o, x: R().GAME_W / 2, y: R().GAME_H / 2, scale: 3, duration: 620, ease: "Cubic.easeOut" });
   });
   h.time.delayedCall(1700, () => {
     if (!GU.rise(g, b)) return void (W.busy = 0);
     save();
-    const p = W.add(h.add.image(R().ot / 2, R().xt / 2 + 4, GA.plateKey(h, GU.PLATE_COL[g.rank], g.rank, 2)).setDepth(124).setScale(2.2).setAlpha(0));
+    const p = W.add(h.add.image(R().GAME_W / 2, R().GAME_H / 2 + 4, GA.plateKey(h, GU.PLATE_COL[g.rank], g.rank, 2)).setDepth(124).setScale(2.2).setAlpha(0));
     h.tweens.add({ targets: p, scale: 1, alpha: 1, duration: 260, ease: "Cubic.easeIn" });
-    [280, 560, 840].forEach((t, i) => h.time.delayedCall(t, () => { W.play("block", 0.8 + i * 0.2), W.play("thud", 0.7), h.cameras.main.shake(80, 0.003 + i * 0.001); h.add.particles(R().ot / 2, R().xt / 2, "vx_px", { speed: { min: 60, max: 190 }, lifespan: 420, quantity: 14, emitting: !1, tint: [0xfff0a0, 0xffa040], blendMode: R().zt.BlendModes.ADD }).setDepth(126).explode(14 + i * 8); }));
-    h.time.delayedCall(880, () => { W.t(R().ot / 2, R().xt / 2 + 12, GU.RANKS[g.rank], "title", g.rank >= 6 ? "#ffd0d8" : "#2a1a10", { fontStyle: "bold" }, 125).setOrigin(0.5, 0.5); W.play("levelup"); });
+    [280, 560, 840].forEach((t, i) => h.time.delayedCall(t, () => { W.play("block", 0.8 + i * 0.2), W.play("thud", 0.7), h.cameras.main.shake(80, 0.003 + i * 0.001); h.add.particles(R().GAME_W / 2, R().GAME_H / 2, "vx_px", { speed: { min: 60, max: 190 }, lifespan: 420, quantity: 14, emitting: !1, tint: [0xfff0a0, 0xffa040], blendMode: R().Phaser.BlendModes.ADD }).setDepth(126).explode(14 + i * 8); }));
+    h.time.delayedCall(880, () => { W.t(R().GAME_W / 2, R().GAME_H / 2 + 12, GU.RANKS[g.rank], "title", g.rank >= 6 ? "#ffd0d8" : "#2a1a10", { fontStyle: "bold" }, 125).setOrigin(0.5, 0.5); W.play("levelup"); });
     h.time.delayedCall(2300, () => ((W.busy = 0), (W.tab = Math.min(5, g.rank)), (W.say = `“${GU.RANKS[g.rank]}급. ${GU.PLATE[g.rank]} 명패다. 부끄럽지 않게 걸고 다녀라.”`), W.render()));
   });
 }
@@ -217,7 +217,7 @@ function learn(W, tier, b, x, y) {
 // ══ 명패 벽 ══
 export const openPlates = (sc, cl) => makeWin(sc, drawPlates, cl);
 function drawPlates(W) {
-  const h = W.h, g = st(), P = G2.PW, OX = Math.round((R().ot - P.W) / 2), OY = Math.round((R().xt - P.H) / 2);
+  const h = W.h, g = st(), P = G2.PW, OX = Math.round((R().GAME_W - P.W) / 2), OY = Math.round((R().GAME_H - P.H) / 2);
   W.img(OX, OY, G2.plateWallKey(h), 91);
   frame(W, OX, OY, P.W, P.H), W.closeBtn(OX + P.W - 16, OY + 4);
   W.t(OX + 151, OY + 38, "길드 순위", "small", "#f0d8a8", { dark: 1 }, 92).setOrigin(0.5, 0), W.t(OX + 361, OY + 38, "쓰러진 이들", "small", "#b8b0a8", { dark: 1 }, 92).setOrigin(0.5, 0);

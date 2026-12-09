@@ -388,12 +388,12 @@ function actions(e) {
       e.fz.armorT = Math.max(e.fz.armorT ?? 0, dur + 0.25);
       // 준비 시작 순간 몸에 아주 짧은 흰 번쩍임 (그림 색조는 건드리지 않고 위에 빛만 얹는다)
       if (e.sprite?.visible) {
-        const f = host.add.image(e.cx, e.cy, "vx_glow").setBlendMode(R.zt.BlendModes.ADD).setTint(0xfff4e0).setDepth((e.sprite.depth ?? 10) + 0.1).setScale(Math.max(0.5, (e.sprite.displayHeight ?? 32) / 48)).setAlpha(0.55);
+        const f = host.add.image(e.cx, e.cy, "vx_glow").setBlendMode(R.Phaser.BlendModes.ADD).setTint(0xfff4e0).setDepth((e.sprite.depth ?? 10) + 0.1).setScale(Math.max(0.5, (e.sprite.displayHeight ?? 32) / 48)).setAlpha(0.55);
         host.tweens.add({ targets: f, alpha: 0, duration: 140, onComplete: () => f.destroy() });
       }
       if (o.glow && !1) {
         const [gx, gy, col] = o.glow;
-        const g = host.add.image(e.cx + gx * e.facing, Rb.y + gy, "vx_glow").setBlendMode(R.zt.BlendModes.ADD).setTint(col).setDepth(13).setScale(0.2).setAlpha(0.9);
+        const g = host.add.image(e.cx + gx * e.facing, Rb.y + gy, "vx_glow").setBlendMode(R.Phaser.BlendModes.ADD).setTint(col).setDepth(13).setScale(0.2).setAlpha(0.9);
         host.tweens.add({ targets: g, scale: 0.7, alpha: 0.5, duration: dur * 1000, onComplete: () => g.destroy() });
         e.fz.temp.push(g);
       }

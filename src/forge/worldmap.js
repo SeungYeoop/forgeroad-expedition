@@ -118,7 +118,7 @@ function ribbonKey(scene, w) {
 }
 
 export function drawMap(hud, R, cur, seen, extra = {}) {
-  const { ot: W, xt: Hh, ct } = R;
+  const { GAME_W: W, GAME_H: Hh, mkText } = R;
   const objs = [];
   const add = (o, d = 0) => (objs.push(o), o.setScrollFactor?.(0), o.setDepth?.(460 + d), o);
   ALB.makeArt(hud);
@@ -126,9 +126,9 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
   add(hud.add.rectangle(0, 0, W, Hh, 0x050408, 0.7).setOrigin(0).setInteractive());
   const FX = 6, FY = 6, FW = W - 12, FH = Hh - 12;
   add(hud.add.image(FX, FY, ALB.darkPanelKey(hud, FW, FH, 15)).setOrigin(0));
-  add(ct(hud, FX + 12, FY + 6, "세계 지도", "small", "#e2bf98", DS), 2);
+  add(mkText(hud, FX + 12, FY + 6, "세계 지도", "small", "#e2bf98", DS), 2);
   const visited = ZONES.filter((z) => z.kind === "zone" && seen[z.id]).length;
-  add(ct(hud, FX + FW - 26, FY + 8, `밟은 구역 ${visited} / 48`, "tiny", "#a89a8a", DS).setOrigin(1, 0), 2);
+  add(mkText(hud, FX + FW - 26, FY + 8, `밟은 구역 ${visited} / 48`, "tiny", "#a89a8a", DS).setOrigin(1, 0), 2);
   const cl = add(hud.add.image(FX + FW - 19, FY + 5, "alb_close").setOrigin(0).setInteractive({ useHandCursor: !0 }), 9);
   cl.on("pointerover", () => cl.setTexture("alb_close_hov"));
   cl.on("pointerout", () => cl.setTexture("alb_close"));
@@ -167,7 +167,7 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
     curK = k;
     const name = z === HUB_ID ? "갈림길 요새" : z?.name;
     if (!name) continue;
-    const t = ct(hud, 0, 0, name, "tiny", "#3a2414").setOrigin(0.5, 0);
+    const t = mkText(hud, 0, 0, name, "tiny", "#3a2414").setOrigin(0.5, 0);
     const iconW = z === HUB_ID ? 0 : 9, zb = z !== HUB_ID ? zoneBoss(z) : null, bossW = zb ? 10 : 0;
     const w = Math.ceil(t.width) + 10 + iconW + bossW;
     const rb = mark(hud.add.image(0, 0, ribbonKey(hud, w)).setOrigin(0.5, 0), a.x, a.y, 3.5);
@@ -208,7 +208,7 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
     if (!a) continue;
     const m = mark(hud.add.image(0, 0, stakePinKey(hud, DCOL[d.rank], d.sealed)).setOrigin(0.45, 1), a.x, a.y, 4.4);
     m.oy = -4;
-    const t = mark(ct(hud, 0, 0, d.rk, "tiny", "#fff4d8", DS).setOrigin(0.5, 0), a.x, a.y, 4.6);
+    const t = mark(mkText(hud, 0, 0, d.rk, "tiny", "#fff4d8", DS).setOrigin(0.5, 0), a.x, a.y, 4.6);
     (t.ox = 6), (t.oy = -33);
     note(k, `${d.kind}, ${d.sealed ? "봉쇄 " : ""}${d.rk}급, 남은 출정 ${d.left}번${d.can ? "" : ", 아직 들어갈 수 없다"}`);
   }
@@ -264,9 +264,9 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
   apply();
   // 이름표 (마우스)
   const tipBg = add(hud.add.rectangle(0, 0, 10, 10, 0x141318, 0.92).setOrigin(0).setStrokeStyle(1, 0x5a5048).setVisible(!1), 7);
-  const tipT = add(ct(hud, 0, 0, "", "tiny", "#e2bf98", DS).setVisible(!1), 8);
-  const tipS = add(ct(hud, 0, 0, "", "tiny", "#a89a8a", DS).setVisible(!1), 8);
-  const tipN = add(ct(hud, 0, 0, "", "tiny", "#ffc890", { ...DS, lineSpacing: 2 }).setVisible(!1), 8);
+  const tipT = add(mkText(hud, 0, 0, "", "tiny", "#e2bf98", DS).setVisible(!1), 8);
+  const tipS = add(mkText(hud, 0, 0, "", "tiny", "#a89a8a", DS).setVisible(!1), 8);
+  const tipN = add(mkText(hud, 0, 0, "", "tiny", "#ffc890", { ...DS, lineSpacing: 2 }).setVisible(!1), 8);
   const hit = add(hud.add.zone(VX, VY, VW, VH).setOrigin(0).setInteractive(), 5);
   let last = -2, drag = null;
   const hideTip = () => (tipBg.setVisible(!1), tipT.setVisible(!1), tipS.setVisible(!1), tipN.setVisible(!1));

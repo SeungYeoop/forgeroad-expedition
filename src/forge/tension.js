@@ -67,7 +67,7 @@ function vigTex(sc) {
 }
 
 export function update(sc, dt, R) {
-  const T = S(sc), p = sc.player, E = R?.j;
+  const T = S(sc), p = sc.player, E = R?.sound;
   if (!p) return;
   const now = sc.run?.time ?? 0;
   // 싸움 중 = 나를 알아본 적이 가까이 살아 있다

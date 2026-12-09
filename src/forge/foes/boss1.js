@@ -6,7 +6,7 @@ const MIST = 0xc8fff0, ANT = 0xe8dcc0;
 const F = (nm, k = 0) => frameOf("frb1", nm, k);
 
 export async function bossRun1(b, name, R) {
-  const host = b.host, fx = host.fx, Rb = b.body, p = b.pl(), P2 = b.phase === 2, j = R.j;
+  const host = b.host, fx = host.fx, Rb = b.body, p = b.pl(), P2 = b.phase === 2, j = R.sound;
   b.faceP();
   const map = { phantoms: "antlerCharge", antlerShot: "hoofQuake", mistStorm: "mistStealth" };
   !P2 && map[name] && (name = map[name]);

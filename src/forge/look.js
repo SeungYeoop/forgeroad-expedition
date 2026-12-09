@@ -89,7 +89,7 @@ export function update(sc, dt) {
     for (let i = 0; i < 90; i++) g.fillStyle(0xffffff, Math.random() * 0.8 + 0.2).fillRect(Math.random() * W, Math.random() * H * 0.8, Math.random() < 0.15 ? 2 : 1, Math.random() < 0.15 ? 2 : 1);
     L.alt = g.setAlpha(0);
   }
-  const maxY = (R.Oe ?? 896) - H;
+  const maxY = (R.WORLD_PX_H ?? 896) - H;
   const up = Math.max(0, Math.min(1, (maxY - cam.scrollY) / Math.max(1, maxY)));
   L.alt.setAlpha(Math.max(0, (up - 0.35) / 0.65) * 0.95);
   // 1) 캐릭터 꾸미기 (외곽선·그림자)

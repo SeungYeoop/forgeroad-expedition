@@ -14,7 +14,7 @@ import * as WEATHER from "./weather.js";
 const SOL = (c, x, y) => { try { return c.solidAtPx(x, y); } catch (e) { return !0; } };
 let R = null;
 export const bindReact = (r) => (R = r);
-export const reactOn = () => R?.it?.data?.settings?.react !== false;
+export const reactOn = () => R?.save?.data?.settings?.react !== false;
 // 굽지 않고 흔드는 매단 소품 (terrfine이 같은 표를 본다)
 export const SWING = new Set(["p_chain", "p_web", "p_banner", "p_cage", "p_chand"]);
 export const swingProp = (p) => SWING.has(p.k) && !p.bg && !p.lm && (p.hang ?? 1);
@@ -120,7 +120,7 @@ function build(S, sc, src) {
   S.brk = BREAKS.build(sc, z, src.ox); // ⑤ 5-3 부서지는 것
   S.crit = CRIT.build(sc, z); // ⑤ 5-4 생물
   S.wx = WEATHER.build(sc, z); // ⑤ 5-5 날씨 · 발자국 · 젖음
-  sc._reactSnd = (n, v) => { try { R?.j?.play?.(n, v); } catch (e) {} };
+  sc._reactSnd = (n, v) => { try { R?.sound?.play?.(n, v); } catch (e) {} };
   for (const p of src.P.props ?? []) {
     if (!swingProp(p)) continue;
     const [key, D] = propTex(sc, p, pal);

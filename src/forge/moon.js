@@ -100,9 +100,9 @@ function lookOf(m, cave) {
   return { tint, shade: dp.map((v) => v * 0.26 + 0.008), high: mixc(lt, [1, 1, 1], 0.25).map((v) => v * 0.95), hue: cave ? 0.3 : 0.62 };
 }
 function pipe(game) {
-  if (game.renderer?.type !== R.zt.WEBGL) return !1;
+  if (game.renderer?.type !== R.Phaser.WEBGL) return !1;
   if (CLS) return !0;
-  CLS = class extends R.zt.Renderer.WebGL.Pipelines.PostFXPipeline {
+  CLS = class extends R.Phaser.Renderer.WebGL.Pipelines.PostFXPipeline {
     constructor(g) {
       super({ game: g, name: KEY, fragShader: FRAG });
       this.mode = 0;
@@ -228,7 +228,7 @@ const skyRaw = (sc, k0, C) => {
 function scene(sc, o) {
   const mo = o.mood, mc = mo?.mc ?? 0xb0c0ff;
   clear(sc);
-  const A = (sc.mnObjs = []), add = (x) => (A.push(x), x.setScrollFactor(0), x), ADD = R.zt.BlendModes.ADD, D = o.d ?? -99.6, D2 = o.d2;
+  const A = (sc.mnObjs = []), add = (x) => (A.push(x), x.setScrollFactor(0), x), ADD = R.Phaser.BlendModes.ADD, D = o.d ?? -99.6, D2 = o.d2;
   (A.d2 = D2), (A.d1 = D);
   if (o.sky && mo) {
     add(sc.add.image(0, 0, skyKey(sc, mo, o.id)).setOrigin(0).setDepth(D));

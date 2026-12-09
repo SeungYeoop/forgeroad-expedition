@@ -48,7 +48,7 @@ export function guildAlive(sc, ADD, ox, oy, PT) {
 }
 let FRONT = null;
 export function buildHall(sc, R, gy) {
-  const ADD = R.zt.BlendModes.ADD, W = GP.HALL_W;
+  const ADD = R.Phaser.BlendModes.ADD, W = GP.HALL_W;
   const P = (CACHE = CACHE ?? GP.hallCanvas()), FR = (FRONT = FRONT ?? GP.hallFront());
   sc.textures.exists("gh_hall") || sc.textures.addCanvas("gh_hall", P.c);
   sc.textures.exists("gh_front") || sc.textures.addCanvas("gh_front", FR.c);
@@ -63,7 +63,7 @@ export function buildHall(sc, R, gy) {
   sc.add.image(0, 0, "gh_hall").setOrigin(0).setCrop(0, 112, W, 12).setDepth(1);
   sc.add.image(0, 0, "gh_hall").setOrigin(0).setCrop(0, 141, W, 22).setDepth(1);
   // 앞쪽 시차 물건 (카메라 가까이)
-  const FS = 1.28, fr = sc.add.image(-40, R.xt + 26, "gh_front").setOrigin(0, 1).setScrollFactor(FS, 0).setDepth(30), front = [fr];
+  const FS = 1.28, fr = sc.add.image(-40, R.GAME_H + 26, "gh_front").setOrigin(0, 1).setScrollFactor(FS, 0).setDepth(30), front = [fr];
   for (const [x, y, s, col] of FR.lights) {
     const lx = fr.x + x, ly = fr.y - FR.h + y;
     front.push(sc.add.image(lx, ly, "vx_glow").setTint(col).setBlendMode(ADD).setAlpha(0.4).setScale(s / 18).setScrollFactor(FS, 0).setDepth(31));
@@ -96,14 +96,14 @@ export function buildHall(sc, R, gy) {
   }
   const A = GP.HALL_AT;
   const list = [["hallExit", "거점", A.door, 112], ["guildTavern", "술집", A.tavern, 112], ["guildMap", "지도 탁자", A.map, 112], ["guildYard", "승급장", A.yard, 112], ["guildPlates", "명패 벽", A.wall, 112], ["guildDesk", "접수대", A.desk, 112], ["guildBoard", "의뢰 게시판", A.board, 112], ["guildAppraise", "감정대", A.appraise, 112]];
-  for (const [, name, x, y] of list) R.ct(sc, x, y, name, "small", "#ffe8c0", { stroke: "#1a0e06", strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(9);
+  for (const [, name, x, y] of list) R.mkText(sc, x, y, name, "small", "#ffe8c0", { stroke: "#1a0e06", strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(9);
   // 화면 가장자리 어둡게 (비네트)
   if (!sc.textures.exists("gh_vig")) {
     const c = document.createElement("canvas");
-    (c.width = R.ot), (c.height = R.xt);
-    const x = c.getContext("2d"), gr = x.createRadialGradient(R.ot / 2, R.xt * 0.55, R.xt * 0.35, R.ot / 2, R.xt * 0.55, R.ot * 0.62);
+    (c.width = R.GAME_W), (c.height = R.GAME_H);
+    const x = c.getContext("2d"), gr = x.createRadialGradient(R.GAME_W / 2, R.GAME_H * 0.55, R.GAME_H * 0.35, R.GAME_W / 2, R.GAME_H * 0.55, R.GAME_W * 0.62);
     gr.addColorStop(0, "rgba(6,3,2,0)"), gr.addColorStop(1, "rgba(6,3,2,0.42)");
-    (x.fillStyle = gr), x.fillRect(0, 0, R.ot, R.xt);
+    (x.fillStyle = gr), x.fillRect(0, 0, R.GAME_W, R.GAME_H);
     sc.textures.addCanvas("gh_vig", c);
   }
   sc.add.image(0, 0, "gh_vig").setOrigin(0).setScrollFactor(0).setDepth(45);

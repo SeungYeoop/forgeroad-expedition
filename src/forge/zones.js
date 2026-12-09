@@ -273,7 +273,7 @@ export function exitList(z) {
 // ── 지도 그리기 (Hud 위에 겹친다 · 알비온식 2026-11-29) ─────────────────────
 // 짙은 철판 창 · 왼쪽 = 종이 위 7×7 지도(층 이름 · 칸 = 구역) · 오른쪽 = 고른 칸 정보 + 범례
 export function drawMap(hud, R, cur, seen, extra = {}) {
-  const { ot: W, xt: H, ct } = R;
+  const { GAME_W: W, GAME_H: H, mkText } = R;
   const objs = [];
   const add = (o, d = 0) => (objs.push(o), o.setScrollFactor?.(0), o.setDepth(460 + d), o);
   ALB.makeArt(hud);
@@ -281,9 +281,9 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
   add(hud.add.rectangle(0, 0, W, H, 0x050408, 0.7).setOrigin(0).setInteractive());
   const FX = 14, FY = 10, FW = W - 28, FH = H - 20;
   add(hud.add.image(FX, FY, ALB.darkPanelKey(hud, FW, FH, 15)).setOrigin(0));
-  add(ct(hud, FX + 14, FY + 9, "구역 지도", "body", APRI, DS), 2);
+  add(mkText(hud, FX + 14, FY + 9, "구역 지도", "body", APRI, DS), 2);
   const visited = ZONES.filter((z) => z.kind === "zone" && seen[z.id]).length;
-  add(ct(hud, FX + FW - 30, FY + 12, `밟은 구역 ${visited} / 48`, "tiny", DIM, DS).setOrigin(1, 0), 2);
+  add(mkText(hud, FX + FW - 30, FY + 12, `밟은 구역 ${visited} / 48`, "tiny", DIM, DS).setOrigin(1, 0), 2);
   const cl = add(hud.add.image(FX + FW - 20, FY + 8, "alb_close").setOrigin(0).setInteractive({ useHandCursor: !0 }), 3);
   cl.on("pointerover", () => cl.setTexture("alb_close_hov"));
   cl.on("pointerout", () => cl.setTexture("alb_close"));
@@ -300,17 +300,17 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
   const here = cur?.kind === "dungeon" ? zoneOfPocket(cur) : cur;
   for (let y = -N; y <= N; y++) {
     const [, py] = P(-N, y);
-    add(ct(hud, GX - 6, py - 5, LAYER_NAME(y), "tiny", y < 0 ? "#2a4a7a" : y > 0 ? "#6a3a14" : "#2a5a1a", ALB.inkStyle).setOrigin(1, 0), 2);
+    add(mkText(hud, GX - 6, py - 5, LAYER_NAME(y), "tiny", y < 0 ? "#2a4a7a" : y > 0 ? "#6a3a14" : "#2a5a1a", ALB.inkStyle).setOrigin(1, 0), 2);
     y && add(hud.add.rectangle(MX + 6, py + SZ / 2 + 1, GX - MX - 10, 1, 0x6a4a32, 0.25).setOrigin(0), 1);
   }
   // 오른쪽 정보
   const IX = MX + MW + 10, IW = FX + FW - 12 - IX, IY = MY;
   add(hud.add.rectangle(IX, IY, IW, MH, 0x060607, 0.55).setOrigin(0).setStrokeStyle(1, 0x3d3331), 1);
   const iRing = add(hud.add.graphics(), 2);
-  const iName = add(ct(hud, IX + 22, IY + 8, "", "big", APRI, DS), 2);
+  const iName = add(mkText(hud, IX + 22, IY + 8, "", "big", APRI, DS), 2);
   const chips = [];
   const chip = (x, y, label, col, st) => {
-    const t = ct(hud, 0, 0, label, "tiny", col, DS);
+    const t = mkText(hud, 0, 0, label, "tiny", col, DS);
     const w = Math.ceil(t.width) + 14;
     chips.push(add(hud.add.image(x, y, ALB.pillKey(hud, w, 13, st)).setOrigin(0), 2), add(t.setPosition(x + w / 2, y + 2).setOrigin(0.5, 0), 3));
     return w;
@@ -323,7 +323,7 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
     const row = (k, a, b, col = "#f4e6d0") => {
       const y = IY + 52 + k * 15;
       k % 2 || rows.push(add(hud.add.rectangle(IX + 4, y - 2, IW - 8, 15, 0xffffff, 0.035).setOrigin(0), 2));
-      rows.push(add(ct(hud, IX + 10, y + 1, a, "tiny", DIM, DS), 3), add(ct(hud, IX + IW - 10, y + 1, b, "tiny", col, DS).setOrigin(1, 0), 3));
+      rows.push(add(mkText(hud, IX + 10, y + 1, a, "tiny", DIM, DS), 3), add(mkText(hud, IX + IW - 10, y + 1, b, "tiny", col, DS).setOrigin(1, 0), 3));
     };
     const ringOf = (c) => {
       const rx = IX + 12, ry = IY + 16;
@@ -362,7 +362,7 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
     extra.dungeons?.includes(z.id) && row(k++, "숨은 던전", "입구 발견", "#c090ff");
     // 구역 소개 (가 본 곳만)
     const ds = s && !lk ? extra.desc?.[z.id] : null;
-    ds && rows.push(add(hud.add.rectangle(IX + 8, IY + 58 + k * 15, IW - 16, 1, 0x3d3331).setOrigin(0), 2), add(ct(hud, IX + 10, IY + 64 + k * 15, ds, "tiny", "#c8b8a0", { ...DS, wordWrap: { width: IW - 20, useAdvancedWrap: !0 }, lineSpacing: 3 }), 3));
+    ds && rows.push(add(hud.add.rectangle(IX + 8, IY + 58 + k * 15, IW - 16, 1, 0x3d3331).setOrigin(0), 2), add(mkText(hud, IX + 10, IY + 64 + k * 15, ds, "tiny", "#c8b8a0", { ...DS, wordWrap: { width: IW - 20, useAdvancedWrap: !0 }, lineSpacing: 3 }), 3));
   };
   // 칸
   for (let y = -N; y <= N; y++)
@@ -423,13 +423,13 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
   add(hud.add.rectangle(IX + 8, ly - 6, IW - 16, 1, 0x3d3331).setOrigin(0), 2);
   for (const D of DANGER.slice(1)) {
     add(hud.add.rectangle(IX + 10, ly + 2, 8, 8, D.color).setOrigin(0).setStrokeStyle(1, 0x08080a), 2);
-    add(ct(hud, IX + 24, ly, `${D.name} · ${D.label}`, "tiny", D.css, DS), 2);
+    add(mkText(hud, IX + 24, ly, `${D.name} · ${D.label}`, "tiny", D.css, DS), 2);
     ly += 13;
   }
   const lg = add(hud.add.graphics(), 2);
   lg.fillStyle(0xc02a2a).fillRect(IX + 10, ly + 2, 8, 8);
-  add(ct(hud, IX + 24, ly, "보스", "tiny", "#f4e6d0", DS), 2);
+  add(mkText(hud, IX + 24, ly, "보스", "tiny", "#f4e6d0", DS), 2);
   lg.fillStyle(0x9a9aa2).fillRect(IX + 74, ly + 3, 8, 7);
-  add(ct(hud, IX + 88, ly, "잠김", "tiny", "#f4e6d0", DS), 2);
+  add(mkText(hud, IX + 88, ly, "잠김", "tiny", "#f4e6d0", DS), 2);
   return objs;
 }

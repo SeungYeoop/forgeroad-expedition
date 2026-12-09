@@ -36,14 +36,14 @@ export function applyStats(s, fr) {
 const st = (sc) => (sc.fr.pk = sc.fr.pk ?? { hit: new WeakSet(), combo: 0, n5: 0, spell: 0, revive: 0, oath: 0, oathT: 0, slow: new WeakMap() });
 const melee = (C) => C.source === "weapon" || C.source === "special";
 const glint = (sc, x, y, col, s = 0.8) => {
-  const g = sc.add.image(x, y, "vx_glow").setBlendMode(R.zt.BlendModes.ADD).setTint(col).setDepth(41).setScale(s).setAlpha(0.8);
+  const g = sc.add.image(x, y, "vx_glow").setBlendMode(R.Phaser.BlendModes.ADD).setTint(col).setDepth(41).setScale(s).setAlpha(0.8);
   sc.tweens.add({ targets: g, scale: s * 2.4, alpha: 0, duration: 240, onComplete: () => g.destroy() });
 };
 // ── 반드시 치명타인가 ──
 export function forceCrit(sc, T, C) {
   if (!sc.fr || !melee(C) || !list().length) return !1;
   const p = sc.player, K = st(sc);
-  if (has(0, 2) && K.dash && sc.run.time - K.dash < 1.5) return (K.dash = 0), glint(sc, T.body.x, T.body.y - T.body.h / 2, 0x9ac8ff), R.j.play("perfectDodge", 0.35), !0;
+  if (has(0, 2) && K.dash && sc.run.time - K.dash < 1.5) return (K.dash = 0), glint(sc, T.body.x, T.body.y - T.body.h / 2, 0x9ac8ff), R.sound.play("perfectDodge", 0.35), !0;
   if (has(2, 2) && T.fz?.teleT > 0) return glint(sc, T.body.x, T.body.y - T.body.h / 2, 0xfff0a0), !0;
   void p;
   return !1;
@@ -55,7 +55,7 @@ export function dmgMult(sc, T, C) {
   const p = sc.player, K = st(sc);
   let add = 0;
   if (melee(C)) {
-    if (has(0, 0) && !K.hit.has(T) && T.hp >= T.maxHp * 0.999) (add += 1), glint(sc, T.body.x, T.body.y - T.body.h / 2, 0xff8a6a, 1.1), R.j.play("crit", 0.4);
+    if (has(0, 0) && !K.hit.has(T) && T.hp >= T.maxHp * 0.999) (add += 1), glint(sc, T.body.x, T.body.y - T.body.h / 2, 0xff8a6a, 1.1), R.sound.play("crit", 0.4);
     has(1, 0) && (add += Math.min(0.4, K.combo * 0.04));
     has(2, 0) && !C._pkS && ((C._pkS = 1), (C.stagger = (C.stagger ?? 0) * 1.5));
     has(4, 0) && (T.isElite || T.kind === "boss" || T.opts?.midBoss) && T._poiseDmg != null && (T._poiseDmg += 0.04);
@@ -89,7 +89,7 @@ export function onHit(sc, T, C, dealt) {
     sc.fx.anim("ring", x, y, { scale: 2, tint: 0xffc070, blend: !0 });
     sc.fx.burst("chunk", x, T.body.y - 2, 8, 0xa89878);
     sc.fx.shake(4);
-    R.j.play("thud", 0.9);
+    R.sound.play("thud", 0.9);
     sc.effects?.aoe?.(x, y, 70, p.stats.atk * p.atkMult() * 2.5, "phys", { knock: 220, knockUp: 120, stagger: 0.5 });
   }
   if (has(5, 2) && !T.dead) {
@@ -132,7 +132,7 @@ export function onKill(sc, T) {
     p.sprite.clearTint();
     sc.fx.anim("ring", p.cx, p.cy, { scale: 2.4, tint: 0xffe0a0, blend: !0 });
     sc.fx.burst("rise", p.cx, p.cy, 26, 0xffd080);
-    R.j.play("levelup");
+    R.sound.play("levelup");
   }
 }
 // ── 맞을 때: 배율과 죽음 막기 (받을 피해를 돌려준다) ──
@@ -149,12 +149,12 @@ export function hurt(sc, p, C, S) {
       p.hp = Math.round(p.maxHp * 0.3) + d;
       sc.time.delayedCall(0, () => (p.iframes = Math.max(p.iframes, 1.6)));
       sc.fx.anim("ring", p.cx, p.cy, { scale: 2, tint: 0xff8a6a, blend: !0 });
-      sc.fx.stop(0.16), sc.fx.shake(6), R.j.play("breakHit", 1);
+      sc.fx.stop(0.16), sc.fx.shake(6), R.sound.play("breakHit", 1);
     } else if (has(5, 1) && !K.oath) {
       (K.oath = 1), (K.oathT = 8);
       const d = Math.max(1, Math.round(C));
       p.hp = 1 + d;
-      sc.fx.stop(0.2), sc.fx.shake(7), R.j.play("bossRoar", 0.5);
+      sc.fx.stop(0.2), sc.fx.shake(7), R.sound.play("bossRoar", 0.5);
     }
   }
   void S;
@@ -170,7 +170,7 @@ export function update(sc, dt) {
   K.fx = (K.fx ?? 0) - dt;
   if (K.fx <= 0) (K.fx = 0.06), sc.fx.burst("rise", p.cx + (Math.random() - 0.5) * 14, p.body.y - 4, 1, 0xff5a3a);
   K.beat = (K.beat ?? 0) - dt;
-  if (K.beat <= 0) (K.beat = 0.85), R.j.play("thud", 0.5);
+  if (K.beat <= 0) (K.beat = 0.85), R.sound.play("thud", 0.5);
   if (K.oathT <= 0 && !p.dead) {
     p.sprite.clearTint();
     p.hp = 0;

@@ -117,12 +117,12 @@ export function plate(sc, x, y, w, h, label, fn, o = {}) {
   w = Math.round(w), h = Math.round(h);
   const d = o.depth ?? 10, base = o.primary ? 3 : 0;
   const bg = sc.add.image(x, y, plateKey(sc, w, h, base)).setOrigin(0).setDepth(d).setScrollFactor(0).setInteractive({ useHandCursor: !0 });
-  const tx = R.ct(sc, x + w / 2, y + h / 2 + (o.small ? 0 : 1), label, o.font ?? (o.small ? "small" : "body"), o.primary ? "#fff0c8" : "#f0e4d0", { stroke: "#140c08", strokeThickness: 3 }).setOrigin(0.5).setDepth(d + 0.1).setScrollFactor(0);
+  const tx = R.mkText(sc, x + w / 2, y + h / 2 + (o.small ? 0 : 1), label, o.font ?? (o.small ? "small" : "body"), o.primary ? "#fff0c8" : "#f0e4d0", { stroke: "#140c08", strokeThickness: 3 }).setOrigin(0.5).setDepth(d + 0.1).setScrollFactor(0);
   let sel = !1, on = o.enabled !== !1;
   const paint = (st) => bg.setTexture(plateKey(sc, w, h, !on ? 2 : st)).setAlpha(on ? 1 : 0.55);
   bg.on("pointerover", () => on && (paint(1), o.onHover?.()));
   bg.on("pointerout", () => paint(sel ? 1 : base));
-  bg.on("pointerdown", () => on && (paint(2), R.j.play("click")));
+  bg.on("pointerdown", () => on && (paint(2), R.sound.play("click")));
   bg.on("pointerup", () => on && (paint(sel ? 1 : base), fn?.()));
   paint(base);
   return {
@@ -160,11 +160,11 @@ export function ribbon(sc, cx, y, w, text, o = {}) {
     for (let x = 24; x < w + 16; x += 6) px(x, 0, 0xf0d090, 2, 1);
   });
   const im = sc.add.image(cx, y, key).setOrigin(0.5, 0).setDepth(o.depth ?? 10).setScrollFactor(0);
-  const t = R.ct(sc, cx, y + hh / 2, text, o.font ?? "body", "#fff0d0", { stroke: "#2a0806", strokeThickness: 3 }).setOrigin(0.5).setDepth((o.depth ?? 10) + 0.1).setScrollFactor(0);
+  const t = R.mkText(sc, cx, y + hh / 2, text, o.font ?? "body", "#fff0d0", { stroke: "#2a0806", strokeThickness: 3 }).setOrigin(0.5).setDepth((o.depth ?? 10) + 0.1).setScrollFactor(0);
   return { im, t, objs: [im, t] };
 }
 export function vignette(sc, a = 0.6, depth = 0) {
-  const g = sc.add.graphics().setDepth(depth).setScrollFactor(0), W = R.ot, Hh = R.xt;
+  const g = sc.add.graphics().setDepth(depth).setScrollFactor(0), W = R.GAME_W, Hh = R.GAME_H;
   for (let i = 0; i < 20; i++) {
     const t = a * Math.pow(1 - i / 20, 2);
     g.fillStyle(0x050304, t).fillRect(0, i * 4, W, 4).fillRect(0, Hh - (i + 1) * 4, W, 4).fillRect(i * 5, 0, 5, Hh).fillRect(W - (i + 1) * 5, 0, 5, Hh);

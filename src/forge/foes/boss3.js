@@ -7,7 +7,7 @@ const F = (nm, k = 0) => frameOf("frb3", nm, k);
 const POIS = (p = 0.25, d = 3) => ({ type: "poison", chance: 1, dur: d, power: p });
 
 export async function bossRun3(b, name, R) {
-  const host = b.host, fx = host.fx, Rb = b.body, p = b.pl(), P2 = b.phase === 2, j = R.j;
+  const host = b.host, fx = host.fx, Rb = b.body, p = b.pl(), P2 = b.phase === 2, j = R.sound;
   b.faceP();
   const map = { gasBurp: "tongueWhip", leechRain: "tadpoles", plagueBlast: "crushJump" };
   !P2 && map[name] && (name = map[name]);

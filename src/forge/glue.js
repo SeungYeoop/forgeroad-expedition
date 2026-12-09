@@ -121,32 +121,32 @@ export function bind(refs) {
   R = refs;
   UK.bindUikit(R);
   T2.bindTitle(R);
-  VFX.bindVfx(R.zt);
+  VFX.bindVfx(R.Phaser);
   LOOK.bindLook(R);
   ATMO.bindAtmo(R);
   SFG.bindFg(R);
   NATANIM.bindAnim(R);
   REACT.bindReact(R);
   SHADOWS.bindShadows(R);
-  SND.bind(R.j);
+  SND.bind(R.sound);
   DEV.bindDevices(R);
   BR.bindBossRoom(R, { bal: () => BAL.BOSS_FLOW, spec: (e) => FOES.SPECS[e.def.id], onKill: (sc, e) => (onBossKilled(sc, e), sc.fr && (sc.fr.restPending = 0)), preload: (sc, id) => FOES.preloadRegion(sc, -1, [id]), ensure: (sc, id) => FOES.ensure(sc, id), stats: (sc, e, zid, D) => bossStats(e, zid, D) });
   DEPTH.bindDepth(R);
   FOES.bindFoes(R);
-  PK.bindPassives(R, sd), HM.bindHumans(R.ht);
+  PK.bindPassives(R, sd), HM.bindHumans(R.PixelCanvas);
   GF2.bindField(R, { sd, mkItem, se: () => SE, planOf: (sc, z) => ZG.planOf(z, planOpts(sc, z)), zoneOf: zoneOfPlayer, drop: (sc, x, y, it) => sc.fr && dropItem(sc, x, y, it), toBag: (sc, it) => backToBag(sc.fr, it), notice: (sc, o) => bigNotice(sc.hud?.(), o) });
   QH.bindQuestHud(R, { sd, planOf: (sc, z) => ZG.planOf(z, planOpts(sc, z)), zoneOf: zoneOfPlayer, exitPos, spotOf: GF2.spotOf });
   GS.PICS.corpse = GF2.corpseKey, GS.PICS.stele = GF2.steleKey, GS.PICS.fire = GF2.fireKey;
-  GUI.bindGuild(R, { sd, withBagUI, mkItem, albIcon, bellKey: SHOP.bellKey, rewardKeys: GF2.rewardKeys, foeEnsure: (sc, id) => FOES.ensure(sc, id), foeFrame: (id, n, k) => FOES.frameOf(id, n, k), goDuel: (sc) => goDuel(sc), giveItem: guildGive, gold: (n) => (R.it.data.gold = (R.it.data.gold ?? 0) + n), notice: (sc, s) => sc.hubToast?.(s) });
+  GUI.bindGuild(R, { sd, withBagUI, mkItem, albIcon, bellKey: SHOP.bellKey, rewardKeys: GF2.rewardKeys, foeEnsure: (sc, id) => FOES.ensure(sc, id), foeFrame: (id, n, k) => FOES.frameOf(id, n, k), goDuel: (sc) => goDuel(sc), giveItem: guildGive, gold: (n) => (R.save.data.gold = (R.save.data.gold ?? 0) + n), notice: (sc, s) => sc.hubToast?.(s) });
   // 맨몸 (갑옷 칸이 비었을 때 · 2026-11-29): 천 갑옷을 바탕으로 방어 0, 그림은 맨살 (char.js bare)
-  if (!R.le.some((a) => a.id === "bare")) {
-    const c = R.le.find((a) => a.id === "cloth");
+  if (!R.ARMORS.some((a) => a.id === "bare")) {
+    const c = R.ARMORS.find((a) => a.id === "cloth");
     const bare = { ...structuredClone(c), id: "bare", name: "맨몸", desc: "갑옷을 입지 않았다.", cons: "", def: 0, defPerLevel: 0, resist: 0, resistPerLevel: 0, moveMult: 1.12, dashCdMult: 0.9, passive: { base: 0, perLevel: 0 }, passiveDesc: "", perks: [], look: { body: 0xe0b08a, trim: 0x8a6a40, dark: 0x4a3a2a, shoulder: "none", helm: "none" } };
-    R.le.push(bare);
-    R.He && (R.He.bare = bare);
+    R.ARMORS.push(bare);
+    R.ARMOR_BY_ID && (R.ARMOR_BY_ID.bare = bare);
   }
-  for (const w of R.ce) ORIG_W[w.id] = structuredClone(w);
-  for (const a of R.le) ORIG_A[a.id] = structuredClone(a);
+  for (const w of R.WEAPONS) ORIG_W[w.id] = structuredClone(w);
+  for (const a of R.ARMORS) ORIG_A[a.id] = structuredClone(a);
 }
 
 // ── 저장 ─────────────────────────────────────────────
@@ -161,7 +161,7 @@ export function saveDefaults() {
   return { owned: [], equip: { weapon: null, s1: null, s2: null, magic: null, armor: null } };
 }
 const sd = () => {
-  const d = R.it.data;
+  const d = R.save.data;
   IT.bindDestiny(d);
   (!d.fr || !Array.isArray(d.fr.owned)) && (d.fr = saveDefaults());
   d.fr.equip = { ...saveDefaults().equip, ...(d.fr.equip ?? {}) };
@@ -276,11 +276,11 @@ function overlay(equip, scene) {
   if (w) {
     const wd = buildWeaponDef(w);
     arch = IT.weaponArch(weaponPrimary(w))[0];
-    Object.assign(R.ae[arch], wd);
-    R.ae[arch].art = weaponPrimary(w); // 손에 든 그림 = 그 아이템 고유 그림 (weaponart.js)
-    R.ae[arch].tier = w.tier ?? 0; // 융합 단계 (휘두름 속성 잔광 — hero.js drawSmear)
+    Object.assign(R.WEAPON_BY_ID[arch], wd);
+    R.WEAPON_BY_ID[arch].art = weaponPrimary(w); // 손에 든 그림 = 그 아이템 고유 그림 (weaponart.js)
+    R.WEAPON_BY_ID[arch].tier = w.tier ?? 0; // 융합 단계 (휘두름 속성 잔광 — hero.js drawSmear)
     try {
-      scene?.textures && redrawTex(scene, `w_${arch}`, HUBART.polishWeapon(R.fn(R.ae[arch])));
+      scene?.textures && redrawTex(scene, `w_${arch}`, HUBART.polishWeapon(R.weaponPix(R.WEAPON_BY_ID[arch])));
     } catch (e) {}
   } else {
     // 맨주먹 (무기 칸이 비었을 때 · 2026-11-29): 건틀릿 동작(두 손 주먹질)을 약하게, 그림은 맨 주먹
@@ -289,25 +289,25 @@ function overlay(equip, scene) {
     o.name = "맨주먹";
     o.combo = o.combo.map((s) => ({ ...s, power: s.power * 0.6 }));
     o.special = { ...o.special, power: o.special.power * 0.6 };
-    Object.assign(R.ae.gauntlet, o);
+    Object.assign(R.WEAPON_BY_ID.gauntlet, o);
     try {
       scene?.textures && redrawTex(scene, "w_gauntlet", fistBuf());
     } catch (e) {}
   }
   const a = equip.armor;
   if (!a) {
-    Object.assign(R.He.bare, structuredClone(ORIG_A.bare));
+    Object.assign(R.ARMOR_BY_ID.bare, structuredClone(ORIG_A.bare));
     return { weapons: [arch, null], armor: "bare" };
   }
   const aarch = IT.armorArch(armorPrimary(a))[0];
   const ao = ORIG_A[aarch];
-  Object.assign(R.He[aarch], { ...structuredClone(ao), name: a.name, def: armorDefense(a), defPerLevel: 0, passive: { ...ao.passive, base: 0, perLevel: 0 }, hpMult: 1, moveMult: 1, atkSpeedMult: 1, dashCdMult: 1, resist: 0, resistPerLevel: 0 });
+  Object.assign(R.ARMOR_BY_ID[aarch], { ...structuredClone(ao), name: a.name, def: armorDefense(a), defPerLevel: 0, passive: { ...ao.passive, base: 0, perLevel: 0 }, hpMult: 1, moveMult: 1, atkSpeedMult: 1, dashCdMult: 1, resist: 0, resistPerLevel: 0 });
   return { weapons: [arch, null], armor: aarch };
 }
 // 맨 주먹 그림 (무기 자리에 그리는 쥔 주먹: 살색 + 손가락 마디 + 손목 감개)
 function fistBuf() {
   // 건틀릿 그림과 같은 10×9 캔버스 (크기가 같아야 다시 그릴 수 있다) — 주먹은 작게 (4×4, 2026-11-29 줄임)
-  const b = new R.ht(10, 9);
+  const b = new R.PixelCanvas(10, 9);
   const S = [0xf0c8a0, 0xe0b08a, 0xbc8462, 0x8a563e], O = 0x1c120c;
   const x0 = 4, y0 = 1; // 주먹을 2칸 위로 (2026-11-29)
   for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) b.px(x0 + x, y0 + y, y === 3 || x === 0 ? S[3] : y === 0 ? S[0] : x > 2 ? S[2] : S[1]);
@@ -330,7 +330,7 @@ function redrawTex(scene, key, buf) {
     g.clearRect(0, 0, cv.width, cv.height);
     buf.blitTo(g, 0, 0);
     tex.refresh();
-  } else if (!tex) R.lt(scene, key, buf);
+  } else if (!tex) R.addTex(scene, key, buf);
 }
 // ── 스탯 ─────────────────────────────────────────────
 let slotVer = 0;
@@ -341,7 +341,7 @@ export function stats(scene) {
   const fr = scene.fr;
   const lo = overlay(fr.equip, scene);
   registerSlots(scene);
-  const s = R.xe(R.it.data, { weapons: lo.weapons, armor: lo.armor, skills: slotIds() });
+  const s = R.computeStats(R.save.data, { weapons: lo.weapons, armor: lo.armor, skills: slotIds() });
   // 원형 갑옷 고유 효과 정리
   Object.assign(s, { healRecvMult: 1, elemTakenMult: 1, meleeTakenMult: 1, dmgMult: 1, skillCdMult: 1, thornsPct: 0, berserkMax: 0, lifesteal: 0, killHealPct: 0 });
   const fx = armorFx(fr.equip.armor);
@@ -366,13 +366,13 @@ export function stats(scene) {
     s.critDamage += 0.04 * at.luk;
     s.goldGain += 0.03 * at.luk;
   }
-  s.defReduction = Math.min(R.de.maxReduction, s.def / (s.def + R.de.defK));
+  s.defReduction = Math.min(R.COMBAT.maxReduction, s.def / (s.def + R.COMBAT.defK));
   const wm = weaponMods(fr.equip.weapon);
   fr.wmods = wm;
   s.lifesteal += wm.lifesteal ?? 0;
   s.goldGain += (wm.gold ?? 0) + (fx.gold ?? 0);
   PK.applyStats(s, fr);
-  s.critChance = Math.min(R.de.critCap, s.critChance + (wm.crit ?? 0));
+  s.critChance = Math.min(R.COMBAT.critCap, s.critChance + (wm.crit ?? 0));
   s.attackSpeed *= 1 + (wm.spd ?? 0);
   const ai = fr.attr?.int ?? 0;
   fr.maxMana = 100 + 6 * ai;
@@ -402,7 +402,7 @@ function registerSlots(scene) {
     const id = ids[i];
     fr.slotItems[id] = it;
     const cd = it ? itemCooldown(it) : 1;
-    R.ve[id] = { id, name: it?.name ?? "", power: 1, cooldown: cd, radius: 60, duration: 3, element: dispEl(it?.el), color: elColor(it?.el), frItem: it };
+    R.SKILL_BY_ID[id] = { id, name: it?.name ?? "", power: 1, cooldown: cd, radius: 60, duration: 3, element: dispEl(it?.el), color: elColor(it?.el), frItem: it };
     try {
       scene.textures && makeSlotIcon(scene, `icon_s_${id}`, it);
     } catch (e) {}
@@ -590,7 +590,7 @@ export function rarityDeco(scene, it, x, y, s, depth) {
   if (!it || !RAR_KINDS.has(it.kind ?? IT.BASE[it.id]?.kind)) return [];
   const rar = IT.RARITY_OF(it), out = [scene.add.image(x, y, rarityFrame(scene, rar, s)).setDepth(depth)];
   if (rar === "legendary" || rar === "epic") {
-    const gl = scene.add.image(x, y, "vx_glow").setTint(IT.RARITY_COL[rar]).setBlendMode(R.zt.BlendModes.ADD).setScale((s / 40) * 1.2).setAlpha(rar === "legendary" ? 0.5 : 0.28).setDepth(depth - 0.1);
+    const gl = scene.add.image(x, y, "vx_glow").setTint(IT.RARITY_COL[rar]).setBlendMode(R.Phaser.BlendModes.ADD).setScale((s / 40) * 1.2).setAlpha(rar === "legendary" ? 0.5 : 0.28).setDepth(depth - 0.1);
     const tw = scene.tweens.add({ targets: gl, alpha: rar === "legendary" ? 0.2 : 0.12, scale: (s / 40) * 1.45, duration: 900, yoyo: !0, repeat: -1 });
     gl.once("destroy", () => tw.remove());
     out.push(gl);
@@ -602,17 +602,17 @@ export function rarityDeco(scene, it, x, y, s, depth) {
 export function bootTextures(scene) {
   GATES.gateTextures(scene);
   CHS.chestTextures(scene);
-  VFX.bootVfx(scene, R.ht, R.lt);
-  ICON.bootIcons(scene, R.ht, R.lt);
+  VFX.bootVfx(scene, R.PixelCanvas, R.addTex);
+  ICON.bootIcons(scene, R.PixelCanvas, R.addTex);
   // 주인공: 관절 포즈(hero.js) — 창용 대기 그림은 모든 갑옷, 세 겹은 장비할 때 굽는다
-  HERO.POSES.length || HERO.setPoses(R.As);
+  HERO.POSES.length || HERO.setPoses(R.HERO_POSES);
   HERO.computeHands();
   HERO.bakeUi(scene, R);
   ATMO.bootAtmo(scene);
   const g = (k, w, h, f) => {
-    const b = new R.ht(w, h);
+    const b = new R.PixelCanvas(w, h);
     f(b);
-    R.lt(scene, k, b);
+    R.addTex(scene, k, b);
   };
   // 각인 아이콘
   g("fr_rune", 20, 20, (b) => {
@@ -728,7 +728,7 @@ function consumeLoadout(d) {
       d.equip[k] = def && !Object.values(d.equip).includes(def) ? def : null;
     }
   }
-  R.it.write();
+  R.save.write();
 }
 let DG_NAMED = 0;
 export function startRun(scene) {
@@ -738,7 +738,7 @@ export function startRun(scene) {
   const d = sd();
   scene.frDuel = null;
   const duel = GF2.duelStart(scene);
-  duel && (R.it.data.activeRun = null);
+  duel && (R.save.data.activeRun = null);
   const snap = (scene.frResume = duel ? null : d.snap ?? null);
   ZN.setOpenDungeons(GU.dgOpen(GU.state(d)).map((x) => x.zid));
   const mk = (id) => (id ? mkItem(id) : null);
@@ -748,7 +748,7 @@ export function startRun(scene) {
     bag: snap ? (snap.bag ?? []).map(unpackItem).filter(Boolean) : duel ? [] : (consumeLoadout(d), (() => {
       const b = (d.bag ?? []).map((k) => mkItem(k)).filter(Boolean);
       d.bag = [];
-      R.it.write();
+      R.save.write();
       return b;
     })()),
     bagMax: 50, // 알비온식 큰 가방 (5열 × 10줄 · 스크롤, 2026-11-29)
@@ -778,7 +778,7 @@ export function startRun(scene) {
     attr: { ...progOf().attr },
     sp: progOf().sp,
   };
-  R.it.data.skillSlots = 3;
+  R.save.data.skillSlots = 3;
   if (snap) {
     Object.assign(scene.fr, { mats: snap.mats ?? {}, visited: snap.visited ?? {}, relicIds: snap.relicIds ?? [] });
     // 골드 · 처치 · 시간 이어 받기 (id는 새 것)
@@ -792,7 +792,7 @@ let UNP = 0;
 const unpackItem = (p) => (!p ? null : p.key ? mkItem(p.key) : p.item ? { ...JSON.parse(JSON.stringify(p.item)), uid: `sn_${Date.now().toString(36)}_${++UNP}` } : null);
 export function dropSnap() {
   const d = sd();
-  d.snap && ((d.snap = null), R.it.write());
+  d.snap && ((d.snap = null), R.save.write());
 }
 export function saveSnap(sc, z0 = null) {
   const fr = sc?.fr, p = sc?.player;
@@ -812,7 +812,7 @@ export function saveSnap(sc, z0 = null) {
   // 연 상자와 남은 내용물
   s.chests = [...(sc.evm?.state ?? [])].filter(([, v]) => v?.opened).map(([k, v]) => [k, (v.contents ?? []).map(packItem)]);
   d.snap = s;
-  R.it.touch();
+  R.save.touch();
 }
 // 저장된 탐험을 되살린다 (zoneBegin에서). 돌려주는 값 = 구역
 function resumeRun(sc) {
@@ -902,7 +902,7 @@ function castGo(sk, S, T) {
   fr.windup = { t: 0, w, S, T: { ...T }, sk, col, big: RAR_I[rar] >= 3, g: sc.add.graphics().setDepth(12), fxT: 0 };
   p.castT = w + 0.05;
   p.castSlow = 0.5;
-  R.j.play("magic", 0.5);
+  R.sound.play("magic", 0.5);
 }
 export function windupTick(sc, dt) {
   const W = sc.fr?.windup;
@@ -967,10 +967,10 @@ function castNow(sk, S, T) {
   let mana = itemMana(it);
   if (mana > 0) {
     if (cm.bloodCast) {
-      if (p.hp <= mana * 0.5) return void (sc.fx.text(p.cx, p.body.y - 34, "체력 부족", "#ff6060"), R.j.play("error"));
+      if (p.hp <= mana * 0.5) return void (sc.fx.text(p.cx, p.body.y - 34, "체력 부족", "#ff6060"), R.sound.play("error"));
       p.hp -= Math.round(mana * 0.5);
     } else {
-      if (fr.mana < mana) return void (sc.fx.text(p.cx, p.body.y - 34, "마나 부족", "#80b0ff"), R.j.play("error"));
+      if (fr.mana < mana) return void (sc.fx.text(p.cx, p.body.y - 34, "마나 부족", "#80b0ff"), R.sound.play("error"));
       fr.mana -= mana;
     }
   }
@@ -1177,7 +1177,7 @@ function makeK(sc, it, o, isMagic) {
       sc.fr.ents.push(e);
     },
     clearProj: (a, b, c, d) => clearEnemyProj(sc, a, b, c, d),
-    snd: (k, v) => R.j.play(k, v),
+    snd: (k, v) => R.sound.play(k, v),
     applyEl: (t, e) => applyEl(sc, t, e, B, 1),
   };
   const ent0 = K.ent;
@@ -1324,7 +1324,7 @@ export function runAction(sc, actId, it, o = {}) {
         SKF.slash(sc, 0, 0, r * 0.95, s0, s0 + 5.4 * f0, { el, w: kick ? 5 : 7, ry: r * (kick ? 0.5 : 0.34), split: 1, d: 0.24, sweep: 0.5, follow: () => ({ x: p.cx, y: p.cy - 2 + (kick ? 8 : 0) }) });
         !kick && p.body.onGround && SKF.dust(sc, p.cx, p.body.y, 3, { size: 0.8 });
         for (const t of targetsIn(sc, p.cx, p.cy, a.r * size)) H(t, a.p, { knock: 90, stagger: 0.2, knockUp: a.up ? 220 : 0 });
-        R.j.play("swing", 1.1);
+        R.sound.play("swing", 1.1);
         ++i < a.n && sc.time.delayedCall(gap, tick);
       };
       tick();
@@ -1342,7 +1342,7 @@ export function runAction(sc, actId, it, o = {}) {
       HERO.skPose(p, bash ? [["ds", 0, a.dist + 0.14]] : [["ch", 0, 0.04], ["ds", 1, a.dist], ["rl", 1, 0.16]]);
       SKF.speed(sc, p, a.dist, { el });
       p.body.onGround && SKF.dust(sc, p.cx - dir * 4, p.body.y, 5, { dir: -dir, sp: 1.4 });
-      R.j.play("dash");
+      R.sound.play("dash");
       break;
     }
     case "slam": {
@@ -1356,7 +1356,7 @@ export function runAction(sc, actId, it, o = {}) {
         if (!sc.fr.slam || p.body.vy < 250) return;
         for (let k = 0; k < 4; k++) Q.back.fillStyle(k % 2 ? pal[2] : pal[1], 1).fillRect(Math.round(p.cx - 8 + k * 5 + Math.random() * 2), Math.round(p.body.y - 46 - Math.random() * 10), 1, 10 + Math.round(Math.random() * 14));
       }, { live: !0 });
-      R.j.play("jump");
+      R.sound.play("jump");
       break;
     }
     case "launch": {
@@ -1370,7 +1370,7 @@ export function runAction(sc, actId, it, o = {}) {
         H(t, a.p, { knockUp: 340, knock: 40, stagger: 0.6 });
         SKF.cut(sc, t.body.x, t.body.y + 4, t.body.x + dir * 4, t.body.y - t.body.h - 18, { el, w: 3, d: 0.26 });
       }
-      R.j.play("swingHeavy");
+      R.sound.play("swingHeavy");
       fx.shake(2);
       break;
     }
@@ -1380,7 +1380,7 @@ export function runAction(sc, actId, it, o = {}) {
       SKF.slash(sc, p.cx + dir * 4, p.cy - 4, 26, dir > 0 ? -1.6 : Math.PI + 1.6, dir > 0 ? 1.3 : Math.PI - 1.3, { el, w: 8, d: 0.24 });
       const qs = shoot(SKF.moonTex(sc, el), 430, ang0, a.p, { pierce: 99, scale: 1.05, life: 1.1, trail: 0, noTint: 1 });
       for (const q of qs) SKF.moonTrail(sc, q, el, (x, y) => groundY(sc, x, y));
-      R.j.play("swingHeavy");
+      R.sound.play("swingHeavy");
       break;
     }
     case "rapid": {
@@ -1401,7 +1401,7 @@ export function runAction(sc, actId, it, o = {}) {
           SKF.thrust(sc, p.cx + off + p.facing * 8, ty + rnd(-6, 6), an, a.w * size * 0.8, { el, w: 3, d: 0.12 });
         }
         for (const t of targetsRect(sc, p.cx, x1, p.body.y - 34, p.body.y + 4)) H(t, a.p, { knock: 30, stagger: 0.12 });
-        i % 2 === 0 && R.j.play("swing", 1.3);
+        i % 2 === 0 && R.sound.play("swing", 1.3);
         ++i < a.n && sc.time.delayedCall(dt, tick);
       };
       tick();
@@ -1426,7 +1426,7 @@ export function runAction(sc, actId, it, o = {}) {
         SKF.ghost(sc, p, p.body.x + s * 8, p.body.y, { tint: shade[2], a: 0.5, d: 0.2, slide: -s * 8 });
       }
       p.iframes = Math.max(p.iframes, 0.3);
-      R.j.play("dash");
+      R.sound.play("dash");
       break;
     }
     case "iaido": {
@@ -1453,7 +1453,7 @@ export function runAction(sc, actId, it, o = {}) {
         p.body.onGround && SKF.dust(sc, p.cx, p.body.y, 6, { dir: -p.facing, sp: 1.6 });
         SKF.dim(sc, 0.4, 140);
         fx.shake(4);
-        R.j.play("crit");
+        R.sound.play("crit");
         sc.time.delayedCall(90, () => {
           for (const t of ts) {
             if (t.dead) continue;
@@ -1485,7 +1485,7 @@ export function runAction(sc, actId, it, o = {}) {
         const gx = p.cx + f * 34, gy = groundY(sc, gx, p.body.y);
         gy - p.body.y < 70 && sc.time.delayedCall(60, () => (SKF.crack(sc, gx, gy, 20, f, { el, d: 1.1 }), SKF.dust(sc, gx, gy, 4)));
         for (const t of targetsIn(sc, p.cx + f * 20, p.cy + 8, 44 * size)) H(t, a.p, { knock: 200, stagger: 0.5 });
-        R.j.play("swingHeavy");
+        R.sound.play("swingHeavy");
       });
       break;
     }
@@ -1502,11 +1502,11 @@ export function runAction(sc, actId, it, o = {}) {
             if (t.kind === "boss") ((p.body.x = t.body.x - Math.sign(t.body.x - p.cx) * (t.body.w / 2 + 12)), (p.body.vy = -120), SKF.ghost(sc, p, p.body.x, p.body.y, { el, d: 0.2 }));
             else t.body.x = p.cx + dir * 22;
             H(t, a.p, { stagger: 0.8, knock: 30 });
-            R.j.play("hit");
+            R.sound.play("hit");
           },
         });
       }
-      R.j.play("swing");
+      R.sound.play("swing");
       break;
     }
     case "shout": {
@@ -1518,7 +1518,7 @@ export function runAction(sc, actId, it, o = {}) {
       p.body.onGround && SKF.dust(sc, p.cx, p.body.y, 8, { sp: 1.5 });
       SKF.aura(sc, p, a.dur, "roar", { el });
       fx.shake(3);
-      R.j.play("buff");
+      R.sound.play("buff");
       break;
     }
     case "focus":
@@ -1533,7 +1533,7 @@ export function runAction(sc, actId, it, o = {}) {
         const k = (t2 % 0.7) / 0.7;
         if (k < 0.3) { const c = tip(), L = Math.round(4 * Math.sin((k / 0.3) * Math.PI)), pal = SKF.palOf(sc, el); L > 0 && Q.front.fillStyle(pal[1], 1).fillRect(Math.round(c.x) - L, Math.round(c.y), L * 2 + 1, 1).fillRect(Math.round(c.x), Math.round(c.y) - L, 1, L * 2 + 1); }
       }, { live: !0 });
-      R.j.play("buff");
+      R.sound.play("buff");
       break;
     case "crack": {
       // S14 지면 강타: 치켜들었다 땅을 내려침 → 금이 앞으로 달려가고, 그 위로 바위(얼음) 가시가 차례로 솟았다 부서진다
@@ -1553,7 +1553,7 @@ export function runAction(sc, actId, it, o = {}) {
       };
       step();
       fx.shake(3);
-      R.j.play("thud");
+      R.sound.play("thud");
       break;
     }
     case "fan": {
@@ -1572,7 +1572,7 @@ export function runAction(sc, actId, it, o = {}) {
         a.seq ? sc.time.delayedCall(i * a.seq * 1000, () => p.dead || go()) : go();
       }
       arrows && p.body.onGround && ((p.body.vx -= dir * 70), SKF.dust(sc, p.cx, p.body.y, 3, { dir: -dir }));
-      R.j.play("shoot");
+      R.sound.play("shoot");
       break;
     }
     case "beam": {
@@ -1580,7 +1580,7 @@ export function runAction(sc, actId, it, o = {}) {
       p.body.vx = 0;
       HERO.skPose(p, [["ch", 0, 0.15], ["ch", 2, Math.max(0.05, a.aim - 0.13)], ["rl", 0, 0.1], ["rl", 1, 0.3]]);
       SKF.gather(sc, tip, a.aim, { el });
-      R.j.play("charge");
+      R.sound.play("charge");
       sc.time.delayedCall(a.aim * 1000, () => {
         if (p.dead) return;
         const c = tip(), y = p.cy - 4,
@@ -1590,7 +1590,7 @@ export function runAction(sc, actId, it, o = {}) {
         p.body.vx = -p.facing * 140;
         p.body.onGround && SKF.dust(sc, p.cx, p.body.y, 5, { dir: -p.facing, sp: 1.3 });
         fx.shake(4);
-        R.j.play("lightning");
+        R.sound.play("lightning");
       });
       break;
     }
@@ -1601,7 +1601,7 @@ export function runAction(sc, actId, it, o = {}) {
       const gx = p.cx + dir * 6, gy = groundY(sc, gx, p.body.y - 4);
       addZone(sc, { kind: "trap", x: gx, y: gy, r: 18, t: a.dur, it, el, dmg: B * a.p, tick: 0.1 });
       SKF.dust(sc, gx, gy, 3, { size: 0.7 });
-      R.j.play("click");
+      R.sound.play("click");
       break;
     }
     case "execute": {
@@ -1621,7 +1621,7 @@ export function runAction(sc, actId, it, o = {}) {
         }
         low && SKF.dim(sc, 0.35, 150, 0x1a0608);
         fx.shake(low ? 5 : 3);
-        R.j.play("crit");
+        R.sound.play("crit");
       });
       break;
     }
@@ -1644,7 +1644,7 @@ export function runAction(sc, actId, it, o = {}) {
           SKF.cut(sc, tx + 11, ty - 11 * q, tx - 11, ty + 11 * q, { el, w: 3, d: 0.4 });
           H(t, a.p, { knock: 40, stagger: 0.2 });
         }
-        R.j.play("swing", 1.3);
+        R.sound.play("swing", 1.3);
         ++i < a.n && sc.time.delayedCall(gap, tick);
       };
       tick();
@@ -1668,7 +1668,7 @@ export function runAction(sc, actId, it, o = {}) {
           onDone: back ? done : (pp) => go(Math.atan2(p.cy - pp.y, p.cx - pp.x), { x: pp.x, y: pp.y }),
         });
       go(ang0);
-      R.j.play("swing");
+      R.sound.play("swing");
       break;
     }
     case "gear":
@@ -1676,7 +1676,7 @@ export function runAction(sc, actId, it, o = {}) {
       sc.fr.gearT = a.dur;
       HERO.skPose(p, [["up", 0, 0.3]]);
       SKF.aura(sc, p, a.dur, "gear");
-      R.j.play("buff");
+      R.sound.play("buff");
       break;
     // ── 마법 ──
     case "proj": {
@@ -1689,14 +1689,14 @@ export function runAction(sc, actId, it, o = {}) {
         scale: 1.4,
       });
       stk && (ex.frStacks = stk);
-      R.j.play("magic");
+      R.sound.play("magic");
       break;
     }
     case "orbit": {
       const orbs = [];
-      for (let i = 0; i < a.n; i++) orbs.push(sc.add.sprite(p.cx, p.cy, "p_orb").play("p_orb_anim").setTint(col).setDepth(26).setBlendMode(R.zt.BlendModes.ADD).setScale(1.1 * size));
+      for (let i = 0; i < a.n; i++) orbs.push(sc.add.sprite(p.cx, p.cy, "p_orb").play("p_orb_anim").setTint(col).setDepth(26).setBlendMode(R.Phaser.BlendModes.ADD).setScale(1.1 * size));
       sc.fr.ents.push({ kind: "orbit", orbs, t: a.dur, ang: 0, it, el, dmg: B * a.p, cd: new Map(), r: 40 * size });
-      R.j.play("buff");
+      R.sound.play("buff");
       break;
     }
     case "stream": {
@@ -1705,7 +1705,7 @@ export function runAction(sc, actId, it, o = {}) {
         if (p.dead) return;
         const x1 = p.cx + p.facing * a.w * size;
         for (let k = 0; k < 3; k++) {
-          const s = sc.add.sprite(p.cx + p.facing * 10, p.cy - 2, "flame").setDepth(27).setBlendMode(R.zt.BlendModes.ADD).setTint(col).play("flame_anim");
+          const s = sc.add.sprite(p.cx + p.facing * 10, p.cy - 2, "flame").setDepth(27).setBlendMode(R.Phaser.BlendModes.ADD).setTint(col).play("flame_anim");
           sc.tweens.add({ targets: s, x: p.cx + p.facing * rnd(a.w * 0.5, a.w) * size, y: p.cy - 2 + rnd(-16, 12), scale: rnd(1.2, 2), alpha: 0, duration: 380, onComplete: () => s.destroy() });
           trackGfx(sc, s);
         }
@@ -1713,7 +1713,7 @@ export function runAction(sc, actId, it, o = {}) {
         ++i < a.n && sc.time.delayedCall((a.dur * 1000) / a.n, tick);
       };
       tick();
-      R.j.play("magic");
+      R.sound.play("magic");
       break;
     }
     case "meteor": {
@@ -1723,7 +1723,7 @@ export function runAction(sc, actId, it, o = {}) {
       const warn = sc.add.ellipse(tx, ty, a.r * 2 * size, 10, col, 0.35).setDepth(9);
       trackGfx(sc, warn);
       sc.tweens.add({ targets: warn, alpha: 0.7, duration: 150, yoyo: !0, repeat: 3 });
-      const m = sc.add.sprite(tx - 120, ty - 320, "p_orb").play("p_orb_anim").setTint(col).setScale(3.2 * size).setDepth(30).setBlendMode(R.zt.BlendModes.ADD);
+      const m = sc.add.sprite(tx - 120, ty - 320, "p_orb").play("p_orb_anim").setTint(col).setScale(3.2 * size).setDepth(30).setBlendMode(R.Phaser.BlendModes.ADD);
       trackGfx(sc, m);
       sc.tweens.add({
         targets: m,
@@ -1740,7 +1740,7 @@ export function runAction(sc, actId, it, o = {}) {
           SKF.dim(sc, 0.25, 120); // ② 2-6: 흰 섬광 대신 한순간 어둡게
         },
       });
-      R.j.play("magic");
+      R.sound.play("magic");
       break;
     }
     case "nova": {
@@ -1754,7 +1754,7 @@ export function runAction(sc, actId, it, o = {}) {
       burstEl(sc, p.cx, p.cy, el, a.big ? 40 : 20);
       fx.shake(a.big ? 6 : 2);
       a.big && SKF.dim(sc, 0.3, 160);
-      R.j.play(a.big ? "explosion" : el === "ice" ? "ice" : "magic");
+      R.sound.play(a.big ? "explosion" : el === "ice" ? "ice" : "magic");
       break;
     }
     case "wall": {
@@ -1762,13 +1762,13 @@ export function runAction(sc, actId, it, o = {}) {
       const y = groundY(sc, x, p.body.y - 4);
       addZone(sc, { kind: "wall", x, y, r: 16, t: a.dur, it, el, dmg: B * a.p, tick: 0.5, h: 54 });
       SKF.spike(sc, x - 6, y, 22, { ice: !0 }), SKF.spike(sc, x + 7, y, 15, { ice: !0 });
-      R.j.play("ice");
+      R.sound.play("ice");
       break;
     }
     case "slowOrb": {
-      const s = sc.add.sprite(p.cx + dir * 12, p.cy - 4, "p_orb").play("p_orb_anim").setTint(col).setScale(1.8 * size).setDepth(26).setBlendMode(R.zt.BlendModes.ADD);
+      const s = sc.add.sprite(p.cx + dir * 12, p.cy - 4, "p_orb").play("p_orb_anim").setTint(col).setScale(1.8 * size).setDepth(26).setBlendMode(R.Phaser.BlendModes.ADD);
       sc.fr.ents.push({ kind: "mover", s, vx: dir * 110, vy: 0, t: a.dur, it, el, dmg: B * a.p, tick: 0, every: a.dur / a.n, r: 46 * size, pull: 0 });
-      R.j.play("magic");
+      R.sound.play("magic");
       break;
     }
     case "sky": {
@@ -1781,7 +1781,7 @@ export function runAction(sc, actId, it, o = {}) {
           skyPillar(sc, x, t ? t.body.y : groundY(sc, x, y), el ? col : 0xfff070, 6, 260);
           for (const u of targetsIn(sc, x, y, 26 * size)) H(u, a.p, { stagger: 0.5, knock: 80 });
           elBurst(sc, el ?? "lightning", 1, x, y);
-          R.j.play("lightning");
+          R.sound.play("lightning");
         }),
       );
       fx.shake(2);
@@ -1802,7 +1802,7 @@ export function runAction(sc, actId, it, o = {}) {
       }
       pts.length === 1 && pts.push({ x: p.cx + dir * 70, y: p.cy - 8 });
       sc.effects.bolt(pts);
-      R.j.play("lightning");
+      R.sound.play("lightning");
       break;
     }
     case "field": {
@@ -1813,13 +1813,13 @@ export function runAction(sc, actId, it, o = {}) {
         [x, y] = t ? tc(t) : [p.cx + dir * 90, p.cy - (a.float ? 30 : 0)];
       }
       addZone(sc, { kind: a.ground ? "pool" : "cloud", x, y, r: a.r * size, t: a.dur, it, el, dmg: B * a.p, tick: a.dur / a.n, slow: a.slow, float: a.float });
-      R.j.play("magic");
+      R.sound.play("magic");
       break;
     }
     case "tornado": {
-      const s = sc.add.sprite(p.cx + dir * 20, p.body.y - 18, "fx_spin").setScale(1.6 * size, 2.2 * size).setTint(col).setDepth(26).setBlendMode(R.zt.BlendModes.ADD);
+      const s = sc.add.sprite(p.cx + dir * 20, p.body.y - 18, "fx_spin").setScale(1.6 * size, 2.2 * size).setTint(col).setDepth(26).setBlendMode(R.Phaser.BlendModes.ADD);
       sc.fr.ents.push({ kind: "mover", s, vx: dir * 120, vy: 0, t: a.dur, it, el, dmg: B * a.p, tick: 0, every: a.dur / a.n, r: 40 * size, pull: 160, spin: 1, ground: 1 });
-      R.j.play("magic");
+      R.sound.play("magic");
       break;
     }
     case "gust": {
@@ -1828,7 +1828,7 @@ export function runAction(sc, actId, it, o = {}) {
       clearEnemyProj(sc, p.cx, x1, p.body.y - 60, p.body.y + 10);
       for (let k = 0; k < 10; k++) sc.fx.burst("dust", p.cx + dir * rnd(10, a.w), p.cy + rnd(-20, 10), 1, col);
       fx.anim("fx_spin", p.cx + dir * 40, p.cy, { scale: 1.4, tint: col, blend: !0 });
-      R.j.play("dash");
+      R.sound.play("dash");
       break;
     }
     case "updraft":
@@ -1836,18 +1836,18 @@ export function runAction(sc, actId, it, o = {}) {
       for (const t of targetsIn(sc, p.cx, p.body.y, a.r * size)) H(t, a.p, { knockUp: 380, knock: 20 });
       fx.anim("fx_spin", p.cx, p.body.y - 10, { scale: 1.6, tint: col, blend: !0 });
       fx.burst("dust", p.cx, p.body.y, 12, col);
-      R.j.play("jump");
+      R.sound.play("jump");
       break;
     case "boulder":
       sc.projectiles.spawn(projOpts(a.spr, 300, { gravity: 600, life: 2.4, aoe: 36 * size, pierce: 2 }), p.cx, p.cy - 8, ang0 - dir * 0.45 * (dir > 0 ? 1 : -1), "player", { hit: P(a.p, ex) }, { scale: 1.4 * size, tint: el && el !== "earth" ? col : void 0 });
-      R.j.play("swingHeavy");
+      R.sound.play("swingHeavy");
       break;
     case "quake": {
       for (const t of targetsRect(sc, p.cx - 330, p.cx + 330, p.body.y - 140, p.body.y + 120)) t.def?.flying || H(t, a.p, { knockUp: 200, stagger: 0.6, frStacks: a.stacks });
       for (let k = 0; k < 10; k++) sc.fx.burst("chunk", p.cx + rnd(-300, 300), p.body.y, 3, 0x9a8060);
       fx.shake(8, 400);
       SKF.shock(sc, p.cx, p.body.y, 80, { d: 0.45 });
-      R.j.play("explosion");
+      R.sound.play("explosion");
       break;
     }
     case "grab": {
@@ -1857,7 +1857,7 @@ export function runAction(sc, actId, it, o = {}) {
         t.statuses.apply({ type: "stun", chance: 1, dur: a.dur }, 0);
         H(t, a.p, { knock: 0 });
       }
-      R.j.play("thud");
+      R.sound.play("thud");
       break;
     }
     case "debuff": {
@@ -1871,7 +1871,7 @@ export function runAction(sc, actId, it, o = {}) {
         ringFx(sc, x, y, 30, col);
         sc.fx.text(x, t.body.y - t.body.h - 10, a.curse ? "저주" : "부패", elCss(el));
       }
-      R.j.play("magic");
+      R.sound.play("magic");
       break;
     }
     case "healLight":
@@ -1881,12 +1881,12 @@ export function runAction(sc, actId, it, o = {}) {
       for (const t of targetsIn(sc, p.cx, p.cy, 130)) applyEl(sc, t, "light", B, 1);
       skyPillar(sc, p.cx, p.body.y, 0xfff4b0, 18, 500);
       fx.burst("rise", p.cx, p.cy, 24, 0xfff4b0);
-      R.j.play("heal");
+      R.sound.play("heal");
       break;
     case "flash":
       SKF.dim(sc, 0.4, 260); // 빛은 화면을 하얗게 하지 않는다 — 어둡게 하고 빛살만 남김
-      for (const t of targetsRect(sc, sc.cameras.main.scrollX, sc.cameras.main.scrollX + R.ot, -9999, 9999)) (t.statuses.apply({ type: "stun", chance: 1, dur: a.stun }, 0), H(t, a.p, { knock: 0 }));
-      R.j.play("levelup");
+      for (const t of targetsRect(sc, sc.cameras.main.scrollX, sc.cameras.main.scrollX + R.GAME_W, -9999, 9999)) (t.statuses.apply({ type: "stun", chance: 1, dur: a.stun }, 0), H(t, a.p, { knock: 0 }));
+      R.sound.play("levelup");
       break;
     case "pillars": {
       const ts = nearest(sc, p.cx, p.cy, 360, a.n);
@@ -1902,7 +1902,7 @@ export function runAction(sc, actId, it, o = {}) {
           for (const u of targetsRect(sc, x - 18 * size, x + 18 * size, y - 220, y + 4)) H(u, a.p, { stagger: 0.5, knock: 60 });
           sc.fx.burst("rise", x, y, 10, col);
           sc.fx.shake(2);
-          R.j.play("lightning", 0.8);
+          R.sound.play("lightning", 0.8);
         });
       }
       break;
@@ -1914,20 +1914,20 @@ export function runAction(sc, actId, it, o = {}) {
         const d = H(t, a.p, { stagger: 0.4 });
         p.heal(d * a.heal);
         for (let k = 0; k < 8; k++) {
-          const s = sc.add.image(x + rnd(-8, 8), y + rnd(-8, 8), "px1").setTint(col).setScale(2).setDepth(27).setBlendMode(R.zt.BlendModes.ADD);
+          const s = sc.add.image(x + rnd(-8, 8), y + rnd(-8, 8), "px1").setTint(col).setScale(2).setDepth(27).setBlendMode(R.Phaser.BlendModes.ADD);
           sc.tweens.add({ targets: s, x: p.cx, y: p.cy, duration: 300 + k * 40, ease: "Quad.easeIn", onComplete: () => s.destroy() });
           trackGfx(sc, s);
         }
         flashLine(sc, p.cx, p.cy, x, y, col, 3, 300);
       }
-      R.j.play("magic");
+      R.sound.play("magic");
       break;
     }
     case "vortex": {
       const t = nearest(sc, p.cx + dir * 110, p.cy, 260)[0];
       const [x, y] = t ? tc(t) : [p.cx + dir * 110, p.cy - 10];
       addZone(sc, { kind: "vortex", x, y, r: a.r * size, t: a.dur, it, el, dmg: B * a.p, tick: a.dur / a.n, pull: 220 });
-      R.j.play("magic");
+      R.sound.play("magic");
       break;
     }
   }
@@ -1944,14 +1944,14 @@ function parryWindow(sc, it, dur, dmg, el) {
   p.buff("dmgReduce", dur, 0.9, "shield", "받아치기");
   sc.fx.burst("spark", p.cx + p.facing * 8, p.cy, 8, 0xd0e0ff);
   sc.fr.parry = { t: dur, it, dmg: dmg ?? base(sc, it) * 1.2, el: el ?? it?.el, hpAt: p.hp };
-  R.j.play("block");
+  R.sound.play("block");
 }
 function boom(sc, x, y, r, dmg, el, it, scale = 1) {
   el ? burstEl(sc, x, y, el, r > 40 ? 40 : 14) : PFX.play(sc, "fire", "burst", r > 40 ? 2 : 1, x, y);
   ringFx(sc, x, y, r, el ? elColor(el) : 0xffb060, 360);
   SKF.dust(sc, x, groundY(sc, x, y), 6, { sp: 1.2 });
   sc.fx.shake(Math.min(6, 2 + scale));
-  R.j.play("explosion", 0.8);
+  R.sound.play("explosion", 0.8);
   for (const t of targetsIn(sc, x, y, r)) sc.hitTarget(t, params(sc, it, dmg, { el, dir: t.body.x < x ? -1 : 1, knock: 240, stagger: 0.5, source: "aoe" }));
 }
 function clearEnemyProj(sc, x0, x1, y0, y1) {
@@ -2062,7 +2062,7 @@ function updateZones(sc, dt) {
           HF.spawnBits(sc, z.x, z.y - 4, -Math.PI / 2, 0.9, HF.MB.armor.sparks, 6, { spark: 1 });
           SKF.dust(sc, z.x, z.y, 4, { size: 0.8 });
           SKF.elBurst(sc, z.el, z.x, z.y - 8, 0);
-          R.j.play("thud");
+          R.sound.play("thud");
         }
       }
     } else if (z.tk <= 0) {
@@ -2163,7 +2163,7 @@ export function update(sc, dt) {
       e.aggro = !0;
       sc.hud?.()?.banner("중간 보스", `${e.def.name} · 쓰러뜨리면 많은 아이템을 얻는다`, "#ff7060");
       sc.cameras.main.shake(300, 0.006);
-      R.j.play("bossRoar");
+      R.sound.play("bossRoar");
     }
   skillTick(sc, dt);
   updateZones(sc, dt);
@@ -2176,13 +2176,13 @@ export function update(sc, dt) {
   SCAPE.farLandmark?.(sc, naSrc); // ⑥ 6-5 먼 겹 랜드마크
   DEV.update(sc, dt, devSrc(sc));
   BR.update(sc, dt, bossSrc(sc)); // ④ 보스 방 문 (devices가 dyn을 비운 뒤에 문을 넣는다)
-  R.j.setSpace && R.j.setSpace(audioSpace(sc));
+  R.sound.setSpace && R.sound.setSpace(audioSpace(sc));
   // 소리 1단계: 듣는 자리 = 카메라 가운데, 구역 음원 묶음
-  if (R.j.samp) {
+  if (R.sound.samp) {
     const cm = sc.cameras.main, zv = cm.width / cm.zoom;
-    R.j.samp.setListener(cm.scrollX + zv / 2, cm.scrollY + cm.height / cm.zoom / 2, zv / 2);
+    R.sound.samp.setListener(cm.scrollX + zv / 2, cm.scrollY + cm.height / cm.zoom / 2, zv / 2);
     const zid = zoneOfPlayer(sc)?.id ?? "none";
-    R.j.samp.useZone("z_" + zid);
+    R.sound.samp.useZone("z_" + zid);
     sc._sndZone = zid;
     sc._sndOx = naSrc?.ox ?? 0;
     SND.step(sc, dt); // 소리 5단계: 발소리 · 착지 · 헤엄
@@ -2232,7 +2232,7 @@ function skillTick(sc, dt) {
       HERO.skPose(p, [["h2", 3, 0.14], ["h2", 5, 0.14]]);
       SKF.slash(sc, p.cx + f * 6, p.cy - 4, 34, f > 0 ? 1.4 : Math.PI - 1.4, f > 0 ? -1.8 : Math.PI + 1.8, { el: pr.el, w: 10, d: 0.3 });
       SKF.elBurst(sc, pr.el, p.cx + f * 22, p.cy - 6, 1);
-      R.j.play("crit");
+      R.sound.play("crit");
     }
   }
   // 대시 스킬
@@ -2286,7 +2286,7 @@ function skillTick(sc, dt) {
       HF.spawnBits(sc, x, gy - 2, -Math.PI / 2, 1.1, HF.MB.stone, 10, { box: [s.r * 0.6, 2] });
       SKF.elBurst(sc, s.el, x, gy - 12, 2);
       sc.fx.shake(5);
-      R.j.play("thud");
+      R.sound.play("thud");
     }
   }
   const we = fr.equip.weapon?.el;
@@ -2520,19 +2520,19 @@ function reaction(sc, T, E, dmg) {
       PFX.playMix(sc, "steam", 2, x, y), SKF.dust(sc, x, groundY(sc, x, T.body.y - 4), 6, { sp: 1.4 });
       area(54, 1.5);
       sc.fx.shake(3);
-      R.j.play("explosion", 0.8);
+      R.sound.play("explosion", 0.8);
       break;
     case "blastPoison":
       PFX.playMix(sc, "sulfur", 2, x, y);
       for (const t of targetsIn(sc, x, y, 54)) (t.statuses.apply({ type: "burn", chance: 1, dur: 3, power: 0.25 }, D), t.statuses.apply({ type: "poison", chance: 1, dur: 4, power: 0.2 }, D));
       area(54, 1.2);
-      R.j.play("explosion", 0.7);
+      R.sound.play("explosion", 0.7);
       break;
     case "beam": {
       const d = p.facing;
       flashLine(sc, x - d * 30, y, x + d * 360, y, c, 7, 320);
       for (const t of targetsRect(sc, x, x + d * 360, y - 14, y + 18)) sc.hitTarget(t, prm(1.4, { dir: d }));
-      R.j.play("lightning");
+      R.sound.play("lightning");
       break;
     }
     case "spreadBurn":
@@ -2555,7 +2555,7 @@ function reaction(sc, T, E, dmg) {
         T.statuses.clear("freeze");
         reactFx(sc, "shatter", x, y, T.body.y);
         sc.hitTarget(T, prm(3, { knock: 120 }));
-        R.j.play("ice");
+        R.sound.play("ice");
       }
       break;
     case "blizzard":
@@ -2591,7 +2591,7 @@ function reaction(sc, T, E, dmg) {
         sc.effects.bolt([{ x: tx, y: ty - 200 }, { x: tx, y: ty }]);
         t.dead || sc.hitTarget(t, prm(0.9));
       }));
-      R.j.play("lightning");
+      R.sound.play("lightning");
       break;
     }
     case "pull":
@@ -2609,7 +2609,7 @@ function reaction(sc, T, E, dmg) {
       area(50, 2.6, { heavy: !0 });
       sc.fx.shake(5);
       SKF.dim(sc, 0.3, 120);
-      R.j.play("lightning");
+      R.sound.play("lightning");
       break;
     case "trueDmg":
       sc.hitTarget(T, prm(1.2, { frTrue: !0, knock: 60 }));
@@ -2652,7 +2652,7 @@ function nextNotice(sc) {
   const o = sc.frNotes?.shift();
   if (!o || !sc.sys?.isActive?.()) return void (sc.frNoteBusy = 0);
   sc.frNoteBusy = 1;
-  const ADD = R.zt.BlendModes.ADD, W = R.ot, small = !!o.small;
+  const ADD = R.Phaser.BlendModes.ADD, W = R.GAME_W, small = !!o.small;
   const pw = small ? 230 : 330, ph = small ? 30 : 56, y = small ? 54 : 70;
   const col = o.color ?? 0xffd070, css = o.css ?? "#ffe08a";
   const C = sc.add.container(W / 2, y).setScrollFactor(0).setDepth(60);
@@ -2683,12 +2683,12 @@ function nextNotice(sc) {
     sc.tweens.add({ targets: ring, alpha: 0.2, scale: 1.4, duration: 700, yoyo: !0, repeat: -1 });
     tx = 22;
   }
-  const t1 = R.ct(sc, tx, small ? 0 : -9, o.title ?? "", small ? "small" : "big", css, { stroke: "#140a04", strokeThickness: 4 }).setOrigin(0.5);
+  const t1 = R.mkText(sc, tx, small ? 0 : -9, o.title ?? "", small ? "small" : "big", css, { stroke: "#140a04", strokeThickness: 4 }).setOrigin(0.5);
   parts.push(t1);
-  if (o.sub && !small) parts.push(R.ct(sc, tx, 14, o.sub, "tiny", "#e8d8b8", { stroke: "#140a04", strokeThickness: 3 }).setOrigin(0.5));
+  if (o.sub && !small) parts.push(R.mkText(sc, tx, 14, o.sub, "tiny", "#e8d8b8", { stroke: "#140a04", strokeThickness: 3 }).setOrigin(0.5));
   C.add(parts);
   C.setScale(0.05, 1).setAlpha(0);
-  R.j.play(o.sound ?? (small ? "buff" : "levelup"));
+  R.sound.play(o.sound ?? (small ? "buff" : "levelup"));
   // 반짝이는 가루
   const sp = !small && sc.time.addEvent({ delay: 90, repeat: 20, callback: () => sc.fx?.burst?.("glow", W / 2 + (Math.random() - 0.5) * pw, y + (Math.random() - 0.5) * ph, 1, col) });
   void sp;
@@ -2714,8 +2714,8 @@ function nextNotice(sc) {
 // 운명 보드 명성: 낀 장비 계열마다 (무기 100% · 방어구 50% · 기술·마법 40%). 강한 적·높은 티어 지역일수록 많이
 export function fameOnKill(sc, T, mult = 1) {
   const fr = sc.fr;
-  if (!fr || !R.it?.data) return;
-  IT.bindDestiny(R.it.data);
+  if (!fr || !R.save?.data) return;
+  IT.bindDestiny(R.save.data);
   const def = T.def ?? {};
   const base = BAL.fameOf(killStage(sc, def.id)) * mult;
   const e = fr.equip ?? {};
@@ -2725,7 +2725,7 @@ export function fameOnKill(sc, T, mult = 1) {
     const u = it && IT.addFame(it, base * k);
     if (!u || !(u.tierUp || u.lineUp || u.specUp)) continue;
     // 처치로 뜨는 글은 없앴지만 티어 해금은 알린다 (2026-12-02)
-    if (u.tierUp) R.j.play("levelup", 0.6);
+    if (u.tierUp) R.sound.play("levelup", 0.6);
     if (u.tierUp) bigNotice(h, { title: `T${u.tierUp} 해금`, sub: `운명 보드 · ${u.lineName} ${u.lineUp}레벨 — 이제 T${u.tierUp} 장비를 낄 수 있다`, css: IT.GRADE_CSS[u.tierUp], color: parseInt(String(IT.GRADE_CSS[u.tierUp] ?? "#ffd070").slice(1, 7), 16), icon: itemIcon(sc, it) });
     applyLoadout(sc);
   }
@@ -2806,7 +2806,7 @@ const CHEST_T = [1.5, 3, 5, 8];
 export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
   tier = Math.max(0, Math.min(3, tier | 0));
   const col = CHS.TIER_COLOR[tier], name = CHS.TIER_NAME[tier];
-  const ADD = R.zt.BlendModes.ADD;
+  const ADD = R.Phaser.BlendModes.ADD;
   // 상자 크기 1.5배 (2026-11-30)
   const CS = 1.25; // 상자 크기 (2026-11-30: 1.5 → 1.25)
   const glow = sc.add.image(x, y - 18, "vx_glow").setTint(col).setBlendMode(ADD).setDepth(5).setAlpha(0).setScale((0.7 + tier * 0.18) * CS);
@@ -2838,7 +2838,7 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
     // 여는 중: F를 쥐고 · 가까이 · 안 맞고 · 안 움직여야
     if (ch) {
       const p = sc.player;
-      if (!p || p.dead || !sc.frPickHeld || Math.abs(p.cx - ch.px) > 6 || Math.abs(p.cx - x) > 44 || p.hp < ch.hp) return void (stop(), R.j.play("error", 0.4));
+      if (!p || p.dead || !sc.frPickHeld || Math.abs(p.cx - ch.px) > 6 || Math.abs(p.cx - x) > 44 || p.hp < ch.hp) return void (stop(), R.sound.play("error", 0.4));
       ch.t += dt;
       p.chestT = 0.15; // 주인공 상자 여는 동작 (hero.js)
       const f = Math.min(1, ch.t / ch.dur), W = 34;
@@ -2849,7 +2849,7 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
       // 상자가 덜컹거리고 빛이 점점 세진다
       spr.setPosition(x + (Math.random() - 0.5) * (1 + f * 2), y + 1);
       glow.setAlpha(0.2 + f * 0.6);
-      (ch.tick -= dt) <= 0 && ((ch.tick = 0.45 - f * 0.25), R.j.play("click", 0.3 + f * 0.4), sc.fx.burst("glow", x + (Math.random() - 0.5) * 18, y - 8 - Math.random() * 10, 2, col));
+      (ch.tick -= dt) <= 0 && ((ch.tick = 0.45 - f * 0.25), R.sound.play("click", 0.3 + f * 0.4), sc.fx.burst("glow", x + (Math.random() - 0.5) * 18, y - 8 - Math.random() * 10, 2, col));
       if (ch.t >= ch.dur) (stop(), openNow());
       return;
     }
@@ -2860,7 +2860,7 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
       if (sealed && !s2) {
         sc.fx.burst("chunk", x, y - 12, 10, 0x9a9aa4);
         sc.fx.burst("glow", x, y - 12, 14, col);
-        R.j.play("open");
+        R.sound.play("open");
       }
       sealed !== s2 && ((sealed = s2), spr.setFrame(sealed ? 4 : 0), setPrompt());
     }
@@ -2877,8 +2877,8 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
     st.opened = !0;
     sd().guild?.bet?.k === "chest" && sd().guild.bet.have++;
     openT = 0;
-    R.j.play("chest");
-    tier >= 2 && R.j.play("magic", 0.6);
+    R.sound.play("chest");
+    tier >= 2 && R.sound.play("magic", 0.6);
     sc.fx.burst("glow", x, y - 12, 18 + tier * 10, col);
     tier >= 2 && sc.fx.shake?.(tier === 3 ? 3 : 1.5);
     const beam = sc.add.image(x, y - 6, "fr_beam").setOrigin(0.5, 1).setTint(col).setDepth(23).setBlendMode(ADD).setAlpha(0.9).setScale(0.6 + tier * 0.35, 0.3);
@@ -2892,14 +2892,14 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
     if (st.opened) return void (left() && openChestWin(sc, st, tier));
     sealed && guards() === 0 && ((sealed = !1), spr.setFrame(0));
     if (sealed) {
-      R.j.play("warn", 0.5);
+      R.sound.play("warn", 0.5);
       return;
     }
     if (ch) return;
     const p = sc.player;
     ch = { t: 0, dur: CHEST_T[tier], px: p.cx, hp: p.hp, tick: 0 };
     v.prompt = void 0; // 여는 동안은 이름 표시를 숨긴다 (진행 막대가 가려지지 않게)
-    R.j.play("open", 0.5);
+    R.sound.play("open", 0.5);
   };
   return v;
 }
@@ -2949,13 +2949,13 @@ function openChestWin(sc, st, tier) {
 const CHEST_AX = () => 14; // 화면 왼쪽 (2026-12-01)
 // ── 상자 전리품 창 (2026-11-30 알비온식 작은 창 · 상자 모양): 아치 뚜껑 이름판 · 천 깐 칸 3열(휠로 넘김) · 예상 값 · 모두 가져가기 ──
 function albChestWin(h, B, add, slotBox) {
-  const sc = B.sc, fr = sc.fr, { ct } = R, st = B.opts.chest, tier = B.opts.chestTier ?? 0, ADD = R.zt.BlendModes.ADD, L = CHA.CL;
+  const sc = B.sc, fr = sc.fr, { mkText } = R, st = B.opts.chest, tier = B.opts.chestTier ?? 0, ADD = R.Phaser.BlendModes.ADD, L = CHA.CL;
   const AX = CHEST_AX(), AY = 22; // 왼쪽 아래 상태판을 가리지 않게
   add(h.add.image(AX + 3, AY + 4, CHA.chestWinKey(h, tier)).setOrigin(0).setTint(0x000000).setAlpha(0.35).setDepth(90.8)); // 그림자
   add(h.add.image(AX, AY, CHA.chestWinKey(h, tier)).setOrigin(0).setDepth(91));
   add(h.add.zone(AX, AY, CHA.CW, CHA.CH).setOrigin(0).setInteractive().setDepth(90.6));
   const items = st.contents ?? [];
-  add(ct(h, AX + L.plate[0], AY + L.plate[1] - 4, CHS.TIER_NAME[tier], "tiny", CHS.TIER_CSS[tier], { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(0.5, 0).setDepth(95));
+  add(mkText(h, AX + L.plate[0], AY + L.plate[1] - 4, CHS.TIER_NAME[tier], "tiny", CHS.TIER_CSS[tier], { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(0.5, 0).setDepth(95));
   // 닫기
   const cl = add(h.add.image(AX + CHA.CW - 15, AY + 26, "alb_close").setOrigin(0).setDepth(96).setInteractive({ useHandCursor: !0 }));
   cl.on("pointerover", () => cl.setTexture("alb_close_hov")), cl.on("pointerout", () => cl.setTexture("alb_close")), cl.on("pointerdown", () => closeBag(h));
@@ -2979,14 +2979,14 @@ function albChestWin(h, B, add, slotBox) {
   }
   // 예상 값 (판매소 기준)
   const val = items.reduce((s2, it) => s2 + (it ? sellValue(it) : 0), 0);
-  add(ct(h, AX + 9, AY + L.valY, "예상 값", "tiny", "#c8b49a", { ...ALB.darkStyle }).setDepth(95));
+  add(mkText(h, AX + 9, AY + L.valY, "예상 값", "tiny", "#c8b49a", { ...ALB.darkStyle }).setDepth(95));
   add(h.add.image(AX + CHA.CW - 14, AY + L.valY + 5, "icon_gold").setDepth(95));
-  add(ct(h, AX + CHA.CW - 20, AY + L.valY, val.toLocaleString(), "tiny", "#ffe08a", { ...ALB.darkStyle }).setOrigin(1, 0).setDepth(95));
+  add(mkText(h, AX + CHA.CW - 20, AY + L.valY, val.toLocaleString(), "tiny", "#ffe08a", { ...ALB.darkStyle }).setOrigin(1, 0).setDepth(95));
   albBtn(h, add, AX + 9, AY + L.btnY, CHA.CW - 18, "모두 가져가기", () => {
     let n = 0, full = !1;
     for (let i = 0; i < items.length; i++) if (items[i]) backToBag(fr, items[i]) ? ((items[i] = null), n++) : (full = !0);
-    n && R.j.play("coin", 0.8);
-    full && ((B.msg = "가방이 가득 찼습니다"), R.j.play("error", 0.5));
+    n && R.sound.play("coin", 0.8);
+    full && ((B.msg = "가방이 가득 찼습니다"), R.sound.play("error", 0.5));
     renderBag(h);
   }, { style: items.some(Boolean) ? "red" : "off", h: 15 });
 }
@@ -3014,7 +3014,7 @@ const pickRar = (k) => (k.stone ? "uncommon" : k.item ? (LT.isLoot(k.item) ? LT.
 const pickW = (k) => (k.item && LT.isLoot(k.item) ? LT.LOOT[k.item.lid]?.w ?? 1 : k.stone ? 0.6 : 1.1);
 function dropItem(sc, x, y, item, stone = !1) {
   if (!item && !stone) return;
-  const ADD = R.zt.BlendModes.ADD;
+  const ADD = R.Phaser.BlendModes.ADD;
   const key = stone ? "fr_stone" : itemIcon(sc, item);
   const s = sc.add.image(x, y, key).setDepth(24).setScale(stone ? 1 : 0.8);
   const k = { s, b: null, x, y, item, stone, t: 0, ground: !1, rot: 0 };
@@ -3028,7 +3028,7 @@ function dropItem(sc, x, y, item, stone = !1) {
   if (rar === "rare" || rar === "epic") k.b = sc.add.image(x, y, "fr_beam").setOrigin(0.5, 1).setTint(col).setDepth(23).setBlendMode(ADD).setAlpha(rar === "epic" ? 0.85 : 0.45).setScale(rar === "epic" ? 1.1 : 0.6, rar === "epic" ? 1.6 : 0.55);
   sc.fr.pickups.push(k);
   rar !== "common" && sc.fx.burst("glow", x, y, rar === "epic" ? 16 : rar === "rare" ? 9 : 4, col);
-  rar === "epic" ? (R.j.play("magic", 0.7), sc.fx.anim?.("ring", x, y, { scale: 1.2, tint: col })) : rar === "rare" && R.j.play("coin", 0.8);
+  rar === "epic" ? (R.sound.play("magic", 0.7), sc.fx.anim?.("ring", x, y, { scale: 1.2, tint: col })) : rar === "rare" && R.sound.play("coin", 0.8);
 }
 function gainStoneDrop(sc, x, y) {
   dropItem(sc, x, y, null, !0);
@@ -3064,7 +3064,7 @@ function updatePickups(sc, dt) {
           k.vy = -k.vy * bounce;
           k.vx *= 0.72;
           k.spin *= 0.6;
-          k.vy < -70 && (sc.fx.burst("dust", k.x, gy - 1, 2, 0xb8a888), R.j.play("land", 0.12 + Math.min(0.2, k.w * 0.1)));
+          k.vy < -70 && (sc.fx.burst("dust", k.x, gy - 1, 2, 0xb8a888), R.sound.play("land", 0.12 + Math.min(0.2, k.w * 0.1)));
         } else (k.ground = !0), (k.vy = 0);
       } else if (k.vy < 0 && C.solidAtPx(k.x, ny - 7)) k.vy = 0;
       else k.y = ny;
@@ -3112,7 +3112,7 @@ function pickUp(sc, k) {
   if (i < 0) return;
   const fits = k.stone ? stoneFits(fr) : LT.isLoot(k.item) ? !!stackIn(fr.bag, k.item) || fr.bag.length < fr.bagMax : fr.bag.length < fr.bagMax;
   if (!fits) {
-    (fr.fullWarn ?? 0) < Date.now() && ((fr.fullWarn = Date.now() + 1500), sc.fx.text(p.cx, p.body.y - 36, "가방이 가득 찼습니다", "#ffb0a0"), R.j.play("error", 0.5));
+    (fr.fullWarn ?? 0) < Date.now() && ((fr.fullWarn = Date.now() + 1500), sc.fx.text(p.cx, p.body.y - 36, "가방이 가득 찼습니다", "#ffb0a0"), R.sound.play("error", 0.5));
     return;
   }
   fr.pickups.splice(i, 1);
@@ -3141,15 +3141,15 @@ export function gainStone(sc, n = 1) {
     h?.toast("가방이 가득 찼다 (바닥에 둠)", "#ffb0a0");
     return;
   }
-  R.j.play("coinBig");
+  R.sound.play("coinBig");
 }
 export function gain(sc, item) {
   const fr = sc.fr;
   const h = sc.hud?.();
   if (LT.isLoot(item)) {
     const st = stackIn(fr.bag, item);
-    if (st) return void ((st.count = (st.count ?? 1) + (item.count ?? 1)), R.j.play("coin", 0.6));
-    if (fr.bag.length < fr.bagMax) return void (fr.bag.push(item), R.j.play("coin", 0.6));
+    if (st) return void ((st.count = (st.count ?? 1) + (item.count ?? 1)), R.sound.play("coin", 0.6));
+    if (fr.bag.length < fr.bagMax) return void (fr.bag.push(item), R.sound.play("coin", 0.6));
     const p = sc.player;
     dropItem(sc, p.cx + p.facing * 18, p.body.y - 20, item);
     h?.toast("가방이 가득 찼다 (바닥에 둠)", "#ffb0a0");
@@ -3177,7 +3177,7 @@ function offerDef(sc, item, stone) {
   const id = `fro_${OFF++}`;
   const kind = stone ? "stone" : item.kind;
   const icon = { weapon: "frw", skill: "frs", magic: "frm", armor: "fra", rune: "frg", stone: "frstone" }[kind];
-  R.Ee[id] = {
+  R.PERK_BY_ID[id] = {
     id,
     iconKey: stone ? null : itemIcon(sc, item),
     name: stone ? "융합석" : item.name,
@@ -3190,7 +3190,7 @@ function offerDef(sc, item, stone) {
     desc: () => (stone ? "거점 융합로에서 융합에 쓴다 · 살아 돌아와야 남는다" : IT.describe(item)),
     apply: () => (stone ? gainStone(sc, 1) : gain(sc, item)),
   };
-  return { def: R.Ee[id], stack: 1 };
+  return { def: R.PERK_BY_ID[id], stack: 1 };
 }
 export function hookBuild(sc) {
   const b = sc.build;
@@ -3246,7 +3246,7 @@ export function onBossKilled(sc, T) {
 const WAY_T = 5;
 export function waystone(evm, chunk, x, y) {
   const sc = evm.s;
-  const ADD = R.zt.BlendModes.ADD;
+  const ADD = R.Phaser.BlendModes.ADD;
   const spr = sc.add.image(x, y + 1, "fr_waystone").setOrigin(0.5, 1).setDepth(5);
   const glow = sc.add.image(x, y - 18, "vx_glow").setTint(0x80f0ff).setBlendMode(ADD).setAlpha(0.3).setScale(1.3).setDepth(4);
   const gfx = sc.add.graphics().setDepth(40);
@@ -3258,7 +3258,7 @@ export function waystone(evm, chunk, x, y) {
     gfx.clear();
     o.prompt = PROMPT;
     msg && sc.fx.text(sc.player.cx, sc.player.body.y - 40, msg, "#ff9a8a");
-    msg && R.j.play("error");
+    msg && R.sound.play("error");
   };
   o.update = (dt) => {
     t += dt;
@@ -3284,7 +3284,7 @@ export function waystone(evm, chunk, x, y) {
       o.prompt = void 0;
       sc.fx.burst("rise", p.cx, p.cy, 40, 0x80f0ff);
       sc.cameras.main.flash(300, 160, 240, 255);
-      R.j.play("portal");
+      R.sound.play("portal");
       sc.extract?.();
     }
   };
@@ -3293,7 +3293,7 @@ export function waystone(evm, chunk, x, y) {
     ch = { t: 0, hp: sc.player.hp };
     o.prompt = "집중 중… 맞거나 멀어지면 끊긴다";
     sc.hud?.()?.toast("귀환 집중 시작 · 5초 버텨라", "#80f0ff");
-    R.j.play("magic");
+    R.sound.play("magic");
   };
   return o;
 }
@@ -3326,13 +3326,13 @@ export function recallCost(sc) {
   const hops = hubHops(zoneOfPlayer(sc));
   return Math.round(((RECALL_BASE + recallItems(sc.fr) * RECALL_PER_ITEM) * Math.pow(RECALL_GROW, Math.max(0, hops - 1))) / 10) * 10;
 }
-const goldHave = (sc) => Math.floor((sc.run?.gold ?? 0) + (sc.run?.milestoneGold ?? 0)) + Math.floor(R.it.data.gold ?? 0);
+const goldHave = (sc) => Math.floor((sc.run?.gold ?? 0) + (sc.run?.milestoneGold ?? 0)) + Math.floor(R.save.data.gold ?? 0);
 function payGold(sc, n) {
   const run = sc.run, a = Math.min(n, Math.max(0, Math.floor(run.gold)));
   run.gold -= a;
   n -= a;
-  n > 0 && (R.it.data.gold = Math.max(0, (R.it.data.gold ?? 0) - n));
-  R.it.write();
+  n > 0 && (R.save.data.gold = Math.max(0, (R.save.data.gold ?? 0) - n));
+  R.save.write();
 }
 const recallSay = (sc, msg, col = "#ff9a8a") => {
   const p = sc.player;
@@ -3348,17 +3348,17 @@ export function toggleRecall(sc) {
   if (sc.frRecall) return void stopRecall(sc, "귀환을 멈췄다", "#c8c8d0");
   if (sc.hud?.()?.modalOpen) return;
   if (sc.frDuel) return;
-  if (GF2.sealedIn(sc)) return void (recallSay(sc, "돌문이 닫혀 있다"), R.j.play("error"));
-  if (sc.bossLock) return void (recallSay(sc, "쇠살문이 닫혀 있다"), R.j.play("error"));
-  if (inCombat(sc)) return void (recallSay(sc, "전투 중에는 귀환할 수 없다"), R.j.play("error"));
+  if (GF2.sealedIn(sc)) return void (recallSay(sc, "돌문이 닫혀 있다"), R.sound.play("error"));
+  if (sc.bossLock) return void (recallSay(sc, "쇠살문이 닫혀 있다"), R.sound.play("error"));
+  if (inCombat(sc)) return void (recallSay(sc, "전투 중에는 귀환할 수 없다"), R.sound.play("error"));
   const cost = recallCost(sc);
-  if (goldHave(sc) < cost) return void (recallSay(sc, `골드 부족 · 귀환 ${cost.toLocaleString()}G`), R.j.play("error"));
+  if (goldHave(sc) < cost) return void (recallSay(sc, `골드 부족 · 귀환 ${cost.toLocaleString()}G`), R.sound.play("error"));
   const p = sc.player;
   // 귀환하는 동안 무기를 집어넣는다 (끊기면 다시 꺼낸다 · 2026-11-29)
   p.weapons && (p.weapons.sheathed = !0);
-  R.j.play("swing", 0.25);
-  sc.frRecall = { t: 0, hp: p.hp, x: p.cx, y: p.body.y, cost, fxT: 0, g: sc.add.graphics().setDepth(40), txt: R.ct(sc, p.cx, p.body.y - 64, "", "tiny", "#bff4ff", { stroke: "#0a1418", strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(41) };
-  R.j.play("magic");
+  R.sound.play("swing", 0.25);
+  sc.frRecall = { t: 0, hp: p.hp, x: p.cx, y: p.body.y, cost, fxT: 0, g: sc.add.graphics().setDepth(40), txt: R.mkText(sc, p.cx, p.body.y - 64, "", "tiny", "#bff4ff", { stroke: "#0a1418", strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(41) };
+  R.sound.play("magic");
 }
 function stopRecall(sc, msg, col) {
   const C = sc.frRecall;
@@ -3369,7 +3369,7 @@ function stopRecall(sc, msg, col) {
   // 끊겼으면 무기를 다시 꺼낸다 (귀환이 끝난 경우는 extract가 그대로 숨긴 채 떠난다)
   const W = sc.player?.weapons;
   msg !== void 0 && W && (W.sheathed = !1);
-  msg && (recallSay(sc, msg, col), R.j.play("error"));
+  msg && (recallSay(sc, msg, col), R.sound.play("error"));
 }
 export function recallTick(sc, dt) {
   const C = sc.frRecall;
@@ -3405,7 +3405,7 @@ export function recallTick(sc, dt) {
   if (C.fxT <= 0) {
     C.fxT = 0.11 - 0.05 * f;
     const a = Math.random() * Math.PI * 2, r = 40 + Math.random() * 30;
-    const m = sc.add.image(hx + Math.cos(a) * r, gy - 14 + Math.sin(a) * r * 0.5, "vx_px").setTint(0xbff8ff).setBlendMode(R.zt.BlendModes.ADD).setDepth(41).setScale(1.5);
+    const m = sc.add.image(hx + Math.cos(a) * r, gy - 14 + Math.sin(a) * r * 0.5, "vx_px").setTint(0xbff8ff).setBlendMode(R.Phaser.BlendModes.ADD).setDepth(41).setScale(1.5);
     sc.tweens.add({ targets: m, x: hx + rnd(-3, 3), y: gy - 18 - rnd(0, 20), alpha: 0.2, scale: 0.6, duration: 600, ease: "Cubic.easeIn", onComplete: () => m.destroy() });
   }
   if (C.t < RECALL_T) return;
@@ -3421,9 +3421,9 @@ const ghostOf = (sc, p) => {
   return sc.add.sprite(s.x, s.y, g.key, g.frame).setOrigin(s.originX, s.originY).setFlipX(s.flipX).setDepth(s.depth + 0.1);
 };
 export function recallFx(sc, done) {
-  const p = sc.player, ADD = R.zt.BlendModes.ADD, x = p.cx, gy = p.body.y;
+  const p = sc.player, ADD = R.Phaser.BlendModes.ADD, x = p.cx, gy = p.body.y;
   p.body.vx = 0;
-  R.j.play("magic", 0.8);
+  R.sound.play("magic", 0.8);
   // 1) 빛 알갱이가 사방에서 모인다
   for (let i = 0; i < 30; i++) {
     const a = Math.random() * Math.PI * 2, r = 50 + Math.random() * 50;
@@ -3434,7 +3434,7 @@ export function recallFx(sc, done) {
   sc.tweens.add({ targets: ring, scaleX: 0.8, scaleY: 0.3, alpha: 1, duration: 520, ease: "Cubic.easeIn" });
   // 2) 빛기둥이 위에서 내려꽂힌다
   sc.time.delayedCall(520, () => {
-    R.j.play("portal", 0.9);
+    R.sound.play("portal", 0.9);
     const beam = sc.add.image(x, gy + 2, "fr_beam").setOrigin(0.5, 1).setTint(0xbff8ff).setBlendMode(ADD).setDepth(43).setScale(0.5, 0).setAlpha(1);
     sc.tweens.add({ targets: beam, scaleY: 3.4, scaleX: 3, duration: 160, ease: "Cubic.easeOut" });
     sc.fx.shake?.(2);
@@ -3465,10 +3465,10 @@ export function hubArrivalFx(sc) {
   sc.time.delayedCall(480, () => p.sprite?.active && arriveBeam(sc, p, W, wv));
 }
 function arriveBeam(sc, p, W, wv) {
-  const ADD = R.zt.BlendModes.ADD, x = p.cx, gy = p.body.y;
+  const ADD = R.Phaser.BlendModes.ADD, x = p.cx, gy = p.body.y;
   const beam = sc.add.image(x, gy + 2, "fr_beam").setOrigin(0.5, 1).setTint(0xbff8ff).setBlendMode(ADD).setDepth(43).setScale(3, 3.4).setAlpha(0.95);
   const gh = ghostOf(sc, p).setTintFill(0xe8fcff).setScale(0.12, 1.7).setY(p.sprite.y - 26).setAlpha(0);
-  R.j.play("portal", 0.7);
+  R.sound.play("portal", 0.7);
   sc.tweens.add({ targets: gh, alpha: 1, duration: 140 });
   sc.tweens.add({ targets: gh, scaleX: 1, scaleY: 1, y: p.sprite.y, duration: 420, delay: 120, ease: "Back.easeOut" });
   sc.tweens.add({ targets: beam, scaleX: 0, alpha: 0, duration: 420, delay: 380, ease: "Cubic.easeIn", onComplete: () => beam.destroy() });
@@ -3504,7 +3504,7 @@ export function oxygenTick(sc, dt) {
       const d = Math.max(1, Math.round(p.maxHp * DROWN_PCT));
       p.hp -= d;
       sc.fx.number(p.cx, p.body.y - 30, `-${d}`, "#7fc8ff", !1);
-      R.j.play("playerHurt", 0.6);
+      R.sound.play("playerHurt", 0.6);
       sc.fx.shake(1.5);
       p.hp <= 0 && ((p.hp = 0), (sc.frDeathCause = { name: "익사", el: "water" }), p.die());
     }
@@ -3529,7 +3529,7 @@ export function oxygenTick(sc, dt) {
       h.frDrownA = a;
       v.clear();
       if (a > 0) {
-        const W = R.ot, Hh = R.xt;
+        const W = R.GAME_W, Hh = R.GAME_H;
         for (let i = 0; i < 12; i++) {
           const t = a * (1 - i / 12) * 0.5;
           v.fillStyle(0x020a16, t).fillRect(0, i * 4, W, 4).fillRect(0, Hh - (i + 1) * 4, W, 4).fillRect(i * 5, 0, 5, Hh).fillRect(W - (i + 1) * 5, 0, 5, Hh);
@@ -3567,7 +3567,7 @@ function openRest(sc) {
         p.statuses.clear();
         fr.mana = fr.maxMana;
         sc.fx.burst("rise", p.cx, p.cy, 30, 0x80f0ff);
-        R.j.play("heal");
+        R.sound.play("heal");
         sc.time.delayedCall(30, () => openRest(sc));
       },
     },
@@ -3587,7 +3587,7 @@ function waitClose(sc, cb) {
 
 // ── HUD ──────────────────────────────────────────────
 export function hudCreate(hud) {
-  const ct = R.ct;
+  const ct = R.mkText;
   hud.frManaBg = hud.add.rectangle(4, 34, 168, 5, 0x141018, 0.85).setOrigin(0).setStrokeStyle(1, 0x2a3060);
   hud.frMana = hud.add.rectangle(5, 35, 0, 3, 0x4a8cff).setOrigin(0);
   hud.frManaText = ct(hud, 176, 31, "", "tiny", "#8ab8ff", { stroke: "#140e18", strokeThickness: 3 });
@@ -3730,7 +3730,7 @@ function miniShadeKey(hud) {
   return k;
 }
 function miniCreate(hud) {
-  const fx = R.ot - MINI_FW - 4, fy = R.xt - MINI_FH - 4, x = fx + 5, y = fy + 5;
+  const fx = R.GAME_W - MINI_FW - 4, fy = R.GAME_H - MINI_FH - 4, x = fx + 5, y = fy + 5;
   let zi = 1;
   try {
     const v = localStorage.getItem(MINI_ZK);
@@ -3767,11 +3767,11 @@ function miniZoom(hud, d) {
   try {
     localStorage.setItem(MINI_ZK, String(zi));
   } catch {}
-  R.j.play("click", 0.4);
+  R.sound.play("click", 0.4);
 }
 // 구역 전체를 8px 칸으로: 바위 · 굴·방 속 · 물
 function miniGrid(sc, z) {
-  const P = ZG.planOf(z, { seed: sc.world.gen.seed, Ft: R.Ft, up: z.kind === "zone" ? ZN.upChunk(z) : -1, down: z.kind === "zone" ? ZN.downChunk(z) : -1 });
+  const P = ZG.planOf(z, { seed: sc.world.gen.seed, Ft: R.WORLD_ROWS, up: z.kind === "zone" ? ZN.upChunk(z) : -1, down: z.kind === "zone" ? ZN.downChunk(z) : -1 });
   const C = MINI_C, GW = Math.ceil(P.WP / C), GH = Math.ceil(P.HP / C), N = GW * GH;
   const sol = new Uint8Array(N), inn = new Uint8Array(N), wat = new Uint8Array(N);
   for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) P.F.solid(gx * C + C / 2, gy * C + C / 2) && (sol[gy * GW + gx] = 1);
@@ -3915,7 +3915,7 @@ function miniUpdate(hud) {
   const G = hud.frMiniG.clear();
   // 지금 화면 범위: 네 모서리 꺾쇠만
   const cam = sc.cameras.main, [c0x, c0y] = toM(cam.scrollX, cam.scrollY);
-  const vx0 = Math.round(c0x), vy0 = Math.round(c0y), vw = Math.round(R.ot / s), vh = Math.round(R.xt / s), L = Math.max(2, Math.min(4, Math.floor(vw / 4)));
+  const vx0 = Math.round(c0x), vy0 = Math.round(c0y), vw = Math.round(R.GAME_W / s), vh = Math.round(R.GAME_H / s), L = Math.max(2, Math.min(4, Math.floor(vw / 4)));
   if (vw < MINI_W - 4) {
     G.fillStyle(0xf0e8d8, 0.55);
     for (const [cx, cy, sx2, sy2] of [[vx0, vy0, 1, 1], [vx0 + vw - 1, vy0, -1, 1], [vx0, vy0 + vh - 1, 1, -1], [vx0 + vw - 1, vy0 + vh - 1, -1, -1]]) {
@@ -4013,7 +4013,7 @@ function hubFrOf() {
 function withBagUI(sc, cb) {
   const SM = sc.scene;
   if (!SM.get("FrBagUI")) {
-    class FrBagUI extends R.zt.Scene {
+    class FrBagUI extends R.Phaser.Scene {
       constructor() {
         super("FrBagUI");
       }
@@ -4084,7 +4084,7 @@ export const guildDoorX = 1826;
 export const buildHall = (sc, gy) => {
   // 게시판 · 맡은 의뢰의 몬스터 그림을 미리 (게시판을 열 때 비어 보이지 않게)
   const g = GU.state(sd());
-  g.board.length || (GU.refreshBoard(g), R.it.touch());
+  g.board.length || (GU.refreshBoard(g), R.save.touch());
   FOES.preloadRegion(sc, -1, [...new Set([...g.mine, ...g.board].filter((q) => GU.kindOf(q) !== "deliver" && q.mid && !/^hm_/.test(q.mid)).map((q) => q.mid))]);
   return GH.buildHall(sc, R, gy);
 };
@@ -4100,7 +4100,7 @@ export function openGuildMap(sc, cl) {
     P.done = 1;
     sc.input?.keyboard?.off("keydown-ESC", P.close), sc.events.off("shutdown", P.close);
     for (const o of P.objs ?? []) o.destroy();
-    R.j.play("close");
+    R.sound.play("close");
     cl?.();
   };
   sc.input.keyboard.on("keydown-ESC", P.close);
@@ -4108,13 +4108,13 @@ export function openGuildMap(sc, cl) {
   withBagUI(sc, (ui) => {
     if (P.done) return;
     P.objs = WM.drawMap(ui, R, null, sd().seen ?? {}, mapExtra([], P.close));
-    R.j.play("open");
+    R.sound.play("open");
   });
   return P;
 }
 const mapExtra = (dungeons, onClose) => {
   const g = GU.state(sd());
-  return { dungeons, codex: R.it.data.codex ?? {}, bossKills: R.it.data.bossKills ?? {}, desc: ZONE_DESC, onClose, guild: { dg: GU.dgOpen(g).map((d) => ({ ...d, kind: DG.DUNGEON_KIND[DG.dungeonKind(d.zid)], rk: GU.RANKS[d.rank], can: GU.dgCan(g, d) })), flood: g.flood, pack: g.pack } };
+  return { dungeons, codex: R.save.data.codex ?? {}, bossKills: R.save.data.bossKills ?? {}, desc: ZONE_DESC, onClose, guild: { dg: GU.dgOpen(g).map((d) => ({ ...d, kind: DG.DUNGEON_KIND[DG.dungeonKind(d.zid)], rk: GU.RANKS[d.rank], can: GU.dgCan(g, d) })), flood: g.flood, pack: g.pack } };
 };
 export const openGuildYard = (sc, cl) => (closeBagHub(sc), GUI2.openYard(sc, cl));
 export const openGuildPlates = (sc, cl) => (closeBagHub(sc), GUI2.openPlates(sc, cl));
@@ -4182,11 +4182,11 @@ function hubSync(sc) {
   d.bag = fr.bag.map((it) => bagKeyOf(d, it));
   // 창고를 열었으면 보유 목록 = 창고 + 장착 (무료 기본 장비는 세지 않는다)
   fr.stash && (d.owned = [...fr.stash.map((it) => bagKeyOf(d, it)), ...SLOT_KEYS.map((k) => d.equip[k]).filter((k) => k && !FREE_KEYS.has(k))].filter((k) => !FREE_KEYS.has(k)));
-  R.it.write();
+  R.save.write();
   sc.player?.applyStats?.(hubStats(sc));
 }
 // 가방 판매 골드: 탐험 중이면 이번 탐험 골드, 거점이면 모아 둔 골드
-const bagGold = (sc, g) => (sc.run ? (sc.run.gold += g) : ((R.it.data.gold = (R.it.data.gold ?? 0) + g), R.it.write()));
+const bagGold = (sc, g) => (sc.run ? (sc.run.gold += g) : ((R.save.data.gold = (R.save.data.gold ?? 0) + g), R.save.write()));
 const bagGoldNow = (sc) => goldHave(sc); // 모아 둔 돈 + 이번 탐험에서 번 돈 (2026-12-02: 탐험 중 0으로 보이던 버그)
 // 가방은 게임을 멈추지 않는다 (알비온식, 2026-11-28): 걸어 다닐 수 있고, 공격·스킬만 막힌다 (Run.readInput → bagBlocks)
 export const bagBlocks = (sc) => !!sc?.hud?.()?.frBag;
@@ -4240,7 +4240,7 @@ function openBagOn(h, sc, opts) {
   h.input.on("pointermove", B.onMove);
   h.input.on("pointerup", B.onUp);
   h.input.on("wheel", B.onWheel);
-  R.j.play("open");
+  R.sound.play("open");
   renderBag(h);
 }
 function closeBag(h) {
@@ -4257,7 +4257,7 @@ function closeBag(h) {
   for (const o of [...B.objs, ...B.info, ...(B.det ?? [])]) (h.tweens.killTweensOf(o), o.destroy());
   h.frBag = null;
   h.frDsAt = h.time.now;
-  R.j.play("close");
+  R.sound.play("close");
   // 융합로 결과 자리에 남은 물건: 잃지 않게 가방으로 (가득 차면 창고)
   const F = B.sc.fr, spill = [];
   if (F) {
@@ -4266,7 +4266,7 @@ function closeBag(h) {
     for (const it of back) backToBag(F, it) || spill.push(it);
   }
   // 거점 가방: 저장하고 거점 능력치로 (가방이 가득이라 못 돌린 것은 창고로)
-  B.opts.hub && (hubSync(B.sc), spill.length && (spill.forEach((it) => sd().owned.push(bagKeyOf(sd(), it))), R.it.write()), (B.sc.fr = null));
+  B.opts.hub && (hubSync(B.sc), spill.length && (spill.forEach((it) => sd().owned.push(bagKeyOf(sd(), it))), R.save.write()), (B.sc.fr = null));
   B.opts.onClose && B.sc.time.delayedCall(50, B.opts.onClose);
 }
 // 가방 칸 배치 (fr.bag은 내용물, fr.bagPos는 칸 위치)
@@ -4333,7 +4333,7 @@ function dragMove(h, p) {
     B.hover = null;
     hideTip(h);
     D.ghost = h.add.image(p.x, p.y, (B.alb ? albIcon(B.sc, D.it) : itemIcon(B.sc, D.it))).setDepth(99).setScale(B.alb ? 1 : 1.6).setAlpha(0.9);
-    R.j.play("click");
+    R.sound.play("click");
     renderBag(h);
   }
   if (D.ghost) {
@@ -4343,7 +4343,7 @@ function dragMove(h, p) {
     if (k !== B.hl) {
       B.hl = k;
       const ok = t && canDrop(B, D.it, D.ent, t);
-      B.hlImg = B.hlImg ?? h.add.image(0, 0, "vx_glow").setBlendMode(R.zt.BlendModes.ADD).setDepth(98);
+      B.hlImg = B.hlImg ?? h.add.image(0, 0, "vx_glow").setBlendMode(R.Phaser.BlendModes.ADD).setDepth(98);
       B.hlBox = B.hlBox ?? h.add.rectangle(0, 0, 10, 10).setStrokeStyle(2, 0x9aff9a).setDepth(98);
       B.hlImg.setVisible(!1);
       B.hlBox.setVisible(!1);
@@ -4365,7 +4365,7 @@ function dragEnd(h, p) {
   B.hlBox?.setVisible(!1);
   if (!D.ghost) {
     B.pin = D.ent.where === "forge" ? B.forge[D.ent.key] : D.ent;
-    R.j.play("click");
+    R.sound.play("click");
     return void renderBag(h);
   }
   D.ghost.destroy();
@@ -4376,14 +4376,14 @@ function dragEnd(h, p) {
 function dropOn(h, src, tgt) {
   const B = h.frBag;
   const sc = B.sc, fr = sc.fr;
-  const fail = (m) => ((B.msg = m), R.j.play("error"));
+  const fail = (m) => ((B.msg = m), R.sound.play("error"));
   // 상자 창: 꺼내기만 (가방으로)
   if (src.where === "chest") {
     const C = B.opts.chest?.contents ?? [], it0 = C[src.key];
     if (!it0 || tgt?.type === "chest") return;
     if (!backToBag(fr, it0, tgt?.type === "bag" ? tgt.key : null)) return fail("가방이 가득 찼습니다");
     C[src.key] = null;
-    return void R.j.play("coin", 0.6);
+    return void R.sound.play("coin", 0.6);
   }
   if (tgt?.type === "chest") return;
   // 감정대: 의뢰 쟁반에 그 전리품만
@@ -4391,10 +4391,10 @@ function dropOn(h, src, tgt) {
   // 판매대 (2026-11-29): 가방 물건만 올린다. 판매대 칸을 밖으로 끌면 내려놓는다
   if (src.where === "sellq") {
     const q = fr.sellQ ?? [], e = q[src.key];
-    if (tgt?.type === "sellq") return void ((q[src.key] = q[tgt.key] ?? null), (q[tgt.key] = e), R.j.play("click"));
+    if (tgt?.type === "sellq") return void ((q[src.key] = q[tgt.key] ?? null), (q[tgt.key] = e), R.sound.play("click"));
     if (!backToBag(fr, e?.item, tgt?.type === "bag" ? tgt.key : null)) return fail("가방이 가득 찼습니다");
     q[src.key] = null;
-    return void R.j.play("click");
+    return void R.sound.play("click");
   }
   if (tgt?.type === "sellq") {
     if (!B.opts.sell) return;
@@ -4405,13 +4405,13 @@ function dropOn(h, src, tgt) {
     takeOut(fr, src);
     if (q[tgt.key] && !backToBag(fr, q[tgt.key].item, src.key)) return void (backToBag(fr, it0, src.key), fail("가방이 가득 찼습니다"));
     q[tgt.key] = held(it0);
-    return void R.j.play("buy");
+    return void R.sound.play("buy");
   }
   if (src.where === "forge") {
     const e = B.forge[src.key];
     if (tgt?.type === "forge") {
       if (!canDrop(B, e?.item, src, tgt) || (B.forge[tgt.key] && !canDrop(B, B.forge[tgt.key].item, src, { type: "forge", key: src.key }))) return fail("그 칸에는 놓을 수 없습니다");
-      return void ((B.forge[src.key] = B.forge[tgt.key]), (B.forge[tgt.key] = e), R.j.play("click"));
+      return void ((B.forge[src.key] = B.forge[tgt.key]), (B.forge[tgt.key] = e), R.sound.play("click"));
     }
     // 장비 칸으로 바로 끼우기
     if (tgt?.type === "eq" && e?.item && slotFits(tgt.key, e.item) && IT.canEquip(e.item)) {
@@ -4423,7 +4423,7 @@ function dropOn(h, src, tgt) {
     }
     if (!backToBag(fr, e?.item, tgt?.type === "bag" ? tgt.key : null)) return fail("가방이 가득 찼습니다");
     B.forge[src.key] = null;
-    return void R.j.play("click");
+    return void R.sound.play("click");
   }
   if (!tgt) return;
   const it = entItem(fr, src);
@@ -4440,7 +4440,7 @@ function dropOn(h, src, tgt) {
     B.forge[tgt.key] = held(it);
     B.msg = "";
     src.where === "eq" && applyLoadout(sc);
-    return void R.j.play("buy");
+    return void R.sound.play("buy");
   }
   const changed = () => ((B.pin = null), applyLoadout(sc), SND.ui("equip", "buy"));
   if (tgt.type === "stash") {
@@ -4542,7 +4542,7 @@ function dropOn(h, src, tgt) {
     B.forge = [null, null, null, null];
     B.pin = null;
     applyLoadout(sc);
-    R.j.play("coin");
+    R.sound.play("coin");
   }
 }
 // 물건 값은 한 가지 (2026-12-01): 설명창 · 상자 · 창고 · 판매소가 모두 sellValue를 쓴다 (예전엔 설명창만 거리로 따로 셈했다)
@@ -4560,8 +4560,8 @@ function quickAction(h, e, toForge) {
     if (LT.isPouch(it0) && (e.where === "bag" || e.where === "stash")) {
       const g = LT.lootValue(it0), sc0 = B.sc;
       takeOut(fr, e);
-      sc0.run ? (sc0.run.gold += g) : ((R.it.data.gold = (R.it.data.gold ?? 0) + g), R.it.write());
-      R.j.play("coinBig");
+      sc0.run ? (sc0.run.gold += g) : ((R.save.data.gold = (R.save.data.gold ?? 0) + g), R.save.write());
+      R.sound.play("coinBig");
       const p0 = sc0.player;
       p0 && sc0.fx?.text?.(p0.cx, p0.body.y - 34, `+${g}G`, "#ffe08a");
       B.opts.hub && hubSync(sc0);
@@ -4579,14 +4579,14 @@ function quickAction(h, e, toForge) {
     else {
       let j = q.findIndex((x) => !x);
       j < 0 && (j = q.length);
-      if (j >= SELL_N) return void ((B.msg = "판매대가 가득 찼습니다"), R.j.play("error"), renderBag(h));
+      if (j >= SELL_N) return void ((B.msg = "판매대가 가득 찼습니다"), R.sound.play("error"), renderBag(h));
       dropOn(h, e, { type: "sellq", key: j });
     }
     return void renderBag(h);
   }
   if (e.where === "out") {
     const i = bagSlots(fr).indexOf(null);
-    i < 0 ? ((B.msg = "가방이 가득 찼습니다"), R.j.play("error")) : dropOn(h, e, { type: "bag", key: i });
+    i < 0 ? ((B.msg = "가방이 가득 찼습니다"), R.sound.play("error")) : dropOn(h, e, { type: "bag", key: i });
     return void renderBag(h);
   }
   const it = entItem(fr, e);
@@ -4595,12 +4595,12 @@ function quickAction(h, e, toForge) {
     dropOn(h, e, { type: "forge", key: 3 });
     return void renderBag(h);
   }
-  if (isStone(it) && !fr.stash) return void R.j.play("error");
+  if (isStone(it) && !fr.stash) return void R.sound.play("error");
   if ((toForge || it.kind === "rune") && !isStone(it)) {
-    if (!B.opts.fuse) return void R.j.play("error");
+    if (!B.opts.fuse) return void R.sound.play("error");
     {
       const j = B.forge.slice(0, B.opts.legend ? 3 : 2).indexOf(null);
-      if (j < 0) return void ((B.msg = "융합대가 가득 찼습니다"), R.j.play("error"), renderBag(h));
+      if (j < 0) return void ((B.msg = "융합대가 가득 찼습니다"), R.sound.play("error"), renderBag(h));
       dropOn(h, e, { type: "forge", key: j });
     }
     return void renderBag(h);
@@ -4608,14 +4608,14 @@ function quickAction(h, e, toForge) {
   if (fr.stash && (e.where === "stash" || e.where === "bag")) {
     if (e.where === "stash") {
       const i = bagSlots(fr).indexOf(null);
-      if (i < 0) return void ((B.msg = "가방이 가득 찼습니다"), R.j.play("error"), renderBag(h));
+      if (i < 0) return void ((B.msg = "가방이 가득 찼습니다"), R.sound.play("error"), renderBag(h));
       dropOn(h, e, { type: "bag", key: i });
     } else dropOn(h, e, { type: "stash", key: 0 });
     return void renderBag(h);
   }
   if (e.where === "eq") {
     const i = bagSlots(fr).indexOf(null);
-    if (i < 0) return void ((B.msg = "가방이 가득 찼습니다"), R.j.play("error"), renderBag(h));
+    if (i < 0) return void ((B.msg = "가방이 가득 찼습니다"), R.sound.play("error"), renderBag(h));
     dropOn(h, e, { type: "bag", key: i });
   } else {
     let k = it.kind === "weapon" ? "weapon" : it.kind === "armor" ? "armor" : null;
@@ -4659,14 +4659,14 @@ function renderBag(h) {
   B.hits = [];
   const sc = B.sc, fr = sc.fr;
   pullWaiting(sc);
-  const { ct, Be } = R;
-  const ADD = R.zt.BlendModes.ADD;
+  const { mkText, mkButton } = R;
+  const ADD = R.Phaser.BlendModes.ADD;
   const add = (o) => (B.objs.push(o), o);
-  const txt = (x, y, t, st, col, o = {}) => add(ct(h, x, y, t, st, col, o).setDepth(95));
+  const txt = (x, y, t, st, col, o = {}) => add(mkText(h, x, y, t, st, col, o).setDepth(95));
   const lt = (x, y, t, st = "small", col = LIGHT) => txt(x, y, t, st, col, { stroke: "#140a04", strokeThickness: 3 });
   INV.makeInvArt(h);
   h.input.mouse?.disableContextMenu();
-  const W = R.ot, Hh = R.xt;
+  const W = R.GAME_W, Hh = R.GAME_H;
   // 화면 전체를 덮지 않는다: 왼쪽 장비 · 오른쪽 가방, 가운데는 게임 (알비온식, 2026-11-28)
   const res = forgeResult(B);
   const inForge = (e) => B.forge.some((f) => sameEnt(f, e));
@@ -4694,9 +4694,9 @@ function renderBag(h) {
       const sold = e.where === "bag" && (fr.sellQ ?? []).some((q) => sameEnt(q, e));
       const dim = (D && sameEnt(D.ent, e)) || (e.where !== "forge" && inForge(e)) || sold;
       add(h.add.image(x, y, albIcon(sc, it)).setDepth(94).setAlpha(dim ? 0.3 : 1));
-      sold && add(ct(h, x, y, "판매", "tiny", "#ffe08a", ALB.darkStyle).setOrigin(0.5).setDepth(95));
+      sold && add(mkText(h, x, y, "판매", "tiny", "#ffe08a", ALB.darkStyle).setOrigin(0.5).setDepth(95));
       for (const o of albBadges(h, x, y, it, e)) add(o.setAlpha(dim ? 0.35 : 1));
-      e.where !== "forge" && inForge(e) && add(ct(h, x, y, "융합", "tiny", "#ffc070", ALB.darkStyle).setOrigin(0.5).setDepth(95));
+      e.where !== "forge" && inForge(e) && add(mkText(h, x, y, "융합", "tiny", "#ffc070", ALB.darkStyle).setOrigin(0.5).setDepth(95));
     } else if (it) {
       const dim = (D && sameEnt(D.ent, e)) || (e.where !== "forge" && inForge(e));
       it.tier >= 1 && add(h.add.image(x, y, "vx_glow").setTint(rarityColor(it)).setBlendMode(ADD).setDepth(93).setScale(0.55 + it.tier * 0.1).setAlpha(0.5));
@@ -4710,7 +4710,7 @@ function renderBag(h) {
   // 알비온식 가방 (2026-11-28 2차 시안): 창고 화면은 승인 전까지 예전 그림
   return void albBag(h, B, add, slotBox, res, D);
   B.alb = 0;
-  const close = Be(h, W - 30, 6, 24, 18, "✕", () => closeBag(h), { small: !0, depth: 97 });
+  const close = mkButton(h, W - 30, 6, 24, 18, "✕", () => closeBag(h), { small: !0, depth: 97 });
   B.objs.push(...close.container);
   if (B.opts.stash) drawStash(h, B, add, lt, slotBox);
   else {
@@ -4722,7 +4722,7 @@ function renderBag(h) {
   add(UK.frame(h, AX, AY, AW, AH, { fill: !1, depth: 92.5 }));
   lt(AX + 12, AY + 6, "장 비", "small");
   // 능력치 종이 켜고 끄기
-  const sb = Be(h, AX + AW - 58, AY + 5, 50, 16, B.showStats ? "능력치 ▲" : "능력치", () => ((B.showStats = !B.showStats), R.j.play("click"), renderBag(h)), { small: !0, depth: 97, style: B.showStats ? "green" : void 0 });
+  const sb = mkButton(h, AX + AW - 58, AY + 5, 50, 16, B.showStats ? "능력치 ▲" : "능력치", () => ((B.showStats = !B.showStats), R.sound.play("click"), renderBag(h)), { small: !0, depth: 97, style: B.showStats ? "green" : void 0 });
   B.objs.push(...sb.container);
   const cx = AX + AW / 2, footY = AY + 236;
   add(h.add.image(cx, footY - 60, "vx_glow").setTint(0xffc070).setBlendMode(ADD).setScale(3.2).setAlpha(0.3).setDepth(91));
@@ -4809,7 +4809,7 @@ function renderBag(h) {
   lt(FX + FW / 2, aty + 19, fmsg, "tiny", res?.err ? "#ff8a7a" : ok ? rarCss(res.item) : LIGHT2, { wordWrap: { width: FW - 8, useAdvancedWrap: !0 } }).setOrigin(0.5, 0);
   B.altar = { x: rx, y: aty };
   if (ok) {
-    const b = Be(h, FX + FW / 2 - 50, FY + FH - 20, 100, 17, cost ? `망치질 · 융합석 ${cost}` : "망치질!", () => {
+    const b = mkButton(h, FX + FW / 2 - 50, FY + FH - 20, 100, 17, cost ? `망치질 · 융합석 ${cost}` : "망치질!", () => {
       B.sel = B.forge.filter(Boolean).map((e) => ({ ...e, item: entItem(fr, e) }));
       B.forge = [null, null, null, null];
       B.hover = null;
@@ -4831,8 +4831,8 @@ const APRI = "#e2bf98", APRI2 = "#a89a8a";
 function darkHead(h, add, o, d) {
   ALB.makeArt(h);
   add(h.add.image(o.x, o.y, ALB.darkPanelKey(h, o.w, o.h)).setOrigin(0).setDepth(d));
-  add(R.ct(h, o.x + 14, o.y + 10, o.title, "body", APRI, ALB.darkStyle).setDepth(d + 1));
-  o.sub && add(R.ct(h, o.x + o.w - (o.subR ?? 14), o.y + 13, o.sub, "tiny", APRI2, ALB.darkStyle).setOrigin(1, 0).setDepth(d + 1));
+  add(R.mkText(h, o.x + 14, o.y + 10, o.title, "body", APRI, ALB.darkStyle).setDepth(d + 1));
+  o.sub && add(R.mkText(h, o.x + o.w - (o.subR ?? 14), o.y + 13, o.sub, "tiny", APRI2, ALB.darkStyle).setOrigin(1, 0).setDepth(d + 1));
   add(h.add.rectangle(o.x + 10, o.y + 28, o.w - 20, 1, 0x060607).setOrigin(0).setDepth(d + 1));
   add(h.add.rectangle(o.x + 10, o.y + 29, o.w - 20, 1, 0x4a4440).setOrigin(0).setDepth(d + 1));
 }
@@ -4840,9 +4840,9 @@ function darkHead(h, add, o, d) {
 function darkPill(h, add, x, y, w, label, fn, o = {}) {
   const hh = o.h ?? 17, st = o.style ?? "navy", d = o.depth ?? 92;
   const bg = add(h.add.image(x, y, ALB.pillKey(h, w, hh, st)).setOrigin(0).setDepth(d).setInteractive({ useHandCursor: !0 }));
-  const t = add(R.ct(h, x + w / 2, y + Math.floor(hh / 2) - (o.font === "small" ? 6 : 4), label, o.font ?? "tiny", st === "red" ? "#ffe27a" : ALB.C.gold, ALB.darkStyle).setOrigin(0.5, 0).setDepth(d + 0.5));
-  const al = add(R.ct(h, x - 9, y + Math.floor(hh / 2) - 4, "▶", "tiny", "#f0c860", ALB.darkStyle).setDepth(d + 0.5).setVisible(!1));
-  const ar = add(R.ct(h, x + w + 3, y + Math.floor(hh / 2) - 4, "◀", "tiny", "#f0c860", ALB.darkStyle).setDepth(d + 0.5).setVisible(!1));
+  const t = add(R.mkText(h, x + w / 2, y + Math.floor(hh / 2) - (o.font === "small" ? 6 : 4), label, o.font ?? "tiny", st === "red" ? "#ffe27a" : ALB.C.gold, ALB.darkStyle).setOrigin(0.5, 0).setDepth(d + 0.5));
+  const al = add(R.mkText(h, x - 9, y + Math.floor(hh / 2) - 4, "▶", "tiny", "#f0c860", ALB.darkStyle).setDepth(d + 0.5).setVisible(!1));
+  const ar = add(R.mkText(h, x + w + 3, y + Math.floor(hh / 2) - 4, "◀", "tiny", "#f0c860", ALB.darkStyle).setDepth(d + 0.5).setVisible(!1));
   let sel = !1, hov = !1;
   const upd = () => bg.setTexture(ALB.pillKey(h, w, hh, st, sel || hov ? 1 : 0));
   bg.on("pointerover", () => ((hov = !0), upd()));
@@ -4861,11 +4861,11 @@ function darkRow(h, add, x, y, w, text, fn, d = 92) {
   add = (o) => (objs.push(o), (o._y0 = o.y), add0(o));
   const band = add(h.add.rectangle(x - 4, y - 2, w + 8, 16, 0xffffff, 0.001).setOrigin(0).setDepth(d - 0.2).setInteractive({ useHandCursor: !0 }));
   const hl = add(h.add.rectangle(x - 4, y - 2, w + 8, 16, 0xf0c860, 0.08).setOrigin(0).setDepth(d - 0.1).setStrokeStyle(1, 0x8a7040, 0.6).setVisible(!1));
-  const lt = add(R.ct(h, x, y + 1, a, "tiny", APRI, ALB.darkStyle).setDepth(d + 0.5));
+  const lt = add(R.mkText(h, x, y + 1, a, "tiny", APRI, ALB.darkStyle).setDepth(d + 0.5));
   const on = (v) => v === "켜짐" || /%$/.test(v) && v !== "0%";
   const pw = 52, px = x + w - pw;
   const pill = add(h.add.image(px, y - 1, ALB.pillKey(h, pw, 13, on(b) ? "navy" : "off")).setOrigin(0).setDepth(d));
-  const vt = add(R.ct(h, px + pw / 2, y + 1, b, "tiny", on(b) ? ALB.C.gold : "#9a9a9e", ALB.darkStyle).setOrigin(0.5, 0).setDepth(d + 0.5));
+  const vt = add(R.mkText(h, px + pw / 2, y + 1, b, "tiny", on(b) ? ALB.C.gold : "#9a9a9e", ALB.darkStyle).setOrigin(0.5, 0).setDepth(d + 0.5));
   band.on("pointerdown", () => fn());
   band.on("pointerover", () => hl.setVisible(!0));
   band.on("pointerout", () => sel || hl.setVisible(!1));
@@ -4887,7 +4887,7 @@ function darkRow(h, add, x, y, w, text, fn, d = 92) {
 // 탐험 중 일시정지 (HUD 장면 h · view: main / settings) — 단추는 h.addModalBtn 으로 키보드 선택에 붙는다
 export function pauseUI(h, view, L) {
   const add = (o) => (h.modal.push(o), o);
-  const W = R.ot, Hh = R.xt, run = h.run;
+  const W = R.GAME_W, Hh = R.GAME_H, run = h.run;
   const set = view === "settings", NR = set ? L.filter((e) => !e.back).length : 0, VR = Math.min(NR, 8);
   const PW = set ? 256 : 236, PH = set ? 30 + (VR + 1) * 18 + 26 : 170;
   const px = Math.round((W - PW) / 2), py = Math.round((Hh - PH) / 2);
@@ -4897,14 +4897,14 @@ export function pauseUI(h, view, L) {
   let y = py + 36;
   if (!set) {
     // 이번 탐험 요약 (어두운 홈)
-    const fr = run?.fr, gold = run ? goldHave(run) : Math.floor(R.it.data.gold ?? 0);
+    const fr = run?.fr, gold = run ? goldHave(run) : Math.floor(R.save.data.gold ?? 0);
     add(h.add.rectangle(px + 12, y, PW - 24, 28, 0x060607, 0.55).setOrigin(0).setDepth(91.5).setStrokeStyle(1, 0x3d3331));
     const cells = [["처치", `${run?.run?.kills ?? 0}`], ["골드", `${gold.toLocaleString()}`], ["가방", `${fr?.bag?.length ?? 0}/${fr?.bagMax ?? 50}`], ["융합석", `${stoneCount(fr)}`]];
     const cw = (PW - 24) / cells.length;
     cells.forEach(([a, b], i) => {
       const cx = px + 12 + i * cw + cw / 2;
-      add(R.ct(h, cx, y + 3, a, "tiny", APRI2, ALB.darkStyle).setOrigin(0.5, 0).setDepth(92));
-      add(R.ct(h, cx, y + 14, b, "tiny", "#f4e6d0", ALB.darkStyle).setOrigin(0.5, 0).setDepth(92));
+      add(R.mkText(h, cx, y + 3, a, "tiny", APRI2, ALB.darkStyle).setOrigin(0.5, 0).setDepth(92));
+      add(R.mkText(h, cx, y + 14, b, "tiny", "#f4e6d0", ALB.darkStyle).setOrigin(0.5, 0).setDepth(92));
       i && add(h.add.rectangle(px + 12 + i * cw, y + 4, 1, 20, 0x3d3331).setOrigin(0).setDepth(92));
     });
     y += 36;
@@ -4958,7 +4958,7 @@ function setBar(h, add, x, y, hh, n, VR, s, go, d) {
 const KEYS = [["이동", "A · D"], ["점프 (2단)", "Space · W"], ["대시", "Shift"], ["막기", "S · ↓"], ["발판 내려가기", "S + Space"], ["공격 (누르면 모으기)", "좌클릭"], ["특수 동작", "우클릭"], ["기술 · 마법", "Q · E · R"], ["상호작용 · 줍기", "F"], ["가방", "Tab"], ["지도", "M"], ["운명 보드", "V"], ["귀환", "B"], ["메뉴", "Esc"]];
 export function settingsBuild(P) {
   const h = P.scene, add = (o) => (o.setScrollFactor(0), P.objs.push(o), o);
-  const W = R.ot, Hh = R.xt, PW = 420, PH = 280, px = Math.round((W - PW) / 2), py = Math.round((Hh - PH) / 2);
+  const W = R.GAME_W, Hh = R.GAME_H, PW = 420, PH = 280, px = Math.round((W - PW) / 2), py = Math.round((Hh - PH) / 2);
   darkHead(h, add, { x: px, y: py, w: PW, h: PH, title: "설정" }, 202);
   // 닫기
   const cl = add(h.add.image(px + PW - 18, py + 8, "alb_close").setOrigin(0).setDepth(206).setInteractive({ useHandCursor: !0 }));
@@ -4997,8 +4997,8 @@ export function settingsBuild(P) {
   KEYS.forEach(([a, b], k) => {
     const y = py + 40 + k * 16;
     k % 2 || add(h.add.rectangle(rx - 2, y - 1, rw + 4, 15, 0xffffff, 0.035).setOrigin(0).setDepth(203));
-    add(R.ct(h, rx + 2, y + 2, a, "tiny", APRI, ALB.darkStyle).setDepth(205));
-    const kt = R.ct(h, rx + rw - 6, y + 2, b, "tiny", "#f4e6d0", ALB.darkStyle).setOrigin(1, 0).setDepth(206);
+    add(R.mkText(h, rx + 2, y + 2, a, "tiny", APRI, ALB.darkStyle).setDepth(205));
+    const kt = R.mkText(h, rx + rw - 6, y + 2, b, "tiny", "#f4e6d0", ALB.darkStyle).setOrigin(1, 0).setDepth(206);
     add(h.add.rectangle(rx + rw - kt.width - 10, y, kt.width + 8, 12, 0x060607, 0.7).setOrigin(0).setDepth(205).setStrokeStyle(1, 0x5a5048));
     add(kt);
   });
@@ -5010,7 +5010,7 @@ export function settingsBuild(P) {
 const badgeAt = (h, x, y, key) => h.add.image(Math.round(x) - 5, Math.round(y) - 5, key).setOrigin(0);
 function albBadges(h, x, y, it) {
   const o = ALB.SLOT / 2 - 5, out = [];
-  if (stackable(it)) return [R.ct(h, x + o + 3, y + o - 6, `${it.count ?? 1}`, "tiny", "#f4ecd8", { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(1, 0).setDepth(94.7)];
+  if (stackable(it)) return [R.mkText(h, x + o + 3, y + o - 6, `${it.count ?? 1}`, "tiny", "#f4ecd8", { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(1, 0).setDepth(94.7)];
   out.push(badgeAt(h, x - o, y - o, `alb_badge_tier_${IT.gradeOf(it)}`).setDepth(94.6));
   const rar = IT.RARITY_OF(it);
   return out;
@@ -5018,18 +5018,18 @@ function albBadges(h, x, y, it) {
 function albBtn(h, add, x, y, w, label, cb, o = {}) {
   const hh = o.h ?? 13, st = o.style ?? "navy", dp = o.depth ?? 96;
   const bg = add(h.add.image(x, y, ALB.pillKey(h, w, hh, st)).setOrigin(0).setDepth(dp).setInteractive({ useHandCursor: !0 }));
-  add(R.ct(h, x + w / 2, y + Math.floor(hh / 2) - 4, label, "tiny", st === "red" ? "#ffe27a" : st === "paper" ? ALB.C.ink : ALB.C.gold, st === "paper" ? ALB.inkStyle : ALB.darkStyle).setOrigin(0.5, 0).setDepth(dp + 0.5));
+  add(R.mkText(h, x + w / 2, y + Math.floor(hh / 2) - 4, label, "tiny", st === "red" ? "#ffe27a" : st === "paper" ? ALB.C.ink : ALB.C.gold, st === "paper" ? ALB.inkStyle : ALB.darkStyle).setOrigin(0.5, 0).setDepth(dp + 0.5));
   bg.on("pointerover", () => bg.setTexture(ALB.pillKey(h, w, hh, st, 1)));
   bg.on("pointerout", () => bg.setTexture(ALB.pillKey(h, w, hh, st, 0)));
   bg.on("pointerdown", () => cb());
   return bg;
 }
 function albBag(h, B, add, slotBox, res, D) {
-  const sc = B.sc, fr = sc.fr, { ct } = R;
+  const sc = B.sc, fr = sc.fr, { mkText } = R;
   ALB.makeArt(h);
   B.alb = 1;
-  const W = R.ot, Hh = R.xt;
-  const ink = (x, y, s, st = "tiny", col = ALB.C.ink, o = {}) => add(ct(h, x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(95));
+  const W = R.GAME_W, Hh = R.GAME_H;
+  const ink = (x, y, s, st = "tiny", col = ALB.C.ink, o = {}) => add(mkText(h, x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(95));
   const WW = 176, WH = Hh - 16, WX = W - WW - 6, WY = 8;
   B.albWin = { WX, WY, WW, WH };
   // 뒤에 겹친 종이 한 장 + 본 종이
@@ -5076,10 +5076,10 @@ function albBag(h, B, add, slotBox, res, D) {
     const P = bagSlots(fr);
     const items = P.filter(Boolean).sort((a, b) => (KO[a.kind] ?? 9) - (KO[b.kind] ?? 9) || (RAR[IT.RARITY_OF(b)] ?? 0) - (RAR[IT.RARITY_OF(a)] ?? 0) || IT.gradeOf(b) - IT.gradeOf(a));
     for (let i = 0; i < P.length; i++) P[i] = items[i] ?? null;
-    R.j.play("click");
+    R.sound.play("click");
     renderBag(h);
   });
-  albBtn(h, add, WX + WW - 48, r1 - 6, 38, B.showStats ? "능력치▲" : "능력치", () => ((B.showStats = !B.showStats), R.j.play("click"), renderBag(h)), { style: B.showStats ? "paper" : "navy" });
+  albBtn(h, add, WX + WW - 48, r1 - 6, 38, B.showStats ? "능력치▲" : "능력치", () => ((B.showStats = !B.showStats), R.sound.play("click"), renderBag(h)), { style: B.showStats ? "paper" : "navy" });
   // ── 용량 게이지 (오른쪽에 정렬 단추 자리를 둔다) ──
   ink(WX + 66, gy - 1, `${fr.bag.length} / ${fr.bagMax}`, "tiny", ALB.C.ink).setOrigin(0.5, 0);
   add(h.add.image(WX + 10, gy + 9, ALB.gaugeKey(h, 112, fr.bag.length / fr.bagMax)).setOrigin(0).setDepth(93));
@@ -5098,7 +5098,7 @@ function albBag(h, B, add, slotBox, res, D) {
   const dn = add(h.add.image(sx - 1, sy0 + sh - 6, "alb_arr_dn").setOrigin(0).setDepth(94).setInteractive({ useHandCursor: !0 }));
   const scr = (d) => {
     const s = Math.max(0, Math.min(rows - VR, B.scroll + d));
-    s !== B.scroll && ((B.scroll = s), R.j.play("click"), renderBag(h));
+    s !== B.scroll && ((B.scroll = s), R.sound.play("click"), renderBag(h));
   };
   up.on("pointerdown", () => scr(-1));
   dn.on("pointerdown", () => scr(1));
@@ -5132,7 +5132,7 @@ function albBag(h, B, add, slotBox, res, D) {
   // ── 알림 (아래 가운데 짙은 작은 판) ──
   if (B.msg) {
     const mx = Math.round(B.albStashX ? (B.albStashX + WX) / 2 : B.opts.fuse || B.opts.sell || B.opts.appraise ? (4 + FZW + WX) / 2 : (WX - 8) / 2); // 융합로가 열려 있으면 융합로와 가방 사이
-    const t = ct(h, mx, Hh - 22, B.msg, "tiny", "#e8d0b0", ALB.darkStyle).setOrigin(0.5, 0).setDepth(97);
+    const t = mkText(h, mx, Hh - 22, B.msg, "tiny", "#e8d0b0", ALB.darkStyle).setOrigin(0.5, 0).setDepth(97);
     const pw = Math.ceil(t.width) + 14;
     add(h.add.rectangle(Math.round(mx - pw / 2), Hh - 26, pw, 16, 0x141318, 0.86).setOrigin(0).setStrokeStyle(1, 0x3d3331).setDepth(96.5));
     add(t);
@@ -5148,15 +5148,15 @@ function albBag(h, B, add, slotBox, res, D) {
 //   풀무를 누르면 불이 확 일어난다. 융합: 재료가 홈을 따라 불로 → 융합석이 녹고 → 망치질 세 번 → 결과물이 솟아오른다
 const FZW = 276;
 function albAltar(h, B, add, slotBox, res, WX, bottom) {
-  const sc = B.sc, fr = sc.fr, { ct } = R;
-  const ADD = R.zt.BlendModes.ADD;
-  const AX = 4, AY = 8, AW = FZW, AH = R.xt - 16;
+  const sc = B.sc, fr = sc.fr, { mkText } = R;
+  const ADD = R.Phaser.BlendModes.ADD;
+  const AX = 4, AY = 8, AW = FZW, AH = R.GAME_H - 16;
   const WLX = AX + 4, WLY = AY + 22; // 벽 그림 왼쪽 위
   const P = (p) => [WLX + p[0], WLY + p[1]];
-  B.albAltarTop = R.xt;
+  B.albAltarTop = R.GAME_H;
   add(h.add.image(AX, AY, ALB.darkPanelKey(h, AW, AH, 13)).setOrigin(0).setDepth(90.5));
   add(h.add.zone(AX, AY, AW, AH).setOrigin(0).setInteractive().setDepth(90.6));
-  const dark = (x, y, s, col = "#e8c890", o = {}, st = "tiny") => add(ct(h, x, y, s, st, col, { ...ALB.darkStyle, ...o }).setDepth(95));
+  const dark = (x, y, s, col = "#e8c890", o = {}, st = "tiny") => add(mkText(h, x, y, s, st, col, { ...ALB.darkStyle, ...o }).setDepth(95));
   const ok = res && !res.err;
   const stIt = entItem(fr, B.forge[3]);
   // 다 된 물건이 결과 자리에 놓여 있으면, 꺼내 가거나 재료로 다시 올릴 때까지 새 융합은 못 한다
@@ -5248,7 +5248,7 @@ function albAltar(h, B, add, slotBox, res, WX, bottom) {
   // ── 결과 정보판 (칸 테두리 없이 아이콘만) ──
   const IX = AX + 4, IY = WLY + FZ2.FH + 4, IW = AW - 8, IH = AY + AH - 4 - IY;
   add(h.add.image(IX, IY, ALB.parchKey(h, IW, IH, { seed: 41, tone: -0.04 })).setOrigin(0).setDepth(92));
-  const ink = (x, y, s, col = ALB.C.ink, st = "tiny", o = {}) => add(ct(h, x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(95));
+  const ink = (x, y, s, col = ALB.C.ink, st = "tiny", o = {}) => add(mkText(h, x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(95));
   const SX = IX + 22, SY = IY + 22;
   // 정보판: 새 조합 미리보기, 없으면 결과 자리에 놓인 다 된 물건
   const shown = ok && !outHere ? res.item : outHere ? fr.fzOut : null, full = outHere || lit;
@@ -5268,12 +5268,12 @@ function tapAnvil(h, B) {
   const ham = B.fzHammer;
   if (!ham?.active) return;
   h.tweens.killTweensOf(ham);
-  h.tweens.add({ targets: ham, angle: -30, duration: 90, yoyo: !0, onComplete: () => R.j.play("thud", 0.3) });
+  h.tweens.add({ targets: ham, angle: -30, duration: 90, yoyo: !0, onComplete: () => R.sound.play("thud", 0.3) });
 }
 // 망치질 한 번: 내리쳐 불티 · 쇠 울림 · 불이 더 달아오름. 세 번째에 재료가 불 속으로 → 완성
 function strikeAnvil(h, B, res, st, legend) {
   B.fzBusy = 1;
-  const ADD = R.zt.BlendModes.ADD, sc = B.sc, fr = sc.fr, ham = B.fzHammer, n = (B.fzHits ?? 0) + 1;
+  const ADD = R.Phaser.BlendModes.ADD, sc = B.sc, fr = sc.fr, ham = B.fzHammer, n = (B.fzHits ?? 0) + 1;
   // 망치 모양은 트윈으로만 (창이 다시 그려져도 타격은 타이머로 이어진다)
   const hx = ham.x + 30, hy = ham.y + 4;
   h.tweens.killTweensOf(ham);
@@ -5284,7 +5284,7 @@ function strikeAnvil(h, B, res, st, legend) {
       const tx = B.altar.x, ty = B.altar.y;
       // 꾸밈 (소리 · 불티 · 흔들림 · 불빛 · 풀무) — 하나가 실패해도 망치질은 이어진다
       try {
-        R.j.play("block", 0.7 + n * 0.15), R.j.play("thud", 0.5 + n * 0.1);
+        R.sound.play("block", 0.7 + n * 0.15), R.sound.play("thud", 0.5 + n * 0.1);
         h.add.particles(hx, hy, "vx_px", { speed: { min: 60, max: 150 + n * 50 }, angle: { min: 190, max: 350 }, gravityY: 400, lifespan: 420, quantity: 8 + n * 6, emitting: !1, tint: legend ? [0xe8f8ff, 0x9ac8ff] : [0xfff0a0, 0xffa040], blendMode: ADD }).setDepth(131).explode(8 + n * 6);
         h.cameras.main.shake(60 + n * 30, 0.002 + n * 0.0012);
         const fl = h.add.image(tx, ty, "vx_glow").setTint(legend ? 0x9ac8ff : 0xffa040).setBlendMode(ADD).setDepth(131).setScale(1.5 + n).setAlpha(0.75);
@@ -5297,9 +5297,9 @@ function strikeAnvil(h, B, res, st, legend) {
         return;
       }
       // 세 번째: 재료 · 융합석이 불 속으로 빨려 들어가고 → 완성
-      const block = h.add.zone(0, 0, R.ot, R.xt).setOrigin(0).setInteractive().setDepth(130), temp = [block];
+      const block = h.add.zone(0, 0, R.GAME_W, R.GAME_H).setOrigin(0).setInteractive().setDepth(130), temp = [block];
       try {
-      R.j.play("explosion", 0.4), R.j.play("magic", 0.6);
+      R.sound.play("explosion", 0.4), R.sound.play("magic", 0.6);
       for (const s of B.slots) {
         if (s.e.where !== "forge" || !s.it || (s.e.key === 3 && (s.it.count ?? 1) > 1)) continue;
         const ic = h.add.image(s.bg.x, s.bg.y, albIcon(sc, s.it)).setDepth(131);
@@ -5338,10 +5338,10 @@ const demandKind = () => DEMAND_KINDS[Math.floor(Date.now() / 86400000) % DEMAND
 const sellValue = (it) => (it ? Math.round(itemPrice(it) * (it.kind === demandKind() ? 1 + DEMAND_BONUS : 1)) : 0);
 // 흥정: 손종을 울릴 때 저울 막대가 수평에 가까울수록 더 받는다 (최대 +20%)
 const HAGGLE_MAX = 0.2, BEAM_SWING = 0.34;
-const yt = (n) => (R.yt ? R.yt(n) : Math.round(n).toLocaleString());
+const yt = (n) => (R.fmtNum ? R.fmtNum(n) : Math.round(n).toLocaleString());
 function albSellWin(h, B, add, slotBox) {
-  const sc = B.sc, fr = sc.fr, { ct } = R, ADD = R.zt.BlendModes.ADD;
-  const AX = 4, AY = 8, AW = FZW, AH = R.xt - 16;
+  const sc = B.sc, fr = sc.fr, { mkText: ct } = R, ADD = R.Phaser.BlendModes.ADD;
+  const AX = 4, AY = 8, AW = FZW, AH = R.GAME_H - 16;
   const WX0 = AX + 4, WY0 = AY + 22, P = (p) => [WX0 + p[0], WY0 + p[1]];
   add(h.add.image(AX, AY, ALB.darkPanelKey(h, AW, AH, 17)).setOrigin(0).setDepth(90.5));
   add(h.add.zone(AX, AY, AW, AH).setOrigin(0).setInteractive().setDepth(90.6));
@@ -5350,7 +5350,7 @@ function albSellWin(h, B, add, slotBox) {
   add(h.add.image(AX + 4, AY + 4, ALB.ironKey(h, AW - 8, 16)).setOrigin(0).setDepth(91));
   dark(AX + 12, AY + 7, "판매소", "#f0d8a8", { stroke: "#140e18", strokeThickness: 1 });
   add(h.add.image(AX + AW - 60, AY + 12, "icon_gold").setDepth(92));
-  dark(AX + AW - 52, AY + 7, yt(Math.floor(R.it.data.gold ?? 0)), "#ffe08a");
+  dark(AX + AW - 52, AY + 7, yt(Math.floor(R.save.data.gold ?? 0)), "#ffe08a");
   const q = (fr.sellQ = fr.sellQ ?? []);
   const items = q.map((e) => entItem(fr, e));
   const n = items.filter(Boolean).length, total = items.reduce((s2, it) => s2 + (it ? sellValue(it) : 0), 0), dem = demandKind();
@@ -5415,13 +5415,13 @@ function albSellWin(h, B, add, slotBox) {
     h.tweens.add({ targets: gl, alpha: 0.5, duration: 600, yoyo: !0, repeat: -1 });
   }
   bell.on("pointerdown", () => {
-    if (!n || B.shBusy) return void (R.j.play("block", 0.3), h.tweens.add({ targets: bell, angle: 8, duration: 70, yoyo: !0 }));
+    if (!n || B.shBusy) return void (R.sound.play("block", 0.3), h.tweens.add({ targets: bell, angle: 8, duration: 70, yoyo: !0 }));
     // 흥정: 지금 막대 기울기로 덤 결정 (수평 = +20%, 끝 = 0%) — 막대는 그 자리에 멈춘다
     h.tweens.killTweensOf(st);
     const acc = Math.max(0, 1 - Math.abs(st.r) / BEAM_SWING);
     const bonus = Math.round(HAGGLE_MAX * acc * acc * 100) / 100;
     const pct = Math.round(bonus * 100);
-    const t = h.add.text ? R.ct(h, sx, by - 18, pct ? `+${pct}%` : "0%", "small", pct >= 15 ? "#9cff8a" : pct >= 5 ? "#ffe08a" : "#c8b49a", { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(0.5, 1).setDepth(132) : null;
+    const t = h.add.text ? R.mkText(h, sx, by - 18, pct ? `+${pct}%` : "0%", "small", pct >= 15 ? "#9cff8a" : pct >= 5 ? "#ffe08a" : "#c8b49a", { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(0.5, 1).setDepth(132) : null;
     t && h.tweens.add({ targets: t, y: t.y - 14, alpha: 0, duration: 1100, delay: 300, onComplete: () => t.destroy() });
     ringSell(h, B, bell, bonus);
   });
@@ -5441,7 +5441,7 @@ function albSellWin(h, B, add, slotBox) {
 //   가방에서 그 전리품을 쟁반에 올리면 감정사가 세어 담는다(의뢰에 쌓인다). 다 차면 쟁반에 밀랍 도장 → 동전
 function guildDeliver(h, src, id) {
   const B = h.frBag, fr = B.sc.fr, q = GU.state(sd()).mine.find((z) => z.id === id), it = entItem(fr, src);
-  const no = (m) => ((B.apSay = m), R.j.play("error"));
+  const no = (m) => ((B.apSay = m), R.sound.play("error"));
   if (!q || src.where !== "bag" || !it) return;
   if (!LT.isLoot(it) || it.lid !== q.lid) return no("“이건 의뢰서에 적힌 물건이 아니군.”");
   if (q.have >= q.n) return no("“이 쟁반은 다 찼네. 도장만 찍으면 돼.”");
@@ -5449,18 +5449,18 @@ function guildDeliver(h, src, id) {
   (it.count ?? 1) > n ? (it.count -= n) : takeOut(fr, src);
   q.have += n;
   B.apSay = q.have >= q.n ? "“수량도 상태도 좋아. 틀림없군.”" : `“${n}개 확인했네. ${q.n - q.have}개 더.”`;
-  R.j.play("buy"), hubSync(B.sc);
+  R.sound.play("buy"), hubSync(B.sc);
 }
 function albAppraiseWin(h, B, add) {
-  const { ct } = R, ADD = R.zt.BlendModes.ADD, g = GU.state(sd()), A = GA.AP;
-  const AX = 4, AY = 8, AW = FZW, AH = R.xt - 16, WX0 = AX + 4, WY0 = AY + 22, P = (p) => [WX0 + p[0], WY0 + p[1]];
+  const { mkText } = R, ADD = R.Phaser.BlendModes.ADD, g = GU.state(sd()), A = GA.AP;
+  const AX = 4, AY = 8, AW = FZW, AH = R.GAME_H - 16, WX0 = AX + 4, WY0 = AY + 22, P = (p) => [WX0 + p[0], WY0 + p[1]];
   add(h.add.image(AX, AY, ALB.darkPanelKey(h, AW, AH, 17)).setOrigin(0).setDepth(90.5));
   add(h.add.zone(AX, AY, AW, AH).setOrigin(0).setInteractive().setDepth(90.6));
-  const dark = (x, y, s, col = "#e8c890", o = {}, st = "tiny") => add(ct(h, x, y, s, st, col, { ...ALB.darkStyle, ...o }).setDepth(95));
+  const dark = (x, y, s, col = "#e8c890", o = {}, st = "tiny") => add(mkText(h, x, y, s, st, col, { ...ALB.darkStyle, ...o }).setDepth(95));
   add(h.add.image(AX + 4, AY + 4, ALB.ironKey(h, AW - 8, 16)).setOrigin(0).setDepth(91));
   dark(AX + 12, AY + 7, "감정대", "#f0d8a8", { stroke: "#140e18", strokeThickness: 1 });
   add(h.add.image(AX + AW - 60, AY + 12, "icon_gold").setDepth(92));
-  dark(AX + AW - 52, AY + 7, yt(Math.floor(R.it.data.gold ?? 0)), "#ffe08a");
+  dark(AX + AW - 52, AY + 7, yt(Math.floor(R.save.data.gold ?? 0)), "#ffe08a");
   add(h.add.image(WX0, WY0, GA.appraiseWallKey(h)).setOrigin(0).setDepth(91));
   const [lx, ly] = P(A.lantern);
   add(h.add.image(lx, ly + 5, SHOP.lanternKey(h)).setOrigin(0.5, 0).setDepth(91.3));
@@ -5498,7 +5498,7 @@ function albAppraiseWin(h, B, add) {
   // 장부 (아래 양피지)
   const IX = AX + 4, IY = WY0 + A.H + 4, IW = AW - 8, IH = AY + AH - 4 - IY;
   add(h.add.image(IX, IY, ALB.parchKey(h, IW, IH, { seed: 47, tone: -0.04 })).setOrigin(0).setDepth(92));
-  const ink = (x, y, s, col = ALB.C.ink, st = "tiny", o = {}) => add(ct(h, x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(95));
+  const ink = (x, y, s, col = ALB.C.ink, st = "tiny", o = {}) => add(mkText(h, x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(95));
   const sayT = ink(IX + 10, IY + 8, B.apSay ?? (list.length ? "“물건부터 보여 주게.”" : "“맡은 납품 의뢰가 없군. 게시판을 보고 오게.”"), ALB.C.ink2, "tiny", { wordWrap: { width: IW - 20, useAdvancedWrap: !0 } });
   (B.apSayT = sayT), (B.apSay0 = sayT.text);
   for (const o of ALB.groove(h, IX + 8, IY + 26, IW - 16, 93)) add(o);
@@ -5511,12 +5511,12 @@ function albAppraiseWin(h, B, add) {
 // 쟁반에 도장: 쾅 → 밀랍 → 물건은 감정사에게, 동전은 이쪽으로
 function stampTray(h, B, q, x, y, st) {
   B.apBusy = 1;
-  const temp = [h.add.zone(0, 0, R.ot, R.xt).setOrigin(0).setInteractive().setDepth(130)];
+  const temp = [h.add.zone(0, 0, R.GAME_W, R.GAME_H).setOrigin(0).setInteractive().setDepth(130)];
   h.tweens.killTweensOf(st);
   st.setDepth(131);
   h.tweens.add({ targets: st, x, y: y - 34, scale: 1.15, duration: 200, ease: "Cubic.easeOut", onComplete: () => h.tweens.add({ targets: st, y: y - 12, scale: 0.9, duration: 75, ease: "Cubic.easeIn" }) });
   h.time.delayedCall(285, () => {
-    R.j.play("thud", 1), R.j.play("block", 0.4), h.cameras.main.shake(80, 0.0025);
+    R.sound.play("thud", 1), R.sound.play("block", 0.4), h.cameras.main.shake(80, 0.0025);
     temp.push(h.add.image(x, y, GA.sealKey(h, 0xa02a1a, 11)).setDepth(130.5));
     for (let k = 0; k < 4; k++) {
       const ic = h.add.image(x - 12 + k * 6, y - 4, LT.lootIcon(h, q.lid)).setDepth(130.8);
@@ -5525,7 +5525,7 @@ function stampTray(h, B, q, x, y, st) {
     }
   });
   h.time.delayedCall(760, () => {
-    R.j.play("coinBig");
+    R.sound.play("coinBig");
     GUI.coins({ h }, B.apMan?.x ?? x, (B.apMan?.y ?? y) - 20, x, y, q.gold);
   });
   h.time.delayedCall(1650, () => {
@@ -5533,27 +5533,27 @@ function stampTray(h, B, q, x, y, st) {
     B.apBusy = 0;
     const g = GU.state(sd()), r = GU.complete(g, q.id);
     if (r) {
-      R.it.data.gold = (R.it.data.gold ?? 0) + r.gold;
+      R.save.data.gold = (R.save.data.gold ?? 0) + r.gold;
       r.next || GF2.rewardKeys(r.q).forEach((k) => { const it = mkItem(k); it && B.sc.fr && (backToBag(B.sc.fr, it) || sd().owned.push(bagKeyOf(sd(), it))); });
       B.apSay = r.next ? "“다음 부탁이 적혀 있군.”" : g.pick ? "“첫 의뢰를 마쳤군. 접수대에 들러 보게.”" : `“${yt(r.gold)} 골드일세. 명성도 ${r.fame} 올랐네.”`;
       B.sc.fr && hubSync(B.sc);
-      R.it.write();
+      R.save.write();
     }
     h.frBag && renderBag(h);
   });
 }
 // 손종을 울려 판다: 딸랑 → 상인이 물건을 받아 가고 → 동전이 가방으로
 function ringSell(h, B, bell, bonus = 0) {
-  const sc = B.sc, fr = sc.fr, q = fr.sellQ ?? [], ADD = R.zt.BlendModes.ADD;
+  const sc = B.sc, fr = sc.fr, q = fr.sellQ ?? [], ADD = R.Phaser.BlendModes.ADD;
   const its = q.map((e) => entItem(fr, e));
-  if (!its.some(Boolean)) return void R.j.play("error");
+  if (!its.some(Boolean)) return void R.sound.play("error");
   B.shBusy = 1;
-  const block = h.add.zone(0, 0, R.ot, R.xt).setOrigin(0).setInteractive().setDepth(130), temp = [block];
+  const block = h.add.zone(0, 0, R.GAME_W, R.GAME_H).setOrigin(0).setInteractive().setDepth(130), temp = [block];
   h.tweens.killTweensOf(bell);
   bell.setAngle(0);
   h.tweens.add({ targets: bell, angle: { from: -22, to: 22 }, duration: 90, yoyo: !0, repeat: 3 });
-  R.j.play("block", 1.2);
-  h.time.delayedCall(140, () => R.j.play("block", 0.8));
+  R.sound.play("block", 1.2);
+  h.time.delayedCall(140, () => R.sound.play("block", 0.8));
   const mer = B.shMer, mx = mer?.x ?? 140, my = (mer?.y ?? 140) - 40;
   // 상인이 끄덕 · 물건을 받아 간다
   h.time.delayedCall(260, () => {
@@ -5568,11 +5568,11 @@ function ringSell(h, B, bell, bonus = 0) {
   });
   // 동전이 상인에게서 가방(오른쪽 위 골드)으로
   h.time.delayedCall(700, () => {
-    R.j.play("coinBig");
+    R.sound.play("coinBig");
     for (let i = 0; i < 18; i++) {
       const c = h.add.image(mx + rnd(-10, 10), my + rnd(-6, 6), "icon_gold").setDepth(131);
       temp.push(c);
-      h.tweens.add({ targets: c, x: R.ot - 160 + rnd(-6, 6), y: 64 + rnd(-4, 4), duration: 420 + i * 18, ease: "Cubic.easeIn", onComplete: () => c.setVisible(!1) });
+      h.tweens.add({ targets: c, x: R.GAME_W - 160 + rnd(-6, 6), y: 64 + rnd(-4, 4), duration: 420 + i * 18, ease: "Cubic.easeIn", onComplete: () => c.setVisible(!1) });
     }
     const fl = h.add.image(mx, my, "vx_glow").setTint(0xffe08a).setBlendMode(ADD).setDepth(131).setScale(2).setAlpha(0.7);
     temp.push(fl);
@@ -5587,14 +5587,14 @@ function ringSell(h, B, bell, bonus = 0) {
 function sellQueued(h, bonus = 0) {
   const B = h.frBag, sc = B.sc, fr = sc.fr, q = fr.sellQ ?? [];
   const items = q.map((e) => entItem(fr, e)).filter(Boolean);
-  if (!items.length) return void R.j.play("error");
+  if (!items.length) return void R.sound.play("error");
   let gold = 0;
   for (const it of items) gold += sellValue(it);
   gold = Math.round(gold * (1 + bonus));
   fr.sellQ = [];
-  R.it.data.gold = (R.it.data.gold ?? 0) + gold;
+  R.save.data.gold = (R.save.data.gold ?? 0) + gold;
   hubSync(sc);
-  R.j.play("coin");
+  R.sound.play("coin");
   const pct = Math.round(bonus * 100);
   B.sellSay = pct >= 15 ? `“허허, 흥정 솜씨가 좋군. ${yt(gold)} 골드 쳐주지.”` : pct >= 5 ? `“좋아, ${yt(gold)} 골드에 사지.”` : `“${items.length > 1 ? `${items.length}개` : items[0].name}, ${yt(gold)} 골드일세.”`;
   renderBag(h);
@@ -5609,10 +5609,10 @@ function pumpBellows(h, B, n = 1) {
     if (!bel.active) return;
     bel.setFrame(seq[k % seq.length]);
     if (seq[k % seq.length] === 3 && k % seq.length === 3) {
-      R.j.play("dash", 0.35);
+      R.sound.play("dash", 0.35);
       const g = B.fzGlow;
       g?.active && h.tweens.add({ targets: g, scale: g.scale * 1.35, alpha: Math.min(1, g.alpha * 1.8), duration: 120, yoyo: !0 });
-      B.altar && h.add.particles(B.altar.x, B.altar.y + 26, "vx_px", { x: { min: -22, max: 22 }, speedY: { min: -140, max: -60 }, speedX: { min: -30, max: 30 }, lifespan: 600, quantity: 14, emitting: !1, tint: [0xffe080, 0xff8a30], blendMode: R.zt.BlendModes.ADD }).setDepth(96).explode(14);
+      B.altar && h.add.particles(B.altar.x, B.altar.y + 26, "vx_px", { x: { min: -22, max: 22 }, speedY: { min: -140, max: -60 }, speedX: { min: -30, max: 30 }, lifespan: 600, quantity: 14, emitting: !1, tint: [0xffe080, 0xff8a30], blendMode: R.Phaser.BlendModes.ADD }).setDepth(96).explode(14);
     }
     if (++k < seq.length * n) h.time.delayedCall(45, step);
   };
@@ -5675,14 +5675,14 @@ export function drawInfoRows(t, rows, x, y, w, labCol, valCol, lw = 44) {
 }
 // 상세창: 아이템 (철틀 종이) / 능력치 (종이 한 장)
 function albDetail(h) {
-  const B = h.frBag, sc = B.sc, fr = sc.fr, { ct } = R;
+  const B = h.frBag, sc = B.sc, fr = sc.fr, { mkText } = R;
   const it = B.hover?.it;
   if (!it && !(fr.sp > 0) && !B.showStats) return;
   const add = (o) => (B.det.push(o), o);
   const { WX, WY } = B.albWin;
   const DW = 172, DX = WX - 4 - DW, DY = WY + 4;
-  const t = (x, y, s, st, col, o = {}) => add(ct(h, x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(95));
-  const maxBottom = (B.albAltarTop ?? R.xt) - 4;
+  const t = (x, y, s, st, col, o = {}) => add(mkText(h, x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(95));
+  const maxBottom = (B.albAltarTop ?? R.GAME_H) - 4;
   if (!it) {
     // 능력치 종이 (알비온 '세부 정보'처럼 가방 옆에 한 장 더)
     const p = sc.player, DH = 30 + ATTR.length * 20 + 8;
@@ -5699,7 +5699,7 @@ function albDetail(h) {
       t(DX + 48, y + 1, fx(fr.attr[k]), "tiny", ALB.C.label, { wordWrap: { width: DW - 56 - (fr.sp > 0 ? 22 : 0), useAdvancedWrap: !0 } });
       if (fr.sp > 0) {
         const bg = add(h.add.image(DX + DW - 22, y, ALB.pillKey(h, 14, 13, "navy")).setOrigin(0).setDepth(96).setInteractive({ useHandCursor: !0 }));
-        add(ct(h, DX + DW - 15, y + 2, "+", "tiny", ALB.C.gold).setOrigin(0.5, 0).setDepth(96.5));
+        add(mkText(h, DX + DW - 15, y + 2, "+", "tiny", ALB.C.gold).setOrigin(0.5, 0).setDepth(96.5));
         bg.on("pointerdown", () => addAttr(h, k, 1));
       }
     });
@@ -5736,10 +5736,10 @@ function albDetail(h) {
 //   화면 왼쪽 끝 (가방은 오른쪽 끝, 상세창은 그 사이 · 2026-11-28 요청)
 //   머리(상자 문장·제목·개수) → 종류 알약 탭 → 창고 가치 → 칸 6열×7줄 + 스크롤 → 전부 넣기·같은 것 넣기·정렬
 function albStash(h, B, add, slotBox, WX, D) {
-  const sc = B.sc, fr = sc.fr, { ct } = R;
-  const ink = (x, y, s, st = "tiny", col = ALB.C.ink, o = {}) => add(ct(h, x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(95));
+  const sc = B.sc, fr = sc.fr, { mkText } = R;
+  const ink = (x, y, s, st = "tiny", col = ALB.C.ink, o = {}) => add(mkText(h, x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(95));
   const COLS = 6, VR = 7, P = 31;
-  const SW = COLS * P - 3 + 30, SH = R.xt - 16, SX = 6, SY = 8;
+  const SW = COLS * P - 3 + 30, SH = R.GAME_H - 16, SX = 6, SY = 8;
   B.albStashX = SX + SW;
   add(h.add.image(SX - 4, SY + 6, ALB.parchKey(h, SW, SH - 10, { seed: 41, tone: -0.14 })).setOrigin(0).setDepth(90.5));
   add(h.add.image(SX, SY, ALB.parchKey(h, SW, SH, { seed: 13 })).setOrigin(0).setDepth(91));
@@ -5753,7 +5753,7 @@ function albStash(h, B, add, slotBox, WX, D) {
   ink(SX + SW - 10, SY + 20, `${fr.stash.length}개`, "small", ALB.C.ink, { stroke: ALB.C.ink, strokeThickness: 1 }).setOrigin(1, 0);
   for (const o of ALB.groove(h, SX + 8, SY + 39, SW - 16, 92)) add(o);
   // 종류 탭 (알약: 고른 것은 종이색)
-  STASH_TABS.forEach(([k, ko], i) => albBtn(h, add, SX + 8 + i * 32, SY + 45, 30, ko, () => ((B.stTab = k), (B.stScroll = 0), R.j.play("click"), renderBag(h)), { style: k === tab ? "paper" : "navy" }));
+  STASH_TABS.forEach(([k, ko], i) => albBtn(h, add, SX + 8 + i * 32, SY + 45, 30, ko, () => ((B.stTab = k), (B.stScroll = 0), R.sound.play("click"), renderBag(h)), { style: k === tab ? "paper" : "navy" }));
   // 창고 가치 · 보이는 수
   const view = (fr.stashView = fr.stash.filter((it) => tab === "all" || stashKind(it) === tab));
   const val = fr.stash.reduce((s, it) => s + sellValue(it), 0);
@@ -5775,7 +5775,7 @@ function albStash(h, B, add, slotBox, WX, D) {
   const dn = add(h.add.image(sx - 1, GY0 + sh - 6, "alb_arr_dn").setOrigin(0).setDepth(94).setInteractive({ useHandCursor: !0 }));
   const scr = (d) => {
     const s = Math.max(0, Math.min(rows - VR, B.stScroll + d));
-    s !== B.stScroll && ((B.stScroll = s), R.j.play("click"), renderBag(h));
+    s !== B.stScroll && ((B.stScroll = s), R.sound.play("click"), renderBag(h));
   };
   up.on("pointerdown", () => scr(-1));
   dn.on("pointerdown", () => scr(1));
@@ -5802,7 +5802,7 @@ function albStash(h, B, add, slotBox, WX, D) {
   albBtn(h, add, SX + 150, by, SW - 158, "정렬", () => {
     fr.stash.sort((a, b) => (KO[a.kind] ?? 9) - (KO[b.kind] ?? 9) || (RAR[IT.RARITY_OF(b)] ?? 0) - (RAR[IT.RARITY_OF(a)] ?? 0) || IT.gradeOf(b) - IT.gradeOf(a) || String(a.name).localeCompare(String(b.name)));
     applyLoadout(sc);
-    R.j.play("click");
+    R.sound.play("click");
     renderBag(h);
   });
 }
@@ -5810,15 +5810,15 @@ function albStash(h, B, add, slotBox, WX, D) {
 const STASH_TABS = [["all", "전체"], ["weapon", "무기"], ["armor", "방어"], ["skill", "스킬"], ["magic", "마법"], ["etc", "기타"]];
 const stashKind = (it) => (["weapon", "armor", "skill", "magic"].includes(it.kind) ? it.kind : "etc");
 function drawStash(h, B, add, lt, slotBox) {
-  const sc = B.sc, fr = sc.fr, { Be } = R;
-  const AX = 8, AY = 8, AW = 200, AH = R.xt - 16;
+  const sc = B.sc, fr = sc.fr, { mkButton } = R;
+  const AX = 8, AY = 8, AW = 200, AH = R.GAME_H - 16;
   add(h.add.image(AX, AY, PAPER.woodKey(h, AW, AH, { base: 0x4a3018, dark: 0x1e1208, hi: 0x7a4e2a, vertical: 0, plank: 18 })).setOrigin(0).setDepth(91));
   add(h.add.rectangle(AX, AY, AW, AH).setStrokeStyle(2, 0x1a0e06).setOrigin(0).setDepth(92));
   add(UK.frame(h, AX, AY, AW, AH, { fill: !1, depth: 92.5 }));
   lt(AX + 12, AY + 6, `창 고  ${fr.stash.length}개`, "small");
   const tab = (B.stTab ??= "all");
   STASH_TABS.forEach(([k, ko], i) => {
-    const b = Be(h, AX + 6 + i * 31.5, AY + 26, 30, 16, ko, () => ((B.stTab = k), (B.stScroll = 0), R.j.play("click"), renderBag(h)), { small: !0, depth: 97, style: k === tab ? "green" : void 0 });
+    const b = mkButton(h, AX + 6 + i * 31.5, AY + 26, 30, 16, ko, () => ((B.stTab = k), (B.stScroll = 0), R.sound.play("click"), renderBag(h)), { small: !0, depth: 97, style: k === tab ? "green" : void 0 });
     B.objs.push(...b.container);
   });
   // 보이는 목록 (탭으로 거른다) — stashView[i]가 칸 i의 물건
@@ -5849,14 +5849,14 @@ function drawStash(h, B, add, lt, slotBox) {
     B.msg = n ? `창고에 ${n}개 넣음` : "넣을 물건이 없습니다";
     renderBag(h);
   };
-  const b1 = Be(h, AX + 8, by, 60, 18, "전부 넣기", () => move(() => !0), { small: !0, depth: 97, style: "green" });
+  const b1 = mkButton(h, AX + 8, by, 60, 18, "전부 넣기", () => move(() => !0), { small: !0, depth: 97, style: "green" });
   const kinds = new Set(fr.stash.map((it) => it.id));
-  const b2 = Be(h, AX + 71, by, 66, 18, "같은 것 넣기", () => move((it) => kinds.has(it.id)), { small: !0, depth: 97 });
+  const b2 = mkButton(h, AX + 71, by, 66, 18, "같은 것 넣기", () => move((it) => kinds.has(it.id)), { small: !0, depth: 97 });
   const RAR = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4 }, KO = { weapon: 0, armor: 1, skill: 2, magic: 3, rune: 4 };
-  const b3 = Be(h, AX + 140, by, 52, 18, "정렬", () => {
+  const b3 = mkButton(h, AX + 140, by, 52, 18, "정렬", () => {
     fr.stash.sort((a, b) => (KO[a.kind] ?? 9) - (KO[b.kind] ?? 9) || (RAR[IT.RARITY_OF(b)] ?? 0) - (RAR[IT.RARITY_OF(a)] ?? 0) || IT.gradeOf(b) - IT.gradeOf(a) || String(a.name).localeCompare(String(b.name)));
     applyLoadout(sc);
-    R.j.play("click");
+    R.sound.play("click");
     renderBag(h);
   }, { small: !0, depth: 97 });
   B.objs.push(...b1.container, ...b2.container, ...b3.container);
@@ -5887,13 +5887,13 @@ function setHover(h, hv) {
 function renderDetail(h, PX, PY, PW, PH) {
   if (h.frBag?.alb) return albDetail(h);
   const B = h.frBag, sc = B.sc, fr = sc.fr;
-  const { ct, Be } = R;
+  const { mkText, mkButton } = R;
   const add = (o) => (B.det.push(o), o);
   const it = B.hover?.it;
   if (!it && !(fr.sp > 0) && !B.showStats) return;
   add(h.add.image(PX + PW / 2, PY + PH / 2, PAPER.noteKey(h, PW, PH, 17)).setDepth(92));
   add(h.add.circle(PX + PW / 2, PY + 6, 3, 0xc83a2a).setDepth(95));
-  const t = (x, y, s, st, col, o = {}) => add(ct(h, x, y, s, st, col, o).setDepth(95));
+  const t = (x, y, s, st, col, o = {}) => add(mkText(h, x, y, s, st, col, o).setDepth(95));
   if (!it) {
     const p = sc.player;
     t(PX + 12, PY + 12, `방랑 대장장이  Lv ${sc.build?.level ?? progOf().level}`, "small", INK);
@@ -5906,7 +5906,7 @@ function renderDetail(h, PX, PY, PW, PH) {
       t(PX + 44, y, `${fr.attr[k]}`, "small", INK_R);
       t(PX + 62, y + 2, fx(fr.attr[k]), "tiny", INK2, { wordWrap: { width: PW - 92, useAdvancedWrap: !0 } });
       if (fr.sp > 0) {
-        const b = Be(h, PX + PW - 28, y - 1, 18, 15, "+", () => addAttr(h, k, 1), { small: !0, depth: 96, style: "green" });
+        const b = mkButton(h, PX + PW - 28, y - 1, 18, 15, "+", () => addAttr(h, k, 1), { small: !0, depth: 96, style: "green" });
         B.det.push(...b.container);
       }
     });
@@ -5968,7 +5968,7 @@ function takeOut(fr, s) {
 function doFuse(h, result, st) {
   const B = h.frBag;
   const sc = B.sc, fr = sc.fr;
-  if (!isStone(st)) return void R.j.play("error");
+  if (!isStone(st)) return void R.sound.play("error");
   if ((st.count = (st.count ?? 1) - 1) <= 0 && fr.bag.includes(st)) {
     const P0 = bagSlots(fr), i0 = P0.indexOf(st);
     bagReplace(fr, st, null);
@@ -6007,17 +6007,17 @@ function slotFits(k, it) {
 }
 function fusionFx(h, it) {
   const c = it.el ? elColor(it.el) : rarityColor(it);
-  const cx = h.frBag?.altar?.x ?? R.ot / 2, cy = h.frBag?.altar?.y ?? R.xt / 2;
+  const cx = h.frBag?.altar?.x ?? R.GAME_W / 2, cy = h.frBag?.altar?.y ?? R.GAME_H / 2;
   h.cameras.main.shake(160, 0.006);
-  SND.ui("anvil", "hit", 1.2), R.j.play("magic", 0.5);
-  const fl = h.add.rectangle(0, 0, R.ot, R.xt, c, 0.5).setOrigin(0).setDepth(99).setBlendMode(R.zt.BlendModes.ADD);
+  SND.ui("anvil", "hit", 1.2), R.sound.play("magic", 0.5);
+  const fl = h.add.rectangle(0, 0, R.GAME_W, R.GAME_H, c, 0.5).setOrigin(0).setDepth(99).setBlendMode(R.Phaser.BlendModes.ADD);
   h.tweens.add({ targets: fl, alpha: 0, duration: 500, onComplete: () => fl.destroy() });
   for (let i = 0; i < 24; i++) {
-    const s = h.add.image(cx, cy, "px1").setTint(i % 3 ? c : 0xffffff).setScale(3).setDepth(99).setBlendMode(R.zt.BlendModes.ADD);
+    const s = h.add.image(cx, cy, "px1").setTint(i % 3 ? c : 0xffffff).setScale(3).setDepth(99).setBlendMode(R.Phaser.BlendModes.ADD);
     const a = (i / 24) * Math.PI * 2;
     h.tweens.add({ targets: s, x: cx + Math.cos(a) * rnd(80, 180), y: cy + Math.sin(a) * rnd(60, 140), alpha: 0, scale: 0.5, duration: 700, ease: "Cubic.easeOut", onComplete: () => s.destroy() });
   }
-  R.j.play("levelup");
+  R.sound.play("levelup");
 }
 export function bagOpen(h) {
   return !!h.frBag;
@@ -6039,11 +6039,11 @@ export function makeHubPanels() {
   return makeHubPanelsOld();
 }
 function makeHubPanelsOld() {
-  const { Ne, it: SAVE, j, q } = R;
+  const { Panel, save: SAVE, sound, INK } = R;
   const KO = { weapon: "무기", armor: "방어구", skill: "스킬", magic: "마법" };
   const refresh = (sc) => sc.player?.applyStats?.(hubStats(sc));
   // 상점: 자기 품목만 판다
-  class FrShop extends Ne {
+  class FrShop extends Panel {
     constructor(scene, onClose, kinds, title) {
       super(scene, title, onClose);
       this.kinds = kinds;
@@ -6051,7 +6051,7 @@ function makeHubPanelsOld() {
       this.k2 = (e) => {
         if (this.closed || this.kinds.length < 2) return;
         const k = e.key;
-        (k === "q" || k === "Q" || k === "ArrowLeft" || k === "e" || k === "E" || k === "ArrowRight") && ((this.tab = (this.tab + 1) % this.kinds.length), (this.sel = 0), j.play("click"), this.render());
+        (k === "q" || k === "Q" || k === "ArrowLeft" || k === "e" || k === "E" || k === "ArrowRight") && ((this.tab = (this.tab + 1) % this.kinds.length), (this.sel = 0), sound.play("click"), this.render());
       };
       scene.input.keyboard.on("keydown", this.k2);
       this.render();
@@ -6071,57 +6071,57 @@ function makeHubPanelsOld() {
       const [id, price] = this.list()[this.sel];
       const d = sd();
       if (d.owned.includes(id)) return;
-      if (!SAVE.spend(price)) return void j.play("error");
+      if (!SAVE.spend(price)) return void sound.play("error");
       d.owned.push(id);
       const k = kindOf(id);
       if (k === "skill") !d.equip.s1 ? (d.equip.s1 = id) : !d.equip.s2 && (d.equip.s2 = id);
       else if (k === "magic") !d.equip.magic && (d.equip.magic = id);
       SAVE.write();
-      j.play("buy");
+      sound.play("buy");
       refresh(this.scene);
       this.render();
     }
     build() {
       const d = sd();
       if (this.kinds.length > 1)
-        this.kinds.forEach((k, i) => this.btn(R.Ot + 10 + i * 60, R.Wt + 26, 56, 16, KO[k], () => ((this.tab = i), (this.sel = 0), this.render()), { style: i === this.tab ? "green" : void 0 }));
-      const top = R.Wt + (this.kinds.length > 1 ? 46 : 30);
+        this.kinds.forEach((k, i) => this.btn(R.PANEL_X + 10 + i * 60, R.PANEL_Y + 26, 56, 16, KO[k], () => ((this.tab = i), (this.sel = 0), this.render()), { style: i === this.tab ? "green" : void 0 }));
+      const top = R.PANEL_Y + (this.kinds.length > 1 ? 46 : 30);
       const L = this.list();
       L.forEach(([id, price], i) => {
         const b = mkItem(id);
         const own = d.owned.includes(id);
-        this.listItem(i, top + i * 27, itemIcon(this.scene, b), b.name, own ? "보유" : `${yt(price)} 골드`, own ? q.text : q.gold, own ? q.textDim : q.gold, own ? "owned" : "buy", () => {});
+        this.listItem(i, top + i * 27, itemIcon(this.scene, b), b.name, own ? "보유" : `${yt(price)} 골드`, own ? INK.text : INK.gold, own ? INK.textDim : INK.gold, own ? "owned" : "buy", () => {});
       });
       const [id, price] = L[Math.min(this.sel, L.length - 1)];
       const it = mkItem(id);
       const b = IT.BASE[id] ?? { ...it, fused: 1 };
-      const C = R.Ot + 216, E = R.Wt + 30, W = R.ne - 226;
-      this.box(C, E, W, R.Qt - 40);
+      const C = R.PANEL_X + 216, E = R.PANEL_Y + 30, W = R.PANEL_W - 226;
+      this.box(C, E, W, R.PANEL_H - 40);
       this.img(C + 26, E + 24, itemIcon(this.scene, it)).setScale(2);
-      this.t(C + 52, E + 8, b.name, "big", it.el ? elCss(it.el) : q.gold);
-      this.t(C + 52, E + 26, `${IT.KIND_KO[b.kind]}${it.el ? " · " + IT.elName(it.el) : ""} · ${b.fused ? (it.catKo ?? "") + " · " + IT.TIER_KO[it.tier] + " (탐험에서 발견)" : "기초 아이템"}`, "tiny", b.fused ? "#ffb060" : q.textDim);
+      this.t(C + 52, E + 8, b.name, "big", it.el ? elCss(it.el) : INK.gold);
+      this.t(C + 52, E + 26, `${IT.KIND_KO[b.kind]}${it.el ? " · " + IT.elName(it.el) : ""} · ${b.fused ? (it.catKo ?? "") + " · " + IT.TIER_KO[it.tier] + " (탐험에서 발견)" : "기초 아이템"}`, "tiny", b.fused ? "#ffb060" : INK.textDim);
       let y = E + 50;
-      const tx = (str, st = "small", col = q.text) => {
+      const tx = (str, st = "small", col = INK.text) => {
         const t = this.t(C + 10, y, str, st, col, this.wrap(str, W - 20));
         y += t.height + 4;
       };
-      if (b.fused) (tx(IT.describe(it)), tx(`재료: ${it.mats.map((m) => IT.BASE[m]?.name ?? m).join(" + ")}`, "tiny", q.textDim));
-      else if (b.kind === "weapon") (tx(`기본 공격: ${b.attack}`), tx(`특수 동작: ${b.special}`), tx(`속도 ${b.speed} · 사거리 ${b.range}`, "tiny", q.textDim));
+      if (b.fused) (tx(IT.describe(it)), tx(`재료: ${it.mats.map((m) => IT.BASE[m]?.name ?? m).join(" + ")}`, "tiny", INK.textDim));
+      else if (b.kind === "weapon") (tx(`기본 공격: ${b.attack}`), tx(`특수 동작: ${b.special}`), tx(`속도 ${b.speed} · 사거리 ${b.range}`, "tiny", INK.textDim));
       else if (b.kind === "skill") (tx(b.desc), tx(`쿨타임 ${b.cd}초 · 피해 ${b.dmg}`, "tiny", "#8ab8ff"));
       else if (b.kind === "magic") (tx(b.desc), tx(`마나 ${b.mana} · 피해 ${b.dmg}`, "tiny", "#8ab8ff"));
       else if (b.kind === "armor") (tx(`방어 ${b.defense}`), tx(b.desc));
-      b.fused || tx(`특성: ${(b.traits ?? []).join(", ") || "없음"}`, "tiny", q.textDim);
+      b.fused || tx(`특성: ${(b.traits ?? []).join(", ") || "없음"}`, "tiny", INK.textDim);
       y += 6;
       tx("산 장비는 장비 관리소에서 출발 장비로 장착합니다. 거점 융합로에서 다른 아이템과 융합할 수 있습니다.", "tiny", "#ffb060");
       const own = d.owned.includes(id);
-      const by = E + R.Qt - 66;
+      const by = E + R.PANEL_H - 66;
       own ? this.btn(C + 8, by, 170, 22, "보유 중", () => {}, { enabled: !1 }) : this.btn(C + 8, by, 170, 22, `구매 · ${yt(price)} 골드`, () => this.primary(), { style: "green", enabled: SAVE.data.gold >= price });
-      this.t(C + 10, by + 26, "", "tiny", q.textDim);
+      this.t(C + 10, by + 26, "", "tiny", INK.textDim);
     }
   }
   // 장비 관리소: 보유 장비만 장착
   const SL = [["weapon", "무기", ["weapon"]], ["s1", "Q 칸", ["skill", "magic"]], ["s2", "E 칸", ["skill", "magic"]], ["magic", "R 칸", ["skill", "magic"]], ["armor", "방어구", ["armor"]]];
-  class FrLoadout extends Ne {
+  class FrLoadout extends Panel {
     constructor(scene, onClose) {
       super(scene, "장비 관리소 · 출발 장비", onClose);
       this.pickSel = 0;
@@ -6148,7 +6148,7 @@ function makeHubPanelsOld() {
       if (id && (key === "s1" || key === "s2" || key === "magic")) for (const k of ["s1", "s2", "magic"]) k !== key && d.equip[k] === id && (d.equip[k] = null);
       d.equip[key] = id;
       SAVE.write();
-      j.play("buy");
+      sound.play("buy");
       refresh(this.scene);
       this.render();
     }
@@ -6157,12 +6157,12 @@ function makeHubPanelsOld() {
       SL.forEach(([key, ko], i) => {
         const id = d.equip[key];
         const it = id ? mkItem(id) : null;
-        this.listItem(i, R.Wt + 30 + i * 27, it ? itemIcon(this.scene, it) : "icon_lock", ko, it ? it.name : "비어 있음", q.text, it ? q.gold : q.textDim, "owned", () => (this.pickSel = 0));
+        this.listItem(i, R.PANEL_Y + 30 + i * 27, it ? itemIcon(this.scene, it) : "icon_lock", ko, it ? it.name : "비어 있음", INK.text, it ? INK.gold : INK.textDim, "owned", () => (this.pickSel = 0));
       });
-      const C = R.Ot + 216, E = R.Wt + 30, W = R.ne - 226;
-      this.box(C, E, W, R.Qt - 40);
+      const C = R.PANEL_X + 216, E = R.PANEL_Y + 30, W = R.PANEL_W - 226;
+      this.box(C, E, W, R.PANEL_H - 40);
       const [key, ko] = SL[this.sel];
-      this.t(C + 10, E + 6, `${ko} — 보유한 장비`, "big", q.gold);
+      this.t(C + 10, E + 6, `${ko} — 보유한 장비`, "big", INK.gold);
       const o = this.options();
       o.forEach((id, i) => {
         const x = C + 10 + (i % 6) * 62, y = E + 32 + Math.floor(i / 6) * 58;
@@ -6172,11 +6172,11 @@ function makeHubPanelsOld() {
         if (id) {
           const it = mkItem(id);
           this.img(x + 28, y + 18, itemIcon(this.scene, it)).setScale(1.4);
-          this.t(x + 28, y + 36, it.name, "tiny", on ? q.gold : q.text).setOrigin(0.5, 0);
-        } else this.t(x + 28, y + 20, "해제", "small", q.textDim).setOrigin(0.5, 0);
+          this.t(x + 28, y + 36, it.name, "tiny", on ? INK.gold : INK.text).setOrigin(0.5, 0);
+        } else this.t(x + 28, y + 20, "해제", "small", INK.textDim).setOrigin(0.5, 0);
       });
-      o.length || this.t(C + 10, E + 36, "보유한 장비가 없습니다. 상점에서 구매하세요.", "small", q.textDim);
-      this.t(C + 10, E + R.Qt - 58, "", "tiny", q.textDim);
+      o.length || this.t(C + 10, E + 36, "보유한 장비가 없습니다. 상점에서 구매하세요.", "small", INK.textDim);
+      this.t(C + 10, E + R.PANEL_H - 58, "", "tiny", INK.textDim);
     }
   }
   return { FrShop, FrLoadout };
@@ -6184,7 +6184,7 @@ function makeHubPanelsOld() {
 
 
 export const regionFx = (sc, reg) => (ATMO.regionFx(sc, reg), LOOK.region(sc, reg));
-export const parallax = (sc, C) => (ATMO.parallax(sc, C, Math.max(0, R.OREF - R.xt - sc.cameras.main.scrollY)), DEPTH.update(sc));
+export const parallax = (sc, C) => (ATMO.parallax(sc, C, Math.max(0, R.OREF - R.GAME_H - sc.cameras.main.scrollY)), DEPTH.update(sc));
 // 무리 크기
 export function packSize(def, rng) {
   const t = def?.frType;
@@ -6202,21 +6202,21 @@ export const titleUpdate = (sc) => T2.titleUpdate(sc, { hubParallax });
 
 
 export function bootLate(scene) {
-  PAPER.installPaper(R.zt);
-  UI.makeUiTextures(scene, R.ht, R.lt);
+  PAPER.installPaper(R.Phaser);
+  UI.makeUiTextures(scene, R.PixelCanvas, R.addTex);
   const sizeOf = (k, base) => {
     const key = `${k}_${base}`;
     if (!scene.textures.exists(key)) return [0, 0];
     const f = scene.textures.get(key).get(0);
     return [f.width, f.height];
   };
-  makeMobs(scene, R.ht, R.Et, R.Os, R.Mi, sizeOf, R.frTint);
+  makeMobs(scene, R.PixelCanvas, R.addSheet, R.MONSTERS, R.BOSSES, sizeOf, R.frTint);
   PROPS.remakeDecor(scene);
   PROPS.remakeChests(scene);
   FOES.bootFoeArt(scene);
-  HUBART.makeHubArt(scene, R.ht, R.lt);
-  HUBART.makeEmblem(scene, R.ht, R.lt);
-  for (const w of R.ce) R.lt(scene, `w_${w.id}`, HUBART.polishWeapon(R.fn(w)));
+  HUBART.makeHubArt(scene, R.PixelCanvas, R.addTex);
+  HUBART.makeEmblem(scene, R.PixelCanvas, R.addTex);
+  for (const w of R.WEAPONS) R.addTex(scene, `w_${w.id}`, HUBART.polishWeapon(R.weaponPix(w)));
   const NPC = {
     // 바이킹 마을 사람들 (char.js: hair · beard · fur · shoulder)
     npc_smith: { body: 0x6a4a32, trim: 0x3a2418, dark: 0x3a3030, helm: "bandana", cape: 0x5a3a24, hair: "black", beard: 2, shoulder: "pad" },
@@ -6228,11 +6228,11 @@ export function bootLate(scene) {
     // 판매소 상인 (2026-11-29): 짙은 포도주색 겉옷 · 금테 · 모피 어깨 · 회색 수염
     npc_trader: { body: 0x6a2a3a, trim: 0xd8b040, dark: 0x3a1a22, helm: "none", cape: 0x4a2a1a, hair: "grey", beard: 2, shoulder: "fur" },
   };
-  for (const [k, look] of Object.entries({ ...NPC, ...GH.LOOKS })) makeNpc(scene, R.ht, R.Et, R.As, k, look);
+  for (const [k, look] of Object.entries({ ...NPC, ...GH.LOOKS })) makeNpc(scene, R.PixelCanvas, R.addSheet, R.HERO_POSES, k, look);
 }
 export function tiles(scene, reg, key) {
   const theme = reg.theme ?? reg.id;
-  R.Et(scene, key, makeTiles(R.ht, theme, reg.pal), 16, 16);
+  R.addSheet(scene, key, makeTiles(R.PixelCanvas, theme, reg.pal), 16, 16);
   return !0;
 }
 
@@ -6312,7 +6312,7 @@ function guildSortie(sc, d, safe, out) {
   const g = GU.state(d), z = zoneOfPlayer(sc), b = g.bet;
   if (b) {
     const win = safe && b.have >= b.n;
-    win && ((R.it.data.gold = (R.it.data.gold ?? 0) + Math.round(b.stake * 2.4)), GU.addTrust(g, "barkeep", 2));
+    win && ((R.save.data.gold = (R.save.data.gold ?? 0) + Math.round(b.stake * 2.4)), GU.addTrust(g, "barkeep", 2));
     GU.log(g, win ? `내기에 이김, ${b.name}` : `내기에 짐, ${b.name}`);
     g.bet = null;
   }
@@ -6365,7 +6365,7 @@ export function settleLoot(sc, safe) {
   sc.run.frLoot = out;
   sc.run.frZoneName = zoneOfPlayer(sc)?.name;
   sc.run.frDeath = safe ? null : deathSummary(sc);
-  R.it.write();
+  R.save.write();
 }
 
 // ── 알비온식 사망 화면 (2026-11-28 · 탐험 일지 대신) ─────────
@@ -6398,7 +6398,7 @@ function deathSummary(sc) {
 export function deathScreen(scene, T) {
   const D = T?.frDeath;
   if (!D || T.abandoned) return !1;
-  const { ct, Be, ot: W, xt: H } = R;
+  const { mkText, mkButton, GAME_W: W, GAME_H: H } = R;
   scene.frPicked = !0; // 잃은 것은 이 화면에서 보여 준다
   const A = (o) => o;
   // 바탕: 어두운 잿빛 + 붉은 가장자리
@@ -6410,7 +6410,7 @@ export function deathScreen(scene, T) {
   }
   for (let i = 0; i < 40; i++) scene.add.rectangle(Math.random() * W, Math.random() * H, 1, 1, 0xb0a090, 0.15 + Math.random() * 0.2);
   // 제목 "쓰러졌다"는 띄우지 않는다 (2026-11-29) — 어디서 · 누구에게만
-  ct(scene, W / 2, 58, `${T.frZoneName ?? "어딘가"}  ·  ${D.killer ? `${D.killer.name}에게` : "알 수 없는 이유로"}`, "small", "#c8b8a8", { stroke: "#0a0606", strokeThickness: 3 }).setOrigin(0.5, 0);
+  mkText(scene, W / 2, 58, `${T.frZoneName ?? "어딘가"}  ·  ${D.killer ? `${D.killer.name}에게` : "알 수 없는 이유로"}`, "small", "#c8b8a8", { stroke: "#0a0606", strokeThickness: 3 }).setOrigin(0.5, 0);
   // 패널 틀
   const panel = (x, y, w, h, title) => {
     const g = scene.add.graphics();
@@ -6418,20 +6418,20 @@ export function deathScreen(scene, T) {
     g.lineStyle(2, 0x6a4a28, 1).strokeRect(x, y, w, h);
     g.lineStyle(1, 0x2a1a10, 1).strokeRect(x + 3, y + 3, w - 6, h - 6);
     g.fillStyle(0x6a4a28, 1).fillRect(x + 10, y + 20, w - 20, 1);
-    ct(scene, x + 10, y + 6, title, "tiny", "#e8c890", { stroke: "#0a0604", strokeThickness: 2 });
+    mkText(scene, x + 10, y + 6, title, "tiny", "#e8c890", { stroke: "#0a0604", strokeThickness: 2 });
   };
   // 왼쪽: 쓰러뜨린 상대
   const KX = 36, KY = 82, KW = 196, KH = 196;
   panel(KX, KY, KW, KH, "쓰러뜨린 상대");
   const k = D.killer;
   if (k?.tex && scene.textures.exists(k.tex)) {
-    const glow = scene.add.image(KX + KW / 2, KY + 104, "vx_glow").setTint(0xa02020).setBlendMode(R.zt.BlendModes.ADD).setScale(2.6).setAlpha(0.45);
+    const glow = scene.add.image(KX + KW / 2, KY + 104, "vx_glow").setTint(0xa02020).setBlendMode(R.Phaser.BlendModes.ADD).setScale(2.6).setAlpha(0.45);
     void glow;
     const im = scene.add.image(KX + KW / 2, KY + 150, k.tex, 0).setOrigin(0.5, 1);
     im.setScale(Math.min(3, 110 / Math.max(im.height, 1), 150 / Math.max(im.width, 1)));
-  } else ct(scene, KX + KW / 2, KY + 90, k?.name === "익사" ? "물속에서 숨이 막혔다" : "…", "body", "#8a7a6a").setOrigin(0.5);
-  ct(scene, KX + KW / 2, KY + 160, k?.name ?? "알 수 없음", "big", k?.elite ? "#ffb060" : "#f0e0c8", { stroke: "#0a0604", strokeThickness: 4 }).setOrigin(0.5, 0);
-  k?.elite && ct(scene, KX + KW / 2, KY + 180, "정예", "tiny", "#ffb060").setOrigin(0.5, 0);
+  } else mkText(scene, KX + KW / 2, KY + 90, k?.name === "익사" ? "물속에서 숨이 막혔다" : "…", "body", "#8a7a6a").setOrigin(0.5);
+  mkText(scene, KX + KW / 2, KY + 160, k?.name ?? "알 수 없음", "big", k?.elite ? "#ffb060" : "#f0e0c8", { stroke: "#0a0604", strokeThickness: 4 }).setOrigin(0.5, 0);
+  k?.elite && mkText(scene, KX + KW / 2, KY + 180, "정예", "tiny", "#ffb060").setOrigin(0.5, 0);
   // 오른쪽: 받은 피해 (마지막 15초)
   const PX = 248, PY = 82, PW = 356, PH = 196;
   panel(PX, PY, PW, PH, `받은 피해 · 마지막 15초 · 합계 ${Math.round(D.total).toLocaleString()}`);
@@ -6439,16 +6439,16 @@ export function deathScreen(scene, T) {
   D.rows.forEach((r, i) => {
     const y = PY + 32 + i * 26;
     const pct = D.total ? Math.round((r.dmg / D.total) * 100) : 0;
-    ct(scene, PX + 12, y, r.name, "small", r.elite ? "#ffb060" : "#e8dcc8");
-    ct(scene, PX + PW - 12, y, `${Math.round(r.dmg).toLocaleString()}  ·  ${pct}%`, "tiny", "#c8b8a8").setOrigin(1, 0);
+    mkText(scene, PX + 12, y, r.name, "small", r.elite ? "#ffb060" : "#e8dcc8");
+    mkText(scene, PX + PW - 12, y, `${Math.round(r.dmg).toLocaleString()}  ·  ${pct}%`, "tiny", "#c8b8a8").setOrigin(1, 0);
     scene.add.rectangle(PX + 12, y + 15, PW - 24, 5, 0x2a1a14).setOrigin(0);
     const bar = scene.add.rectangle(PX + 12, y + 15, 1, 5, i === 0 ? 0xc83a2a : 0x9a5a3a).setOrigin(0);
     scene.tweens.add({ targets: bar, width: Math.max(2, ((PW - 24) * r.dmg) / max), duration: 500, delay: 200 + i * 80 });
   });
-  D.rows.length || ct(scene, PX + PW / 2, PY + 90, "기록된 피해가 없다", "small", "#8a7a6a").setOrigin(0.5);
+  D.rows.length || mkText(scene, PX + PW / 2, PY + 90, "기록된 피해가 없다", "small", "#8a7a6a").setOrigin(0.5);
   // 아래: 잃은 것
   const lost = (T.frLoot?.items ?? []).slice(0, 14);
-  ct(scene, 36, 292, lost.length ? `잃은 것 ${T.frLoot.items.length}개` : "잃은 것 없음", "small", "#e8c890");
+  mkText(scene, 36, 292, lost.length ? `잃은 것 ${T.frLoot.items.length}개` : "잃은 것 없음", "small", "#e8c890");
   lost.forEach((o, i) => {
     const x = 52 + i * 30, y = 326;
     scene.add.rectangle(x, y, 26, 26, 0x1a1210).setStrokeStyle(1, 0x5a3a20);
@@ -6459,9 +6459,9 @@ export function deathScreen(scene, T) {
     } catch {}
   });
   const go = () => scene.leaving || scene.leave();
-  const b = Be(scene, W - 196, 300, 170, 30, "거점에서 다시 일어나기", go, { style: "green" });
+  const b = mkButton(scene, W - 196, 300, 170, 30, "거점에서 다시 일어나기", go, { style: "green" });
   void b;
-  ct(scene, W - 111, 334, "Enter · Space", "tiny", "#8a7a6a").setOrigin(0.5, 0);
+  mkText(scene, W - 111, 334, "Enter · Space", "tiny", "#8a7a6a").setOrigin(0.5, 0);
   scene.input.keyboard.once("keydown-ENTER", go);
   scene.input.keyboard.once("keydown-SPACE", go);
   return !0;
@@ -6474,19 +6474,19 @@ export function resultPick(scene, result, done) {
   const matN = Object.values(L.mats).reduce((s, n) => s + n, 0);
   if (!L.items.length && !matN && !L.stones && L.safe) return !1;
   scene.frPicking = !0;
-  const { ct, Ce, Be, q, ot, xt } = R;
+  const { mkText, mkPanel, mkButton, INK, GAME_W, GAME_H } = R;
   const objs = [];
   const add = (o) => (objs.push(o), o);
-  const W = 520, H = 270, X = (ot - W) / 2, Y = (xt - H) / 2;
+  const W = 520, H = 270, X = (GAME_W - W) / 2, Y = (GAME_H - H) / 2;
   const finish = () => {
     for (const o of objs) o.destroy();
     scene.frPicking = !1;
     done();
   };
-  add(scene.add.rectangle(0, 0, ot, xt, 0x05040a, 0.8).setOrigin(0).setDepth(200).setInteractive());
-  add(Ce(scene, X, Y, W, H, "ui_panel_gold").setDepth(201));
-  add(ct(scene, X + 18, Y + 10, L.safe ? "무사히 가져온 것" : "쓰러진 자리에 남은 것", "big", L.safe ? q.text : "#c83a2a").setDepth(202));
-  add(ct(scene, X + W - 18, Y + 14, L.safe ? "모두 창고에 넣었다" : "이번 탐험에 들고 간 것은 모두 잃었다", "tiny", q.textDim).setOrigin(1, 0).setDepth(202));
+  add(scene.add.rectangle(0, 0, GAME_W, GAME_H, 0x05040a, 0.8).setOrigin(0).setDepth(200).setInteractive());
+  add(mkPanel(scene, X, Y, W, H, "ui_panel_gold").setDepth(201));
+  add(mkText(scene, X + 18, Y + 10, L.safe ? "무사히 가져온 것" : "쓰러진 자리에 남은 것", "big", L.safe ? INK.text : "#c83a2a").setDepth(202));
+  add(mkText(scene, X + W - 18, Y + 14, L.safe ? "모두 창고에 넣었다" : "이번 탐험에 들고 간 것은 모두 잃었다", "tiny", INK.textDim).setOrigin(1, 0).setDepth(202));
   add(scene.add.rectangle(X + 14, Y + 32, W - 28, 1, 0x7a5434).setOrigin(0).setDepth(202));
   add(scene.add.nineslice(X + 14, Y + 40, "ui_parch_dark", void 0, W - 28, 150, 6, 6, 6, 6).setOrigin(0).setDepth(202));
   const list = L.items.slice(0, 27);
@@ -6497,10 +6497,10 @@ export function resultPick(scene, result, done) {
     const ic = add(scene.add.image(bx + 21, by + 20, itemIcon(scene, it)).setDepth(204).setScale(1.5));
     L.safe || ic.setTint(0x806060);
     const g = IT.gradeOf(it);
-    g > 1 && add(ct(scene, bx + 38, by + 28, IT.GRADE_ROMAN[g], "tiny", IT.GRADE_CSS[g], { stroke: "#140e18", strokeThickness: 2 }).setOrigin(1, 0).setDepth(205));
-    x.sold && add(ct(scene, bx + 21, by + 2, "판매", "tiny", "#ffe08a", { stroke: "#140e18", strokeThickness: 2 }).setOrigin(0.5, 0).setDepth(205));
+    g > 1 && add(mkText(scene, bx + 38, by + 28, IT.GRADE_ROMAN[g], "tiny", IT.GRADE_CSS[g], { stroke: "#140e18", strokeThickness: 2 }).setOrigin(1, 0).setDepth(205));
+    x.sold && add(mkText(scene, bx + 21, by + 2, "판매", "tiny", "#ffe08a", { stroke: "#140e18", strokeThickness: 2 }).setOrigin(0.5, 0).setDepth(205));
   });
-  list.length || add(ct(scene, X + W / 2, Y + 104, L.safe ? "장비 말고는 가져온 것이 없다" : "잃은 장비 없음 (기본 장비뿐)", "small", q.textDim).setOrigin(0.5, 0).setDepth(203));
+  list.length || add(mkText(scene, X + W / 2, Y + 104, L.safe ? "장비 말고는 가져온 것이 없다" : "잃은 장비 없음 (기본 장비뿐)", "small", INK.textDim).setOrigin(0.5, 0).setDepth(203));
   let my = Y + 198;
   const ms = IT.MAT_LIST.filter((m) => L.mats[m.id]).map((m) => `${m.name} ×${L.mats[m.id]}`).join("  ·  ");
   const extra = [];
@@ -6508,8 +6508,8 @@ export function resultPick(scene, result, done) {
   L.runeGold && extra.push(`각인 판매 +${L.runeGold}G`);
   L.newShop.length && extra.push(`상점에 새 물건 ${L.newShop.length}종`);
   L.safe || extra.push("벌어 둔 골드도 모두 잃었다");
-  extra.length && add(ct(scene, X + 20, my, extra.join("  ·  "), "tiny", L.safe ? q.gold : "#ff8a7a").setDepth(203));
-  const b1 = Be(scene, X + W - 112, Y + H - 36, 96, 24, "확인", finish, { style: "green", depth: 205 });
+  extra.length && add(mkText(scene, X + 20, my, extra.join("  ·  "), "tiny", L.safe ? INK.gold : "#ff8a7a").setDepth(203));
+  const b1 = mkButton(scene, X + W - 112, Y + H - 36, 96, 24, "확인", finish, { style: "green", depth: 205 });
   objs.push(...b1.container);
   return !0;
 }
@@ -6538,7 +6538,7 @@ export function saveProg(sc) {
   if (!fr) return;
   (p.attr = { ...fr.attr }), (p.sp = (fr.sp ?? 0) + (b ? b.pending * SP_PER_LV : 0));
   b && ((p.level = b.level), (p.xp = b.xp));
-  R.it.touch();
+  R.save.touch();
 }
 export function levelPoints(sc, n) {
   const fr = sc.fr;
@@ -6547,20 +6547,20 @@ export function levelPoints(sc, n) {
   const p = sc.player;
   sc.fx.burst("rise", p.cx, p.cy, 24, 0xffd84a);
   saveProg(sc);
-  R.j.play("levelup");
+  R.sound.play("levelup");
 }
 function addAttr(h, k, n) {
   const B = h.frBag;
   const fr = B.sc.fr;
   n = Math.min(n, fr.sp ?? 0);
-  if (n <= 0) return void R.j.play("error");
+  if (n <= 0) return void R.sound.play("error");
   fr.attr[k] += n;
   fr.sp -= n;
   saveProg(B.sc);
   const p = B.sc.player, hp0 = p.maxHp;
   applyLoadout(B.sc);
   p.maxHp > hp0 && (p.hp += p.maxHp - hp0);
-  R.j.play("buy");
+  R.sound.play("buy");
   renderBag(h);
 }
 
@@ -6601,10 +6601,10 @@ export function guard(sc, held, pressed) {
   if (held && !fr.guard) {
     shieldTex(sc);
     const s = sc.add.image(p.cx, p.cy, "fr_guard_shield").setDepth(32).setOrigin(0.5, 0.55);
-    const gl = sc.add.image(p.cx, p.cy, "vx_glow").setTint(0xfff0b0).setBlendMode(R.zt.BlendModes.ADD).setDepth(31).setScale(0.45, 0.7).setAlpha(0);
+    const gl = sc.add.image(p.cx, p.cy, "vx_glow").setTint(0xfff0b0).setBlendMode(R.Phaser.BlendModes.ADD).setDepth(31).setScale(0.45, 0.7).setAlpha(0);
     fr.guard = { t0: Date.now(), s, gl, raise: 0, kick: 0 };
     sc.fx.burst("spark", p.cx + p.facing * 10, p.cy, 5, 0xffe0a0);
-    R.j.play("block", 0.5);
+    R.sound.play("block", 0.5);
   } else if (!held && fr.guard) {
     const G = fr.guard;
     sc.tweens.add({ targets: [G.s, G.gl], alpha: 0, duration: 90, onComplete: () => (G.s.destroy(), G.gl.destroy()) });
@@ -6633,7 +6633,7 @@ function guardImpact(sc, x, y) {
   sc.fx.burst("spark", x + sc.player.facing * 4, y, 10, 0xffe0a0);
   sc.fx.anim("hitspark", x + sc.player.facing * 4, y, { scale: 1.2, tint: 0xfff0c0 });
   sc.player.body.vx -= sc.player.facing * 60;
-  R.j.play("block");
+  R.sound.play("block");
 }
 function guardPerfect(sc, at) {
   const p = sc.player;
@@ -6657,7 +6657,7 @@ function guardHurt(sc, player, S, C) {
   guardImpact(sc, G.s.x, G.s.y);
   if (Date.now() - G.t0 < 220) {
     guardPerfect(sc, at);
-    R.j.play("crit");
+    R.sound.play("crit");
     return 0;
   }
   const fx = sc.fr.afx ?? {};
@@ -6714,15 +6714,15 @@ function chargeFx(sc, C) {
   const col = el ? elColor(el) : 0xffe0a0;
   const k = Math.min(1, (C.t - 0.2) / C.info.full);
   if (!C.g) {
-    C.g = sc.add.image(p.cx, p.cy, "vx_glow").setTint(col).setBlendMode(R.zt.BlendModes.ADD).setDepth(31);
-    C.g2 = sc.add.image(p.cx, p.cy, "vx_ring").setTint(col).setBlendMode(R.zt.BlendModes.ADD).setDepth(31);
+    C.g = sc.add.image(p.cx, p.cy, "vx_glow").setTint(col).setBlendMode(R.Phaser.BlendModes.ADD).setDepth(31);
+    C.g2 = sc.add.image(p.cx, p.cy, "vx_ring").setTint(col).setBlendMode(R.Phaser.BlendModes.ADD).setDepth(31);
   }
   const hx = p.cx + p.facing * 8, hy = p.cy - 6;
   C.g.setPosition(hx, hy).setScale(0.3 + k * 0.7).setAlpha(0.4 + k * 0.4 + Math.sin(sc.time.now / 40) * 0.1);
   C.g2.setPosition(hx, hy).setScale(1.2 - ((sc.time.now / 300) % 1) * 0.9).setAlpha(0.6 * (1 - ((sc.time.now / 300) % 1)));
   if (Math.random() < 0.6) {
     const a = Math.random() * 6.28, r = 26 + Math.random() * 14;
-    const s = sc.add.image(hx + Math.cos(a) * r, hy + Math.sin(a) * r, "vx_soft").setTint(col).setBlendMode(R.zt.BlendModes.ADD).setDepth(31).setScale(0.5);
+    const s = sc.add.image(hx + Math.cos(a) * r, hy + Math.sin(a) * r, "vx_soft").setTint(col).setBlendMode(R.Phaser.BlendModes.ADD).setDepth(31).setScale(0.5);
     sc.tweens.add({ targets: s, x: hx, y: hy, scale: 0.1, duration: 220, onComplete: () => s.destroy() });
   }
   el && Math.random() < 0.4 && VFX.trail(sc, el, hx, hy);
@@ -6732,7 +6732,7 @@ function chargeFx(sc, C) {
     C.lv = lv;
     sc.fx.burst("spark", hx, hy, lv === 2 ? 16 : 8, col);
     lv === 2 && sc.fx.text(p.cx, p.body.y - 38, "최대 충전!", "#ffd84a");
-    R.j.play(lv === 2 ? "levelup" : "click", lv === 2 ? 0.5 : 0.8);
+    R.sound.play(lv === 2 ? "levelup" : "click", lv === 2 ? 0.5 : 0.8);
   }
 }
 function chargeRelease(sc, C) {
@@ -6907,7 +6907,7 @@ export function foeBreak(e, C) {
   sc.fx.stop(0.09);
   sc.fx.shake(down ? 3 : 2);
   sc.fx.burst("dust", e.cx, e.body.y - 2, down ? 8 : 4, 0xc8c0a0);
-  R.j.play("breakHit", down ? 1.1 : 0.85);
+  R.sound.play("breakHit", down ? 1.1 : 0.85);
   return dur;
 }
 // 무너진 동안 받는 피해 ×1.3
@@ -6925,7 +6925,7 @@ export function dodgeHit(p, S) {
   sc.time.delayedCall(260, () => !sc.dying && (sc.timeScale = 1));
   sc.fx.anim("ring", p.cx, p.cy, { scale: 1.1, tint: 0xcfe8ff });
   sc.fx.burst("glow", p.cx, p.cy, 10, 0xcfe8ff);
-  R.j.play("perfectDodge", 1);
+  R.sound.play("perfectDodge", 1);
   PK.onPerfect(sc);
 }
 export const foeFrame = (id, nm, k) => FOES.frameOf(id, nm, k);
@@ -6933,9 +6933,9 @@ export const foeEnsure = (scene, id) => FOES.ensure(scene, id);
 // 지역 몬스터 그림 미리 만들기: 그 구역(엔진 지역 ri)이 쓰는 층 띠 몬스터 전부
 export const foePreloadIds = (scene, ids) => FOES.preloadRegion(scene, -1, ids);
 export const foePreload = (scene, ri) => {
-  const L = R.Ht[ri]?.layers;
+  const L = R.REGIONS[ri]?.layers;
   L && FOES.preloadRegion(scene, -1, Object.values(L).flatMap((b) => [...b.enemies.map((e) => e.id), ...b.elites]));
-  FOES.preloadRegion(scene, R.Ht[ri]?.srcIdx ?? ri);
+  FOES.preloadRegion(scene, R.REGIONS[ri]?.srcIdx ?? ri);
 };
 // 지운 옛 몬스터 id(보스가 부르는 졸개 등) → 지금 구역의 몬스터 (가벼운 것부터)
 export function foeAlias(sc, id, x, y) {
@@ -7010,7 +7010,7 @@ export function fixTraps(r, { vt, Ft, fe, ze, plat }) {
 export const WORLD_SEED = 1;
 export function worldSeed() {
   const d = sd();
-  d.worldSeed !== WORLD_SEED && ((d.worldSeed = WORLD_SEED), R.it.write());
+  d.worldSeed !== WORLD_SEED && ((d.worldSeed = WORLD_SEED), R.save.write());
   return WORLD_SEED;
 }
 // ── 지역 밸런스 (balance.js) ──
@@ -7051,7 +7051,7 @@ export function zoneWalls(S, data) {
   z.c1 - 1 === S && cols.push(30, 31);
   // 지상 구역은 땅 위 14줄까지만 절벽 (그 위는 보이지 않는 벽), 동굴은 위아래 전체
   const from = z.y === 0 ? 70 - 14 : 0;
-  for (const x of cols) for (let row = from; row < R.Ft; row++) data.grid[row * 32 + x] = 1;
+  for (const x of cols) for (let row = from; row < R.WORLD_ROWS; row++) data.grid[row * 32 + x] = 1;
 }
 // 밟을 수 있는 평평한 칸 찾기 (없으면 그대로). 자연 지형은 칸 전체가 1px 안으로 평평한 칸(flat)을 먼저 찾는다
 const flatAt = (world, x) => {
@@ -7127,7 +7127,7 @@ export function zoneGen(S, r, l, s, o) {
   if (!z) return null;
   const isZone = z.kind === "zone";
   const biome = biomeOf(z);
-  const out = ZG.chunk(z, S, r, l, s, { ...o, Ft: R.Ft, up: isZone ? ZN.upChunk(z) : -1, down: isZone ? ZN.downChunk(z) : -1, biome, patterns: z.y === 0 ? z.reg?.patterns : null, runSeed: ZN.runSeed() });
+  const out = ZG.chunk(z, S, r, l, s, { ...o, Ft: R.WORLD_ROWS, up: isZone ? ZN.upChunk(z) : -1, down: isZone ? ZN.downChunk(z) : -1, biome, patterns: z.y === 0 ? z.reg?.patterns : null, runSeed: ZN.runSeed() });
   out.keepHazards = z.y === 0;
   return out;
 }
@@ -7170,7 +7170,7 @@ export function travel(sc, to, back) {
   if (!z) return;
   if (ZN.isLocked(to)) return void sc.hud?.()?.toast(ZN.isSealed(to) ? "붉은 봉인에 막혔다" : "아직 갈 수 없는 지역", "#c8c8d0");
   sc.zoneBusy = 1;
-  R.j.play("portal");
+  R.sound.play("portal");
   ensurePlan(sc, z);
   // 로딩 화면이 다 덮인 뒤 설계를 기다려 옮기고, 보이는 띠가 다 그려질 때까지 덮어 둔다 (그동안 게임은 멈춤)
   const L = startLoad(sc, z, () => ((sc.zoneBusy = 0), arrive(sc, z)));
@@ -7188,7 +7188,7 @@ export function travel(sc, to, back) {
 // 로딩 화면 띄우기 (sc.frLoad 동안 게임 진행을 멈추고 지형만 불러 그린다)
 function startLoad(sc, z, onDone, o = {}) {
   sc.frLoad && sc.frLoad.destroy();
-  const L = showLoad(sc, z, { ct: R.ct, dangerOf: ZN.dangerOf, layerName: ZN.LAYER_NAME }, o);
+  const L = showLoad(sc, z, { mkText: R.mkText, dangerOf: ZN.dangerOf, layerName: ZN.LAYER_NAME }, o);
   L.onDone = onDone;
   sc.frLoad = L;
   return L;
@@ -7270,7 +7270,7 @@ function arrive(sc, z) {
     sc.fr.visited ??= {};
     sc.fr.visited[z.id] || ((sc.fr.visited[z.id] = 1), (sc.run.frZones = Object.keys(sc.fr.visited).length));
   }
-  R.it.write();
+  R.save.write();
   sc.time.delayedCall(800, () => sc.world && prefetchNeighbors(sc, z));
   const D = ZN.dangerOf(z);
   // 지역 이름 배너는 띄우지 않는다 (2026-11-28 사용자 요청: 맵 이름 라벨 필요 없음 — 이름은 로딩 화면에서 본다)
@@ -7303,7 +7303,7 @@ export function zoneBegin(sc) {
   });
   // 들어서자마자 한 번: 첫 로딩 중에 나가도 짐을 잃지 않게
   zr || saveSnap(sc, z0);
-  R.it.write();
+  R.save.write();
 }
 export const seenCount = () => Object.keys(sd().seen ?? {}).filter((k) => ZN.BY_ID[k]?.kind === "zone").length;
 // 출구 물체
@@ -7328,7 +7328,7 @@ const EXIT_LOOK = {
 };
 const dgName = (z) => { const d = GU.dgAt(GU.state(sd()), z.id); return d ? `${d.sealed ? "봉쇄 " : ""}던전 ${GU.RANKS[d.rank]}급` : "닫힌 던전"; };
 function exitObj(sc, chunk, x, y, z, e) {
-  const ADD = R.zt.BlendModes.ADD;
+  const ADD = R.Phaser.BlendModes.ADD;
   const dst = e.to === ZN.HUB_ID ? null : ZN.BY_ID[e.to];
   const D = dst ? ZN.dangerOf(dst) : { color: 0xffe08a, css: "#ffe08a", name: "거점" };
   const L = EXIT_LOOK[e.at];
@@ -7341,7 +7341,7 @@ function exitObj(sc, chunk, x, y, z, e) {
   const shut = dst && ZN.isLocked(dst.id);
   const tagTxt = (!dst ? "거점" : e.at === "DG" ? dgName(z) : e.at === "U" ? `▲ ${dst.short}` : e.at === "D" ? `▼ ${dst.short}` : dst.short) + (shut ? ` · ${ZN.lockTag(dst.id)}` : "");
   shut && (glow.setTint(0x6a6a72), arch.setTint(0x8a8a90));
-  const tag = R.ct(sc, x, y - L.th, tagTxt, "tiny", shut ? "#9a9aa0" : D.css, { stroke: "#140e18", strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(6);
+  const tag = R.mkText(sc, x, y - L.th, tagTxt, "tiny", shut ? "#9a9aa0" : D.css, { stroke: "#140e18", strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(6);
   e.at === "DG" && sc.fr && ((sc.fr.dgSeen ??= []).includes(z.id) || sc.fr.dgSeen.push(z.id));
   const o = { chunk, x, y, sprites: [arch, glow, tag], alive: !0, prompt };
   let t = Math.random() * 6, fxT = 0;
@@ -7358,9 +7358,9 @@ function exitObj(sc, chunk, x, y, z, e) {
   };
   o.interact = () => {
     if (sc.boss && !sc.boss.dead) return void sc.hud?.()?.toast("보스가 길을 막고 있다", "#ff8a7a");
-    if (GF2.sealedIn(sc)) return void (sc.fx.text(sc.player.cx, sc.player.body.y - 44, "돌문이 닫혀 있다", "#ff9a8a"), R.j.play("thud", 0.6));
+    if (GF2.sealedIn(sc)) return void (sc.fx.text(sc.player.cx, sc.player.body.y - 44, "돌문이 닫혀 있다", "#ff9a8a"), R.sound.play("thud", 0.6));
     const blk = e.at === "DG" ? GF2.gateBlock(z.id) : null;
-    if (blk) return void (sc.fx.text(sc.player.cx, sc.player.body.y - 44, blk, "#ff9a8a"), R.j.play("error", 0.6));
+    if (blk) return void (sc.fx.text(sc.player.cx, sc.player.body.y - 44, blk, "#ff9a8a"), R.sound.play("error", 0.6));
     travel(sc, e.to, e.back);
   };
   return o;
@@ -7398,7 +7398,7 @@ function toggleMap(hud) {
   const run = hud.run;
   if (!run?.fr) return;
   hud.frMap = WM.drawMap(hud, R, zoneOfPlayer(run), sd().seen ?? {}, mapExtra(run.fr.dgSeen ?? [], () => hud.frMap && toggleMap(hud)));
-  R.j.play("open");
+  R.sound.play("open");
 }
 
 // 카메라가 지금 구역 밖(옆 구역)을 비추지 않게: 구역 왼쪽 끝 ~ 오른쪽 끝 - 화면 폭
@@ -7465,7 +7465,7 @@ export function natDecorTex(scene, key) {
 export function zoneCam(sc, camX) {
   const z = zoneOfPlayer(sc);
   if (!z) return camX;
-  const l = sc.world.lx(z.c0 * 32), r = sc.world.lx(z.c1 * 32) - R.ot;
+  const l = sc.world.lx(z.c0 * 32), r = sc.world.lx(z.c1 * 32) - R.GAME_W;
   return r > l ? Math.min(r, Math.max(l, camX)) : camX;
 }
 // ── 구역 설계를 다른 스레드에서 (큰 구역은 몇 초 걸린다: 그동안 화면이 멈추지 않게) ──
@@ -7490,7 +7490,7 @@ function natWorker() {
   }
   return NW;
 }
-const planOpts = (sc, z) => ({ seed: sc.world.gen.seed, Ft: R.Ft, up: z.kind === "zone" ? ZN.upChunk(z) : -1, down: z.kind === "zone" ? ZN.downChunk(z) : -1 });
+const planOpts = (sc, z) => ({ seed: sc.world.gen.seed, Ft: R.WORLD_ROWS, up: z.kind === "zone" ? ZN.upChunk(z) : -1, down: z.kind === "zone" ? ZN.downChunk(z) : -1 });
 export const planReady = (sc, z) => !z || ZG.hasPlan(z, sc.world.gen.seed);
 // 설계가 준비되면 풀리는 약속 (이미 있으면 바로). 작업 스레드가 없으면 그냥 풀린다(필요할 때 그 자리에서 만든다)
 export function ensurePlan(sc, z) {
@@ -7532,11 +7532,11 @@ function prefetchNeighbors(sc, z) {
 export function toggleDestiny(scene) {
   if (scene.frDestiny) return void closeDestiny(scene);
   if (scene.frBag || (scene.run && (scene.run.player?.dead || scene.run.dying))) return;
-  IT.bindDestiny(R.it.data);
+  IT.bindDestiny(R.save.data);
   const D = (scene.frDestiny = { objs: [], z: 0.45, x: 0, y: 0, drag: null, hover: null });
   D.esc = () => closeDestiny(scene);
   scene.input.keyboard.on("keydown-ESC", D.esc);
-  R.j.play("open");
+  R.sound.play("open");
   buildDestiny(scene);
 }
 function closeDestiny(scene) {
@@ -7550,7 +7550,7 @@ function closeDestiny(scene) {
   scene.input.off("wheel", D.onWheel);
   scene.frDestiny = null;
   scene.frDsAt = scene.time.now; // 같은 ESC로 일시정지까지 열리지 않게
-  R.j.play("click");
+  R.sound.play("click");
 }
 // 배치: 직업마다 같은 각도, 그 안에서 장비마다 같은 몫 → 계통 각도 = 장비 평균
 function destinyLayout() {
@@ -7588,7 +7588,7 @@ function destinyLayout() {
 }
 function buildDestiny(scene) {
   const D = scene.frDestiny;
-  const { ct, ot: W, xt: H } = R;
+  const { mkText, GAME_W: W, GAME_H: H } = R;
   const DEP = 9000;
   const add = (o, d = 0) => (o.setScrollFactor?.(0), o.setDepth?.(DEP + d), D.objs.push(o), o);
   const hex = (css) => Number("0x" + css.slice(1));
@@ -7627,7 +7627,7 @@ function buildDestiny(scene) {
   }
   const hexPts = (x, y, r) => Array.from({ length: 6 }, (_, i) => ({ x: x + Math.cos(Math.PI / 6 + (i * Math.PI) / 3) * r, y: y + Math.sin(Math.PI / 6 + (i * Math.PI) / 3) * r }));
   const label = (x, y, s, size, col, o = {}, minZ = 0, dy = 0) => {
-    const t = add(ct(scene, 0, 0, s, size, col, { stroke: "#05060c", strokeThickness: 4, ...o }), 3);
+    const t = add(mkText(scene, 0, 0, s, size, col, { stroke: "#05060c", strokeThickness: 4, ...o }), 3);
     D.labels.push({ t, x, y, minZ, dy });
     return t;
   };
@@ -7662,17 +7662,17 @@ function buildDestiny(scene) {
   world.addAt(rt, 0);
   D.hl = scene.add.graphics();
   world.add(D.hl);
-  const ui = (x, y, s, size, col, o = {}) => add(ct(scene, x, y, s, size, col, { stroke: "#05060c", strokeThickness: 3, ...o }), 6);
+  const ui = (x, y, s, size, col, o = {}) => add(mkText(scene, x, y, s, size, col, { stroke: "#05060c", strokeThickness: 3, ...o }), 6);
   // 알비온식 위·아래 짙은 철판 띠 (2026-11-29) — 조작 안내 글 없음
   ALB.makeArt(scene);
   add(scene.add.image(-4, -6, ALB.darkPanelKey(scene, W + 8, 38, 17)).setOrigin(0), 5);
   add(scene.add.rectangle(0, 32, W, 1, 0xd8a860, 0.6).setOrigin(0), 5);
-  add(ct(scene, 14, 9, "운명 보드", "body", "#e2bf98", ALB.darkStyle), 6);
+  add(mkText(scene, 14, 9, "운명 보드", "body", "#e2bf98", ALB.darkStyle), 6);
   // 직업 레벨 요약 (위 띠 오른쪽)
   let sx0 = W - 36;
   for (const C of [...IT.destinyWeb()].reverse()) {
-    const t = add(ct(scene, sx0, 11, `${IT.levelOf(`c:${C.id}`)}`, "small", "#f4e6d0", ALB.darkStyle).setOrigin(1, 0), 6);
-    const n2 = add(ct(scene, sx0 - t.width - 4, 12, C.name, "tiny", "#a89a8a", ALB.darkStyle).setOrigin(1, 0), 6);
+    const t = add(mkText(scene, sx0, 11, `${IT.levelOf(`c:${C.id}`)}`, "small", "#f4e6d0", ALB.darkStyle).setOrigin(1, 0), 6);
+    const n2 = add(mkText(scene, sx0 - t.width - 4, 12, C.name, "tiny", "#a89a8a", ALB.darkStyle).setOrigin(1, 0), 6);
     sx0 -= t.width + n2.width + 16;
   }
   const cl = add(scene.add.image(W - 22, 8, "alb_close").setOrigin(0).setInteractive({ useHandCursor: !0 }), 7);
@@ -7681,8 +7681,8 @@ function buildDestiny(scene) {
   cl.on("pointerdown", () => closeDestiny(scene));
   add(scene.add.image(-4, H - 50, ALB.darkPanelKey(scene, W + 8, 56, 18)).setOrigin(0), 5);
   add(scene.add.rectangle(0, H - 51, W, 1, 0xd8a860, 0.6).setOrigin(0), 5);
-  D.t1 = add(ct(scene, 14, H - 43, "", "body", "#e2bf98", ALB.darkStyle), 6);
-  D.t2 = add(ct(scene, 14, H - 22, "", "tiny", "#c8b8a0", { ...ALB.darkStyle, wordWrap: { width: W - 28, useAdvancedWrap: !0 } }), 6);
+  D.t1 = add(mkText(scene, 14, H - 43, "", "body", "#e2bf98", ALB.darkStyle), 6);
+  D.t2 = add(mkText(scene, 14, H - 22, "", "tiny", "#c8b8a0", { ...ALB.darkStyle, wordWrap: { width: W - 28, useAdvancedWrap: !0 } }), 6);
   const fp = (f, nxt) => (nxt ? `명성 ${Math.floor(f)} / ${nxt}` : `명성 ${Math.floor(f)}`);
   const nextTier = (lv) => IT.TIER_LV.findIndex((x, t) => t >= 2 && lv < x);
   D.info = (n) => {
@@ -7721,7 +7721,7 @@ function buildDestiny(scene) {
     }
     return best;
   };
-  D.tip = add(ct(scene, 0, 0, "", "small", "#f4e6d0", { backgroundColor: "#1a1a1ef0", padding: { x: 6, y: 3 } }), 8).setVisible(!1);
+  D.tip = add(mkText(scene, 0, 0, "", "small", "#f4e6d0", { backgroundColor: "#1a1a1ef0", padding: { x: 6, y: 3 } }), 8).setVisible(!1);
   const tipName = (n) => (n.kind === "root" ? "운명" : n.kind === "class" ? `${n.C.name}  ${IT.levelOf(`c:${n.C.id}`)}레벨` : n.kind === "line" ? `${n.L.name}  ${IT.levelOf(n.L.key)}레벨 · T${IT.lineTier(n.L.key)}` : `${IT.BASE[n.id]?.name ?? n.id}  ${IT.specLevel(n.id)}레벨`);
   const hover = (n, px, py) => {
     n && D.tip.setPosition(Math.min(W - D.tip.width - 4, px + 12), Math.max(36, py - 22));
@@ -7750,7 +7750,7 @@ function buildDestiny(scene) {
     if (!dr || dr.moved > 5) return;
     const n = pick(p.x, p.y);
     if (!n) return;
-    R.j.play("click");
+    R.sound.play("click");
     const o = { x: D.x, y: D.y };
     scene.tweens.add({ targets: o, x: -n.x * D.z, y: -n.y * D.z, duration: 260, ease: "Cubic.easeOut", onUpdate: () => ((D.x = o.x), (D.y = o.y), apply()) });
   };

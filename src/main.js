@@ -15,28 +15,27 @@ import { FR_WORLD, SKY_EDGE } from "./forge/zones.js";
 import { installFinePhysics } from "./forge/finephys.js";
 
 const __defProp = Object.defineProperty;
-const Z = (obj, key, value) =>
+const defField = (obj, key, value) =>
   key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : (obj[key] = value);
 
-const zt = Phaser,
-  ot = 640,
-  xt = 360,
-  gt = 16,
-  vt = 32,
-  Vi = vt * gt,
+const GAME_W = 640,
+  GAME_H = 360,
+  TILE = 16,
+  CHUNK_TILES = 32,
+  CHUNK_PX = CHUNK_TILES * TILE,
   TOPR = 250,
   UGR = 222,
-  Ft = 56 + TOPR + UGR,
-  Oe = Ft * gt,
-  OREF = (56 + TOPR) * gt,
-  me = 6,
-  tn = 40 * Vi,
-  en = 32,
-  ei = "Galmuri11",
-  ii = "Galmuri9",
-  Di = "Galmuri7",
-  Ms = "Galmuri14",
-  q = {
+  WORLD_ROWS = 56 + TOPR + UGR,
+  WORLD_PX_H = WORLD_ROWS * TILE,
+  OREF = (56 + TOPR) * TILE,
+  DIST_OFS = 6,
+  REBASE_AT = 40 * CHUNK_PX,
+  REBASE_CHUNKS = 32,
+  FONT_BODY = "Galmuri11",
+  FONT_SMALL = "Galmuri9",
+  FONT_TINY = "Galmuri7",
+  FONT_BIG = "Galmuri14",
+  INK = {
     text: "#2a1709",
     textDim: "#5c3d22",
     gold: "#8a4c00",
@@ -48,12 +47,12 @@ const zt = Phaser,
   },
   // 게임 화면 위에 바로 뜨는 글자(테두리 있음)는 밝은 원래 색을 쓴다
   qLight = { "#2a1709": "#f2e6c4", "#5c3d22": "#a89d82", "#8a4c00": "#ffd84a", "#981c10": "#ff5a4a", "#1d6418": "#7be36a", "#183f88": "#6ab8ff", "#621a92": "#c58aff", "#9a4606": "#ffa040" };
-class ht {
+class PixelCanvas {
   constructor(S, T) {
-    Z(this, "w");
-    Z(this, "h");
-    Z(this, "buf");
-    Z(this, "img");
+    defField(this, "w");
+    defField(this, "h");
+    defField(this, "buf");
+    defField(this, "img");
     ((this.w = S), (this.h = T), (this.img = new ImageData(S, T)), (this.buf = new Uint32Array(this.img.data.buffer)));
   }
   static rgba(S, T = 255) {
@@ -62,14 +61,14 @@ class ht {
   px(S, T, C, E = 255) {
     if (((S = Math.round(S)), (T = Math.round(T)), S < 0 || T < 0 || S >= this.w || T >= this.h)) return;
     if (E >= 255) {
-      this.buf[T * this.w + S] = ht.rgba(C, 255) >>> 0;
+      this.buf[T * this.w + S] = PixelCanvas.rgba(C, 255) >>> 0;
       return;
     }
     const R = T * this.w + S,
       h = this.buf[R],
       m = (h >>> 24) & 255;
     if (m === 0) {
-      this.buf[R] = ht.rgba(C, E) >>> 0;
+      this.buf[R] = PixelCanvas.rgba(C, E) >>> 0;
       return;
     }
     const t = h & 255,
@@ -190,7 +189,7 @@ class ht {
   }
 
   flipX() {
-    const S = new ht(this.w, this.h);
+    const S = new PixelCanvas(this.w, this.h);
     for (let T = 0; T < this.h; T++)
       for (let C = 0; C < this.w; C++) S.buf[T * this.w + (this.w - 1 - C)] = this.buf[T * this.w + C];
     return S;
@@ -220,7 +219,7 @@ class ht {
       }
   }
 }
-function st(A, S) {
+function shade(A, S) {
   let T = (A >> 16) & 255,
     C = (A >> 8) & 255,
     E = A & 255;
@@ -231,14 +230,14 @@ function st(A, S) {
     (Math.round(T) << 16) | (Math.round(C) << 8) | Math.round(E)
   );
 }
-function Ke(A, S, T) {
+function mixColor(A, S, T) {
   const C = ((A >> 16) & 255) * (1 - T) + ((S >> 16) & 255) * T,
     E = ((A >> 8) & 255) * (1 - T) + ((S >> 8) & 255) * T,
     R = (A & 255) * (1 - T) + (S & 255) * T;
   return (Math.round(C) << 16) | (Math.round(E) << 8) | Math.round(R);
 }
-const sn = 1314328;
-function Et(A, S, T, C, E) {
+const OUTLINE_COL = 1314328;
+function addSheet(A, S, T, C, E) {
   A.textures.exists(S) && A.textures.remove(S);
   const R = T.length,
     h = document.createElement("canvas");
@@ -248,18 +247,18 @@ function Et(A, S, T, C, E) {
   const t = A.textures.addCanvas(S, h);
   return (T.forEach((a, v) => t.add(v, 0, v * C, 0, C, E)), t);
 }
-function lt(A, S, T) {
+function addTex(A, S, T) {
   return (A.textures.exists(S) && A.textures.remove(S), A.textures.addCanvas(S, T.toCanvas()));
 }
-function Pt(A, S, T, C, E = sn) {
+function makeFrames(A, S, T, C, E = OUTLINE_COL) {
   const R = [];
   for (let h = 0; h < A; h++) {
-    const m = new ht(S, T);
+    const m = new PixelCanvas(S, T);
     (C(m, h), E !== null && m.outline(E), R.push(m));
   }
   return R;
 }
-const le = [
+const ARMORS = [
     {
       id: "cloth",
       name: "천 갑옷",
@@ -508,8 +507,8 @@ const le = [
       },
     },
   ],
-  He = Object.fromEntries(le.map((A) => [A.id, A])),
-  As = [
+  ARMOR_BY_ID = Object.fromEntries(ARMORS.map((A) => [A.id, A])),
+  HERO_POSES = [
     { dy: 0, lean: 0, bl: [-1, 0], fl: [1, 0], arm: "down", barm: "down", cape: 0 },
     { dy: 0, lean: 0, bl: [-1, 0], fl: [1, 0], arm: "down", barm: "down", cape: 1 },
     { dy: 1, lean: 0, bl: [-1, 0], fl: [1, 0], arm: "down", barm: "down", cape: 2 },
@@ -535,15 +534,15 @@ const le = [
     { dy: -1, lean: 1, bl: [-2, 0], fl: [3, 0], arm: "cast", barm: "up", cape: 3 },
     { dy: 0, lean: 1, bl: [-1, 0], fl: [1, 0], arm: "reach", barm: "down", cape: 1 },
   ];
-const wi = 1578e4,
-  rs = 13146224,
-  xi = 5913122,
-  an = 3811874;
-function as(A, S, T, C, E, R) {
+const SKIN = 1578e4,
+  SKIN_SHADE = 13146224,
+  HAIR = 5913122,
+  PANTS = 3811874;
+function drawHeroArm(A, S, T, C, E, R) {
   const h = (R ? 13 : 18) + S.lean,
     m = 18 + S.dy,
-    t = R ? st(C, -0.3) : C,
-    a = R ? st(E, -0.2) : E;
+    t = R ? shade(C, -0.3) : C,
+    a = R ? shade(E, -0.2) : E;
   switch (T) {
     case "down":
       (A.rect(h, m, 2, 5, t), A.rect(h, m + 5, 2, 2, a));
@@ -568,45 +567,45 @@ function as(A, S, T, C, E, R) {
       break;
   }
 }
-function os(A, S, T, C, E, R) {
+function drawHeroLeg(A, S, T, C, E, R) {
   const h = 25 + Math.min(R, 4),
     m = Math.max(2, 5 - T);
   (A.rect(S, h, 3, m, C), A.rect(S, h + m, 4, 2, E));
 }
-function on(A, S, T, C) {
+function drawHeroHead(A, S, T, C) {
   const E = C.look;
-  (A.rect(S + 1, T, 6, 8, wi),
-    A.rect(S, T + 1, 8, 6, wi),
-    A.rect(S + 1, T + 6, 6, 1, rs),
-    A.rect(S, T, 7, 2, xi),
-    A.rect(S, T, 3, 5, xi),
-    A.px(S + 7, T + 1, xi),
+  (A.rect(S + 1, T, 6, 8, SKIN),
+    A.rect(S, T + 1, 8, 6, SKIN),
+    A.rect(S + 1, T + 6, 6, 1, SKIN_SHADE),
+    A.rect(S, T, 7, 2, HAIR),
+    A.rect(S, T, 3, 5, HAIR),
+    A.px(S + 7, T + 1, HAIR),
     A.rect(S + 5, T + 3, 1, 2, 2103328),
-    A.px(S + 7, T + 4, rs));
+    A.px(S + 7, T + 4, SKIN_SHADE));
   const R = E.helm === "hood" ? E.body : E.trim;
   switch (E.helm) {
     case "hood":
       (A.rect(S - 1, T - 1, 9, 3, E.body),
         A.rect(S - 1, T, 4, 8, E.body),
         A.rect(S + 7, T, 1, 3, E.body),
-        A.rect(S - 1, T + 7, 9, 1, st(E.body, -0.2)),
-        A.px(S + 1, T + 1, st(E.body, 0.25)),
-        A.px(S + 3, T - 1, st(E.body, 0.25)));
+        A.rect(S - 1, T + 7, 9, 1, shade(E.body, -0.2)),
+        A.px(S + 1, T + 1, shade(E.body, 0.25)),
+        A.px(S + 3, T - 1, shade(E.body, 0.25)));
       break;
     case "cap":
-      (A.rect(S - 1, T - 1, 9, 3, R), A.rect(S - 1, T + 1, 2, 4, R), A.rect(S, T - 1, 7, 1, st(R, 0.3)));
+      (A.rect(S - 1, T - 1, 9, 3, R), A.rect(S - 1, T + 1, 2, 4, R), A.rect(S, T - 1, 7, 1, shade(R, 0.3)));
       break;
     case "helm":
       (A.rect(S - 1, T - 1, 10, 9, E.body),
         A.rect(S + 4, T + 3, 4, 1, 1052696),
-        A.rect(S - 1, T - 1, 10, 1, st(E.body, 0.35)),
+        A.rect(S - 1, T - 1, 10, 1, shade(E.body, 0.35)),
         A.rect(S + 1, T + 5, 7, 1, E.trim),
         A.rect(S + 3, T - 2, 2, 1, E.trim));
       break;
     case "horned":
       (A.rect(S - 1, T - 1, 10, 6, E.body),
         A.rect(S + 4, T + 3, 4, 1, 1052696),
-        A.rect(S - 1, T - 1, 10, 1, st(E.body, 0.3)),
+        A.rect(S - 1, T - 1, 10, 1, shade(E.body, 0.3)),
         A.line(S + 1, T - 1, S - 1, T - 4, 15261896),
         A.line(S + 7, T - 1, S + 9, T - 4, 15261896),
         A.px(S - 1, T - 5, 15261896),
@@ -615,7 +614,7 @@ function on(A, S, T, C) {
     case "crown":
       (A.rect(S - 1, T - 1, 10, 9, E.body),
         A.rect(S + 4, T + 3, 4, 2, 1052696),
-        A.rect(S - 1, T - 1, 10, 1, st(E.body, 0.35)),
+        A.rect(S - 1, T - 1, 10, 1, shade(E.body, 0.35)),
         A.rect(S, T - 3, 8, 2, 16764992),
         A.px(S, T - 4, 16764992),
         A.px(S + 4, T - 4, 16764992),
@@ -625,7 +624,7 @@ function on(A, S, T, C) {
     case "mask":
       (A.rect(S - 1, T - 1, 10, 9, E.dark),
         A.rect(S + 4, T + 3, 3, 1, E.glow ?? 16711935),
-        A.px(S + 7, T + 3, st(E.glow ?? 16711935, 0.5)),
+        A.px(S + 7, T + 3, shade(E.glow ?? 16711935, 0.5)),
         A.line(S, T - 1, S - 2, T - 4, E.trim),
         A.line(S + 7, T - 1, S + 9, T - 4, E.trim));
       break;
@@ -634,11 +633,11 @@ function on(A, S, T, C) {
       break;
   }
 }
-function hn(A, S, T, C) {
+function drawHeroShoulder(A, S, T, C) {
   const E = C.look;
   switch (E.shoulder) {
     case "pad":
-      (A.rect(S, T, 4, 3, E.trim), A.rect(S, T, 4, 1, st(E.trim, 0.3)));
+      (A.rect(S, T, 4, 3, E.trim), A.rect(S, T, 4, 1, shade(E.trim, 0.3)));
       break;
     case "spike":
       (A.rect(S, T, 4, 3, E.trim),
@@ -648,7 +647,7 @@ function hn(A, S, T, C) {
       break;
     case "plate":
       (A.rect(S - 1, T - 1, 6, 4, E.body),
-        A.rect(S - 1, T - 1, 6, 1, st(E.body, 0.4)),
+        A.rect(S - 1, T - 1, 6, 1, shade(E.body, 0.4)),
         A.rect(S - 1, T + 2, 6, 1, E.trim));
       break;
     case "fur":
@@ -673,22 +672,22 @@ function hn(A, S, T, C) {
       break;
   }
 }
-function Rs(A, S, T) {
-  const C = As[S],
+function drawHeroFrame(A, S, T) {
+  const C = HERO_POSES[S],
     E = T.look,
     R = T.weight === "heavy",
     h = E.dark,
-    m = R ? st(E.body, -0.25) : an,
+    m = R ? shade(E.body, -0.25) : PANTS,
     t = E.body,
-    a = R ? E.body : wi;
+    a = R ? E.body : SKIN;
   if (C.lying) {
     if (
       (E.cape !== void 0 && A.rect(10, 25, 12, 2, E.cape),
-      ln(A, 20, 26, h, m),
+      drawHeroFoot(A, 20, 26, h, m),
       A.rect(12, 23, 9, 6, E.body),
       A.rect(12, 28, 9, 1, E.trim),
-      A.rect(5, 23, 7, 7, wi),
-      A.rect(5, 23, 3, 7, xi),
+      A.rect(5, 23, 7, 7, SKIN),
+      A.rect(5, 23, 3, 7, HAIR),
       E.helm !== "none" && E.helm !== "bandana" && A.rect(4, 22, 4, 9, E.helm === "hood" ? E.body : E.trim),
       A.px(9, 27, 2103328),
       C.lying === 2)
@@ -718,47 +717,47 @@ function Rs(A, S, T) {
       ],
       E.cape,
     ),
-      A.line(e - 2 - i, 27, e + 2 - i, 28, st(E.cape, -0.3)),
-      A.line(e + 1, 18 + v, e - 1 - i, 26, st(E.cape, 0.2)));
+      A.line(e - 2 - i, 27, e + 2 - i, 28, shade(E.cape, -0.3)),
+      A.line(e + 1, 18 + v, e - 1 - i, 26, shade(E.cape, 0.2)));
   }
-  (as(A, C, C.barm, t, a, !0), os(A, 13 + C.bl[0], C.bl[1], st(h, -0.25), st(m, -0.2), v));
+  (drawHeroArm(A, C, C.barm, t, a, !0), drawHeroLeg(A, 13 + C.bl[0], C.bl[1], shade(h, -0.25), shade(m, -0.2), v));
   const n = 17 + v;
   if (
     (A.rect(o, n, 8, 8 - (C.squash ?? 0), E.body),
-    A.rect(o, n, 1, 8, st(E.body, -0.25)),
-    A.rect(o + 7, n, 1, 8, st(E.body, 0.15)),
+    A.rect(o, n, 1, 8, shade(E.body, -0.25)),
+    A.rect(o + 7, n, 1, 8, shade(E.body, 0.15)),
     A.rect(o, n + 6, 8, 1, E.trim),
     A.px(o + 5, n + 6, 14729312),
     T.id === "chain")
   )
-    for (let i = 0; i < 6; i++) for (let e = i % 2; e < 8; e += 2) A.px(o + e, n + i, st(E.body, -0.18));
+    for (let i = 0; i < 6; i++) for (let e = i % 2; e < 8; e += 2) A.px(o + e, n + i, shade(E.body, -0.18));
   ((T.id === "steel" || T.id === "guardian") &&
-    (A.rect(o + 3, n + 1, 2, 4, st(E.body, 0.35)), A.rect(o + 1, n, 6, 1, st(E.body, 0.3))),
+    (A.rect(o + 3, n + 1, 2, 4, shade(E.body, 0.35)), A.rect(o + 1, n, 6, 1, shade(E.body, 0.3))),
     T.id === "mage" && (A.rect(o + 3, n, 2, 6, E.trim), A.px(o + 4, n + 2, E.glow ?? 16777215)),
     T.id === "thorns" && (A.px(o + 2, n + 2, 14209216), A.px(o + 5, n + 4, 14209216), A.px(o + 3, n + 1, 14209216)),
     T.id === "vampire" && (A.rect(o + 2, n, 4, 3, 14209240), A.px(o + 4, n + 3, 10489888)),
     T.id === "berserker" && (A.line(o + 1, n + 1, o + 6, n + 5, 3811874), A.px(o + 3, n + 1, 15253616)),
     T.id === "abyss" &&
       (A.rect(o + 3, n + 2, 2, 2, E.glow ?? 11559167), A.px(o + 1, n + 4, E.trim), A.px(o + 6, n + 4, E.trim)),
-    T.id === "leather" && A.line(o + 1, n, o + 6, n + 5, st(E.body, -0.35)),
+    T.id === "leather" && A.line(o + 1, n, o + 6, n + 5, shade(E.body, -0.35)),
     T.id === "cloth" && A.rect(o + 3, n, 2, 2, E.trim),
-    E.skirt && (A.rect(o - 1, n + 7, 10, 2, st(E.body, -0.15)), A.px(o + 2, n + 8, E.trim), A.px(o + 6, n + 8, E.trim)),
-    os(A, 16 + C.fl[0], C.fl[1], h, m, v),
-    on(A, o, 9 + v, T),
-    hn(A, o + 5, n, T),
-    as(A, C, C.arm, t, a, !1));
+    E.skirt && (A.rect(o - 1, n + 7, 10, 2, shade(E.body, -0.15)), A.px(o + 2, n + 8, E.trim), A.px(o + 6, n + 8, E.trim)),
+    drawHeroLeg(A, 16 + C.fl[0], C.fl[1], h, m, v),
+    drawHeroHead(A, o, 9 + v, T),
+    drawHeroShoulder(A, o + 5, n, T),
+    drawHeroArm(A, C, C.arm, t, a, !1));
 }
-function ln(A, S, T, C, E) {
+function drawHeroFoot(A, S, T, C, E) {
   (A.rect(S, T - 2, 6, 3, C), A.rect(S + 6, T - 3, 2, 4, E));
 }
-function Ue(A, S, T, C) {
+function bakeNpcSheet(A, S, T, C) {
   const E = { id: "npc", weight: "medium", look: T },
-    R = Pt(4, 32, 32, (h, m) => {
-      Rs(h, m, E);
+    R = makeFrames(4, 32, 32, (h, m) => {
+      drawHeroFrame(h, m, E);
     });
-  Et(A, S, R, 32, 32);
+  addSheet(A, S, R, 32, 32);
 }
-const ce = [
+const WEAPONS = [
     {
       id: "sword",
       name: "낡은 검",
@@ -1343,14 +1342,14 @@ const ce = [
       weak: "원거리형, 광역 공격형 적",
     },
   ],
-  ae = Object.fromEntries(ce.map((A) => [A.id, A])),
-  he = {};
+  WEAPON_BY_ID = Object.fromEntries(WEAPONS.map((A) => [A.id, A])),
+  WEAPON_GRIP = {};
 // 무기 그림: forge/weaponart.js (크기 · 손잡이 자리는 he 표에 그대로)
-function fn(A) {
-  return drawWeapon(ht, A, he); // 외곽선까지 그려서 돌려준다
+function weaponPix(A) {
+  return drawWeapon(PixelCanvas, A, WEAPON_GRIP); // 외곽선까지 그려서 돌려준다
 }
-function hi(A, S, T, C, E, R, h = !1) {
-  return Pt(
+function slashFrames(A, S, T, C, E, R, h = !1) {
+  return makeFrames(
     E,
     R,
     R,
@@ -1370,7 +1369,7 @@ function hi(A, S, T, C, E, R, h = !1) {
             const c = S - f - l * S * 0.3,
               p = a + Math.cos(s) * c,
               g = v + Math.sin(s) * c,
-              y = f < 1 ? 16777215 : Ke(A, 16777215, 0.3 - f * 0.05);
+              y = f < 1 ? 16777215 : mixColor(A, 16777215, 0.3 - f * 0.05);
             m.px(p, g, y, Math.round(255 * e * (f < 1 ? 1 : 0.85)));
           }
         }
@@ -1378,16 +1377,16 @@ function hi(A, S, T, C, E, R, h = !1) {
     null,
   );
 }
-function dn(A) {
-  for (const S of ce) lt(A, `w_${S.id}`, fn(S));
-  (Et(A, "fx_slash", hi(14213375, 22, 6, Math.PI * 1.1, 4, 52), 52, 52),
-    Et(A, "fx_heavy", hi(16769200, 30, 9, Math.PI * 1.25, 4, 72), 72, 72),
-    Et(A, "fx_twin", hi(14733567, 17, 4, Math.PI * 0.9, 4, 40, !0), 40, 40),
-    Et(A, "fx_spin", hi(13148415, 30, 6, Math.PI * 2, 4, 72), 72, 72),
-    Et(
+function bakeWeaponTex(A) {
+  for (const S of WEAPONS) addTex(A, `w_${S.id}`, weaponPix(S));
+  (addSheet(A, "fx_slash", slashFrames(14213375, 22, 6, Math.PI * 1.1, 4, 52), 52, 52),
+    addSheet(A, "fx_heavy", slashFrames(16769200, 30, 9, Math.PI * 1.25, 4, 72), 72, 72),
+    addSheet(A, "fx_twin", slashFrames(14733567, 17, 4, Math.PI * 0.9, 4, 40, !0), 40, 40),
+    addSheet(A, "fx_spin", slashFrames(13148415, 30, 6, Math.PI * 2, 4, 72), 72, 72),
+    addSheet(
       A,
       "fx_thrust",
-      Pt(
+      makeFrames(
         4,
         64,
         12,
@@ -1396,7 +1395,7 @@ function dn(A) {
           for (let E = 0; E < C; E++) {
             const R = E / C,
               h = Math.max(1, Math.round(3 * R * (1 - T * 0.2)));
-            S.rect(E, 6 - h / 2, 1, h, Ke(10535167, 16777215, R), Math.round(255 * (0.3 + 0.7 * R)));
+            S.rect(E, 6 - h / 2, 1, h, mixColor(10535167, 16777215, R), Math.round(255 * (0.3 + 0.7 * R)));
           }
         },
         null,
@@ -1404,10 +1403,10 @@ function dn(A) {
       64,
       12,
     ),
-    Et(
+    addSheet(
       A,
       "fx_punch",
-      Pt(
+      makeFrames(
         4,
         24,
         24,
@@ -1431,10 +1430,10 @@ function dn(A) {
       24,
       24,
     ),
-    Et(
+    addSheet(
       A,
       "fx_smash",
-      Pt(
+      makeFrames(
         5,
         64,
         24,
@@ -1452,11 +1451,11 @@ function dn(A) {
       64,
       24,
     ),
-    lt(
+    addTex(
       A,
       "p_arrow",
       (() => {
-        const S = new ht(14, 5);
+        const S = new PixelCanvas(14, 5);
         return (
           S.rect(0, 2, 11, 1, 9067050),
           S.poly(
@@ -1473,11 +1472,11 @@ function dn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "p_bolt",
       (() => {
-        const S = new ht(16, 5);
+        const S = new PixelCanvas(16, 5);
         return (
           S.rect(0, 2, 12, 1, 5917242),
           S.rect(0, 1, 12, 1, 8022618),
@@ -1495,11 +1494,11 @@ function dn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "p_bigbolt",
       (() => {
-        const S = new ht(28, 9);
+        const S = new PixelCanvas(28, 9);
         return (
           S.rect(0, 3, 22, 3, 5917242),
           S.rect(0, 3, 22, 1, 9075306),
@@ -1517,10 +1516,10 @@ function dn(A) {
         );
       })(),
     ),
-    Et(
+    addSheet(
       A,
       "p_orb",
-      Pt(
+      makeFrames(
         4,
         14,
         14,
@@ -1539,19 +1538,19 @@ function dn(A) {
       14,
       14,
     ),
-    lt(
+    addTex(
       A,
       "p_rock",
       (() => {
-        const S = new ht(9, 9);
+        const S = new PixelCanvas(9, 9);
         return (S.circle(4, 4, 3, 9077880), S.px(3, 3, 11578010), S.px(5, 5, 5919816), S.outline(), S);
       })(),
     ),
-    lt(
+    addTex(
       A,
       "p_bigrock",
       (() => {
-        const S = new ht(18, 18);
+        const S = new PixelCanvas(18, 18);
         return (
           S.circle(9, 9, 7, 9076848),
           S.circle(7, 7, 3, 11051152),
@@ -1562,11 +1561,11 @@ function dn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "p_thorn",
       (() => {
-        const S = new ht(10, 5);
+        const S = new PixelCanvas(10, 5);
         return (
           S.poly(
             [
@@ -1582,19 +1581,19 @@ function dn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "p_spore",
       (() => {
-        const S = new ht(10, 10);
+        const S = new PixelCanvas(10, 10);
         return (S.circle(5, 5, 4, 10145856, 220), S.circle(4, 4, 1, 14745488), S.outline(2768912), S);
       })(),
     ),
-    lt(
+    addTex(
       A,
       "p_bomb",
       (() => {
-        const S = new ht(11, 12);
+        const S = new PixelCanvas(11, 12);
         return (
           S.circle(5, 7, 4, 2763316),
           S.px(4, 5, 6974074),
@@ -1605,27 +1604,27 @@ function dn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "p_fire",
       (() => {
-        const S = new ht(11, 11);
+        const S = new PixelCanvas(11, 11);
         return (S.circle(5, 5, 4, 16736288), S.circle(5, 5, 2, 16764992), S.px(4, 4, 16777215), S);
       })(),
     ),
-    lt(
+    addTex(
       A,
       "p_sand",
       (() => {
-        const S = new ht(11, 11);
+        const S = new PixelCanvas(11, 11);
         return (S.circle(5, 5, 4, 14200944, 200), S.circle(5, 5, 2, 15784096), S.px(7, 3, 16777215), S);
       })(),
     ),
-    lt(
+    addTex(
       A,
       "p_icicle",
       (() => {
-        const S = new ht(12, 5);
+        const S = new PixelCanvas(12, 5);
         return (
           S.poly(
             [
@@ -1641,19 +1640,19 @@ function dn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "p_snowball",
       (() => {
-        const S = new ht(15, 15);
+        const S = new PixelCanvas(15, 15);
         return (S.circle(7, 7, 6, 15266047), S.circle(5, 5, 2, 16777215), S.px(9, 10, 11583704), S.outline(5267576), S);
       })(),
     ),
-    lt(
+    addTex(
       A,
       "p_ebolt",
       (() => {
-        const S = new ht(14, 4);
+        const S = new PixelCanvas(14, 4);
         return (
           S.rect(0, 1, 10, 2, 4864554),
           S.poly(
@@ -1669,11 +1668,11 @@ function dn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "p_ballista",
       (() => {
-        const S = new ht(30, 7);
+        const S = new PixelCanvas(30, 7);
         return (
           S.rect(0, 2, 24, 3, 6965802),
           S.rect(0, 2, 24, 1, 9071178),
@@ -1691,10 +1690,10 @@ function dn(A) {
         );
       })(),
     ),
-    Et(
+    addSheet(
       A,
       "p_void",
-      Pt(
+      makeFrames(
         4,
         14,
         14,
@@ -1710,10 +1709,10 @@ function dn(A) {
       14,
       14,
     ),
-    Et(
+    addSheet(
       A,
       "p_arcane",
-      Pt(
+      makeFrames(
         4,
         12,
         12,
@@ -1743,11 +1742,11 @@ function dn(A) {
       12,
       12,
     ),
-    lt(
+    addTex(
       A,
       "p_wave",
       (() => {
-        const S = new ht(18, 28);
+        const S = new PixelCanvas(18, 28);
         for (let T = 0; T < 28; T++) {
           const C = Math.round(6 * Math.sin((T / 27) * Math.PI)) + 1;
           (S.rect(10 - C, T, C, 1, 15259808, 200), S.px(10, T, 16777215));
@@ -1755,11 +1754,11 @@ function dn(A) {
         return S;
       })(),
     ),
-    lt(
+    addTex(
       A,
       "p_swordwave",
       (() => {
-        const S = new ht(16, 30);
+        const S = new PixelCanvas(16, 30);
         for (let T = 0; T < 30; T++) {
           const C = (T - 14.5) / 14.5,
             E = Math.round(10 - (1 - C * C) * 6);
@@ -1768,19 +1767,19 @@ function dn(A) {
         return S;
       })(),
     ),
-    lt(
+    addTex(
       A,
       "p_shadow",
       (() => {
-        const S = new ht(12, 12);
+        const S = new PixelCanvas(12, 12);
         return (S.circle(6, 6, 5, 4198496, 200), S.circle(6, 6, 3, 9457872), S);
       })(),
     ),
-    lt(
+    addTex(
       A,
       "p_blade",
       (() => {
-        const S = new ht(13, 13);
+        const S = new PixelCanvas(13, 13);
         return (
           S.poly(
             [
@@ -1802,7 +1801,7 @@ function dn(A) {
       })(),
     ));
 }
-const cn = (A) => ({
+const enemyPose = (A) => ({
     f: A,
     idle: A < 2,
     move: A >= 2 && A < 6,
@@ -1812,26 +1811,26 @@ const cn = (A) => ({
     m: A >= 2 && A < 6 ? A - 2 : 0,
     b: A < 2 ? A : A >= 2 && A < 6 ? [0, 1, 0, -1][A - 2] : 0,
   }),
-  ye = (A, S, T, C = 1052688, E = !0) => {
+  drawEye = (A, S, T, C = 1052688, E = !0) => {
     (A.rect(S, T, 2, 2, C), E && A.px(S, T, 16777215));
   },
-  ee = (A, S, T, C) => {
-    (A.rect(S, T, 2, 1, C), A.px(S + 1, T, st(C, 0.6)));
+  drawEyeSmall = (A, S, T, C) => {
+    (A.rect(S, T, 2, 1, C), A.px(S + 1, T, shade(C, 0.6)));
   };
-function Le(A, S, T, C, E, R) {
+function drawLegRow(A, S, T, C, E, R) {
   T.forEach((h, m) => {
     const t = S.move ? Math.sin(((S.m + m * 1.5) * Math.PI) / 2) * 2 : 0;
     A.rect(h + Math.round(t), C, 2, E - (m % 2 === 0 && t > 0 ? 1 : 0), R);
   });
 }
-function oe(A, S, T, C, E, R, h) {
+function drawBodyBlob(A, S, T, C, E, R, h) {
   const m = S.move ? [2, 1, -2, -1][S.m] : 0;
-  (A.rect(T - 3 + m, C, 3, E, st(R, -0.2)),
-    A.rect(T - 3 + m, C + E, 4, 2, st(h, -0.2)),
+  (A.rect(T - 3 + m, C, 3, E, shade(R, -0.2)),
+    A.rect(T - 3 + m, C + E, 4, 2, shade(h, -0.2)),
     A.rect(T + 1 - m, C, 3, E, R),
     A.rect(T + 1 - m, C + E, 4, 2, h));
 }
-const Ls = {
+const OLD_ENEMY_ART = {
   slime: {
     w: 24,
     h: 18,
@@ -1844,8 +1843,8 @@ const Ls = {
         A.ellipse(12, m + 1, R - 1, h - 1, 4761656),
         A.ellipse(10, m - h * 0.4, R * 0.45, h * 0.3, 9496688),
         A.px(8, m - h * 0.5, 16777215),
-        ye(A, 13, m - 2),
-        ye(A, 17, m - 2),
+        drawEye(A, 13, m - 2),
+        drawEye(A, 17, m - 2),
         S.hurt && A.line(13, m - 2, 14, m - 1, 1052688),
         A.rect(14, m + 2, 3, 1, 2777120));
     },
@@ -1857,7 +1856,7 @@ const Ls = {
       const E = S.wind ? 3 : 0,
         R = S.atk ? 3 : 0,
         h = C - 9 + E;
-      (Le(A, S, [6, 9, 18, 21], C - 6, 6, 6964264),
+      (drawLegRow(A, S, [6, 9, 18, 21], C - 6, 6, 6964264),
         A.ellipse(14 + R / 2, h, 9 + R / 2, 4, 9067060),
         A.ellipse(14, h - 2, 7, 2, 11040842),
         A.line(5, h - 1, 1, h - 5 + S.b, 9067060),
@@ -1875,7 +1874,7 @@ const Ls = {
           ],
           6964264,
         ),
-        ee(A, m + 1, t - 1, S.wind || S.atk ? 16728096 : 16764992),
+        drawEyeSmall(A, m + 1, t - 1, S.wind || S.atk ? 16728096 : 16764992),
         S.atk && (A.rect(m + 2, t + 3, 5, 1, 16777215), A.rect(m + 3, t + 2, 4, 1, 10493984)));
     },
   },
@@ -1883,7 +1882,7 @@ const Ls = {
     w: 22,
     h: 24,
     draw: (A, S, T, C) => {
-      oe(A, S, 10, C - 7, 4, 5915688, 3811866);
+      drawBodyBlob(A, S, 10, C - 7, 4, 5915688, 3811866);
       const E = C - 15 + Math.max(0, S.b);
       (A.rect(6, E, 9, 8, 9071162),
         A.rect(6, E + 6, 9, 1, 5913114),
@@ -1904,7 +1903,7 @@ const Ls = {
           ],
           6987840,
         ),
-        ye(A, 12, E - 5, 16769088, !1),
+        drawEye(A, 12, E - 5, 16769088, !1),
         A.px(13, E - 5, 1052688),
         A.rect(12, E - 2, 4, 1, 2768912),
         S.wind
@@ -1918,7 +1917,7 @@ const Ls = {
     w: 26,
     h: 30,
     draw: (A, S, T, C) => {
-      oe(A, S, 11, C - 8, 5, 9077880, 5919816);
+      drawBodyBlob(A, S, 11, C - 8, 5, 9077880, 5919816);
       const E = C - 20 + Math.max(0, S.b);
       (A.rect(7, E, 9, 12, 6972504),
         A.rect(7, E, 9, 2, 10130568),
@@ -1956,7 +1955,7 @@ const Ls = {
           [17, -12],
           [10, -11],
         ].forEach(([h, m]) => A.circle(h, C + m, 1, 15257840)),
-        R && (ye(A, 11, C - 7, 1052688), ye(A, 14, C - 7, 1052688)),
+        R && (drawEye(A, 11, C - 7, 1052688), drawEye(A, 14, C - 7, 1052688)),
         S.atk)
       )
         for (let h = 0; h < 8; h++) A.circle(3 + h * 2.5, C - 18 - (h % 3) * 2, 1, 10145856);
@@ -1974,7 +1973,7 @@ const Ls = {
         S.atk ? A.line(2, 12, 3, 15, 2760720) : A.line(2 - R, 12 + R, 0 + R, 14 + R * 1.5, 2760720),
         A.ellipse(13, 9, 3, 3, 3813408),
         A.ellipse(17, 8, 3, 3, 14725152),
-        ye(A, 18, 7, 10493984, !1),
+        drawEye(A, 18, 7, 10493984, !1),
         A.line(19, 5, 21, 2, 2760720),
         E ? A.ellipse(12, 3, 5, 2, 13691135, 170) : A.ellipse(10, 7, 5, 2, 13691135, 170),
         A.line(12, 12, 11, 15, 2760720),
@@ -1985,7 +1984,7 @@ const Ls = {
     w: 22,
     h: 26,
     draw: (A, S, T, C) => {
-      oe(A, S, 10, C - 6, 3, 3811866, 2759184);
+      drawBodyBlob(A, S, 10, C - 6, 3, 3811866, 2759184);
       const E = C - 17 + Math.max(0, S.b);
       A.poly(
         [
@@ -2029,7 +2028,7 @@ const Ls = {
     draw: (A, S, T, C) => {
       const E = S.wind ? 6 : 0,
         R = S.atk ? 1 : 0;
-      Le(A, S, [8, 12, 25, 29], C - 7, 7, 3811874);
+      drawLegRow(A, S, [8, 12, 25, 29], C - 7, 7, 3811874);
       const h = C - 13 - E * 0.5;
       (A.ellipse(19, h, 13, 8 + E * 0.3, 4864554),
         A.ellipse(17, h - 3, 10, 4, 5917234),
@@ -2042,7 +2041,7 @@ const Ls = {
       (A.ellipse(m, t, 6, 5, 4864554),
         A.rect(m + 3, t, 5, 3, 5917234),
         A.ellipse(m - 3, t - 5, 2, 2, 3811874),
-        ee(A, m + 1, t - 2, 12648256),
+        drawEyeSmall(A, m + 1, t - 2, 12648256),
         S.wind && (A.rect(31, h - 14, 3, 8, 3811874), A.rect(31, h - 16, 4, 2, 14209208)),
         S.atk && (A.rect(34, C - 5, 5, 4, 3811874), A.rect(36, C - 2, 4, 1, 14209208)));
     },
@@ -2110,7 +2109,7 @@ const Ls = {
               ],
               3811914,
             )),
-        ee(A, 10, 7, 16724016),
+        drawEyeSmall(A, 10, 7, 16724016),
         A.px(13, 7, 16724016),
         S.atk && (A.px(11, 11, 16777215), A.px(12, 11, 16777215)));
     },
@@ -2120,7 +2119,7 @@ const Ls = {
     h: 18,
     draw: (A, S, T, C) => {
       const E = S.idle;
-      (E || Le(A, S, [7, 11, 16, 20], C - 5, 5, 2761792),
+      (E || drawLegRow(A, S, [7, 11, 16, 20], C - 5, 5, 2761792),
         A.ellipse(14, C - 7, 11, 5, 3814488),
         A.ellipse(13, C - 9, 9, 3, 5130352));
       const R = 6349055;
@@ -2138,7 +2137,7 @@ const Ls = {
             [16, C - 18],
             [18, C - 10],
           ],
-          st(R, -0.2),
+          shade(R, -0.2),
         ),
         A.poly(
           [
@@ -2152,7 +2151,7 @@ const Ls = {
         A.line(16, C - 17, 16, C - 13, 14745599),
         E ||
           (A.ellipse(25, C - 6, 3, 3, 3814488),
-          ee(A, 25, C - 7, 6349055),
+          drawEyeSmall(A, 25, C - 7, 6349055),
           S.atk && A.line(27, C - 4, 28, C - 1, 13684960)));
     },
   },
@@ -2178,14 +2177,14 @@ const Ls = {
     w: 20,
     h: 22,
     draw: (A, S, T, C) => {
-      oe(A, S, 9, C - 6, 3, 8018490, 4864546);
+      drawBodyBlob(A, S, 9, C - 6, 3, 8018490, 4864546);
       const E = C - 14 + Math.max(0, S.b);
       (A.rect(5, E, 9, 8, 10510378),
         A.rect(5, E + 6, 9, 1, 5913114),
         A.ellipse(10, E - 4, 5, 4, 12614202),
         A.rect(13, E - 3, 4, 3, 12614202),
         A.px(16, E - 3, 1052688),
-        ye(A, 11, E - 5, 16769088, !1),
+        drawEye(A, 11, E - 5, 16769088, !1),
         A.rect(5, E - 9, 10, 3, 13676608),
         A.rect(4, E - 7, 12, 1, 10518560),
         A.rect(9, E - 11, 2, 2, 16773280),
@@ -2201,7 +2200,7 @@ const Ls = {
     w: 32,
     h: 20,
     draw: (A, S, T, C) => {
-      (Le(A, S, [8, 11, 15, 18], C - 5, 5, 9069624),
+      (drawLegRow(A, S, [8, 11, 15, 18], C - 5, 5, 9069624),
         A.ellipse(14, C - 7, 9, 4, 13146200),
         A.ellipse(14, C - 8, 7, 2, 14727288));
       const E = S.atk ? 1 : 0,
@@ -2230,7 +2229,7 @@ const Ls = {
         A.ellipse(28, C - 10, 2, 2, 11569224),
         A.px(30, C - 11, 9069624),
         A.px(30, C - 9, 9069624),
-        ee(A, 22, C - 10, 2101264));
+        drawEyeSmall(A, 22, C - 10, 2101264));
     },
   },
   raider: {
@@ -2238,7 +2237,7 @@ const Ls = {
     h: 28,
     draw: (A, S, T, C) => {
       const E = S.atk ? 3 : S.wind ? -2 : 0;
-      oe(A, S, 10, C - 8, 5, 13150328, 6965802);
+      drawBodyBlob(A, S, 10, C - 8, 5, 13150328, 6965802);
       const R = C - 18 + Math.max(0, S.b);
       (A.rect(6 + E, R, 9, 10, 6961754),
         A.rect(6 + E, R + 7, 9, 2, 14200928),
@@ -2258,11 +2257,11 @@ const Ls = {
     w: 20,
     h: 30,
     draw: (A, S, T, C) => {
-      oe(A, S, 9, C - 8, 6, 13156512, 11051136);
+      drawBodyBlob(A, S, 9, C - 8, 6, 13156512, 11051136);
       const E = C - 19 + Math.max(0, S.b);
       (A.rect(5, E, 9, 11, 13156512), A.ellipse(9, E - 4, 4, 5, 13156512));
       for (let h = 0; h < 6; h++) A.line(5, E - 6 + h * 3, 14, E - 5 + h * 3, 10130040);
-      (ee(A, 9, E - 5, S.wind ? 4259792 : 3195040), A.px(12, E - 5, 3195040));
+      (drawEyeSmall(A, 9, E - 5, S.wind ? 4259792 : 3195040), A.px(12, E - 5, 3195040));
       const R = S.wind ? E - 4 : E + 2;
       if (
         (A.rect(13, R, 6, 2, 13156512),
@@ -2277,7 +2276,7 @@ const Ls = {
     w: 14,
     h: 10,
     draw: (A, S, T, C) => {
-      (Le(A, S, [3, 6, 9], C - 3, 3, 1714730),
+      (drawLegRow(A, S, [3, 6, 9], C - 3, 3, 1714730),
         A.ellipse(7, C - 5, 5, 3, 2779754),
         A.line(7, C - 8, 7, C - 3, 1718842),
         A.px(5, C - 7, 8446160),
@@ -2298,7 +2297,7 @@ const Ls = {
       (A.ellipse(12, R, 6, 6, 14727288),
         A.ellipse(11, R - 2, 4, 3, 15784096),
         A.ellipse(12, R - 9, 4, 4, 14727288),
-        ee(A, 13, R - 10, 4251840),
+        drawEyeSmall(A, 13, R - 10, 4251840),
         A.px(11, R - 10, 4251840),
         A.rect(9, R - 13, 7, 2, 4235408),
         A.px(12, R - 15, 4251840));
@@ -2314,7 +2313,7 @@ const Ls = {
     draw: (A, S, T, C) => {
       const E = S.wind ? 3 : 0,
         R = S.atk ? 4 : 0;
-      Le(A, S, [7, 10, 20, 23], C - 7, 7, 8951976);
+      drawLegRow(A, S, [7, 10, 20, 23], C - 7, 7, 8951976);
       const h = C - 10 + E;
       (A.ellipse(15 + R / 2, h, 10 + R / 2, 5, 13161696),
         A.ellipse(15, h - 3, 8, 2, 15266047),
@@ -2341,7 +2340,7 @@ const Ls = {
           11057352,
         ),
         A.ellipse(m - 3, t + 2, 3, 3, 16777215),
-        ee(A, m + 1, t - 1, 6344959),
+        drawEyeSmall(A, m + 1, t - 1, 6344959),
         S.atk && (A.rect(m + 3, t + 3, 5, 1, 16777215), A.rect(m + 4, t + 2, 4, 1, 8396848)));
     },
   },
@@ -2390,14 +2389,14 @@ const Ls = {
     h: 40,
     draw: (A, S, T, C) => {
       const E = S.wind ? 1 : 0;
-      oe(A, S, 20, C - 9, 6, 14213352, 10531008);
+      drawBodyBlob(A, S, 20, C - 9, 6, 14213352, 10531008);
       const R = C - 26 + Math.max(0, S.b);
       (A.ellipse(20, R + 6, 12, 11, 15266040), A.ellipse(19, R + 4, 9, 7, 16317695));
       for (let h = 0; h < 6; h++) A.px(11 + h * 3, R + 15, 12635352);
       (A.ellipse(22, R - 6, 7, 6, 15266040),
         A.rect(21, R - 7, 7, 6, 6324400),
         A.rect(21, R - 7, 7, 1, 8429776),
-        ee(A, 25, R - 6, 1054760),
+        drawEyeSmall(A, 25, R - 6, 1054760),
         A.rect(22, R - 3, 5, 1, 16777215),
         E
           ? (A.rect(28, R - 16, 5, 14, 15266040), A.rect(8, R - 16, 5, 14, 14213352), A.circle(30, R - 18, 3, 16777215))
@@ -2413,7 +2412,7 @@ const Ls = {
     h: 24,
     draw: (A, S, T, C) => {
       const E = S.wind;
-      (E || Le(A, S, [7, 11, 21, 25], C - 5, 5, 5929104),
+      (E || drawLegRow(A, S, [7, 11, 21, 25], C - 5, 5, 5929104),
         A.ellipse(16, C - 9, 13, 7, 6982312),
         A.ellipse(16, C - 11, 11, 5, 9089232));
       for (let R = 0; R < 4; R++)
@@ -2427,7 +2426,7 @@ const Ls = {
         );
       if ((A.line(8, C - 12, 24, C - 12, 5929104), !E)) {
         const R = S.atk ? 31 : 29;
-        (A.ellipse(R, C - 8, 4, 3, 5929104), ee(A, R + 1, C - 9, 8446207));
+        (A.ellipse(R, C - 8, 4, 3, 5929104), drawEyeSmall(A, R + 1, C - 9, 8446207));
       }
     },
   },
@@ -2435,7 +2434,7 @@ const Ls = {
     w: 22,
     h: 32,
     draw: (A, S, T, C) => {
-      oe(A, S, 9, C - 8, 5, 4860450, 2759188);
+      drawBodyBlob(A, S, 9, C - 8, 5, 4860450, 2759188);
       const E = C - 20 + Math.max(0, S.b);
       (A.rect(5, E, 9, 12, 10103330),
         A.rect(5, E, 9, 2, 11053232),
@@ -2463,7 +2462,7 @@ const Ls = {
     w: 22,
     h: 28,
     draw: (A, S, T, C) => {
-      oe(A, S, 9, C - 8, 5, 4860450, 2759188);
+      drawBodyBlob(A, S, 9, C - 8, 5, 4860450, 2759188);
       const E = C - 18 + Math.max(0, S.b);
       (A.rect(5, E, 9, 10, 11024938),
         A.rect(5, E + 8, 9, 1, 3811874),
@@ -2512,7 +2511,7 @@ const Ls = {
     w: 22,
     h: 28,
     draw: (A, S, T, C) => {
-      oe(A, S, 9, C - 8, 5, 3811874, 2759188);
+      drawBodyBlob(A, S, 9, C - 8, 5, 3811874, 2759188);
       const E = C - 18 + Math.max(0, S.b);
       (A.rect(5, E, 9, 10, 6965810),
         A.rect(6, E + 1, 7, 8, 9071178),
@@ -2531,7 +2530,7 @@ const Ls = {
     w: 24,
     h: 36,
     draw: (A, S, T, C) => {
-      oe(A, S, 9, C - 8, 5, 4860450, 2759188);
+      drawBodyBlob(A, S, 9, C - 8, 5, 4860450, 2759188);
       const E = C - 20 + Math.max(0, S.b);
       (A.rect(5, E, 9, 12, 10103330),
         A.rect(5, E, 9, 2, 14200896),
@@ -2618,7 +2617,7 @@ const Ls = {
           2759230,
         ),
         A.ellipse(11 + E, C - 23, 4, 4, 1706538),
-        ee(A, 12 + E, C - 24, 16728224),
+        drawEyeSmall(A, 12 + E, C - 24, 16728224),
         A.px(10 + E, C - 24, 16728224));
       const R = S.wind ? 18 : S.atk ? 20 : 16;
       for (let h = 0; h < 3; h++) A.line(R, C - 15 + h * 2, R + 4, C - 13 + h * 3, 12624096);
@@ -2647,7 +2646,7 @@ const Ls = {
           ],
           1706538,
         );
-      (A.ellipse(11, C - 26, 5, 5, 2759226), A.ellipse(12, C - 25, 3, 3, 656400), ee(A, 12, C - 26, 6356944));
+      (A.ellipse(11, C - 26, 5, 5, 2759226), A.ellipse(12, C - 25, 3, 3, 656400), drawEyeSmall(A, 12, C - 26, 6356944));
       const R = S.wind ? 18 : 17,
         h = S.wind ? C - 30 : C - 18;
       if ((A.line(15, C - 18, R, h, 5917290), A.circle(R, h + 3, 2, 14209216), A.px(R, h + 3, 6356944), S.wind))
@@ -2659,7 +2658,7 @@ const Ls = {
     h: 14,
     draw: (A, S, T, C) => {
       for (let E = 0; E < 5; E++) A.circle(5 - E * 1.2, 8 + Math.sin(S.f + E) * 1, 3 - E * 0.5, 6344896, 200 - E * 30);
-      (A.circle(8, 7, 4, 10551280, 230), ee(A, 8, 6, 1060912), A.px(10, 6, 1060912));
+      (A.circle(8, 7, 4, 10551280, 230), drawEyeSmall(A, 8, 6, 1060912), A.px(10, 6, 1060912));
     },
   },
   sentinel: {
@@ -2789,7 +2788,7 @@ const Ls = {
       ),
         A.ellipse(14, 14, 6, 6, R),
         A.ellipse(19, 9, 4, 3, R),
-        ee(A, 20, 8, 16736288),
+        drawEyeSmall(A, 20, 8, 16736288),
         A.poly(
           [
             [18, 6],
@@ -2807,7 +2806,7 @@ const Ls = {
     w: 22,
     h: 24,
     draw: (A, S, T, C) => {
-      oe(A, S, 10, C - 7, 4, 5915688, 3811866);
+      drawBodyBlob(A, S, 10, C - 7, 4, 5915688, 3811866);
       const E = C - 15 + Math.max(0, S.b);
       (A.ellipse(6, E + 2, 6, 6, 12619824),
         A.ellipse(5, E, 3, 2, 16769120),
@@ -2823,26 +2822,26 @@ const Ls = {
           ],
           14729280,
         ),
-        ye(A, 14, E - 5),
+        drawEye(A, 14, E - 5),
         A.rect(14, E - 2, 3, 1, 9068576),
         A.px(18, E - 9 + (S.f % 2), 16777215));
     },
   },
 };
-function vn(A) {
-  for (const [S, T] of Object.entries(Ls)) {
-    const C = Pt(9, T.w, T.h, (E, R) => T.draw(E, cn(R), T.w, T.h));
-    Et(A, `e_${S}`, C, T.w, T.h);
+function bakeEnemyTex(A) {
+  for (const [S, T] of Object.entries(OLD_ENEMY_ART)) {
+    const C = makeFrames(9, T.w, T.h, (E, R) => T.draw(E, enemyPose(R), T.w, T.h));
+    addSheet(A, `e_${S}`, C, T.w, T.h);
   }
-  for (const d of Os) {
-    const T = d.sprite && Ls[d.sprite];
+  for (const d of MONSTERS) {
+    const T = d.sprite && OLD_ENEMY_ART[d.sprite];
     if (!T) continue;
-    const C = Pt(9, T.w, T.h, (E, R) => T.draw(E, cn(R), T.w, T.h));
-    (frTint(C, d.tint, d.amt), Et(A, `e_${d.id}`, C, T.w, T.h));
+    const C = makeFrames(9, T.w, T.h, (E, R) => T.draw(E, enemyPose(R), T.w, T.h));
+    (frTint(C, d.tint, d.amt), addSheet(A, `e_${d.id}`, C, T.w, T.h));
   }
 }
-Object.fromEntries(Object.entries(Ls).map(([A, S]) => [A, { w: S.w, h: S.h }]));
-const pn = (A) => ({
+Object.fromEntries(Object.entries(OLD_ENEMY_ART).map(([A, S]) => [A, { w: S.w, h: S.h }]));
+const bossPose = (A) => ({
     f: A,
     idle: A < 2,
     move: A === 2 || A === 3,
@@ -2852,7 +2851,7 @@ const pn = (A) => ({
     hurt: A === 7,
     b: A % 2,
   }),
-  Fs = {
+  OLD_BOSS_ART = {
     golem: {
       w: 72,
       h: 66,
@@ -2871,7 +2870,7 @@ const pn = (A) => ({
           A.px(22 + v, a - 4, 9490528),
           A.ellipse(44 + v, a + 20, 5, 2, 5933626));
         const o = S.wind || S.sp ? 16765024 : 6349055;
-        (A.circle(36 + v, a + 10, 4, st(o, -0.3)),
+        (A.circle(36 + v, a + 10, 4, shade(o, -0.3)),
           A.circle(36 + v, a + 10, 2, o),
           A.px(36 + v, a + 9, 16777215),
           A.rect(40 + v, a - 14, 14, 11, 9077872),
@@ -2923,7 +2922,7 @@ const pn = (A) => ({
             ],
             2760728,
           ));
-        for (let v = 0; v < 5; v++) A.line(28 + v * 5, t + 6, 26 + v * 5, C - 12, st(4864554, -0.2));
+        for (let v = 0; v < 5; v++) A.line(28 + v * 5, t + 6, 26 + v * 5, C - 12, shade(4864554, -0.2));
         (A.ellipse(42, t + 14, 3, 2, 1050632),
           A.ellipse(34, t + 14, 3, 2, 1050632),
           A.px(42, t + 14, 10551104),
@@ -3117,7 +3116,7 @@ const pn = (A) => ({
         const a = C - 42;
         if (
           (A.rect(18, a, 28, 22, 10103330),
-          A.rect(18, a, 28, 3, st(10103330, 0.3)),
+          A.rect(18, a, 28, 3, shade(10103330, 0.3)),
           A.rect(30, a + 4, 4, 14, 14200896),
           A.rect(18, a + 18, 28, 3, 5904916),
           A.rect(12, a - 3, 12, 8, 9079448),
@@ -3314,41 +3313,41 @@ const pn = (A) => ({
       },
     },
   };
-function mn(A) {
-  for (const [S, T] of Object.entries(Fs)) {
-    const C = Pt(8, T.w, T.h, (E, R) => T.draw(E, pn(R), T.w, T.h));
-    Et(A, `b_${S}`, C, T.w, T.h);
+function bakeBossTex(A) {
+  for (const [S, T] of Object.entries(OLD_BOSS_ART)) {
+    const C = makeFrames(8, T.w, T.h, (E, R) => T.draw(E, bossPose(R), T.w, T.h));
+    addSheet(A, `b_${S}`, C, T.w, T.h);
   }
-  for (const d of Mi) {
-    const T = d.sprite && Fs[d.sprite];
+  for (const d of BOSSES) {
+    const T = d.sprite && OLD_BOSS_ART[d.sprite];
     if (!T) continue;
-    const C = Pt(8, T.w, T.h, (E, R) => T.draw(E, pn(R), T.w, T.h));
-    (frTint(C, d.tint, d.amt), Et(A, `b_${d.id}`, C, T.w, T.h));
+    const C = makeFrames(8, T.w, T.h, (E, R) => T.draw(E, bossPose(R), T.w, T.h));
+    (frTint(C, d.tint, d.amt), addSheet(A, `b_${d.id}`, C, T.w, T.h));
   }
 }
-const gn = Object.fromEntries(Object.entries(Fs).map(([A, S]) => [A, { w: S.w, h: S.h }]));
-function xn(A) {
-  (lt(
+const BOSS_SIZES = Object.fromEntries(Object.entries(OLD_BOSS_ART).map(([A, S]) => [A, { w: S.w, h: S.h }]));
+function bakeMiscTex(A) {
+  (addTex(
     A,
     "px1",
     (() => {
-      const C = new ht(2, 2);
+      const C = new PixelCanvas(2, 2);
       return (C.rect(0, 0, 2, 2, 16777215), C);
     })(),
   ),
-    lt(
+    addTex(
       A,
       "px3",
       (() => {
-        const C = new ht(3, 3);
+        const C = new PixelCanvas(3, 3);
         return (C.rect(0, 0, 3, 3, 16777215), C);
       })(),
     ),
-    lt(
+    addTex(
       A,
       "soft",
       (() => {
-        const C = new ht(8, 8);
+        const C = new PixelCanvas(8, 8);
         return (
           C.circle(4, 4, 3.5, 16777215, 90),
           C.circle(4, 4, 2.5, 16777215, 160),
@@ -3357,27 +3356,27 @@ function xn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "spark",
       (() => {
-        const C = new ht(7, 7);
+        const C = new PixelCanvas(7, 7);
         return (C.line(3, 0, 3, 6, 16777215), C.line(0, 3, 6, 3, 16777215), C.px(3, 3, 16777215), C);
       })(),
     ),
-    lt(
+    addTex(
       A,
       "leaf",
       (() => {
-        const C = new ht(5, 4);
+        const C = new PixelCanvas(5, 4);
         return (C.rect(1, 0, 3, 4, 16777215), C.rect(0, 1, 5, 2, 16777215), C);
       })(),
     ),
-    lt(
+    addTex(
       A,
       "flake",
       (() => {
-        const C = new ht(5, 5);
+        const C = new PixelCanvas(5, 5);
         return (
           C.px(2, 0, 16777215),
           C.px(2, 4, 16777215),
@@ -3388,18 +3387,18 @@ function xn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "shadow",
       (() => {
-        const C = new ht(24, 6);
+        const C = new PixelCanvas(24, 6);
         return (C.ellipse(12, 3, 11, 2.5, 0, 90), C);
       })(),
     ),
-    Et(
+    addSheet(
       A,
       "coin",
-      Pt(
+      makeFrames(
         6,
         8,
         8,
@@ -3414,10 +3413,10 @@ function xn(A) {
       8,
       8,
     ),
-    Et(
+    addSheet(
       A,
       "coinbig",
-      Pt(
+      makeFrames(
         6,
         12,
         12,
@@ -3432,10 +3431,10 @@ function xn(A) {
       12,
       12,
     ),
-    Et(
+    addSheet(
       A,
       "explode",
-      Pt(
+      makeFrames(
         7,
         48,
         48,
@@ -3459,10 +3458,10 @@ function xn(A) {
       48,
       48,
     ),
-    Et(
+    addSheet(
       A,
       "hitspark",
-      Pt(
+      makeFrames(
         4,
         20,
         20,
@@ -3486,10 +3485,10 @@ function xn(A) {
       20,
       20,
     ),
-    Et(
+    addSheet(
       A,
       "ring",
-      Pt(
+      makeFrames(
         6,
         64,
         64,
@@ -3502,10 +3501,10 @@ function xn(A) {
       64,
       64,
     ),
-    Et(
+    addSheet(
       A,
       "shockwave",
-      Pt(
+      makeFrames(
         4,
         24,
         30,
@@ -3521,10 +3520,10 @@ function xn(A) {
       24,
       30,
     ),
-    Et(
+    addSheet(
       A,
       "iceburst",
-      Pt(
+      makeFrames(
         5,
         96,
         96,
@@ -3552,10 +3551,10 @@ function xn(A) {
       96,
       96,
     ),
-    Et(
+    addSheet(
       A,
       "flame",
-      Pt(
+      makeFrames(
         4,
         14,
         22,
@@ -3591,10 +3590,10 @@ function xn(A) {
       14,
       22,
     ),
-    Et(
+    addSheet(
       A,
       "rockspike",
-      Pt(4, 16, 32, (C, E) => {
+      makeFrames(4, 16, 32, (C, E) => {
         const R = [10, 24, 30, 22][E];
         (C.poly(
           [
@@ -3617,10 +3616,10 @@ function xn(A) {
       16,
       32,
     ),
-    Et(
+    addSheet(
       A,
       "icespike",
-      Pt(4, 16, 36, (C, E) => {
+      makeFrames(4, 16, 36, (C, E) => {
         const R = [12, 28, 34, 26][E];
         (C.poly(
           [
@@ -3643,10 +3642,10 @@ function xn(A) {
       16,
       36,
     ),
-    Et(
+    addSheet(
       A,
       "vine",
-      Pt(4, 16, 40, (C, E) => {
+      makeFrames(4, 16, 40, (C, E) => {
         const R = [10, 30, 38, 28][E];
         for (let h = 0; h < R; h++) {
           const m = 8 + Math.sin(h * 0.3) * 3;
@@ -3664,10 +3663,10 @@ function xn(A) {
       16,
       40,
     ),
-    Et(
+    addSheet(
       A,
       "tentacle_up",
-      Pt(4, 18, 48, (C, E) => {
+      makeFrames(4, 18, 48, (C, E) => {
         const R = [12, 34, 46, 30][E];
         for (let h = 0; h < R; h++) {
           const m = h / 46;
@@ -3677,18 +3676,18 @@ function xn(A) {
       18,
       48,
     ),
-    lt(
+    addTex(
       A,
       "lightning",
       (() => {
-        const C = new ht(8, 8);
+        const C = new PixelCanvas(8, 8);
         return (C.rect(2, 0, 4, 8, 16775344), C.rect(3, 0, 2, 8, 16777215), C);
       })(),
     ),
-    Et(
+    addSheet(
       A,
       "portalfx",
-      Pt(4, 32, 48, (C, E) => {
+      makeFrames(4, 32, 48, (C, E) => {
         (C.ellipse(16, 24, 12, 21, 4247744, 120), C.ellipse(16, 24, 9, 17, 1054760));
         for (let R = 0; R < 6; R++) {
           const h = R + E * 0.5;
@@ -3698,38 +3697,38 @@ function xn(A) {
       32,
       48,
     ),
-    lt(
+    addTex(
       A,
       "warn",
       (() => {
-        const C = new ht(32, 6);
+        const C = new PixelCanvas(32, 6);
         for (let E = 0; E < 32; E++) for (let R = 0; R < 6; R++) ((E + R) >> 1) % 2 === 0 && C.px(E, R, 16724e3, 200);
         return (C.rect(0, 0, 32, 1, 16777215), C);
       })(),
     ),
-    lt(
+    addTex(
       A,
       "warncircle",
       (() => {
-        const C = new ht(64, 64);
+        const C = new PixelCanvas(64, 64);
         return (C.ring(32, 32, 31, 2, 16724e3, 220), C.circle(32, 32, 29, 16724e3, 50), C);
       })(),
     ),
-    lt(
+    addTex(
       A,
       "beam",
       (() => {
-        const C = new ht(16, 12);
+        const C = new PixelCanvas(16, 12);
         return (C.rect(0, 2, 16, 8, 13656319, 200), C.rect(0, 4, 16, 4, 16769279), C);
       })(),
     ));
   const S = (C, E, R, h) =>
-    Et(
+    addSheet(
       A,
       C,
-      Pt(2, 22, 18, (m, t) => {
+      makeFrames(2, 22, 18, (m, t) => {
         (m.rect(1, 8, 20, 10, E),
-          m.rect(1, 8, 20, 1, st(E, 0.3)),
+          m.rect(1, 8, 20, 1, shade(E, 0.3)),
           m.rect(1, 12, 20, 2, R),
           m.rect(9, 11, 4, 5, R),
           m.px(10, 13, h),
@@ -3737,8 +3736,8 @@ function xn(A) {
           m.rect(1, 8, 2, 10, R),
           m.rect(19, 8, 2, 10, R),
           t === 0
-            ? (m.rect(1, 2, 20, 6, st(E, 0.1)),
-              m.rect(1, 2, 20, 1, st(E, 0.4)),
+            ? (m.rect(1, 2, 20, 6, shade(E, 0.1)),
+              m.rect(1, 2, 20, 1, shade(E, 0.4)),
               m.rect(1, 6, 20, 2, R),
               m.rect(9, 5, 4, 3, R))
             : (m.poly(
@@ -3748,7 +3747,7 @@ function xn(A) {
                   [21, 0],
                   [21, 8],
                 ],
-                st(E, -0.2),
+                shade(E, -0.2),
               ),
               m.rect(3, 0, 18, 1, R),
               m.rect(3, 7, 16, 2, 16769120),
@@ -3761,10 +3760,10 @@ function xn(A) {
   (S("chest", 9067050, 5917242, 12632256),
     S("chest_rare", 3824288, 14200896, 8446207),
     S("chest_epic", 6957706, 16764992, 16736511),
-    Et(
+    addSheet(
       A,
       "altar",
-      Pt(4, 28, 32, (C, E) => {
+      makeFrames(4, 28, 32, (C, E) => {
         (C.rect(4, 24, 20, 8, 8025216),
           C.rect(4, 24, 20, 2, 11051696),
           C.rect(7, 14, 14, 10, 6972528),
@@ -3778,10 +3777,10 @@ function xn(A) {
       28,
       32,
     ),
-    Et(
+    addSheet(
       A,
       "shrine_deal",
-      Pt(4, 26, 36, (C, E) => {
+      makeFrames(4, 26, 36, (C, E) => {
         (C.rect(5, 28, 16, 8, 3809328),
           C.poly(
             [
@@ -3801,10 +3800,10 @@ function xn(A) {
       26,
       36,
     ),
-    Et(
+    addSheet(
       A,
       "spring",
-      Pt(4, 40, 20, (C, E) => {
+      makeFrames(4, 40, 20, (C, E) => {
         (C.ellipse(20, 15, 18, 5, 5925498), C.ellipse(20, 14, 15, 3.5, 5292256), C.ellipse(16, 13, 5, 1, 12646655));
         for (let R = 0; R < 3; R++) C.px(10 + R * 9 + E, 10 - ((E + R) % 3), 12648432);
         (C.rect(2, 10, 4, 8, 9077880), C.rect(34, 10, 4, 8, 9077880));
@@ -3812,11 +3811,11 @@ function xn(A) {
       40,
       20,
     ),
-    lt(
+    addTex(
       A,
       "orevein",
       (() => {
-        const C = new ht(26, 24);
+        const C = new PixelCanvas(26, 24);
         C.ellipse(13, 15, 12, 9, 5129824);
         for (const [E, R] of [
           [7, 12],
@@ -3836,11 +3835,11 @@ function xn(A) {
         return (C.outline(), C);
       })(),
     ),
-    lt(
+    addTex(
       A,
       "icebox",
       (() => {
-        const C = new ht(26, 30);
+        const C = new PixelCanvas(26, 30);
         return (
           C.rect(1, 1, 24, 29, 9490672, 200),
           C.rect(1, 1, 24, 2, 16777215),
@@ -3852,11 +3851,11 @@ function xn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "relic",
       (() => {
-        const C = new ht(28, 14);
+        const C = new PixelCanvas(28, 14);
         return (
           C.ellipse(14, 10, 13, 4, 13146200),
           C.ellipse(14, 9, 11, 3, 14727288),
@@ -3868,20 +3867,20 @@ function xn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "armory",
       (() => {
-        const C = new ht(30, 30);
+        const C = new PixelCanvas(30, 30);
         (C.rect(2, 4, 26, 26, 5913122), C.rect(2, 4, 26, 2, 9071178));
         for (let E = 0; E < 4; E++) (C.line(6 + E * 6, 8, 6 + E * 6, 26, 10528944), C.px(6 + E * 6, 7, 16777215));
         return (C.rect(2, 20, 26, 2, 3811866), C.outline(), C);
       })(),
     ),
-    Et(
+    addSheet(
       A,
       "riftgate",
-      Pt(4, 30, 44, (C, E) => {
+      makeFrames(4, 30, 44, (C, E) => {
         (C.ellipse(15, 22, 11, 20, 6299808, 160), C.ellipse(15, 22, 8, 16, 1048600));
         for (let R = 0; R < 8; R++) {
           const h = R * 0.785 + E * 0.4;
@@ -3891,10 +3890,10 @@ function xn(A) {
       30,
       44,
     ),
-    Et(
+    addSheet(
       A,
       "rune",
-      Pt(2, 16, 16, (C, E) => {
+      makeFrames(2, 16, 16, (C, E) => {
         (C.ring(8, 8, 7, 1, E ? 12638463 : 6324416),
           C.poly(
             [
@@ -3909,11 +3908,11 @@ function xn(A) {
       16,
       16,
     ),
-    lt(
+    addTex(
       A,
       "banner_elite",
       (() => {
-        const C = new ht(16, 40);
+        const C = new PixelCanvas(16, 40);
         return (
           C.rect(2, 0, 2, 40, 4864554),
           C.poly(
@@ -3934,11 +3933,11 @@ function xn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "wagon",
       (() => {
-        const C = new ht(48, 28);
+        const C = new PixelCanvas(48, 28);
         return (
           C.rect(4, 8, 36, 12, 8018490),
           C.rect(4, 8, 36, 2, 10123866),
@@ -3961,11 +3960,11 @@ function xn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "record_flag",
       (() => {
-        const C = new ht(14, 40);
+        const C = new PixelCanvas(14, 40);
         return (
           C.rect(1, 0, 2, 40, 14209216),
           C.poly(
@@ -3982,11 +3981,11 @@ function xn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "milestone_post",
       (() => {
-        const C = new ht(12, 28);
+        const C = new PixelCanvas(12, 28);
         return (
           C.rect(5, 6, 2, 22, 6965802),
           C.rect(0, 0, 12, 8, 9071170),
@@ -3996,10 +3995,10 @@ function xn(A) {
         );
       })(),
     ),
-    Et(
+    addSheet(
       A,
       "gate",
-      Pt(2, 16, 96, (C, E) => {
+      makeFrames(2, 16, 96, (C, E) => {
         for (let R = 0; R < 96; R += 8)
           (C.rect(1, R, 14, 7, E ? 10113088 : 5920872), C.rect(1, R, 14, 1, E ? 12611680 : 9078944));
         for (let R = 3; R < 16; R += 5) C.rect(R, 0, 2, 96, 2762800);
@@ -4007,11 +4006,11 @@ function xn(A) {
       16,
       96,
     ),
-    lt(
+    addTex(
       A,
       "spikes",
       (() => {
-        const C = new ht(16, 8);
+        const C = new PixelCanvas(16, 8);
         for (let E = 0; E < 4; E++)
           (C.poly(
             [
@@ -4025,10 +4024,10 @@ function xn(A) {
         return (C.outline(), C);
       })(),
     ),
-    Et(
+    addSheet(
       A,
       "pool_poison",
-      Pt(
+      makeFrames(
         4,
         16,
         6,
@@ -4042,10 +4041,10 @@ function xn(A) {
       16,
       6,
     ),
-    Et(
+    addSheet(
       A,
       "pool_void",
-      Pt(
+      makeFrames(
         4,
         16,
         6,
@@ -4057,29 +4056,29 @@ function xn(A) {
       16,
       6,
     ),
-    lt(
+    addTex(
       A,
       "quicksand",
       (() => {
-        const C = new ht(16, 6);
+        const C = new PixelCanvas(16, 6);
         C.rect(0, 0, 16, 6, 11567176, 230);
         for (let E = 0; E < 16; E += 3) C.px(E, 1 + (E % 2), 14198888);
         return C;
       })(),
     ),
-    lt(
+    addTex(
       A,
       "icefloor",
       (() => {
-        const C = new ht(16, 4);
+        const C = new PixelCanvas(16, 4);
         return (C.rect(0, 0, 16, 4, 12118271, 210), C.rect(0, 0, 16, 1, 16777215), C.line(2, 2, 6, 2, 16777215), C);
       })(),
     ),
-    lt(
+    addTex(
       A,
       "stalactite",
       (() => {
-        const C = new ht(12, 22);
+        const C = new PixelCanvas(12, 22);
         return (
           C.poly(
             [
@@ -4095,11 +4094,11 @@ function xn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "icicle",
       (() => {
-        const C = new ht(10, 22);
+        const C = new PixelCanvas(10, 22);
         return (
           C.poly(
             [
@@ -4115,11 +4114,11 @@ function xn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "firevent",
       (() => {
-        const C = new ht(16, 6);
+        const C = new PixelCanvas(16, 6);
         return (
           C.rect(1, 1, 14, 5, 3816e3),
           C.rect(3, 2, 10, 2, 1050632),
@@ -4130,11 +4129,11 @@ function xn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "arrowtrap",
       (() => {
-        const C = new ht(16, 16);
+        const C = new PixelCanvas(16, 16);
         return (
           C.rect(0, 0, 16, 16, 6969940),
           C.rect(0, 0, 16, 1, 10128004),
@@ -4145,10 +4144,10 @@ function xn(A) {
         );
       })(),
     ),
-    Et(
+    addSheet(
       A,
       "runetrap",
-      Pt(
+      makeFrames(
         2,
         20,
         8,
@@ -4170,8 +4169,8 @@ function xn(A) {
       8,
     ));
   const T = (C, E, R, h, m = !0) => {
-    const t = new ht(E, R);
-    (h(t), m && t.outline(), lt(A, C, t));
+    const t = new PixelCanvas(E, R);
+    (h(t), m && t.outline(), addTex(A, C, t));
   };
   (T(
     "d_grass",
@@ -4359,7 +4358,7 @@ function xn(A) {
       (C.rect(4, 8, 2, 16, 5919848), C.circle(5, 5, 4, 6324432), C.circle(5, 5, 2, 13689087));
     }));
 }
-const Se = [
+const SKILLS = [
     {
       id: "shockwave",
       name: "충격파",
@@ -4500,9 +4499,9 @@ const Se = [
       lvl5: "회복량 +50%",
     },
   ],
-  ve = Object.fromEntries(Se.map((A) => [A.id, A])),
-  li = { power: 0.13, cooldown: 0.04, radius: 0.06, duration: 0.08 },
-  Qi = [
+  SKILL_BY_ID = Object.fromEntries(SKILLS.map((A) => [A.id, A])),
+  SKILL_UP = { power: 0.13, cooldown: 0.04, radius: 0.06, duration: 0.08 },
+  SYNERGIES = [
     {
       id: "pyro",
       name: "화염술사",
@@ -4569,8 +4568,8 @@ const Se = [
       weapon: ["staff"],
     },
   ];
-function te(A, S, T, C, E, R) {
-  const h = new ht(A, S);
+function panelPix(A, S, T, C, E, R) {
+  const h = new PixelCanvas(A, S);
   return (
     h.rect(1, 1, A - 2, S - 2, T),
     h.rect(1, 0, A - 2, 1, C),
@@ -4579,8 +4578,8 @@ function te(A, S, T, C, E, R) {
     h.rect(A - 1, 1, 1, S - 2, C),
     h.rect(2, 1, A - 4, 1, E),
     h.rect(1, 2, 1, S - 4, E),
-    h.rect(2, S - 2, A - 4, 1, st(T, -0.35)),
-    h.rect(A - 2, 2, 1, S - 4, st(T, -0.35)),
+    h.rect(2, S - 2, A - 4, 1, shade(T, -0.35)),
+    h.rect(A - 2, 2, 1, S - 4, shade(T, -0.35)),
     R !== void 0 &&
       (h.rect(3, 3, A - 6, 1, R),
       h.rect(3, S - 4, A - 6, 1, R),
@@ -4589,25 +4588,25 @@ function te(A, S, T, C, E, R) {
     h
   );
 }
-function yn(A) {
-  (lt(A, "ui_panel", te(24, 24, 1906723, 657420, 5917242, 3813440)),
-    lt(A, "ui_panel_gold", te(24, 24, 2300952, 657420, 11569728, 6967344)),
-    lt(A, "ui_inner", te(16, 16, 2761523, 1183254, 4076616)),
-    lt(A, "ui_inner_sel", te(16, 16, 3813448, 14200912, 5917290)),
-    lt(A, "ui_btn", te(16, 14, 5914672, 1314314, 10121296)),
-    lt(A, "ui_btn_hi", te(16, 14, 8017976, 1314314, 13672544)),
-    lt(A, "ui_btn_off", te(16, 14, 3420206, 1314314, 4867138)),
-    lt(A, "ui_btn_green", te(16, 14, 3037744, 660490, 6332496)),
-    lt(A, "ui_btn_green_hi", te(16, 14, 3832378, 660490, 9490544)),
-    lt(A, "ui_slot", te(22, 22, 2301226, 657420, 4866128, 3156026)),
-    lt(A, "ui_slot_sel", te(22, 22, 3024440, 16765024, 9072720)),
-    lt(A, "ui_bar", te(16, 8, 1314324, 657420, 3813440)),
-    lt(A, "ui_tooltip", te(12, 12, 1314842, 657420, 6969930)),
-    lt(
+function bakeUiTex(A) {
+  (addTex(A, "ui_panel", panelPix(24, 24, 1906723, 657420, 5917242, 3813440)),
+    addTex(A, "ui_panel_gold", panelPix(24, 24, 2300952, 657420, 11569728, 6967344)),
+    addTex(A, "ui_inner", panelPix(16, 16, 2761523, 1183254, 4076616)),
+    addTex(A, "ui_inner_sel", panelPix(16, 16, 3813448, 14200912, 5917290)),
+    addTex(A, "ui_btn", panelPix(16, 14, 5914672, 1314314, 10121296)),
+    addTex(A, "ui_btn_hi", panelPix(16, 14, 8017976, 1314314, 13672544)),
+    addTex(A, "ui_btn_off", panelPix(16, 14, 3420206, 1314314, 4867138)),
+    addTex(A, "ui_btn_green", panelPix(16, 14, 3037744, 660490, 6332496)),
+    addTex(A, "ui_btn_green_hi", panelPix(16, 14, 3832378, 660490, 9490544)),
+    addTex(A, "ui_slot", panelPix(22, 22, 2301226, 657420, 4866128, 3156026)),
+    addTex(A, "ui_slot_sel", panelPix(22, 22, 3024440, 16765024, 9072720)),
+    addTex(A, "ui_bar", panelPix(16, 8, 1314324, 657420, 3813440)),
+    addTex(A, "ui_tooltip", panelPix(12, 12, 1314842, 657420, 6969930)),
+    addTex(
       A,
       "icon_gold",
       (() => {
-        const E = new ht(9, 9);
+        const E = new PixelCanvas(9, 9);
         return (
           E.circle(4, 4, 3.5, 15773728),
           E.circle(4, 4, 2, 16769120),
@@ -4617,11 +4616,11 @@ function yn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "icon_heart",
       (() => {
-        const E = new ht(9, 8);
+        const E = new PixelCanvas(9, 8);
         return (
           E.circle(2.5, 2.5, 2.2, 14692416),
           E.circle(6, 2.5, 2.2, 14692416),
@@ -4639,11 +4638,11 @@ function yn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "icon_flag",
       (() => {
-        const E = new ht(8, 10);
+        const E = new PixelCanvas(8, 10);
         return (
           E.rect(0, 0, 1, 10, 14209216),
           E.poly(
@@ -4658,11 +4657,11 @@ function yn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "icon_skull",
       (() => {
-        const E = new ht(9, 9);
+        const E = new PixelCanvas(9, 9);
         return (
           E.circle(4, 3.5, 3.5, 15261904),
           E.rect(2, 6, 5, 3, 15261904),
@@ -4675,11 +4674,11 @@ function yn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "icon_crown",
       (() => {
-        const E = new ht(10, 8);
+        const E = new PixelCanvas(10, 8);
         return (
           E.rect(0, 4, 10, 4, 16764992),
           E.poly(
@@ -4700,11 +4699,11 @@ function yn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "icon_lock",
       (() => {
-        const E = new ht(9, 10);
+        const E = new PixelCanvas(9, 10);
         return (
           E.ring(4.5, 3.5, 3, 1, 11579576),
           E.rect(1, 4, 8, 6, 14200912),
@@ -4715,11 +4714,11 @@ function yn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "icon_check",
       (() => {
-        const E = new ht(9, 8);
+        const E = new PixelCanvas(9, 8);
         return (
           E.line(1, 4, 3, 6, 7397488),
           E.line(3, 6, 8, 1, 7397488),
@@ -4729,25 +4728,25 @@ function yn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "ui_key",
       (() => {
-        const E = te(13, 13, 15261904, 3156016, 16777215);
+        const E = panelPix(13, 13, 15261904, 3156016, 16777215);
         return (E.rect(1, 10, 11, 2, 11051152), E);
       })(),
     ),
-    lt(
+    addTex(
       A,
       "ui_key_wide",
       (() => {
-        const E = te(28, 13, 15261904, 3156016, 16777215);
+        const E = panelPix(28, 13, 15261904, 3156016, 16777215);
         return (E.rect(1, 10, 26, 2, 11051152), E);
       })(),
     ));
   const S = (E, R) => {
-    const h = new ht(12, 12);
-    (R(h), h.outline(), lt(A, `icon_st_${E}`, h));
+    const h = new PixelCanvas(12, 12);
+    (R(h), h.outline(), addTex(A, `icon_st_${E}`, h));
   };
   (S("maxHp", (E) => {
     (E.circle(3.5, 4, 3, 14692416),
@@ -4850,8 +4849,8 @@ function yn(A) {
       (E.circle(6, 6, 5, 15773728), E.circle(6, 6, 3, 16769120), E.rect(5, 3, 2, 6, 13668368));
     }));
   const T = (E, R, h) => {
-    const m = new ht(20, 20);
-    (m.rect(0, 0, 20, 20, st(R, -0.55)), m.rect(1, 1, 18, 18, st(R, -0.35)), h(m), lt(A, `icon_s_${E}`, m));
+    const m = new PixelCanvas(20, 20);
+    (m.rect(0, 0, 20, 20, shade(R, -0.55)), m.rect(1, 1, 18, 18, shade(R, -0.35)), h(m), addTex(A, `icon_s_${E}`, m));
   };
   (T("shockwave", 14729344, (E) => {
     for (let R = 0; R < 3; R++) E.ring(4 + R * 4, 15, 4 + R * 2, 1, R === 2 ? 16777215 : 14729344);
@@ -5007,38 +5006,38 @@ function yn(A) {
         ),
         E.px(13, 13, 16752816));
     }));
-  for (const E of Se) A.textures.exists(`icon_s_${E.id}`) || T(E.id, E.color, () => {});
-  for (const E of le) {
-    const R = new ht(20, 20),
+  for (const E of SKILLS) A.textures.exists(`icon_s_${E.id}`) || T(E.id, E.color, () => {});
+  for (const E of ARMORS) {
+    const R = new PixelCanvas(20, 20),
       h = E.look;
     if (
       (R.rect(5, 6, 10, 11, h.body),
-      R.rect(5, 6, 10, 2, st(h.body, 0.3)),
+      R.rect(5, 6, 10, 2, shade(h.body, 0.3)),
       R.rect(5, 14, 10, 2, h.trim),
-      R.rect(5, 6, 1, 11, st(h.body, -0.3)),
+      R.rect(5, 6, 1, 11, shade(h.body, -0.3)),
       R.rect(2, 5, 4, 4, h.trim),
       R.rect(14, 5, 4, 4, h.trim),
-      R.rect(8, 3, 4, 3, st(h.body, -0.2)),
+      R.rect(8, 3, 4, 3, shade(h.body, -0.2)),
       h.shoulder === "spike" &&
         (R.px(3, 3, 14737632), R.px(16, 3, 14737632), R.px(3, 4, 14737632), R.px(16, 4, 14737632)),
       h.shoulder === "plate" &&
         (R.rect(1, 4, 6, 5, h.body),
         R.rect(13, 4, 6, 5, h.body),
-        R.rect(1, 4, 6, 1, st(h.body, 0.4)),
-        R.rect(13, 4, 6, 1, st(h.body, 0.4))),
+        R.rect(1, 4, 6, 1, shade(h.body, 0.4)),
+        R.rect(13, 4, 6, 1, shade(h.body, 0.4))),
       h.shoulder === "fur" && (R.rect(1, 4, 6, 4, 14207144), R.rect(13, 4, 6, 4, 14207144)),
       h.glow !== void 0 && R.rect(9, 9, 2, 2, h.glow),
       h.cape !== void 0 && R.rect(5, 17, 10, 2, h.cape),
       E.id === "chain")
     )
-      for (let m = 8; m < 14; m++) for (let t = 6 + (m % 2); t < 15; t += 2) R.px(t, m, st(h.body, -0.2));
+      for (let m = 8; m < 14; m++) for (let t = 6 + (m % 2); t < 15; t += 2) R.px(t, m, shade(h.body, -0.2));
     (E.id === "thorns" && (R.px(7, 10, 14737632), R.px(12, 12, 14737632), R.px(10, 8, 14737632)),
       R.outline(),
-      lt(A, `icon_a_${E.id}`, R));
+      addTex(A, `icon_a_${E.id}`, R));
   }
   const C = (E, R, h) => {
-    const m = new ht(10, 10);
-    (m.rect(0, 0, 10, 10, st(R, -0.6)), h(m), lt(A, `icon_b_${E}`, m));
+    const m = new PixelCanvas(10, 10);
+    (m.rect(0, 0, 10, 10, shade(R, -0.6)), h(m), addTex(A, `icon_b_${E}`, m));
   };
   (C("atk", 16732224, (E) => {
     (E.line(1, 8, 8, 1, 16765120), E.px(8, 1, 16777215));
@@ -5089,10 +5088,10 @@ function yn(A) {
     C("gold", 15773728, (E) => {
       E.circle(5, 5, 3, 16769120);
     }),
-    Et(
+    addSheet(
       A,
       "dummy",
-      Pt(2, 20, 32, (E, R) => {
+      makeFrames(2, 20, 32, (E, R) => {
         const h = R ? 2 : 0;
         (E.rect(9, 20, 2, 12, 6965802),
           E.rect(5, 30, 10, 2, 4864554),
@@ -5109,7 +5108,7 @@ function yn(A) {
       32,
     ));
 }
-function Bi(A, S, T, C, E, R) {
+function drawRoof(A, S, T, C, E, R) {
   A.poly(
     [
       [S - 4, T + E],
@@ -5119,49 +5118,49 @@ function Bi(A, S, T, C, E, R) {
     R,
   );
   for (let h = 0; h < E; h += 4)
-    A.line(S - 4 + (h * (C / 2 + 4)) / E, T + E - h, S + C + 4 - (h * (C / 2 + 4)) / E, T + E - h, st(R, -0.2));
-  A.line(S - 4, T + E, S + C / 2, T, st(R, 0.3));
+    A.line(S - 4 + (h * (C / 2 + 4)) / E, T + E - h, S + C + 4 - (h * (C / 2 + 4)) / E, T + E - h, shade(R, -0.2));
+  A.line(S - 4, T + E, S + C / 2, T, shade(R, 0.3));
 }
-function Xe(A, S, T, C, E, R, h = !1) {
+function drawWall(A, S, T, C, E, R, h = !1) {
   if ((A.rect(S, T, C, E, R), h))
     for (let m = 0; m < E; m += 6) {
-      A.rect(S, T + m, C, 1, st(R, -0.25));
-      for (let t = (m / 6) % 2 ? 4 : 0; t < C; t += 10) A.rect(S + t, T + m, 1, 6, st(R, -0.25));
+      A.rect(S, T + m, C, 1, shade(R, -0.25));
+      for (let t = (m / 6) % 2 ? 4 : 0; t < C; t += 10) A.rect(S + t, T + m, 1, 6, shade(R, -0.25));
     }
   else {
-    for (let m = 0; m < C; m += 6) A.rect(S + m, T, 1, E, st(R, -0.18));
-    (A.rect(S, T, 3, E, st(R, -0.3)), A.rect(S + C - 3, T, 3, E, st(R, -0.3)));
+    for (let m = 0; m < C; m += 6) A.rect(S + m, T, 1, E, shade(R, -0.18));
+    (A.rect(S, T, 3, E, shade(R, -0.3)), A.rect(S + C - 3, T, 3, E, shade(R, -0.3)));
   }
 }
-function ui(A, S, T, C, E) {
+function drawDoor(A, S, T, C, E) {
   (A.rect(S, T, C, E, 3810328),
     A.rect(S + 1, T + 1, C - 2, E - 1, 5913124),
     A.rect(S + C / 2, T + 1, 1, E - 1, 3810328),
     A.px(S + C - 3, T + E / 2, 14200896));
 }
-function Qe(A, S, T, C = 16765040) {
+function drawWindow(A, S, T, C = 16765040) {
   (A.rect(S, T, 8, 8, 2759184),
     A.rect(S + 1, T + 1, 6, 6, C),
     A.rect(S + 4, T + 1, 1, 6, 2759184),
     A.rect(S + 1, T + 4, 6, 1, 2759184));
 }
-function Tn(A) {
-  (lt(
+function bakeHubTex(A) {
+  (addTex(
     A,
     "hub_forge",
     (() => {
-      const S = new ht(120, 100);
+      const S = new PixelCanvas(120, 100);
       return (
         S.rect(84, 4, 12, 40, 6972528),
         S.rect(84, 4, 12, 3, 9077904),
-        Xe(S, 10, 44, 92, 56, 8025216, !0),
-        Bi(S, 10, 24, 92, 22, 6961706),
+        drawWall(S, 10, 44, 92, 56, 8025216, !0),
+        drawRoof(S, 10, 24, 92, 22, 6961706),
         S.rect(24, 64, 30, 30, 2101264),
         S.rect(26, 66, 26, 28, 12599312),
         S.rect(30, 72, 18, 22, 16744480),
         S.rect(34, 80, 10, 14, 16765024),
         S.rect(22, 62, 34, 3, 4867152),
-        ui(S, 70, 70, 16, 30),
+        drawDoor(S, 70, 70, 16, 30),
         S.rect(60, 50, 34, 10, 5913122),
         S.rect(62, 52, 30, 6, 9071170),
         S.line(68, 55, 74, 53, 10528944),
@@ -5172,11 +5171,11 @@ function Tn(A) {
       );
     })(),
   ),
-    lt(
+    addTex(
       A,
       "hub_anvil",
       (() => {
-        const S = new ht(22, 14);
+        const S = new PixelCanvas(22, 14);
         return (
           S.rect(2, 0, 18, 4, 4868692),
           S.rect(0, 0, 4, 2, 4868692),
@@ -5188,17 +5187,17 @@ function Tn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "hub_armory",
       (() => {
-        const S = new ht(110, 96);
+        const S = new PixelCanvas(110, 96);
         return (
-          Xe(S, 8, 40, 94, 56, 10123866),
-          Bi(S, 8, 18, 94, 24, 3824250),
-          ui(S, 46, 66, 18, 30),
-          Qe(S, 18, 56),
-          Qe(S, 82, 56),
+          drawWall(S, 8, 40, 94, 56, 10123866),
+          drawRoof(S, 8, 18, 94, 24, 3824250),
+          drawDoor(S, 46, 66, 18, 30),
+          drawWindow(S, 18, 56),
+          drawWindow(S, 82, 56),
           S.poly(
             [
               [48, 40],
@@ -5216,11 +5215,11 @@ function Tn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "hub_armorstand",
       (() => {
-        const S = new ht(20, 34);
+        const S = new PixelCanvas(20, 34);
         return (
           S.rect(9, 10, 2, 22, 5913122),
           S.rect(4, 32, 12, 2, 4864554),
@@ -5235,11 +5234,11 @@ function Tn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "hub_training",
       (() => {
-        const S = new ht(120, 70);
+        const S = new PixelCanvas(120, 70);
         for (let T = 0; T < 120; T += 12) (S.rect(T + 2, 40, 4, 30, 8018490), S.rect(T + 2, 40, 4, 2, 10123866));
         (S.rect(0, 46, 120, 3, 9071170),
           S.rect(0, 58, 120, 3, 9071170),
@@ -5260,12 +5259,12 @@ function Tn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "hub_magetower",
       (() => {
-        const S = new ht(80, 150);
-        (Xe(S, 16, 50, 48, 100, 6972544, !0),
+        const S = new PixelCanvas(80, 150);
+        (drawWall(S, 16, 50, 48, 100, 6972544, !0),
           S.rect(12, 46, 56, 6, 5919856),
           S.poly(
             [
@@ -5280,9 +5279,9 @@ function Tn(A) {
         return (
           S.circle(40, 4, 4, 8446207),
           S.px(39, 3, 16777215),
-          Qe(S, 36, 70, 11575551),
-          Qe(S, 36, 100, 11575551),
-          ui(S, 32, 124, 16, 26),
+          drawWindow(S, 36, 70, 11575551),
+          drawWindow(S, 36, 100, 11575551),
+          drawDoor(S, 32, 124, 16, 26),
           S.poly(
             [
               [4, 150],
@@ -5304,21 +5303,21 @@ function Tn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "hub_wardrobe",
       (() => {
-        const S = new ht(100, 90);
+        const S = new PixelCanvas(100, 90);
         return (
-          Xe(S, 6, 36, 88, 54, 11045466),
-          Bi(S, 6, 14, 88, 24, 8006186),
+          drawWall(S, 6, 36, 88, 54, 11045466),
+          drawRoof(S, 6, 14, 88, 24, 8006186),
           S.rect(18, 50, 26, 40, 5913122),
           S.rect(20, 52, 22, 36, 8015920),
           S.rect(30, 52, 2, 36, 5913122),
           S.px(28, 70, 14200896),
           S.px(33, 70, 14200896),
-          ui(S, 60, 62, 16, 28),
-          Qe(S, 80, 50),
+          drawDoor(S, 60, 62, 16, 28),
+          drawWindow(S, 80, 50),
           S.rect(4, 30, 3, 26, 3811874),
           S.poly(
             [
@@ -5335,11 +5334,11 @@ function Tn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "hub_board",
       (() => {
-        const S = new ht(56, 54);
+        const S = new PixelCanvas(56, 54);
         (S.rect(6, 24, 4, 30, 5913122),
           S.rect(46, 24, 4, 30, 5913122),
           S.rect(0, 4, 56, 32, 8018490),
@@ -5368,12 +5367,12 @@ function Tn(A) {
         return (S.rect(22, 25, 12, 6, 16764992), S.rect(23, 26, 10, 4, 16771200), S.outline(), S);
       })(),
     ),
-    lt(
+    addTex(
       A,
       "hub_gate",
       (() => {
-        const S = new ht(96, 130);
-        (Xe(S, 0, 20, 20, 110, 8025216, !0), Xe(S, 76, 20, 20, 110, 8025216, !0), S.rect(0, 10, 96, 14, 6972528));
+        const S = new PixelCanvas(96, 130);
+        (drawWall(S, 0, 20, 20, 110, 8025216, !0), drawWall(S, 76, 20, 20, 110, 8025216, !0), S.rect(0, 10, 96, 14, 6972528));
         for (let T = 0; T < 96; T += 10) S.rect(T, 4, 6, 8, 6972528);
         (S.rect(0, 10, 96, 2, 10130592), S.rect(20, 24, 56, 106, 1709088), S.rect(22, 26, 52, 104, 2767402));
         for (let T = 24; T < 74; T += 8) S.rect(T, 26, 3, 100, 5913122);
@@ -5394,10 +5393,10 @@ function Tn(A) {
         );
       })(),
     ),
-    Et(
+    addSheet(
       A,
       "hub_torch",
-      Pt(4, 10, 26, (S, T) => {
+      makeFrames(4, 10, 26, (S, T) => {
         (S.rect(4, 10, 2, 16, 4864554), S.rect(2, 8, 6, 3, 6972528));
         const C = [7, 8, 6, 8][T];
         (S.poly(
@@ -5421,10 +5420,10 @@ function Tn(A) {
       10,
       26,
     ),
-    Et(
+    addSheet(
       A,
       "hub_smoke",
-      Pt(
+      makeFrames(
         4,
         16,
         16,
@@ -5436,11 +5435,11 @@ function Tn(A) {
       16,
       16,
     ),
-    lt(
+    addTex(
       A,
       "hub_well",
       (() => {
-        const S = new ht(32, 34);
+        const S = new PixelCanvas(32, 34);
         return (
           S.rect(2, 20, 28, 14, 9077880),
           S.rect(2, 20, 28, 2, 11578010),
@@ -5460,11 +5459,11 @@ function Tn(A) {
         );
       })(),
     ),
-    lt(
+    addTex(
       A,
       "hub_crates",
       (() => {
-        const S = new ht(30, 22);
+        const S = new PixelCanvas(30, 22);
         return (
           S.rect(0, 8, 16, 14, 9071170),
           S.rect(0, 8, 16, 2, 11045466),
@@ -5477,10 +5476,10 @@ function Tn(A) {
         );
       })(),
     ),
-    Ue(A, "npc_smith", { body: 6965810, trim: 3811866, dark: 3816004, shoulder: "none", helm: "bandana" }),
-    Ue(A, "npc_armorer", { body: 9081504, trim: 5922928, dark: 3816008, shoulder: "plate", helm: "cap" }),
-    Ue(A, "npc_trainer", { body: 10107434, trim: 3811866, dark: 4860450, shoulder: "fur", helm: "none" }),
-    Ue(A, "npc_mage", {
+    bakeNpcSheet(A, "npc_smith", { body: 6965810, trim: 3811866, dark: 3816004, shoulder: "none", helm: "bandana" }),
+    bakeNpcSheet(A, "npc_armorer", { body: 9081504, trim: 5922928, dark: 3816008, shoulder: "plate", helm: "cap" }),
+    bakeNpcSheet(A, "npc_trainer", { body: 10107434, trim: 3811866, dark: 4860450, shoulder: "fur", helm: "none" }),
+    bakeNpcSheet(A, "npc_mage", {
       body: 4860538,
       trim: 13676608,
       dark: 2759242,
@@ -5489,7 +5488,7 @@ function Tn(A) {
       glow: 8429823,
       skirt: !0,
     }),
-    Ue(A, "npc_quarter", {
+    bakeNpcSheet(A, "npc_quarter", {
       body: 2779722,
       trim: 14200896,
       dark: 2767402,
@@ -5497,28 +5496,28 @@ function Tn(A) {
       helm: "none",
       cape: 6957610,
     }),
-    Ue(A, "npc_scribe", { body: 11575424, trim: 6965802, dark: 5917242, shoulder: "none", helm: "cap", skirt: !0 }));
+    bakeNpcSheet(A, "npc_scribe", { body: 11575424, trim: 6965802, dark: 5917242, shoulder: "none", helm: "cap", skirt: !0 }));
 }
-const Rt = 16777215,
-  Nt = 13158600,
-  kt = 9079434,
-  Sn = {
+const WHITE = 16777215,
+  LIGHT_GREY = 13158600,
+  GREY = 9079434,
+  PERK_ICON_ART = {
     sword: (A) => {
-      (A.line(3, 12, 12, 3, Rt), A.line(4, 12, 12, 4, Nt), A.line(2, 9, 6, 13, kt), A.rect(1, 12, 2, 2, kt));
+      (A.line(3, 12, 12, 3, WHITE), A.line(4, 12, 12, 4, LIGHT_GREY), A.line(2, 9, 6, 13, GREY), A.rect(1, 12, 2, 2, GREY));
     },
     heart: (A) => {
-      (A.circle(4.5, 5, 3, Rt),
-        A.circle(9.5, 5, 3, Rt),
+      (A.circle(4.5, 5, 3, WHITE),
+        A.circle(9.5, 5, 3, WHITE),
         A.poly(
           [
             [1.5, 6],
             [7, 13],
             [12.5, 6],
           ],
-          Rt,
+          WHITE,
         ),
         A.px(4, 4, 16777215),
-        A.rect(8, 9, 2, 1, Nt));
+        A.rect(8, 9, 2, 1, LIGHT_GREY));
     },
     bolt: (A) => {
       (A.poly(
@@ -5531,9 +5530,9 @@ const Rt = 16777215,
           [7, 6],
           [9, 1],
         ],
-        Rt,
+        WHITE,
       ),
-        A.line(7, 8, 5, 13, Nt));
+        A.line(7, 8, 5, 13, LIGHT_GREY));
     },
     flame: (A) => {
       (A.poly(
@@ -5546,7 +5545,7 @@ const Rt = 16777215,
           [5, 5],
           [6, 8],
         ],
-        Rt,
+        WHITE,
       ),
         A.poly(
           [
@@ -5556,15 +5555,15 @@ const Rt = 16777215,
             [6, 13],
             [5, 10],
           ],
-          Nt,
+          LIGHT_GREY,
         ));
     },
     frost: (A) => {
-      (A.line(7, 1, 7, 13, Rt),
-        A.line(1, 7, 13, 7, Rt),
-        A.line(3, 3, 11, 11, Nt),
-        A.line(11, 3, 3, 11, Nt),
-        A.circle(7, 7, 1.5, Rt));
+      (A.line(7, 1, 7, 13, WHITE),
+        A.line(1, 7, 13, 7, WHITE),
+        A.line(3, 3, 11, 11, LIGHT_GREY),
+        A.line(11, 3, 3, 11, LIGHT_GREY),
+        A.circle(7, 7, 1.5, WHITE));
     },
     poison: (A) => {
       (A.poly(
@@ -5574,18 +5573,18 @@ const Rt = 16777215,
           [7, 13],
           [3, 8],
         ],
-        Rt,
+        WHITE,
       ),
-        A.circle(7, 9, 3.5, Rt),
-        A.circle(6, 9, 1, kt),
-        A.circle(11.5, 3, 1.3, Nt),
-        A.px(2, 4, Nt));
+        A.circle(7, 9, 3.5, WHITE),
+        A.circle(6, 9, 1, GREY),
+        A.circle(11.5, 3, 1.3, LIGHT_GREY),
+        A.px(2, 4, LIGHT_GREY));
     },
     boot: (A) => {
-      (A.rect(4, 2, 5, 8, Rt), A.rect(4, 9, 9, 4, Rt), A.rect(4, 12, 9, 1, kt), A.rect(4, 4, 5, 1, Nt));
+      (A.rect(4, 2, 5, 8, WHITE), A.rect(4, 9, 9, 4, WHITE), A.rect(4, 12, 9, 1, GREY), A.rect(4, 4, 5, 1, LIGHT_GREY));
     },
     clock: (A) => {
-      (A.circle(7, 7, 5.5, Rt), A.ring(7, 7, 5.5, 1, kt), A.line(7, 7, 7, 3, kt), A.line(7, 7, 10, 8, kt));
+      (A.circle(7, 7, 5.5, WHITE), A.ring(7, 7, 5.5, 1, GREY), A.line(7, 7, 7, 3, GREY), A.line(7, 7, 10, 8, GREY));
     },
     shield: (A) => {
       (A.poly(
@@ -5596,7 +5595,7 @@ const Rt = 16777215,
           [7, 13],
           [2, 7],
         ],
-        Rt,
+        WHITE,
       ),
         A.poly(
           [
@@ -5605,20 +5604,20 @@ const Rt = 16777215,
             [11, 7],
             [7, 11.5],
           ],
-          Nt,
+          LIGHT_GREY,
         ));
     },
     coin: (A) => {
-      (A.circle(7, 7, 5.5, Rt), A.ring(7, 7, 5.5, 1, Nt), A.rect(6, 4, 2, 6, kt));
+      (A.circle(7, 7, 5.5, WHITE), A.ring(7, 7, 5.5, 1, LIGHT_GREY), A.rect(6, 4, 2, 6, GREY));
     },
     skull: (A) => {
-      (A.circle(7, 6, 5, Rt),
-        A.rect(4, 9, 6, 4, Rt),
+      (A.circle(7, 6, 5, WHITE),
+        A.rect(4, 9, 6, 4, WHITE),
         A.rect(4, 5, 2, 2, 2105376),
         A.rect(8, 5, 2, 2, 2105376),
-        A.px(7, 8, kt),
-        A.px(5, 12, kt),
-        A.px(7, 12, kt));
+        A.px(7, 8, GREY),
+        A.px(5, 12, GREY),
+        A.px(7, 12, GREY));
     },
     star: (A) => {
       (A.poly(
@@ -5634,12 +5633,12 @@ const Rt = 16777215,
           [0.5, 5.5],
           [5.2, 5.5],
         ],
-        Rt,
+        WHITE,
       ),
-        A.circle(7, 7.5, 1.2, Nt));
+        A.circle(7, 7.5, 1.2, LIGHT_GREY));
     },
     eye: (A) => {
-      (A.ellipse(7, 7, 6, 3.5, Rt), A.circle(7, 7, 2.5, kt), A.circle(7, 7, 1, 2105376), A.px(6, 6, Rt));
+      (A.ellipse(7, 7, 6, 3.5, WHITE), A.circle(7, 7, 2.5, GREY), A.circle(7, 7, 1, 2105376), A.px(6, 6, WHITE));
     },
     wing: (A) => {
       (A.poly(
@@ -5654,12 +5653,12 @@ const Rt = 16777215,
           [9, 10],
           [5, 12],
         ],
-        Rt,
+        WHITE,
       ),
-        A.line(3, 11, 10, 4, Nt));
+        A.line(3, 11, 10, 4, LIGHT_GREY));
     },
     orb: (A) => {
-      (A.circle(7, 7, 4.5, Rt), A.ring(7, 7, 6.5, 1, Nt), A.circle(5.5, 5.5, 1.3, 16777215), A.circle(8.5, 9, 1.2, kt));
+      (A.circle(7, 7, 4.5, WHITE), A.ring(7, 7, 6.5, 1, LIGHT_GREY), A.circle(5.5, 5.5, 1.3, 16777215), A.circle(8.5, 9, 1.2, GREY));
     },
     fang: (A) => {
       (A.poly(
@@ -5668,7 +5667,7 @@ const Rt = 16777215,
           [6, 2],
           [4, 12],
         ],
-        Rt,
+        WHITE,
       ),
         A.poly(
           [
@@ -5676,9 +5675,9 @@ const Rt = 16777215,
             [12, 2],
             [10, 12],
           ],
-          Rt,
+          WHITE,
         ),
-        A.rect(1, 1, 12, 2, Nt));
+        A.rect(1, 1, 12, 2, LIGHT_GREY));
     },
     crit: (A) => {
       (A.poly(
@@ -5692,12 +5691,12 @@ const Rt = 16777215,
           [0, 7],
           [5.5, 5.5],
         ],
-        Rt,
+        WHITE,
       ),
-        A.circle(7, 7, 1.5, Nt));
+        A.circle(7, 7, 1.5, LIGHT_GREY));
     },
     book: (A) => {
-      (A.rect(2, 2, 10, 11, Rt), A.rect(2, 2, 2, 11, kt), A.rect(5, 5, 6, 1, Nt), A.rect(5, 8, 5, 1, Nt));
+      (A.rect(2, 2, 10, 11, WHITE), A.rect(2, 2, 2, 11, GREY), A.rect(5, 5, 6, 1, LIGHT_GREY), A.rect(5, 8, 5, 1, LIGHT_GREY));
     },
     drop: (A) => {
       (A.poly(
@@ -5707,16 +5706,16 @@ const Rt = 16777215,
           [7, 13.5],
           [2.5, 8],
         ],
-        Rt,
+        WHITE,
       ),
-        A.circle(7, 9, 4.2, Rt),
+        A.circle(7, 9, 4.2, WHITE),
         A.circle(5.5, 9, 1.2, 16777215),
-        A.circle(8.5, 10.5, 1, Nt));
+        A.circle(8.5, 10.5, 1, LIGHT_GREY));
     },
     wave: (A) => {
-      (A.ring(4, 7, 7, 2.5, Rt), A.rect(0, 0, 4, 14, 0, 0));
+      (A.ring(4, 7, 7, 2.5, WHITE), A.rect(0, 0, 4, 14, 0, 0));
       for (let S = 0; S < 14; S++) for (let T = 0; T < 4; T++) A.clearPx(T, S);
-      A.line(5, 2, 5, 12, Nt);
+      A.line(5, 2, 5, 12, LIGHT_GREY);
     },
     crown: (A) => {
       (A.poly(
@@ -5729,10 +5728,10 @@ const Rt = 16777215,
           [13, 4],
           [13, 12],
         ],
-        Rt,
+        WHITE,
       ),
-        A.rect(1, 10, 13, 2, Nt),
-        A.px(7, 6, kt));
+        A.rect(1, 10, 13, 2, LIGHT_GREY),
+        A.px(7, 6, GREY));
     },
     feather: (A) => {
       (A.poly(
@@ -5743,27 +5742,27 @@ const Rt = 16777215,
           [3, 11],
           [3, 9],
         ],
-        Rt,
+        WHITE,
       ),
-        A.line(2, 12, 11, 3, kt),
-        A.line(1, 13, 3, 11, Nt));
+        A.line(2, 12, 11, 3, GREY),
+        A.line(1, 13, 3, 11, LIGHT_GREY));
     },
     moon: (A) => {
-      A.circle(7, 7, 6, Rt);
+      A.circle(7, 7, 6, WHITE);
       for (let S = 0; S < 14; S++) for (let T = 0; T < 14; T++) (T - 10) ** 2 + (S - 5) ** 2 < 25 && A.clearPx(T, S);
-      (A.px(3, 6, Nt), A.px(5, 10, Nt));
+      (A.px(3, 6, LIGHT_GREY), A.px(5, 10, LIGHT_GREY));
     },
     fist: (A) => {
-      (A.rect(3, 4, 9, 8, Rt),
-        A.rect(3, 4, 9, 1, Nt),
-        A.line(6, 4, 6, 7, kt),
-        A.line(9, 4, 9, 7, kt),
-        A.rect(1, 6, 3, 4, Rt),
-        A.rect(4, 12, 7, 1, kt));
+      (A.rect(3, 4, 9, 8, WHITE),
+        A.rect(3, 4, 9, 1, LIGHT_GREY),
+        A.line(6, 4, 6, 7, GREY),
+        A.line(9, 4, 9, 7, GREY),
+        A.rect(1, 6, 3, 4, WHITE),
+        A.rect(4, 12, 7, 1, GREY));
     },
   };
-function Cn(A, S, T) {
-  const R = new ht(24, 24);
+function cardPix(A, S, T) {
+  const R = new PixelCanvas(24, 24);
   return (
     R.rect(1, 1, 22, 22, A),
     R.rect(1, 0, 22, 1, 657420),
@@ -5776,14 +5775,14 @@ function Cn(A, S, T) {
     R.rect(1, 21, 22, 2, S),
     R.rect(3, 3, 18, 1, T),
     R.rect(3, 3, 1, 18, T),
-    R.rect(4, 20, 16, 1, st(A, -0.3)),
+    R.rect(4, 20, 16, 1, shade(A, -0.3)),
     R
   );
 }
-function En(A) {
-  for (const [T, C] of Object.entries(Sn)) {
-    const E = new ht(14, 14);
-    (C(E), E.outline(1314328), lt(A, `perk_${T}`, E));
+function bakePerkTex(A) {
+  for (const [T, C] of Object.entries(PERK_ICON_ART)) {
+    const E = new PixelCanvas(14, 14);
+    (C(E), E.outline(1314328), addTex(A, `perk_${T}`, E));
   }
   const S = [
     ["common", 9076848, 2761776],
@@ -5792,8 +5791,8 @@ function En(A) {
     ["legendary", 15765552, 3810324],
   ];
   for (const [T, C, E] of S) {
-    lt(A, `ui_card_${T}`, Cn(E, C, st(C, 0.4)));
-    const R = new ht(18, 18);
+    addTex(A, `ui_card_${T}`, cardPix(E, C, shade(C, 0.4)));
+    const R = new PixelCanvas(18, 18);
     (R.rect(1, 1, 16, 16, E), R.ring(9, 9, 9, 1.5, C), R.rect(0, 0, 18, 18, 0, 0));
     for (const [h, m] of [
       [0, 0],
@@ -5814,10 +5813,10 @@ function En(A) {
       R.rect(1, 16, 16, 1, C),
       R.rect(1, 1, 1, 16, C),
       R.rect(16, 1, 1, 16, C),
-      lt(A, `perkbadge_${T}`, R));
+      addTex(A, `perkbadge_${T}`, R));
   }
 }
-const Os = [
+const MONSTERS = [
     {
       id: "slime",
       name: "초원 슬라임",
@@ -6489,8 +6488,8 @@ const Os = [
       gold: 0,
     },
   ],
-  se = Object.fromEntries(Os.map((A) => [A.id, A])),
-  yi = {
+  MONSTER_BY_ID = Object.fromEntries(MONSTERS.map((A) => [A.id, A])),
+  AFFIXES = {
     frenzy: { name: "광폭화", color: 16728128 },
     regen: { name: "재생", color: 6348896 },
     blink: { name: "순간 이동", color: 11559167 },
@@ -6499,8 +6498,8 @@ const Os = [
     swift: { name: "돌진", color: 16769088 },
     armored: { name: "강철", color: 10531016 },
   },
-  Ye = Object.keys(yi),
-  Mi = [
+  AFFIX_IDS = Object.keys(AFFIXES),
+  BOSSES = [
     {
       id: "golem",
       name: "폐허의 수호자",
@@ -6629,13 +6628,13 @@ const Os = [
       patterns: ["riftBeam", "voidOrbs", "iceSpears", "slam", "phantomSwords"],
     },
   ],
-  ji = Object.fromEntries(Mi.map((A) => [A.id, A]));
+  BOSS_BY_ID = Object.fromEntries(BOSSES.map((A) => [A.id, A]));
 frRegisterWorld();
 function frRegisterWorld() {
   const sc = (v, f) => Math.max(0, Math.round(v * f));
   for (const m of [...FR_MONSTERS, ...FR_ELITES, ...FG.HUMANS]) {
-    const t = se[m.tpl],
-      sp = se[m.sprite],
+    const t = MONSTER_BY_ID[m.tpl],
+      sp = MONSTER_BY_ID[m.sprite],
       ri = m.region,
       af = 0.55 + ri * 0.06,
       d = {
@@ -6661,10 +6660,10 @@ function frRegisterWorld() {
         frDrop: m.drop,
       };
     FG.foeDef(d);
-    (Os.push(d), (se[d.id] = d));
+    (MONSTERS.push(d), (MONSTER_BY_ID[d.id] = d));
   }
   for (const b of FR_BOSSES) {
-    const t = ji[b.base],
+    const t = BOSS_BY_ID[b.base],
       ri = b.region,
       d = {
         ...t,
@@ -6687,7 +6686,7 @@ function frRegisterWorld() {
         region: ri,
       };
     FG.foeDef(d);
-    (Mi.push(d), (ji[d.id] = d));
+    (BOSSES.push(d), (BOSS_BY_ID[d.id] = d));
   }
 }
 function frTint(frames, tint, amt) {
@@ -6714,7 +6713,7 @@ function frTint(frames, tint, amt) {
     }
   }
 }
-function Ge(A, S) {
+function hash2(A, S) {
   let T = (A ^ 2654435769) >>> 0;
   return (
     (T = Math.imul(T ^ (S + 2135587861), 2246822507) >>> 0),
@@ -6724,9 +6723,9 @@ function Ge(A, S) {
     T >>> 0
   );
 }
-class Ze {
+class Rng {
   constructor(S) {
-    Z(this, "s");
+    defField(this, "s");
     this.s = S >>> 0 || 1;
   }
   next() {
@@ -6758,53 +6757,53 @@ class Ze {
   }
 
 }
-const Ht = FR_WORLD,
-  Ii = FR_ENDLESS,
-  si = ENDLESS_START,
-  Pi = ENDLESS_LEN,
-  ls = new Map();
-function Fe(A, S, T) {
+const REGIONS = FR_WORLD,
+  ENDLESS_REGIONS = FR_ENDLESS,
+  ENDLESS_AT = ENDLESS_START,
+  ENDLESS_SPAN = ENDLESS_LEN,
+  endlessCache = new Map();
+function lerpColor(A, S, T) {
   const C = ((A >> 16) & 255) * (1 - T) + ((S >> 16) & 255) * T,
     E = ((A >> 8) & 255) * (1 - T) + ((S >> 8) & 255) * T,
     R = (A & 255) * (1 - T) + (S & 255) * T;
   return (Math.round(C) << 16) | (Math.round(E) << 8) | Math.round(R);
 }
-function Ds(A) {
-  const S = ls.get(A);
+function endlessRegion(A) {
+  const S = endlessCache.get(A);
   if (S) return S;
-  const T = new Ze(Ge(3783073365, A)),
-    C = Ii[(A + Math.floor(A / Ii.length) * 3) % Ii.length],
-    E = Ht.find((v) => v.id === C.theme),
+  const T = new Rng(hash2(3783073365, A)),
+    C = ENDLESS_REGIONS[(A + Math.floor(A / ENDLESS_REGIONS.length) * 3) % ENDLESS_REGIONS.length],
+    E = REGIONS.find((v) => v.id === C.theme),
     R = [];
   for (const v of C.mix) {
-    const o = Ht.find((n) => n.id === v);
+    const o = REGIONS.find((n) => n.id === v);
     for (const n of o.enemies) T.chance(0.75) && R.push({ id: n.id, w: n.w });
   }
-  R.length < 4 && R.push(...Ht.find((v) => v.id === C.mix[0]).enemies);
+  R.length < 4 && R.push(...REGIONS.find((v) => v.id === C.mix[0]).enemies);
   const h = { ...E.pal };
   if (C.tint !== void 0) {
     const v = C.tint;
-    ((h.sky = [Fe(h.sky[0], v, 0.35), Fe(h.sky[1], v, 0.3)]),
-      (h.far = Fe(h.far, v, 0.3)),
-      (h.mid = Fe(h.mid, v, 0.3)),
-      (h.near = Fe(h.near, v, 0.25)),
-      (h.top = Fe(h.top, v, 0.3)),
-      (h.topHi = Fe(h.topHi, v, 0.25)),
+    ((h.sky = [lerpColor(h.sky[0], v, 0.35), lerpColor(h.sky[1], v, 0.3)]),
+      (h.far = lerpColor(h.far, v, 0.3)),
+      (h.mid = lerpColor(h.mid, v, 0.3)),
+      (h.near = lerpColor(h.near, v, 0.25)),
+      (h.top = lerpColor(h.top, v, 0.3)),
+      (h.topHi = lerpColor(h.topHi, v, 0.25)),
       (h.accent = v),
       (h.fog = v));
   }
   const m = {};
   for (const v of C.mix) {
-    const o = Ht.find((n) => n.id === v);
+    const o = REGIONS.find((n) => n.id === v);
     for (const [n, i] of Object.entries(o.patterns)) m[n] = (m[n] ?? 0) + i;
   }
-  const t = si + A * Pi,
+  const t = ENDLESS_AT + A * ENDLESS_SPAN,
     a = {
       id: `endless_${A}`,
       name: C.name,
       sub: `변이의 길 · ${A + 1}구간`,
       start: t,
-      end: t + Pi,
+      end: t + ENDLESS_SPAN,
       boss: `frb${(A * 5 + 3) % 12}`,
       enemies: R,
       hazards: C.hazards,
@@ -6820,25 +6819,25 @@ function Ds(A) {
       bgId: E.id,
       idx: 12 + A,
     };
-  return (ls.set(A, a), a);
+  return (endlessCache.set(A, a), a);
 }
-function qi(A) {
-  if (A >= si) return Ds(Math.floor((A - si) / Pi));
-  for (const S of Ht) if (A < S.end) return S;
-  return Ht[Ht.length - 1];
+function regionAt(A) {
+  if (A >= ENDLESS_AT) return endlessRegion(Math.floor((A - ENDLESS_AT) / ENDLESS_SPAN));
+  for (const S of REGIONS) if (A < S.end) return S;
+  return REGIONS[REGIONS.length - 1];
 }
-function bs(A) {
-  if (A >= si) return Ht.length + Math.floor((A - si) / Pi);
-  for (let S = 0; S < Ht.length; S++) if (A < Ht[S].end) return S;
-  return Ht.length - 1;
+function regionIndexAt(A) {
+  if (A >= ENDLESS_AT) return REGIONS.length + Math.floor((A - ENDLESS_AT) / ENDLESS_SPAN);
+  for (let S = 0; S < REGIONS.length; S++) if (A < REGIONS[S].end) return S;
+  return REGIONS.length - 1;
 }
-function je(A) {
-  return A < Ht.length ? Ht[Math.max(0, A)] : Ht[Ht.length - 1];
+function regionByIndex(A) {
+  return A < REGIONS.length ? REGIONS[Math.max(0, A)] : REGIONS[REGIONS.length - 1];
 }
-const Bs = (A) => A.theme ?? A.id,
-  us = (A) => Object.values(A).reduce((S, T) => S + T, 0),
-  Pn = () => [...new Set(Ht.map((A) => A.boss).filter(Boolean))],
-  We = [
+const themeOf = (A) => A.theme ?? A.id,
+  sumValues = (A) => Object.values(A).reduce((S, T) => S + T, 0),
+  worldBossIds = () => [...new Set(REGIONS.map((A) => A.boss).filter(Boolean))],
+  ACHIEVEMENTS = [
     { id: "first_run", name: "첫 탐험", desc: "탐험을 1회 마친다", gold: 50, check: (A) => A.runs >= 1 },
     { id: "runs_10", name: "단골 방랑자", desc: "탐험을 10회 마친다", gold: 400, check: (A) => A.runs >= 10 },
     { id: "runs_50", name: "불굴의 개척자", desc: "탐험을 50회 마친다", gold: 3e3, check: (A) => A.runs >= 50 },
@@ -6875,14 +6874,14 @@ const Bs = (A) => A.theme ?? A.id,
       name: "거인 살해자",
       desc: "보스를 처음으로 처치한다",
       gold: 300,
-      check: (A) => us(A.bossKills) >= 1,
+      check: (A) => sumValues(A.bossKills) >= 1,
     },
     {
       id: "boss_all",
       name: "모든 경계의 정복자",
       desc: "9개 지역의 보스를 모두 한 번 이상 처치한다",
       gold: 12e3,
-      check: (A) => Pn().every((S) => (A.bossKills[S] ?? 0) > 0),
+      check: (A) => worldBossIds().every((S) => (A.bossKills[S] ?? 0) > 0),
     },
     {
       id: "run_kills_100",
@@ -6903,7 +6902,7 @@ const Bs = (A) => A.theme ?? A.id,
       name: "스치지도 못했다",
       desc: "피해를 한 번도 입지 않고 500m에 도달한다",
       gold: 600,
-      check: (A, S) => !!S && Is(S) >= 500,
+      check: (A, S) => !!S && cleanDistOf(S) >= 500,
     },
     {
       id: "big_hit",
@@ -6931,14 +6930,14 @@ const Bs = (A) => A.theme ?? A.id,
       name: "무기 수집가",
       desc: "무기 10종을 모두 보유한다",
       gold: 3e3,
-      check: (A) => ce.every((S) => S.id in A.weapons),
+      check: (A) => WEAPONS.every((S) => S.id in A.weapons),
     },
     {
       id: "wardrobe5",
       name: "옷장 정리",
       desc: "갑옷을 5종 이상 보유한다",
       gold: 800,
-      check: (A) => le.filter((S) => S.id in A.armors).length >= 5,
+      check: (A) => ARMORS.filter((S) => S.id in A.armors).length >= 5,
     },
     {
       id: "smith10",
@@ -6956,18 +6955,18 @@ const Bs = (A) => A.theme ?? A.id,
     },
     // 훈련소는 없앴다 (2026-11-29) — "단련의 끝" 업적도 뺐다
   ],
-  zi = Object.fromEntries(We.map((A) => [A.id, A]));
-function Is(A) {
+  ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((A) => [A.id, A]));
+function cleanDistOf(A) {
   const S = A.cleanDist ?? -1;
   return S >= 0 ? S : A.distance;
 }
-const Gs = 4,
-  An = "forgeroad_save_legacy",
-  fi = "forgeroad_save",
-  fs = "forgeroad_save_backup";
-function Ve() {
+const SAVE_VERSION = 4,
+  SAVE_KEY_LEGACY = "forgeroad_save_legacy",
+  SAVE_KEY = "forgeroad_save",
+  SAVE_KEY_BACKUP = "forgeroad_save_backup";
+function newSaveData() {
   return {
-    version: Gs,
+    version: SAVE_VERSION,
     gold: 0,
     best: 0,
     totalGold: 0,
@@ -6997,13 +6996,13 @@ function Ve() {
     fr: FG.saveDefaults(),
   };
 }
-function ds(A) {
-  const S = Ve();
+function migrateSave(A) {
+  const S = newSaveData();
   if (!A || typeof A != "object") return S;
   const T = typeof A.version == "number" ? A.version : 1;
   if (T < 4) {
     try {
-      localStorage.setItem(An, JSON.stringify(A));
+      localStorage.setItem(SAVE_KEY_LEGACY, JSON.stringify(A));
     } catch {}
     return S;
   }
@@ -7027,7 +7026,7 @@ function ds(A) {
         : (R === null || (typeof R == "string" && typeof h == "string")) && (C[E] = h);
   }
   for (
-    C.version = Gs,
+    C.version = SAVE_VERSION,
       !C.weapons.sword && C.weapons.sword !== 0 && (C.weapons.sword = 0),
       C.armors.cloth === void 0 && (C.armors.cloth = 0),
       C.skills.shockwave === void 0 && (C.skills.shockwave = 1),
@@ -7046,27 +7045,27 @@ function ds(A) {
     C
   );
 }
-class Rn {
+class SaveStore {
   constructor() {
-    Z(this, "data", Ve());
-    Z(this, "dirty", !1);
-    Z(this, "lastWrite", 0);
-    Z(this, "loadError", null);
-    Z(this, "lastBackup", 0);
+    defField(this, "data", newSaveData());
+    defField(this, "dirty", !1);
+    defField(this, "lastWrite", 0);
+    defField(this, "loadError", null);
+    defField(this, "lastBackup", 0);
   }
   load() {
     try {
-      const S = localStorage.getItem(fi);
-      S ? (this.data = ds(JSON.parse(S))) : (this.data = Ve());
+      const S = localStorage.getItem(SAVE_KEY);
+      S ? (this.data = migrateSave(JSON.parse(S))) : (this.data = newSaveData());
     } catch {
       this.loadError = "저장 데이터를 읽을 수 없어 백업에서 복구했습니다.";
       try {
-        const T = localStorage.getItem(fi);
-        T && localStorage.setItem(fi + "_corrupt_" + Date.now(), T);
-        const C = localStorage.getItem(fs);
-        this.data = C ? ds(JSON.parse(C)) : Ve();
+        const T = localStorage.getItem(SAVE_KEY);
+        T && localStorage.setItem(SAVE_KEY + "_corrupt_" + Date.now(), T);
+        const C = localStorage.getItem(SAVE_KEY_BACKUP);
+        this.data = C ? migrateSave(JSON.parse(C)) : newSaveData();
       } catch {
-        this.data = Ve();
+        this.data = newSaveData();
       }
     }
     return this.data;
@@ -7080,8 +7079,8 @@ class Rn {
   write() {
     try {
       const S = JSON.stringify(this.data);
-      (localStorage.setItem(fi, S),
-        Date.now() - this.lastBackup > 3e4 && (localStorage.setItem(fs, S), (this.lastBackup = Date.now())),
+      (localStorage.setItem(SAVE_KEY, S),
+        Date.now() - this.lastBackup > 3e4 && (localStorage.setItem(SAVE_KEY_BACKUP, S), (this.lastBackup = Date.now())),
         (this.dirty = !1),
         (this.lastWrite = performance.now()));
     } catch (S) {
@@ -7156,7 +7155,7 @@ class Rn {
     const T = this.data,
       C = [];
     let E = 0;
-    for (const R of We) {
+    for (const R of ACHIEVEMENTS) {
       if (T.achievements.includes(R.id)) continue;
       let h = !1;
       try {
@@ -7173,11 +7172,11 @@ class Rn {
     return S ? this.settle(S, !1) : null;
   }
   reset() {
-    ((this.data = Ve()), this.write());
+    ((this.data = newSaveData()), this.write());
   }
 }
-const it = new Rn();
-class Ln extends zt.Scene {
+const save = new SaveStore();
+class BootScene extends Phaser.Scene {
   constructor() {
     super("Boot");
   }
@@ -7185,17 +7184,17 @@ class Ln extends zt.Scene {
     var C;
     const S = performance.now();
     try {
-      await Promise.all([ei, ii, Di, Ms].map((E) => document.fonts.load(`12px ${E}`, "가나다ABC123")));
+      await Promise.all([FONT_BODY, FONT_SMALL, FONT_TINY, FONT_BIG].map((E) => document.fonts.load(`12px ${E}`, "가나다ABC123")));
     } catch {}
-    (it.load(),
-      dn(this),
-      vn(this),
-      mn(this),
+    (save.load(),
+      bakeWeaponTex(this),
+      bakeEnemyTex(this),
+      bakeBossTex(this),
       FG.bootTextures(this),
-      xn(this),
-      yn(this),
-      Tn(this),
-      En(this),
+      bakeMiscTex(this),
+      bakeUiTex(this),
+      bakeHubTex(this),
+      bakePerkTex(this),
       FG.bootLate(this),
       this.makeVignette(),
       this.makeAnims(),
@@ -7203,19 +7202,19 @@ class Ln extends zt.Scene {
       (C = document.getElementById("loading")) == null || C.remove());
     // 끊긴 탐험은 정산만 하고 '지난 탐험 이어보기'는 띄우지 않는다 (2026-11-29)
     // 탐험 중에 나간 저장(fr.snap)이 있으면 정산하지 않고 그 자리에서 이어 한다 (2026-12-02)
-    it.data.fr?.snap ? (it.data.activeRun = null) : it.recoverInterruptedRun() && ((it.data.pendingResult = null), it.write());
+    save.data.fr?.snap ? (save.data.activeRun = null) : save.recoverInterruptedRun() && ((save.data.pendingResult = null), save.write());
     navigator.storage?.persist?.().catch(() => {}); // 브라우저가 저장을 지우지 않게
     this.scene.start("Title", { recovered: null });
   }
   makeVignette() {
     const S = document.createElement("canvas");
-    ((S.width = ot), (S.height = xt));
+    ((S.width = GAME_W), (S.height = GAME_H));
     const T = S.getContext("2d"),
-      C = T.createRadialGradient(ot / 2, xt / 2, xt * 0.35, ot / 2, xt / 2, ot * 0.62);
+      C = T.createRadialGradient(GAME_W / 2, GAME_H / 2, GAME_H * 0.35, GAME_W / 2, GAME_H / 2, GAME_W * 0.62);
     (C.addColorStop(0, "rgba(0,0,0,0)"),
       C.addColorStop(1, "rgba(0,0,0,0.85)"),
       (T.fillStyle = C),
-      T.fillRect(0, 0, ot, xt),
+      T.fillRect(0, 0, GAME_W, GAME_H),
       this.textures.exists("vignette") && this.textures.remove("vignette"),
       this.textures.addCanvas("vignette", S));
   }
@@ -7225,14 +7224,14 @@ class Ln extends zt.Scene {
         (S.exists(R) && S.remove(R),
           S.create({ key: R, frames: m.map((v) => ({ key: h, frame: v })), frameRate: t, repeat: a }));
       };
-    for (const R of le) {
+    for (const R of ARMORS) {
       const h = `player_${R.id}`;
       // 창(UI)용 대기 동작만 (게임 속 주인공은 hero.js 재생기가 세 겹을 직접 넘긴다)
       T(`pl_${R.id}_idle`, h, FG.HERO.ANIM.idle.f.map((_, i) => i), 1000 / FG.HERO.ANIM.idle.ms);
     }
-    for (const R of Os)
+    for (const R of MONSTERS)
       (T(`e_${R.id}_idle`, `e_${R.id}`, [0, 1], 3), T(`e_${R.id}_move`, `e_${R.id}`, [2, 3, 4, 5], 8));
-    for (const R of Mi) (T(`b_${R.id}_idle`, `b_${R.id}`, [0, 1], 3), T(`b_${R.id}_move`, `b_${R.id}`, [2, 3], 5));
+    for (const R of BOSSES) (T(`b_${R.id}_idle`, `b_${R.id}`, [0, 1], 3), T(`b_${R.id}_move`, `b_${R.id}`, [2, 3], 5));
     const C = [
       ["fx_slash", 4, 28],
       ["fx_heavy", 4, 22],
@@ -7287,42 +7286,42 @@ class Ln extends zt.Scene {
       T(`${R}_idle`, R, [0, 1, 2, 3], 4);
   }
 }
-const Tt = 640,
-  qt = 360;
-function Jt(A, S, T) {
-  const C = new Ze(A),
+const BG_W = 640,
+  BG_H = 360;
+function waveFn(A, S, T) {
+  const C = new Rng(A),
     E = T.map(() => C.range(0, Math.PI * 2));
   return (R) => {
     let h = S;
     return (
       T.forEach((m, t) => {
-        h += m * Math.sin((2 * Math.PI * (t + 1) * R) / Tt + E[t]);
+        h += m * Math.sin((2 * Math.PI * (t + 1) * R) / BG_W + E[t]);
       }),
       h
     );
   };
 }
-function jt(A, S, T, C) {
-  for (let E = 0; E < Tt; E++) {
+function fillBelow(A, S, T, C) {
+  for (let E = 0; E < BG_W; E++) {
     const R = Math.round(S(E));
-    (A.rect(E, R, 1, qt - R, T), C !== void 0 && A.px(E, R, C));
+    (A.rect(E, R, 1, BG_H - R, T), C !== void 0 && A.px(E, R, C));
   }
 }
-function It(A, S, T = 80) {
-  (A(S), S < T && A(S + Tt), S > Tt - T && A(S - Tt));
+function wrapX(A, S, T = 80) {
+  (A(S), S < T && A(S + BG_W), S > BG_W - T && A(S - BG_W));
 }
-function Fn(A, S) {
-  if (S.pal?.sky) return void BGN.paintSky3d(A, S.pal, Tt, qt);
+function paintSky(A, S) {
+  if (S.pal?.sky) return void BGN.paintSky3d(A, S.pal, BG_W, BG_H);
   const [T, C] = S.pal.sky;
-  for (let E = 0; E < qt; E++) {
-    const R = Math.min(1, E / (qt * 0.85)),
-      h = Ke(T, C, R);
-    A.rect(0, E, Tt, 1, h);
+  for (let E = 0; E < BG_H; E++) {
+    const R = Math.min(1, E / (BG_H * 0.85)),
+      h = mixColor(T, C, R);
+    A.rect(0, E, BG_W, 1, h);
   }
 }
-function di(A, S, T, C, E, R) {
+function drawTree(A, S, T, C, E, R) {
   if (R === "pine") {
-    A.rect(S - 1, T - C * 0.25, 3, C * 0.25, st(E, -0.2));
+    A.rect(S - 1, T - C * 0.25, 3, C * 0.25, shade(E, -0.2));
     for (let h = 0; h < 4; h++) {
       const m = C * 0.32 * (1 - h * 0.2),
         t = T - C * 0.2 - h * C * 0.2;
@@ -7340,51 +7339,51 @@ function di(A, S, T, C, E, R) {
       ? (A.thickLine(S, T, S, T - C, 3, E),
         A.thickLine(S, T - C * 0.6, S - C * 0.3, T - C * 0.85, 2, E),
         A.thickLine(S, T - C * 0.7, S + C * 0.25, T - C, 2, E))
-      : (A.rect(S - 2, T - C * 0.5, 4, C * 0.5, st(E, -0.25)),
+      : (A.rect(S - 2, T - C * 0.5, 4, C * 0.5, shade(E, -0.25)),
         A.circle(S, T - C * 0.65, C * 0.32, E),
         A.circle(S - C * 0.2, T - C * 0.5, C * 0.22, E),
         A.circle(S + C * 0.22, T - C * 0.52, C * 0.24, E));
 }
 const BGX = 240, BGUP = 110;
-function On(A, S) {
-  const T = new ht(Tt, qt),
-    C = Bs(A),
+function paintBg(A, S) {
+  const T = new PixelCanvas(BG_W, BG_H),
+    C = themeOf(A),
     E = A.pal,
-    R = Ge(C.length * 977 + S, A.id.length + S * 31),
-    h = new Ze(R),
+    R = hash2(C.length * 977 + S, A.id.length + S * 31),
+    h = new Rng(R),
     m = S === 0 ? E.far : S === 1 ? E.mid : E.near,
-    t = st(m, 0.15);
+    t = shade(m, 0.15);
   const pid = A.zbg ?? A.look ?? A.bgId ?? A.id;
   if (PAINT.paintable(pid) || PAINT.paintable(A.src)) {
-    const T2 = new ht(Tt, qt + BGX);
+    const T2 = new PixelCanvas(BG_W, BG_H + BGX);
     return (BGN.paintLayer3d(T2, S, E, h, BGN.THEME[pid] ? pid : BGN.THEME[A.src] ? A.src : pid), T2);
   }
   const frb = FRBG[A.bgId ?? A.id];
-  if (frb) return (frb(T, S, m, t, E, h, R, { Jt, jt, It, di, st, Ke }), T);
+  if (frb) return (frb(T, S, m, t, E, h, R, { Jt: waveFn, jt: fillBelow, It: wrapX, di: drawTree, st: shade, Ke: mixColor }), T);
   switch (C) {
     case "plains": {
       if (S === 0) {
-        jt(T, Jt(R, 210, [18, 26, 10, 6]), m, t);
-        for (let a = 0; a < Tt; a++) {
-          const v = Jt(R, 210, [18, 26, 10, 6])(a);
+        fillBelow(T, waveFn(R, 210, [18, 26, 10, 6]), m, t);
+        for (let a = 0; a < BG_W; a++) {
+          const v = waveFn(R, 210, [18, 26, 10, 6])(a);
           v < 196 && T.px(a, Math.round(v), 15792383);
         }
         for (let a = 0; a < 5; a++) {
-          const v = h.int(0, Tt),
+          const v = h.int(0, BG_W),
             o = h.int(40, 120);
-          It((n) => {
+          wrapX((n) => {
             (T.ellipse(n, o, 26, 7, 16777215, 200), T.ellipse(n + 14, o - 5, 16, 7, 16777215, 220));
           }, v);
         }
       } else if (S === 1) {
-        const a = Jt(R, 260, [12, 8, 5]);
-        jt(T, a, m, t);
+        const a = waveFn(R, 260, [12, 8, 5]);
+        fillBelow(T, a, m, t);
         for (let v = 0; v < 4; v++) {
-          const o = h.int(0, Tt),
+          const o = h.int(0, BG_W),
             n = h.int(0, 2);
-          It((i) => {
+          wrapX((i) => {
             const e = a(o) - 2,
-              r = st(m, -0.15);
+              r = shade(m, -0.15);
             (T.rect(i, e - 34, 7, 34, r),
               T.rect(i - 1, e - 36, 9, 3, r),
               T.rect(i + 30, e - 22 + n * 4, 7, 22 - n * 4, r));
@@ -7397,11 +7396,11 @@ function On(A, S) {
           }, o);
         }
       } else {
-        const a = Jt(R, 300, [10, 6, 4]);
-        jt(T, a, m, t);
+        const a = waveFn(R, 300, [10, 6, 4]);
+        fillBelow(T, a, m, t);
         for (let v = 0; v < 9; v++) {
-          const o = h.int(0, Tt);
-          It((n) => di(T, n, a(o) + 2, h.int(26, 40), st(m, -0.1), "round"), o);
+          const o = h.int(0, BG_W);
+          wrapX((n) => drawTree(T, n, a(o) + 2, h.int(26, 40), shade(m, -0.1), "round"), o);
         }
       }
       break;
@@ -7409,35 +7408,35 @@ function On(A, S) {
     case "forest": {
       if (S === 0) {
         for (let a = 0; a < 26; a++) {
-          const v = h.int(0, Tt);
-          It((o) => di(T, o, 300, h.int(110, 170), m, "pine"), v);
+          const v = h.int(0, BG_W);
+          wrapX((o) => drawTree(T, o, 300, h.int(110, 170), m, "pine"), v);
         }
         for (let a = 0; a < 6; a++) {
-          const v = h.int(0, Tt);
+          const v = h.int(0, BG_W);
           for (let o = 0; o < 260; o += 2) T.px(v + o * 0.3, o, E.fog, 25);
         }
       } else if (S === 1) {
         for (let a = 0; a < 12; a++) {
-          const v = h.int(0, Tt),
+          const v = h.int(0, BG_W),
             o = h.int(8, 14);
-          It((n) => {
-            (T.rect(n, 0, o, qt, m), T.rect(n, 0, 2, qt, t));
+          wrapX((n) => {
+            (T.rect(n, 0, o, BG_H, m), T.rect(n, 0, 2, BG_H, t));
           }, v);
         }
-        jt(T, Jt(R, 290, [8, 6]), m);
+        fillBelow(T, waveFn(R, 290, [8, 6]), m);
       } else {
         for (let a = 0; a < 5; a++) {
-          const v = h.int(0, Tt),
+          const v = h.int(0, BG_W),
             o = h.int(18, 28);
-          It((n) => {
-            (T.rect(n, 0, o, qt, m), T.rect(n + o - 2, 0, 2, qt, t), T.ellipse(n + o / 2, 330, o, 8, m));
+          wrapX((n) => {
+            (T.rect(n, 0, o, BG_H, m), T.rect(n + o - 2, 0, 2, BG_H, t), T.ellipse(n + o / 2, 330, o, 8, m));
           }, v);
         }
         for (let a = 0; a < 14; a++) {
-          const v = h.int(0, Tt),
+          const v = h.int(0, BG_W),
             o = h.int(30, 110);
-          It((n) => {
-            for (let i = 0; i < o; i++) T.px(n + Math.sin(i * 0.15) * 2, i, st(E.top, -0.4));
+          wrapX((n) => {
+            for (let i = 0; i < o; i++) T.px(n + Math.sin(i * 0.15) * 2, i, shade(E.top, -0.4));
           }, v);
         }
       }
@@ -7445,12 +7444,12 @@ function On(A, S) {
     }
     case "cave": {
       if (S === 0) {
-        jt(T, Jt(R, 250, [20, 12, 8]), m, t);
+        fillBelow(T, waveFn(R, 250, [20, 12, 8]), m, t);
         for (let a = 0; a < 18; a++) {
-          const v = h.int(0, Tt),
+          const v = h.int(0, BG_W),
             o = h.int(30, 100),
             n = h.int(6, 16);
-          It(
+          wrapX(
             (i) =>
               T.poly(
                 [
@@ -7463,13 +7462,13 @@ function On(A, S) {
             v,
           );
         }
-        for (let a = 0; a < 30; a++) T.px(h.int(0, Tt), h.int(40, 240), E.accent, 120);
+        for (let a = 0; a < 30; a++) T.px(h.int(0, BG_W), h.int(40, 240), E.accent, 120);
       } else if (S === 1) {
         for (let a = 0; a < 10; a++) {
-          const v = h.int(0, Tt),
+          const v = h.int(0, BG_W),
             o = h.int(40, 140),
             n = h.int(8, 18);
-          It((i) => {
+          wrapX((i) => {
             (T.poly(
               [
                 [i - n, 0],
@@ -7480,18 +7479,18 @@ function On(A, S) {
             ),
               T.poly(
                 [
-                  [i - n, qt],
-                  [i, qt - o * 0.8],
-                  [i + n, qt],
+                  [i - n, BG_H],
+                  [i, BG_H - o * 0.8],
+                  [i + n, BG_H],
                 ],
                 m,
               ));
           }, v);
         }
         for (let a = 0; a < 8; a++) {
-          const v = h.int(0, Tt),
+          const v = h.int(0, BG_W),
             o = h.int(200, 300);
-          It((n) => {
+          wrapX((n) => {
             (T.poly(
               [
                 [n - 3, o],
@@ -7505,12 +7504,12 @@ function On(A, S) {
           }, v);
         }
       } else {
-        jt(T, Jt(R, 320, [10, 8, 4]), m, t);
+        fillBelow(T, waveFn(R, 320, [10, 8, 4]), m, t);
         for (let a = 0; a < 12; a++) {
-          const v = h.int(0, Tt),
+          const v = h.int(0, BG_W),
             o = h.int(20, 60),
             n = h.int(5, 10);
-          It(
+          wrapX(
             (i) =>
               T.poly(
                 [
@@ -7529,14 +7528,14 @@ function On(A, S) {
     case "desert": {
       if (S === 0) {
         (T.circle(470, 110, 28, 16773312, 230), T.circle(470, 110, 22, 16777215, 120));
-        const a = Jt(R, 240, [10, 14, 4]);
-        jt(T, a, m, t);
+        const a = waveFn(R, 240, [10, 14, 4]);
+        fillBelow(T, a, m, t);
         for (const [v, o] of [
           [120, 50],
           [180, 34],
           [400, 40],
         ])
-          It((n) => {
+          wrapX((n) => {
             const i = a(v) + 4;
             (T.poly(
               [
@@ -7544,7 +7543,7 @@ function On(A, S) {
                 [n, i - o * 0.9],
                 [n + o, i],
               ],
-              st(m, -0.08),
+              shade(m, -0.08),
             ),
               T.poly(
                 [
@@ -7552,29 +7551,29 @@ function On(A, S) {
                   [n + o, i],
                   [n + o * 0.4, i],
                 ],
-                st(m, -0.18),
+                shade(m, -0.18),
               ));
           }, v);
-      } else if (S === 1) jt(T, Jt(R, 270, [14, 10, 6]), m, t);
+      } else if (S === 1) fillBelow(T, waveFn(R, 270, [14, 10, 6]), m, t);
       else {
-        const a = Jt(R, 310, [8, 6, 3]);
-        jt(T, a, m, t);
+        const a = waveFn(R, 310, [8, 6, 3]);
+        fillBelow(T, a, m, t);
         for (let v = 0; v < 6; v++) {
-          const o = h.int(0, Tt);
-          It((n) => {
+          const o = h.int(0, BG_W);
+          wrapX((n) => {
             const i = a(o) + 2;
-            (T.rect(n, i - 28, 4, 28, st(m, -0.15)),
-              T.rect(n - 6, i - 20, 6, 3, st(m, -0.15)),
-              T.rect(n - 6, i - 26, 3, 8, st(m, -0.15)),
-              T.rect(n + 4, i - 16, 6, 3, st(m, -0.15)),
-              T.rect(n + 7, i - 22, 3, 8, st(m, -0.15)));
+            (T.rect(n, i - 28, 4, 28, shade(m, -0.15)),
+              T.rect(n - 6, i - 20, 6, 3, shade(m, -0.15)),
+              T.rect(n - 6, i - 26, 3, 8, shade(m, -0.15)),
+              T.rect(n + 4, i - 16, 6, 3, shade(m, -0.15)),
+              T.rect(n + 7, i - 22, 3, 8, shade(m, -0.15)));
           }, o);
         }
         for (let v = 0; v < 3; v++) {
-          const o = h.int(0, Tt);
-          It((n) => {
+          const o = h.int(0, BG_W);
+          wrapX((n) => {
             const i = a(o) + 2;
-            (T.rect(n, i - 46, 10, 46, st(m, -0.05)), T.rect(n - 3, i - 50, 16, 5, st(m, -0.05)));
+            (T.rect(n, i - 46, 10, 46, shade(m, -0.05)), T.rect(n - 3, i - 50, 16, 5, shade(m, -0.05)));
           }, o);
         }
       }
@@ -7582,52 +7581,52 @@ function On(A, S) {
     }
     case "snow": {
       if (S === 0) {
-        const a = Jt(R, 200, [30, 22, 10, 6]);
-        jt(T, a, m, t);
-        for (let v = 0; v < Tt; v++) {
+        const a = waveFn(R, 200, [30, 22, 10, 6]);
+        fillBelow(T, a, m, t);
+        for (let v = 0; v < BG_W; v++) {
           const o = Math.round(a(v));
           T.rect(v, o, 1, o < 190 ? (190 - o) * 0.55 + 3 : 2, 16054527);
         }
       } else if (S === 1) {
-        const a = Jt(R, 270, [10, 6]);
-        jt(T, a, m, t);
+        const a = waveFn(R, 270, [10, 6]);
+        fillBelow(T, a, m, t);
         for (let v = 0; v < 22; v++) {
-          const o = h.int(0, Tt);
-          It((n) => {
+          const o = h.int(0, BG_W);
+          wrapX((n) => {
             const i = a(o) + 3;
-            (di(T, n, i, h.int(36, 60), st(m, -0.15), "pine"), T.px(n, i - 40, 16777215));
+            (drawTree(T, n, i, h.int(36, 60), shade(m, -0.15), "pine"), T.px(n, i - 40, 16777215));
           }, o);
         }
       } else {
-        const a = Jt(R, 315, [8, 5, 3]);
-        jt(T, a, 15266040, 16777215);
+        const a = waveFn(R, 315, [8, 5, 3]);
+        fillBelow(T, a, 15266040, 16777215);
         for (let v = 0; v < 6; v++) {
-          const o = h.int(0, Tt);
-          It((n) => di(T, n, a(o) + 3, h.int(40, 60), m, "pine"), o);
+          const o = h.int(0, BG_W);
+          wrapX((n) => drawTree(T, n, a(o) + 3, h.int(40, 60), m, "pine"), o);
         }
       }
       break;
     }
     case "fortress": {
       if (S === 0) {
-        jt(T, Jt(R, 270, [10, 6]), m, t);
+        fillBelow(T, waveFn(R, 270, [10, 6]), m, t);
         for (let a = 0; a < 6; a++) {
-          const v = h.int(0, Tt),
+          const v = h.int(0, BG_W),
             o = h.int(90, 150),
             n = h.int(18, 30);
-          It((i) => {
+          wrapX((i) => {
             T.rect(i, 270 - o, n, o, m);
             for (let e = 0; e < n; e += 6) T.rect(i + e, 266 - o, 4, 4, m);
             T.rect(i + n / 2 - 2, 290 - o, 3, 6, E.accent);
           }, v);
         }
-        for (let a = 0; a < 40; a++) T.px(h.int(0, Tt), h.int(80, 260), E.accent, 120);
+        for (let a = 0; a < 40; a++) T.px(h.int(0, BG_W), h.int(80, 260), E.accent, 120);
       } else if (S === 1) {
-        T.rect(0, 240, Tt, qt - 240, m);
-        for (let a = 0; a < Tt; a += 16) T.rect(a, 232, 10, 8, m);
+        T.rect(0, 240, BG_W, BG_H - 240, m);
+        for (let a = 0; a < BG_W; a += 16) T.rect(a, 232, 10, 8, m);
         for (let a = 0; a < 5; a++) {
-          const v = h.int(0, Tt);
-          It((o) => {
+          const v = h.int(0, BG_W);
+          wrapX((o) => {
             (T.rect(o, 180, 2, 60, 3811874),
               T.poly(
                 [
@@ -7642,11 +7641,11 @@ function On(A, S) {
           }, v);
         }
       } else {
-        const a = Jt(R, 320, [6, 4]);
-        jt(T, a, m, t);
+        const a = waveFn(R, 320, [6, 4]);
+        fillBelow(T, a, m, t);
         for (let v = 0; v < 14; v++) {
-          const o = h.int(0, Tt);
-          It((n) => {
+          const o = h.int(0, BG_W);
+          wrapX((n) => {
             const i = a(o);
             (T.thickLine(n, i + 4, n + 8, i - 24, 3, 3811874), T.px(n + 8, i - 25, 14209216));
           }, o);
@@ -7656,15 +7655,15 @@ function On(A, S) {
     }
     case "abyss": {
       if (S === 0) {
-        for (let o = 0; o < 80; o++) T.px(h.int(0, Tt), h.int(0, 250), 16777215, h.int(80, 220));
+        for (let o = 0; o < 80; o++) T.px(h.int(0, BG_W), h.int(0, 250), 16777215, h.int(80, 220));
         const a = 320,
           v = 100;
         (T.ellipse(a, v, 70, 10, E.accent, 60), T.ellipse(a, v, 40, 5, 16765183, 90));
         for (let o = 0; o < 6; o++) {
-          const n = h.int(0, Tt),
+          const n = h.int(0, BG_W),
             i = h.int(140, 220),
             e = h.int(18, 36);
-          It((r) => {
+          wrapX((r) => {
             (T.ellipse(r, i, e, 5, m),
               T.poly(
                 [
@@ -7678,21 +7677,21 @@ function On(A, S) {
         }
       } else if (S === 1)
         for (let a = 0; a < 9; a++) {
-          const v = h.int(0, Tt),
+          const v = h.int(0, BG_W),
             o = h.int(80, 180);
-          It((n) => {
+          wrapX((n) => {
             for (let i = 0; i < o; i++) {
               const e = 6 * (1 - i / o) + 1;
-              T.rect(n + Math.sin(i * 0.05 + a) * 8 - e, qt - i, e * 2, 1, m);
+              T.rect(n + Math.sin(i * 0.05 + a) * 8 - e, BG_H - i, e * 2, 1, m);
             }
           }, v);
         }
       else {
-        jt(T, Jt(R, 320, [10, 6, 4]), m, t);
+        fillBelow(T, waveFn(R, 320, [10, 6, 4]), m, t);
         for (let a = 0; a < 10; a++) {
-          const v = h.int(0, Tt),
+          const v = h.int(0, BG_W),
             o = h.int(40, 90);
-          It((n) => {
+          wrapX((n) => {
             for (let i = 0; i < o; i++) T.rect(n + Math.sin(i * 0.1 + a) * 5, 330 - i, 2 + (o - i) * 0.04, 1, m);
           }, v);
         }
@@ -7702,10 +7701,10 @@ function On(A, S) {
     case "kingdom":
     default: {
       if (S === 0) {
-        (T.circle(140, 80, 18, 15790335, 230), T.circle(146, 76, 15, Ke(E.sky[0], E.sky[1], 0.2), 255));
-        for (let v = 0; v < 60; v++) T.px(h.int(0, Tt), h.int(0, 200), 16777215, h.int(60, 200));
+        (T.circle(140, 80, 18, 15790335, 230), T.circle(146, 76, 15, mixColor(E.sky[0], E.sky[1], 0.2), 255));
+        for (let v = 0; v < 60; v++) T.px(h.int(0, BG_W), h.int(0, 200), 16777215, h.int(60, 200));
         const a = 270;
-        T.rect(0, a, Tt, qt - a, m);
+        T.rect(0, a, BG_W, BG_H - a, m);
         for (const [v, o, n] of [
           [80, 40, 90],
           [200, 70, 150],
@@ -7713,7 +7712,7 @@ function On(A, S) {
           [460, 56, 120],
           [560, 30, 70],
         ])
-          It(
+          wrapX(
             (i) => {
               (T.rect(i, a - n, o, n, m),
                 T.ellipse(i + o / 2, a - n, o / 2, o / 2.4, m),
@@ -7724,10 +7723,10 @@ function On(A, S) {
             100,
           );
       } else if (S === 1) {
-        T.rect(0, 290, Tt, qt - 290, m);
+        T.rect(0, 290, BG_W, BG_H - 290, m);
         for (let v = 0; v < 5; v++) {
-          const o = h.int(0, Tt);
-          It(
+          const o = h.int(0, BG_W);
+          wrapX(
             (n) => {
               (T.rect(n, 210, 8, 80, m), T.rect(n + 40, 210, 8, 80, m));
               for (let i = 0; i <= 20; i++) {
@@ -7740,9 +7739,9 @@ function On(A, S) {
           );
         }
         for (let v = 0; v < 3; v++) {
-          const o = h.int(0, Tt),
+          const o = h.int(0, BG_W),
             n = h.int(80, 150);
-          It((i) => {
+          wrapX((i) => {
             (T.ellipse(i, n, 28, 6, m),
               T.poly(
                 [
@@ -7755,11 +7754,11 @@ function On(A, S) {
           }, o);
         }
       } else {
-        const a = Jt(R, 322, [6, 4]);
-        jt(T, a, m, t);
+        const a = waveFn(R, 322, [6, 4]);
+        fillBelow(T, a, m, t);
         for (let v = 0; v < 6; v++) {
-          const o = h.int(0, Tt);
-          It((n) => {
+          const o = h.int(0, BG_W);
+          wrapX((n) => {
             const i = a(o);
             (T.rect(n, i - 50, 10, 50, m), T.rect(n - 3, i - 54, 16, 5, m), T.rect(n - 3, i - 4, 16, 4, m));
           }, o);
@@ -7778,12 +7777,12 @@ try {
 const BG_PENDING = new Set();
 function AiAsync(A, S) {
   const pid = S.zbg ?? S.look ?? S.bgId ?? S.id;
-  if (!BGW || !(PAINT.paintable(pid) || PAINT.paintable(S.src))) return void Ai(A, S);
+  if (!BGW || !(PAINT.paintable(pid) || PAINT.paintable(S.src))) return void bakeBg(A, S);
   const T = `bg_${S.id}`;
   if (A.textures.exists(T + "_sky") || BG_PENDING.has(T)) return;
   BG_PENDING.add(T);
   const id = BGN.THEME[pid] ? pid : BGN.THEME[S.src] ? S.src : pid;
-  const jobs = [0, 1, 2].map((l) => ({ key: `${T}_${l}`, kind: "layer", layer: l, w: Tt, h: qt + BGX })).concat([{ key: T + "_sky", kind: "sky", w: Tt, h: qt }]);
+  const jobs = [0, 1, 2].map((l) => ({ key: `${T}_${l}`, kind: "layer", layer: l, w: BG_W, h: BG_H + BGX })).concat([{ key: T + "_sky", kind: "sky", w: BG_W, h: BG_H }]);
   const got = {};
   const onMsg = (ev) => {
     const d = ev.data;
@@ -7797,9 +7796,9 @@ function AiAsync(A, S) {
         if (k === jobs.length - 1) BG_PENDING.delete(T);
         const g = got[j.key];
         if (!g || g.error || A.textures.exists(T + "_sky") || !A.sys?.textures) return;
-        const C = new ht(g.w, g.h);
+        const C = new PixelCanvas(g.w, g.h);
         C.buf.set(g.buf);
-        lt(A, j.key, C);
+        addTex(A, j.key, C);
       }, k * 60),
     );
   };
@@ -7807,22 +7806,22 @@ function AiAsync(A, S) {
   for (const j of jobs) BGW.postMessage({ ...j, pal: S.pal, id, seed: (Math.random() * 1e9) | 0 });
 }
 FG.HOOKS.bg = AiAsync;
-function Ai(A, S) {
+function bakeBg(A, S) {
   const T = `bg_${S.id}`;
   if (A.textures.exists(T + "_sky")) return T;
-  const C = new ht(Tt, qt);
-  (Fn(C, S), lt(A, T + "_sky", C));
-  for (const E of [0, 1, 2]) lt(A, `${T}_${E}`, On(S, E));
+  const C = new PixelCanvas(BG_W, BG_H);
+  (paintSky(C, S), addTex(A, T + "_sky", C));
+  for (const E of [0, 1, 2]) addTex(A, `${T}_${E}`, paintBg(S, E));
   return T;
 }
 // 소리: 새 합성 엔진 (주소에 ?audio=old 를 붙이면 옛 소리로 비교)
-const j = new AudioEngine();
-typeof window !== "undefined" && (window.__audio = j);
+const sound = new AudioEngine();
+typeof window !== "undefined" && (window.__audio = sound);
 // 글꼴 높이 기억 (2026-11-29): Phaser가 글자마다 캔버스 픽셀을 읽어 높이를 재서(getImageData) 글자가 많은 화면이 몇 초씩 멈췄다
 const CT_METRICS = {};
-function ct(A, S, T, C, E = "body", R = q.text, h = {}) {
+function mkText(A, S, T, C, E = "body", R = INK.text, h = {}) {
   h.stroke && qLight[R] && (R = qLight[R]);
-  const m = E === "small" ? ii : E === "tiny" ? Di : E === "big" || E === "title" ? Ms : ei,
+  const m = E === "small" ? FONT_SMALL : E === "tiny" ? FONT_TINY : E === "big" || E === "title" ? FONT_BIG : FONT_BODY,
     t = E === "small" ? 10 : E === "tiny" ? 8 : E === "big" ? 15 : E === "title" ? 30 : 12;
   const st = { fontFamily: m, fontSize: `${t}px`, color: R, ...h };
   const mk = `${st.fontFamily}|${st.fontSize}|${st.fontStyle ?? ""}`;
@@ -7837,16 +7836,16 @@ function ct(A, S, T, C, E = "body", R = q.text, h = {}) {
   }
   return o;
 }
-function Ce(A, S, T, C, E, R = "ui_panel") {
+function mkPanel(A, S, T, C, E, R = "ui_panel") {
   return A.add.nineslice(S, T, R, void 0, C, E, 6, 6, 6, 6).setOrigin(0, 0);
 }
-function Be(A, S, T, C, E, R, h, m = {}) {
+function mkButton(A, S, T, C, E, R, h, m = {}) {
   const t = m.style === "green" ? "ui_btn_green" : "ui_btn",
     a = A.add
       .nineslice(S, T, t, void 0, C, E, 4, 4, 4, 4)
       .setOrigin(0, 0)
       .setInteractive({ useHandCursor: !0 }),
-    v = ct(A, S + C / 2, T + E / 2 - 1, R, m.small ? "small" : "body", q.text).setOrigin(0.5);
+    v = mkText(A, S + C / 2, T + E / 2 - 1, R, m.small ? "small" : "body", INK.text).setOrigin(0.5);
   m.depth !== void 0 && (a.setDepth(m.depth), v.setDepth(m.depth + 1));
   const o = {
     bg: a,
@@ -7857,7 +7856,7 @@ function Be(A, S, T, C, E, R, h, m = {}) {
       return (v.setText(n), o);
     },
     setEnabled(n) {
-      return ((o.enabled = n), a.setTexture(n ? t : "ui_btn_off"), v.setColor(n ? q.text : q.textDim), o);
+      return ((o.enabled = n), a.setTexture(n ? t : "ui_btn_off"), v.setColor(n ? INK.text : INK.textDim), o);
     },
     setVisible(n) {
       return (a.setVisible(n), v.setVisible(n), n ? a.setInteractive() : a.disableInteractive(), o);
@@ -7879,21 +7878,21 @@ function Be(A, S, T, C, E, R, h, m = {}) {
     a.on("pointerdown", (n) => {
       if (n.leftButtonDown()) {
         if (!o.enabled) {
-          j.play("error");
+          sound.play("error");
           return;
         }
-        (m.sound !== !1 && j.play("click"), h());
+        (m.sound !== !1 && sound.play("click"), h());
       }
     }),
     o
   );
 }
-class cs {
+class HudBar {
   constructor(S, T, C, E, R, h) {
-    Z(this, "bg");
-    Z(this, "fill");
-    Z(this, "lag");
-    Z(this, "lagV", 1);
+    defField(this, "bg");
+    defField(this, "fill");
+    defField(this, "lag");
+    defField(this, "lagV", 1);
     ((this.x = T),
       (this.y = C),
       (this.w = E),
@@ -7919,20 +7918,20 @@ class cs {
     (this.bg.destroy(), this.fill.destroy(), this.lag.destroy());
   }
 }
-function bi(A, S) {
+function fitScale(A, S) {
   const T = Math.min(S / A.width, S / A.height);
   return (A.setScale(T >= 1 ? Math.floor(T) : T), A);
 }
-const Ut = (A, S, T) => (A < S ? S : A > T ? T : A),
-  ie = (A, S, T) => A + (S - A) * T,
-  Xt = (A, S, T) => (A < S ? Math.min(A + T, S) : Math.max(A - T, S));
-function ge(A, S, T, C, E, R, h, m) {
+const clamp = (A, S, T) => (A < S ? S : A > T ? T : A),
+  lerp = (A, S, T) => A + (S - A) * T,
+  approach = (A, S, T) => (A < S ? Math.min(A + T, S) : Math.max(A - T, S));
+function rectsOverlap(A, S, T, C, E, R, h, m) {
   return A < E + h && A + T > E && S < R + m && S + C > R;
 }
-function yt(A) {
+function fmtNum(A) {
   return ((A = Math.floor(A)), A.toLocaleString("en-US"));
 }
-function Ns(A) {
+function fmtTime(A) {
   A = Math.floor(A);
   const S = Math.floor(A / 3600),
     T = Math.floor((A % 3600) / 60),
@@ -7941,29 +7940,29 @@ function Ns(A) {
     ? `${S}:${String(T).padStart(2, "0")}:${String(C).padStart(2, "0")}`
     : `${T}:${String(C).padStart(2, "0")}`;
 }
-function _t(A, S = 0) {
+function fmtPct(A, S = 0) {
   return `${(A * 100).toFixed(S)}%`;
 }
-const Mt = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 },
-  vs = 0.3;
-let Us = !1;
+const PAD_BTN = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 },
+  PAD_DEAD = 0.3;
+let padSeen = !1;
 typeof window < "u" &&
   window.addEventListener("gamepadconnected", () => {
-    Us = !0;
+    padSeen = !0;
   });
-class ri {
+class InputPad {
   constructor(S) {
-    Z(this, "prev", []);
-    Z(this, "cur", []);
-    Z(this, "prevAxis", { x: 0, y: 0 });
-    Z(this, "axis", { x: 0, y: 0 });
-    Z(this, "aim", { x: 0, y: 0 });
-    Z(this, "connected", !1);
-    Z(this, "lastUse", -1e9);
+    defField(this, "prev", []);
+    defField(this, "cur", []);
+    defField(this, "prevAxis", { x: 0, y: 0 });
+    defField(this, "axis", { x: 0, y: 0 });
+    defField(this, "aim", { x: 0, y: 0 });
+    defField(this, "connected", !1);
+    defField(this, "lastUse", -1e9);
   }
   pad() {
     if (TOUCH.gp) return TOUCH.gp;
-    if (!Us || typeof navigator > "u" || !navigator.getGamepads) return null;
+    if (!padSeen || typeof navigator > "u" || !navigator.getGamepads) return null;
     try {
       for (const S of navigator.getGamepads()) if (S && S.connected) return S;
     } catch {}
@@ -7980,12 +7979,12 @@ class ri {
     const T = (m) => S.axes[m] ?? 0;
     let C = T(0),
       E = T(1);
-    (Math.abs(C) < vs && (C = 0),
-      Math.abs(E) < vs && (E = 0),
-      this.cur[Mt.LEFT] && (C = -1),
-      this.cur[Mt.RIGHT] && (C = 1),
-      this.cur[Mt.UP] && (E = -1),
-      this.cur[Mt.DOWN] && (E = 1),
+    (Math.abs(C) < PAD_DEAD && (C = 0),
+      Math.abs(E) < PAD_DEAD && (E = 0),
+      this.cur[PAD_BTN.LEFT] && (C = -1),
+      this.cur[PAD_BTN.RIGHT] && (C = 1),
+      this.cur[PAD_BTN.UP] && (E = -1),
+      this.cur[PAD_BTN.DOWN] && (E = 1),
       (this.axis = { x: C, y: E }));
     const R = T(2),
       h = T(3);
@@ -8012,7 +8011,7 @@ class ri {
     return this.connected && this.lastUse > S;
   }
 }
-function Xs(A) {
+function mouseTracker(A) {
   const S = { t: -1e9 },
     T = () => {
       S.t = performance.now();
@@ -8026,19 +8025,19 @@ function Xs(A) {
     S
   );
 }
-class Bn extends zt.Scene {
+class TitleScene extends Phaser.Scene {
   constructor() {
     super("Title");
-    Z(this, "layers", []);
-    Z(this, "recovered", null);
-    Z(this, "started", !1);
-    Z(this, "pad");
+    defField(this, "layers", []);
+    defField(this, "recovered", null);
+    defField(this, "started", !1);
+    defField(this, "pad");
   }
   init(T) {
     ((this.recovered = (T == null ? void 0 : T.recovered) ?? null), (this.started = !1));
   }
   create() {
-    const W = ot, H = xt;
+    const W = GAME_W, H = GAME_H;
     this.layers = [];
     this.panelOpen = null;
     this.menuSel = 0;
@@ -8046,29 +8045,29 @@ class Bn extends zt.Scene {
     this.wipeTimer = null;
     // 새 타이틀 (2026-11-28): 거점 마을 배경 · 단조 로고 · 철판 메뉴 (forge/title2.js)
     const items = [
-      { label: it.data.fr?.snap ? "이어 하기" : "모험 시작", sub: "", primary: true, act: () => this.go() },
+      { label: save.data.fr?.snap ? "이어 하기" : "모험 시작", sub: "", primary: true, act: () => this.go() },
       { label: "기록 게시판", sub: "", col: 0, act: () => this.openPanel(() => new (FG.panels().Board)(this, () => this.closePanel())) },
-      { label: "설정", sub: "", col: 1, act: () => this.openPanel(() => new dr(this, () => this.closePanel(), () => {})) },
+      { label: "설정", sub: "", col: 1, act: () => this.openPanel(() => new SettingsPanel(this, () => this.closePanel(), () => {})) },
       { label: "초기화", sub: "", small: true, half: 1,
         act: () => {
           if (!this.wipeArmed) {
             this.wipeArmed = true;
             this.menu[3].P.set("한 번 더");
             this.wipeTimer = this.time.delayedCall(4000, () => this.cancelWipe());
-            j.play("error");
+            sound.play("error");
             return;
           }
-          it.reset();
+          save.reset();
           this.scene.restart({ recovered: null });
         } },
       // 맵 갤러리: 모든 구역 지도 그림 (새 탭, map-gallery.html)
       { label: "맵 갤러리", sub: "", small: true, half: 0, act: () => window.open("map-gallery.html", "_blank") },
     ];
     const T2 = FG.buildTitle(this, {
-      ground: bt,
+      ground: HUB_FLOOR_Y,
       items,
       version: "v0.2",
-      stats: { runs: it.data.runs ?? 0, gold: it.data.gold ?? 0, zones: FG.seenCount?.() ?? 0, zonesMax: 48, bosses: Object.keys(it.data.bossKills ?? {}).filter((k) => k.startsWith("frb") && it.data.bossKills[k] > 0).length, bossesMax: 12 },
+      stats: { runs: save.data.runs ?? 0, gold: save.data.gold ?? 0, zones: FG.seenCount?.() ?? 0, zonesMax: 48, bosses: Object.keys(save.data.bossKills ?? {}).filter((k) => k.startsWith("frb") && save.data.bossKills[k] > 0).length, bossesMax: 12 },
       onPick: (i, act) => { if (this.panelOpen || this.started) return; this.pick(i); act && this.activate(); },
     });
     this.t2 = T2;
@@ -8076,7 +8075,7 @@ class Bn extends zt.Scene {
     this.subText = T2.sub;
     // 아무 키나 누르면 시작 연출 건너뛰기
     // 타이틀 음악 (오디오가 아직 꺼져 있으면 첫 클릭 · 키 때 시작)
-    j.playMusic("title", { root: 62, scale: [0, 2, 4, 5, 7, 9, 11], tempo: 80, wave: "triangle", mood: 9, hub: !0 });
+    sound.playMusic("title", { root: 62, scale: [0, 2, 4, 5, 7, 9, 11], tempo: 80, wave: "triangle", mood: 9, hub: !0 });
     this.input.keyboard.on("keydown", () => T2.isDone() || T2.finish());
     this.input.on("pointerdown", () => T2.isDone() || T2.finish());
     this.pick(0, true);
@@ -8092,7 +8091,7 @@ class Bn extends zt.Scene {
     key("RIGHT", () => move(1));
     key("ENTER", () => this.activate());
     key("SPACE", () => this.activate());
-    this.pad = new ri(this);
+    this.pad = new InputPad(this);
     // (어둠에서 밝아지는 연출은 title2가 한다)
   }
   cancelWipe() {
@@ -8111,13 +8110,13 @@ class Bn extends zt.Scene {
     this.menuSel = i;
     this.subText.setText(this.menu[i].sub);
     this.paintMenu();
-    if (!quiet && changed) j.play("click");
+    if (!quiet && changed) sound.play("click");
   }
   activate() {
     this.panelOpen || this.started || this.menu[this.menuSel].act();
   }
   openPanel(f) {
-    (j.resume(), (this.panelOpen = f()));
+    (sound.resume(), (this.panelOpen = f()));
   }
   closePanel() {
     (this.panelOpen = null);
@@ -8125,11 +8124,11 @@ class Bn extends zt.Scene {
   go() {
     this.started ||
       ((this.started = !0),
-      j.resume(),
-      j.play("portal"),
+      sound.resume(),
+      sound.play("portal"),
       this.cameras.main.fadeOut(400),
       this.time.delayedCall(420, () => {
-        this.recovered ? this.scene.start("Result", { result: this.recovered }) : this.scene.start(it.data.fr?.snap ? "Run" : "Hub");
+        this.recovered ? this.scene.start("Result", { result: this.recovered }) : this.scene.start(save.data.fr?.snap ? "Run" : "Hub");
       }));
   }
   update(time) {
@@ -8138,10 +8137,10 @@ class Bn extends zt.Scene {
     if (this.panelOpen || this.started) return;
     const direction = this.pad.navY() || this.pad.navX();
     if (direction) this.pick((this.menuSel + direction + this.menu.length) % this.menu.length);
-    if (this.pad.justDown(Mt.A) || this.pad.justDown(Mt.START)) this.activate();
+    if (this.pad.justDown(PAD_BTN.A) || this.pad.justDown(PAD_BTN.START)) this.activate();
   }
 }
-const ue = {
+const BASE_STATS = {
     maxHp: 100,
     atk: 10,
     def: 0,
@@ -8153,7 +8152,7 @@ const ue = {
     healEff: 1,
     goldGain: 1,
   },
-  Vt = {
+  PHYS = {
     gravity: 1500,
     jumpVel: 500,
     jumpCut: 0.45,
@@ -8174,7 +8173,7 @@ const ue = {
     bodyH: 22,
     minMoveMult: 0.8,
   },
-  de = {
+  COMBAT = {
     defK: 70,
     maxReduction: 0.75,
     maxResist: 0.7,
@@ -8185,7 +8184,7 @@ const ue = {
     comboWindow: 0.45,
     pitDamage: 0.15,
   };
-function ni(A) {
+function zoneScaling(A) {
   // 구역 단계 (balance.js): 줄 위 거리가 아니라 구역으로 정한다
   const S = FG.zoneStage(A) - 1;
   return {
@@ -8201,88 +8200,88 @@ function ni(A) {
     tier: 0,
   };
 }
-const Ri = { magnetRange: 70, magnetSpeed: 420, eliteGoldMult: 6, rareEliteGoldMult: 15 };
-function _i(A, S, T) {
+const LOOT_CFG = { magnetRange: 70, magnetSpeed: 420, eliteGoldMult: 6, rareEliteGoldMult: 15 };
+function priceCurve(A, S, T) {
   const C = A * Math.pow(S, T);
   return C < 100 ? Math.round(C / 5) * 5 : C < 1e3 ? Math.round(C / 10) * 10 : Math.round(C / 50) * 50;
 }
-const ze = 0,
-  fe = 1,
-  _e = 2,
-  Ti = 3,
-  ci = 3,
-  Vs = 3 + UGR,
-  Gn = 28 + UGR,
-  Si = 7;
-function ys(A, S) {
-  const T = Vt.jumpVel,
-    C = Vt.gravity,
-    E = ue.moveSpeed * Vt.minMoveMult,
-    R = S * gt + 3,
+const T_AIR = 0,
+  T_SOLID = 1,
+  T_PLATFORM = 2,
+  T_CRUMBLE = 3,
+  MAX_STEP = 3,
+  MIN_GROUND_H = 3 + UGR,
+  MAX_GROUND_H = 28 + UGR,
+  MIN_HEADROOM = 7;
+function canJumpTo(A, S) {
+  const T = PHYS.jumpVel,
+    C = PHYS.gravity,
+    E = BASE_STATS.moveSpeed * PHYS.minMoveMult,
+    R = S * TILE + 3,
     h = T * T - 2 * C * R;
   if (h < 0) return !1;
   const m = (T + Math.sqrt(h)) / C;
-  return E * m >= A * gt + 6;
+  return E * m >= A * TILE + 6;
 }
-function ts(A) {
-  return Math.floor((me + A) / vt) - 2;
+function chunkOfDist(A) {
+  return Math.floor((DIST_OFS + A) / CHUNK_TILES) - 2;
 }
-function Nn(A) {
-  return A * vt - me;
+function distOfChunk(A) {
+  return A * CHUNK_TILES - DIST_OFS;
 }
-class Un {
+class ColumnBuilder {
   constructor(S, T, C) {
-    Z(this, "cols", []);
-    Z(this, "plats", []);
-    Z(this, "hazards", []);
-    Z(this, "noSpawn", new Set());
-    Z(this, "decorHints", []);
-    Z(this, "h");
-    Z(this, "ceilMode");
-    Z(this, "ceilH", 0);
-    Z(this, "safePits", !1);
+    defField(this, "cols", []);
+    defField(this, "plats", []);
+    defField(this, "hazards", []);
+    defField(this, "noSpawn", new Set());
+    defField(this, "decorHints", []);
+    defField(this, "h");
+    defField(this, "ceilMode");
+    defField(this, "ceilH", 0);
+    defField(this, "safePits", !1);
     ((this.rng = C), (this.h = S), (this.ceilMode = T), (this.ceilH = 4));
   }
   get x() {
     return this.cols.length;
   }
   get room() {
-    return vt - this.cols.length;
+    return CHUNK_TILES - this.cols.length;
   }
   push(S) {
     let T = 0;
     (this.ceilMode &&
       S > 0 &&
-      ((this.ceilH = Math.max(2, Math.min(Ft - S - Si - TOPR, this.ceilH + this.rng.int(-1, 1)))), (T = this.ceilH + TOPR)),
+      ((this.ceilH = Math.max(2, Math.min(WORLD_ROWS - S - MIN_HEADROOM - TOPR, this.ceilH + this.rng.int(-1, 1)))), (T = this.ceilH + TOPR)),
       this.cols.push({ g: S, c: T }));
   }
   flat(S) {
     for (let T = 0; T < S && this.room > 0; T++) this.push(this.h);
   }
   setH(S) {
-    this.h = Math.max(Vs, Math.min(Gn, S));
+    this.h = Math.max(MIN_GROUND_H, Math.min(MAX_GROUND_H, S));
   }
   pit(S) {
     for (let T = 0; T < S && this.room > 0; T++)
       (this.noSpawn.add(this.x), this.cols.push({ g: this.safePits ? Math.max(1, this.h - 3) : 0, c: 0 }));
   }
   surfaceRow(S = this.h) {
-    return Ft - S;
+    return WORLD_ROWS - S;
   }
   // 경사 오르막·내리막 (한 칸에 한 단씩)
   rampUp(S) {
     this.slopes = this.slopes ?? [];
-    for (let T = 0; T < S && this.room > 0 && this.h + 1 <= Gn; T++) (this.slopes.push({ x: this.x, row: Ft - (this.h + 1), code: 4 }), this.push(this.h), this.setH(this.h + 1));
+    for (let T = 0; T < S && this.room > 0 && this.h + 1 <= MAX_GROUND_H; T++) (this.slopes.push({ x: this.x, row: WORLD_ROWS - (this.h + 1), code: 4 }), this.push(this.h), this.setH(this.h + 1));
   }
   rampDown(S) {
     this.slopes = this.slopes ?? [];
-    for (let T = 0; T < S && this.room > 0 && this.h - 1 >= Vs; T++) (this.setH(this.h - 1), this.slopes.push({ x: this.x, row: Ft - (this.h + 1), code: 5 }), this.push(this.h));
+    for (let T = 0; T < S && this.room > 0 && this.h - 1 >= MIN_GROUND_H; T++) (this.setH(this.h - 1), this.slopes.push({ x: this.x, row: WORLD_ROWS - (this.h + 1), code: 5 }), this.push(this.h));
   }
 }
-class Xn {
+class LevelGen {
   constructor(S) {
-    Z(this, "meta", new Map());
-    Z(this, "cache", new Map());
+    defField(this, "meta", new Map());
+    defField(this, "cache", new Map());
     this.seed = S;
   }
   getMeta(S) {
@@ -8312,9 +8311,9 @@ class Xn {
   }
   isArena(S) {
     if (S < 0) return !1;
-    const rg = qi(Math.max(0, Nn(S) + vt / 2));
+    const rg = regionAt(Math.max(0, distOfChunk(S) + CHUNK_TILES / 2));
     if (!rg.boss || FG.NEW_BOSS) return !1; // ④ 새 보스 방(natgen bossRoom)으로 바꿨다
-    const v = ts(rg.end);
+    const v = chunkOfDist(rg.end);
     return S === v || S === v + 1;
   }
   // 지하·하늘 루트가 있는 조각: 처음 몇 조각과 보스 방 근처는 비운다
@@ -8329,97 +8328,97 @@ class Xn {
   }
 
   generate(S, T, C) {
-    const E = new Ze(Ge(this.seed, S)),
-      R = Nn(S),
-      h = Math.max(0, R + vt / 2),
-      m = qi(h),
-      t = bs(h),
-      a = ni(Math.max(0, R)),
-      v = ts(m.end),
+    const E = new Rng(hash2(this.seed, S)),
+      R = distOfChunk(S),
+      h = Math.max(0, R + CHUNK_TILES / 2),
+      m = regionAt(h),
+      t = regionIndexAt(h),
+      a = zoneScaling(Math.max(0, R)),
+      v = chunkOfDist(m.end),
       o = !FG.NEW_BOSS && !!m.boss && (S === v || S === v + 1),
       n = !o && S > 2 && !FG.peakChunk(S) && E.chance(m.ceiling),
-      i = new Un(T, n, E);
+      i = new ColumnBuilder(T, n, E);
     i.safePits = m.idx === 0;
     let e = null;
     if (!o && (S === 0 || FG.zoneEdge(S) || FG.groundPeakChunk(S))) {
-      (i.setH(6 + UGR), i.flat(vt));
-      for (let y = 0; y < vt; y++) i.noSpawn.add(y);
+      (i.setH(6 + UGR), i.flat(CHUNK_TILES));
+      for (let y = 0; y < CHUNK_TILES; y++) i.noSpawn.add(y);
     } else if (o) {
       e = { boss: m.boss, part: S === v ? 0 : 1, regionIdx: t };
       const y = 6 + UGR;
       if (e.part === 0) {
         for (; i.x < 10;) (i.h > y ? i.setH(Math.max(y, i.h - 2)) : i.h < y && i.setH(Math.min(y, i.h + 2)), i.flat(2));
-        (i.setH(y), i.flat(vt - i.x));
-      } else (i.setH(y), i.flat(vt));
-      for (let x = 0; x < vt; x++) i.noSpawn.add(x);
+        (i.setH(y), i.flat(CHUNK_TILES - i.x));
+      } else (i.setH(y), i.flat(CHUNK_TILES));
+      for (let x = 0; x < CHUNK_TILES; x++) i.noSpawn.add(x);
     } else {
       this.tplState = this.tplState ?? new Map();
-      FG.designChunk(i, { rng: i.rng, region: m, dist: R, S, Ft, state: this.tplState, hazard: (nm) => this.pattern(nm, i, m, R, a.tier) });
+      FG.designChunk(i, { rng: i.rng, region: m, dist: R, S, Ft: WORLD_ROWS, state: this.tplState, hazard: (nm) => this.pattern(nm, i, m, R, a.tier) });
       // 하늘 루트 (천장 있는 조각·보스 근처 제외)
-      S > 2 && !n && this.tunnelAt(S) && (i.sky = FG.skyRoute(i, { S, seed: this.seed, rng: i.rng, Ft, peak: FG.peakChunk(S), ladder: FG.ladderChunk(S) }));
+      S > 2 && !n && this.tunnelAt(S) && (i.sky = FG.skyRoute(i, { S, seed: this.seed, rng: i.rng, Ft: WORLD_ROWS, peak: FG.peakChunk(S), ladder: FG.ladderChunk(S) }));
     }
     this.validate(i);
-    const r = new Uint8Array(vt * Ft),
+    const r = new Uint8Array(CHUNK_TILES * WORLD_ROWS),
       l = [],
       s = [];
-    for (let y = 0; y < vt; y++) {
+    for (let y = 0; y < CHUNK_TILES; y++) {
       const x = i.cols[y] ?? { g: i.h, c: 0 };
       (l.push(x.g), s.push(x.c));
-      for (let w = 0; w < Ft; w++) ((x.g > 0 && w >= Ft - x.g) || w < x.c) && (r[w * vt + y] = fe);
+      for (let w = 0; w < WORLD_ROWS; w++) ((x.g > 0 && w >= WORLD_ROWS - x.g) || w < x.c) && (r[w * CHUNK_TILES + y] = T_SOLID);
     }
     for (const y of i.plats)
       for (let x = 0; x < y.w; x++) {
         const w = y.x + x;
         w >= 0 &&
-          w < vt &&
+          w < CHUNK_TILES &&
           y.row >= 0 &&
-          y.row < Ft &&
-          r[y.row * vt + w] === ze &&
-          (r[y.row * vt + w] = y.crumble ? Ti : _e);
+          y.row < WORLD_ROWS &&
+          r[y.row * CHUNK_TILES + w] === T_AIR &&
+          (r[y.row * CHUNK_TILES + w] = y.crumble ? T_CRUMBLE : T_PLATFORM);
       }
     for (const y of i.blocks ?? [])
       for (let rr = 0; rr < y.h; rr++) {
         const inset = y.taper ? Math.floor(rr * y.taper) : 0;
         for (let x = inset; x < y.w - inset; x++) {
           const w = y.x + x, row = y.row + rr;
-          w >= 0 && w < vt && row >= 0 && row < Ft && r[row * vt + w] !== fe && (r[row * vt + w] = 7);
+          w >= 0 && w < CHUNK_TILES && row >= 0 && row < WORLD_ROWS && r[row * CHUNK_TILES + w] !== T_SOLID && (r[row * CHUNK_TILES + w] = 7);
         }
       }
     // 땅에 붙은 지형은 단단한 땅으로 (아래부터 이어진 칸)
-    for (let x = 0; x < vt; x++)
-      for (let w = Ft - 2; w >= 0; w--) r[w * vt + x] === 7 && r[(w + 1) * vt + x] === fe && (r[w * vt + x] = fe);
+    for (let x = 0; x < CHUNK_TILES; x++)
+      for (let w = WORLD_ROWS - 2; w >= 0; w--) r[w * CHUNK_TILES + x] === 7 && r[(w + 1) * CHUNK_TILES + x] === T_SOLID && (r[w * CHUNK_TILES + x] = T_SOLID);
     // 떠 있는 지형도 보이는 그대로 단단하게 (예전엔 몸이 통과해서 벽 속에 들어갈 수 있었다)
-    for (let q = 0; q < r.length; q++) r[q] === 7 && (r[q] = fe);
-    for (const y of i.slopes ?? []) y.x >= 0 && y.x < vt && y.row >= 0 && y.row < Ft && r[y.row * vt + y.x] === ze && (r[y.row * vt + y.x] = y.code);
-    !e && FG.groundRepair(S, r, vt, Ft);
+    for (let q = 0; q < r.length; q++) r[q] === 7 && (r[q] = T_SOLID);
+    for (const y of i.slopes ?? []) y.x >= 0 && y.x < CHUNK_TILES && y.row >= 0 && y.row < WORLD_ROWS && r[y.row * CHUNK_TILES + y.x] === T_AIR && (r[y.row * CHUNK_TILES + y.x] = y.code);
+    !e && FG.groundRepair(S, r, CHUNK_TILES, WORLD_ROWS);
     // 하늘·동굴 구역: 조각 전체를 새로 채운다 (지상 구역 ▲ 문 조각은 징검다리만)
-    const zg = FG.zoneGen(S, r, l, s, { vt, Ft, fe, ze, plat: _e, seed: this.seed, arena: !!e });
+    const zg = FG.zoneGen(S, r, l, s, { vt: CHUNK_TILES, Ft: WORLD_ROWS, fe: T_SOLID, ze: T_AIR, plat: T_PLATFORM, seed: this.seed, arena: !!e });
     zg && !zg.partial && (zg.keepHazards || (i.hazards.length = 0), (i.slopes = []), (i.decorHints = []), (i.extraSpawns = []));
     // 자연 지형: 함정은 생성기가 평평한 자리(칸 경계 높이)에 직접 놓는다
     zg?.natural && (i.hazards = e ? [] : zg.hazards);
     const fine = zg?.fine ?? null, gy = zg?.gy ?? null, flat = zg?.flat ?? null;
     // 그 칸에 물건을 놓아도 되는가 (자연 지형은 칸 전체가 평평해야)
-    const flatOK = (P) => !flat || (P >= 0 && P < vt && flat[P] === 1);
-    const pyAt = (P) => (gy && gy[P] >= 0 ? gy[P] : (Ft - l[P]) * gt);
+    const flatOK = (P) => !flat || (P >= 0 && P < CHUNK_TILES && flat[P] === 1);
+    const pyAt = (P) => (gy && gy[P] >= 0 ? gy[P] : (WORLD_ROWS - l[P]) * TILE);
     zg && !e && (i.sky = { clouds: zg.clouds, chests: zg.chests, spawns: [] });
     // 지하 동굴 (설계된 조각만)
     let caveOut = { shafts: [], spawns: [], caves: [], strong: [], mid: null };
     if (!e && !(zg && !zg.partial) && this.tunnelAt(S) && !FG.skyZone(S)) {
-      caveOut = { spawns: [], ...FG.carveUnderground(r, l, { S, seed: this.seed, rng: E, vt, Ft, codes: { fe, ze, plat: _e }, hasL: this.tunnelAt(S - 1), hasR: this.tunnelAt(S + 1), mid: this.midBossAt(S), regionIdx: m.idx ?? t, forceShaft: FG.shaftChunk(S), noMidShaft: FG.groundPeakChunk(S), slopeCols: new Set((i.slopes ?? []).map((y) => y.x)) }) };
+      caveOut = { spawns: [], ...FG.carveUnderground(r, l, { S, seed: this.seed, rng: E, vt: CHUNK_TILES, Ft: WORLD_ROWS, codes: { fe: T_SOLID, ze: T_AIR, plat: T_PLATFORM }, hasL: this.tunnelAt(S - 1), hasR: this.tunnelAt(S + 1), mid: this.midBossAt(S), regionIdx: m.idx ?? t, forceShaft: FG.shaftChunk(S), noMidShaft: FG.groundPeakChunk(S), slopeCols: new Set((i.slopes ?? []).map((y) => y.x)) }) };
       for (let y = i.hazards.length - 1; y >= 0; y--) {
         const x = i.hazards[y];
         caveOut.shafts.some(([sx, w]) => x.x + (x.w ?? 1) > sx - 1 && x.x < sx + w + 1) && i.hazards.splice(y, 1);
       }
       caveOut.spawns.length && (i.extraSpawns = [...(i.extraSpawns ?? []), ...caveOut.spawns]);
-      for (const y of caveOut.slopes ?? []) r[y.row * vt + y.x] === ze && (r[y.row * vt + y.x] = y.code);
+      for (const y of caveOut.slopes ?? []) r[y.row * CHUNK_TILES + y.x] === T_AIR && (r[y.row * CHUNK_TILES + y.x] = y.code);
     }
     // 빠지면 못 나오는 구덩이에 발판을 놓는다
-    zg || FG.fixTraps(r, { vt, Ft, fe, ze, plat: _e });
-    let u = l[vt - 1];
+    zg || FG.fixTraps(r, { vt: CHUNK_TILES, Ft: WORLD_ROWS, fe: T_SOLID, ze: T_AIR, plat: T_PLATFORM });
+    let u = l[CHUNK_TILES - 1];
     u <= 0 && (u = i.h);
     for (let y = i.hazards.length - 1; y >= 0; y--) {
       const x = i.hazards[y];
-      if (x.x < 0 || x.x >= vt) {
+      if (x.x < 0 || x.x >= CHUNK_TILES) {
         i.hazards.splice(y, 1);
         continue;
       }
@@ -8433,7 +8432,7 @@ class Xn {
           i.hazards.splice(y, 1);
           continue;
         }
-        ((x.row = Ft - l[x.x]), (x.w = Math.max(1, Math.min(x.w, vt - x.x))));
+        ((x.row = WORLD_ROWS - l[x.x]), (x.w = Math.max(1, Math.min(x.w, CHUNK_TILES - x.x))));
         for (let w = 1; w < x.w; w++)
           if (l[x.x + w] !== l[x.x]) {
             x.w = w;
@@ -8451,10 +8450,10 @@ class Xn {
       const w = new Set();
       for (let M = 0; M < x; M++) {
         let P = E.weighted(m.enemies, (V) => V.w),
-          L = se[P.id];
+          L = MONSTER_BY_ID[P.id];
         let O = -1;
         for (let V = 0; V < 12; V++) {
-          const W = E.int(3, vt - 3);
+          const W = E.int(3, CHUNK_TILES - 3);
           if (!(i.noSpawn.has(W) || l[W] <= 0 || w.has(W)) && !i.hazards.some((k) => W >= k.x - 1 && W <= k.x + k.w)) {
             O = W;
             break;
@@ -8462,24 +8461,24 @@ class Xn {
         }
         if (O < 0) continue;
         (w.add(O), w.add(O - 1), w.add(O + 1));
-        const F = Ft - l[O],
+        const F = WORLD_ROWS - l[O],
           D = L.flying ? Math.max(s[O] + 2, F - E.int(4, 6)) : F,
           B = E.chance(m.eliteChance + a.eliteBonus),
           I = [];
-        B && m.elites && m.elites.length && E.chance(0.6) && ((P = { id: E.pick(m.elites) }), (L = se[P.id]));
-        if (B && L.ai !== "golden" && (I.push(E.pick(Ye)), E.chance(0.12 + a.tier * 0.02))) {
-          let V = E.pick(Ye);
+        B && m.elites && m.elites.length && E.chance(0.6) && ((P = { id: E.pick(m.elites) }), (L = MONSTER_BY_ID[P.id]));
+        if (B && L.ai !== "golden" && (I.push(E.pick(AFFIX_IDS)), E.chance(0.12 + a.tier * 0.02))) {
+          let V = E.pick(AFFIX_IDS);
           V !== I[0] && I.push(V);
         }
         const N = I.length ? 1 : FG.packSize(L, E);
         for (let V = 0; V < N; V++) {
-          const W = Math.min(vt - 1, O + V * 2);
+          const W = Math.min(CHUNK_TILES - 1, O + V * 2);
           (l[W] <= 0 && !L.flying) ||
             d.push({
               id: `${S}:${d.length}`,
               enemy: P.id,
               x: W,
-              row: L.flying ? D : Ft - l[W],
+              row: L.flying ? D : WORLD_ROWS - l[W],
               traits: V === 0 ? I : [],
             });
         }
@@ -8489,9 +8488,9 @@ class Xn {
     // 황금 고블린은 없앴다 (사용자 요청 2026-11-20)
     if (!1 && !e && S > 2 && R >= 60 && E.chance(0.07)) {
       for (let V = 0; V < 10; V++) {
-        const W = E.int(4, vt - 4);
+        const W = E.int(4, CHUNK_TILES - 4);
         if (l[W] > 0 && !i.noSpawn.has(W) && !i.hazards.some((k) => W >= k.x - 1 && W <= k.x + k.w)) {
-          d.push({ id: `${S}:${d.length}`, enemy: "golden", x: W, row: Ft - l[W], traits: [] });
+          d.push({ id: `${S}:${d.length}`, enemy: "golden", x: W, row: WORLD_ROWS - l[W], traits: [] });
           break;
         }
       }
@@ -8508,42 +8507,42 @@ class Xn {
           const forced = sp.guard != null ? sp.elite ?? 0 : -1;
           if (sp.lead && (forced > 0 || (forced < 0 && E.chance(m.eliteChance + a.eliteBonus + (sp.big ? 0.15 : 0))))) {
             LP.elites?.length && (forced === 2 || (forced < 0 && E.chance(0.6))) && (id = E.pick(LP.elites));
-            tr.push(E.pick(Ye));
+            tr.push(E.pick(AFFIX_IDS));
             if (forced === 2 || (forced < 0 && E.chance(0.12 + a.tier * 0.02))) {
-              const V = E.pick(Ye);
+              const V = E.pick(AFFIX_IDS);
               V !== tr[0] && tr.push(V);
             }
           }
           // 아직 그림·행동이 없는 몬스터는 건너뛴다
-          if (!se[id] || !FG.foeReady(id)) continue;
-          const fl = !!se[id]?.flying;
+          if (!MONSTER_BY_ID[id] || !FG.foeReady(id)) continue;
+          const fl = !!MONSTER_BY_ID[id]?.flying;
           // 특성 둘을 꼭 받아야 하면 다른 것으로
-          forced === 2 && tr.length < 2 && tr.push(Ye[(Ye.indexOf(tr[0]) + 1) % Ye.length]);
-          d.push({ id: `${S}:${d.length}`, enemy: id, x: sp.x, row: fl ? Math.floor(sp.fy / gt) : sp.row, py: fl ? sp.fy : sp.py, traits: tr, layer: sp.layer, camp: sp.camp, ox: sp.ox });
+          forced === 2 && tr.length < 2 && tr.push(AFFIX_IDS[(AFFIX_IDS.indexOf(tr[0]) + 1) % AFFIX_IDS.length]);
+          d.push({ id: `${S}:${d.length}`, enemy: id, x: sp.x, row: fl ? Math.floor(sp.fy / TILE) : sp.row, py: fl ? sp.fy : sp.py, traits: tr, layer: sp.layer, camp: sp.camp, ox: sp.ox });
           continue;
         }
-        const pool = m.enemies.filter((V) => !!se[V.id]?.flying === !!sp.fly);
+        const pool = m.enemies.filter((V) => !!MONSTER_BY_ID[V.id]?.flying === !!sp.fly);
         if (!pool.length) continue;
         const P = E.weighted(pool, (V) => V.w);
-        d.push({ id: `${S}:${d.length}`, enemy: P.id, x: sp.x, row: sp.row, traits: E.chance(m.eliteChance + a.eliteBonus) ? [E.pick(Ye)] : [] });
+        d.push({ id: `${S}:${d.length}`, enemy: P.id, x: sp.x, row: sp.row, traits: E.chance(m.eliteChance + a.eliteBonus) ? [E.pick(AFFIX_IDS)] : [] });
       }
     // 지하 루트: 강한 적 (정예가 많다) + 중간 보스
     if (!e && caveOut.strong)
       for (const sp of caveOut.strong) {
-        const pool = m.enemies.filter((V) => !se[V.id].flying && se[V.id].ai !== "turret");
+        const pool = m.enemies.filter((V) => !MONSTER_BY_ID[V.id].flying && MONSTER_BY_ID[V.id].ai !== "turret");
         const P = E.chance(0.45) && m.elites?.length ? { id: E.pick(m.elites) } : E.weighted(pool.length ? pool : m.enemies, (V) => V.w);
-        d.push({ id: `${S}:${d.length}`, enemy: P.id, x: sp.x, row: sp.row, traits: E.chance(0.65) ? [E.pick(Ye)] : [] });
+        d.push({ id: `${S}:${d.length}`, enemy: P.id, x: sp.x, row: sp.row, traits: E.chance(0.65) ? [E.pick(AFFIX_IDS)] : [] });
       }
     if (!e && caveOut.mid) {
       const bossId = m.elites?.length ? E.pick(m.elites) : E.weighted(m.enemies, (V) => V.w).id;
-      let t1 = E.pick(Ye), t2 = E.pick(Ye);
-      t2 === t1 && (t2 = Ye[(Ye.indexOf(t1) + 1) % Ye.length]);
+      let t1 = E.pick(AFFIX_IDS), t2 = E.pick(AFFIX_IDS);
+      t2 === t1 && (t2 = AFFIX_IDS[(AFFIX_IDS.indexOf(t1) + 1) % AFFIX_IDS.length]);
       d.push({ id: `${S}:${d.length}`, enemy: bossId, x: caveOut.mid.x, row: caveOut.mid.row, traits: [t1, t2], mid: 1 });
     }
     // 하늘 루트: 적은 드물게
     if (!e && i.sky)
       for (const sp of i.sky.spawns) {
-        const fl = m.enemies.filter((V) => se[V.id].flying);
+        const fl = m.enemies.filter((V) => MONSTER_BY_ID[V.id].flying);
         fl.length && d.push({ id: `${S}:${d.length}`, enemy: E.pick(fl).id, x: sp.x, row: Math.max(2, sp.row), traits: [] });
       }
     // 직접 그린 맵 조각의 높은 층 적 배치
@@ -8562,7 +8561,7 @@ class Xn {
       const want = (E.chance(0.55) ? 1 : 0) + (E.chance(0.2) ? 1 : 0);
       for (let k = 0; k < want; k++)
         for (let M = 0; M < 14; M++) {
-          const P = E.int(4, vt - 5);
+          const P = E.int(4, CHUNK_TILES - 5);
           if (
             l[P] > 0 &&
             l[P] === l[P + 1] &&
@@ -8574,19 +8573,19 @@ class Xn {
             !i.hazards.some((L) => P >= L.x - 2 && P <= L.x + L.w + 1)
           ) {
             const rr = E.next();
-            chests.push({ x: P, row: Ft - l[P], py: pyAt(P), tier: rr < 0.06 ? 2 : rr < 0.32 ? 1 : 0 });
+            chests.push({ x: P, row: WORLD_ROWS - l[P], py: pyAt(P), tier: rr < 0.06 ? 2 : rr < 0.32 ? 1 : 0 });
             break;
           }
         }
     }
     !e && i.sky && chests.push(...i.sky.chests);
     if (FG.pocketChunk(S)) {
-      for (const sp of d) E.chance(0.3) && sp.traits.push(E.pick(Ye));
+      for (const sp of d) E.chance(0.3) && sp.traits.push(E.pick(AFFIX_IDS));
       // 던전 끝 보물: 평평한 칸을 찾아 (자연 지형은 칸 높이가 제각각)
       const near = (P0) => { for (const d2 of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6]) if (l[P0 + d2] > 0 && flatOK(P0 + d2)) return P0 + d2; return l[P0] > 0 ? P0 : -1; };
       const c1 = near(24), c2 = near(Math.min(c1 < 0 ? 20 : c1 - 4, 20));
-      FG.pocketLast(S) && c1 >= 0 && chests.push({ x: c1, row: Ft - l[c1], py: pyAt(c1), tier: 2 });
-      FG.pocketLast(S) && c2 >= 0 && c2 !== c1 && chests.push({ x: c2, row: Ft - l[c2], py: pyAt(c2), tier: 1 });
+      FG.pocketLast(S) && c1 >= 0 && chests.push({ x: c1, row: WORLD_ROWS - l[c1], py: pyAt(c1), tier: 2 });
+      FG.pocketLast(S) && c2 >= 0 && c2 !== c1 && chests.push({ x: c2, row: WORLD_ROWS - l[c2], py: pyAt(c2), tier: 1 });
     }
     const p = [...i.decorHints];
     this.decorate(p, l, s, i, m, E);
@@ -8595,9 +8594,9 @@ class Xn {
     // 자연 지형: 생성기가 고른 나무·폐허 그림 (실제 지면 높이에 선다)
     zg?.trees && p.push(...zg.trees);
     const g = [];
-    for (let y = 0; y < vt; y++) {
-      const x = S * vt + y - me;
-      x > 0 && x % 100 === 0 && l[y] > 0 && !e && g.push({ x: y, row: Ft - l[y], py: pyAt(y), dist: x });
+    for (let y = 0; y < CHUNK_TILES; y++) {
+      const x = S * CHUNK_TILES + y - DIST_OFS;
+      x > 0 && x % 100 === 0 && l[y] > 0 && !e && g.push({ x: y, row: WORLD_ROWS - l[y], py: pyAt(y), dist: x });
     }
     return {
       index: S,
@@ -8694,7 +8693,7 @@ class Xn {
         if (E > 200 || C.idx !== 0) T.pit(t);
         else {
           const v = T.h;
-          T.setH(Math.max(Vs, v - 2));
+          T.setH(Math.max(MIN_GROUND_H, v - 2));
           for (let o = 0; o < t; o++) (T.noSpawn.add(T.x), T.push(T.h));
           T.setH(v);
         }
@@ -8717,7 +8716,7 @@ class Xn {
         for (let r = 0; r < t; r++) {
           const l = h.int(2, 3),
             s = h.int(2, 3),
-            u = Math.max(4, Math.min(Ft - 4, v + h.int(-2, 1))),
+            u = Math.max(4, Math.min(WORLD_ROWS - 4, v + h.int(-2, 1))),
             d = o + n + l;
           (T.plats.push({ x: d, row: u, w: s, crumble: S === "floating" && m.includes("crumble") && h.chance(0.4) }),
             (n += l + s),
@@ -8725,7 +8724,7 @@ class Xn {
         }
         const i = n + 2;
         T.pit(Math.min(i, T.room - 3));
-        const e = Ft - v + h.int(-1, 0);
+        const e = WORLD_ROWS - v + h.int(-1, 0);
         (T.setH(e), T.flat(3));
         break;
       }
@@ -8778,7 +8777,7 @@ class Xn {
           a = h.int(3, 4),
           v = S === "poison" ? "poison" : S === "voidpool" ? "voidPool" : "quicksand",
           o = T.h;
-        (T.setH(o - 1), T.flat(a), T.setH(o), T.hazards.push({ type: v, x: t, row: Ft - (o - 1), w: a }));
+        (T.setH(o - 1), T.flat(a), T.setH(o), T.hazards.push({ type: v, x: t, row: WORLD_ROWS - (o - 1), w: a }));
         for (let n = 0; n < a; n++) T.noSpawn.add(t + n);
         T.flat(2);
         break;
@@ -8792,7 +8791,7 @@ class Xn {
       case "canopy": {
         const t = h.int(6, 9),
           a = T.ceilMode;
-        ((T.ceilMode = !0), (T.ceilH = Math.max(2, Ft - T.h - Si - 1 - TOPR)), T.flat(t), (T.ceilMode = a));
+        ((T.ceilMode = !0), (T.ceilH = Math.max(2, WORLD_ROWS - T.h - MIN_HEADROOM - 1 - TOPR)), T.flat(t), (T.ceilMode = a));
         break;
       }
       case "ledges": {
@@ -8818,8 +8817,8 @@ class Xn {
         const a = T.x;
         (T.flat(h.int(4, 6)),
           T.decorHints.push({ key: "d_bannerpole", x: a + 1, row: 0 }),
-          m.includes("arrowTrap") && T.hazards.push({ type: "arrowTrap", x: a, row: Ft - t - 1, w: 1 }),
-          T.plats.push({ x: a - 2, row: Ft - t - 2, w: 2 }),
+          m.includes("arrowTrap") && T.hazards.push({ type: "arrowTrap", x: a, row: WORLD_ROWS - t - 1, w: 1 }),
+          T.plats.push({ x: a - 2, row: WORLD_ROWS - t - 2, w: 2 }),
           T.setH(t),
           T.flat(2));
         break;
@@ -8854,12 +8853,12 @@ class Xn {
         T.blocks = T.blocks ?? [];
         for (let k = 0; k < n; k++) {
           const gap = h.int(2, Math.min(3, this.maxGap(E) + 1)), w = h.int(4, 6), th = h.int(3, 4);
-          row = Math.max(5, Math.min(Ft - 6, row + h.int(-2, 1)));
+          row = Math.max(5, Math.min(WORLD_ROWS - 6, row + h.int(-2, 1)));
           T.blocks.push({ x: x0 + cx + gap, row, w, h: th, taper: 0.6 });
           cx += gap + w;
         }
         T.pit(Math.min(cx + 2, T.room - 3));
-        T.setH(Math.max(Vs, Math.min(Gn, Ft - row + h.int(-1, 0))));
+        T.setH(Math.max(MIN_GROUND_H, Math.min(MAX_GROUND_H, WORLD_ROWS - row + h.int(-1, 0))));
         T.flat(3);
         break;
       }
@@ -8936,40 +8935,40 @@ class Xn {
   }
   validate(S) {
     const T = S.cols;
-    for (; T.length < vt;) T.push({ g: S.h, c: 0 });
-    ((T.length = vt), T[vt - 1].g <= 0 && (T[vt - 1].g = S.h));
+    for (; T.length < CHUNK_TILES;) T.push({ g: S.h, c: 0 });
+    ((T.length = CHUNK_TILES), T[CHUNK_TILES - 1].g <= 0 && (T[CHUNK_TILES - 1].g = S.h));
     let C = -1;
-    for (let E = 0; E < vt; E++) {
+    for (let E = 0; E < CHUNK_TILES; E++) {
       const R = T[E];
       if (!(R.g <= 0)) {
         if (C >= 0) {
           const h = T[C],
             m = E - C - 1,
             t = R.g - h.g;
-          if (m === 0) t > ci && (R.g = h.g + ci);
-          else if (!S.plats.some((v) => v.x > C && v.x <= E) && !(S.blocks ?? []).some((v) => v.x + v.w > C && v.x <= E) && !ys(m, t))
-            if (ys(m, Math.min(t, 0))) R.g = Math.min(R.g, h.g);
+          if (m === 0) t > MAX_STEP && (R.g = h.g + MAX_STEP);
+          else if (!S.plats.some((v) => v.x > C && v.x <= E) && !(S.blocks ?? []).some((v) => v.x + v.w > C && v.x <= E) && !canJumpTo(m, t))
+            if (canJumpTo(m, Math.min(t, 0))) R.g = Math.min(R.g, h.g);
             else {
               const v = C + 1 + Math.floor(m / 2);
-              (S.plats.push({ x: v, row: Ft - h.g, w: 1 }), (R.g = Math.min(R.g, h.g + 1)));
+              (S.plats.push({ x: v, row: WORLD_ROWS - h.g, w: 1 }), (R.g = Math.min(R.g, h.g + 1)));
             }
-          R.c > 0 && Ft - R.g - R.c < Si && (R.c = Math.max(0, Ft - R.g - Si));
+          R.c > 0 && WORLD_ROWS - R.g - R.c < MIN_HEADROOM && (R.c = Math.max(0, WORLD_ROWS - R.g - MIN_HEADROOM));
         }
         C = E;
       }
     }
-    S.plats = S.plats.filter((E) => E.x >= 0 && E.x < vt);
+    S.plats = S.plats.filter((E) => E.x >= 0 && E.x < CHUNK_TILES);
     for (const E of S.plats) {
-      E.w = Math.min(E.w, vt - E.x);
+      E.w = Math.min(E.w, CHUNK_TILES - E.x);
       if (E.fixed) continue;
-      const R = T[Math.min(vt - 1, Math.max(0, E.x - 1))],
-        h = T[Math.min(vt - 1, E.x + E.w)],
-        m = Math.min(R.g > 0 ? Ft - R.g : 99, h.g > 0 ? Ft - h.g : 99);
-      m < 99 && m - E.row > ci + 1 && (E.row = m - (ci + 1));
-      const t = T[Math.min(vt - 1, E.x)].c;
+      const R = T[Math.min(CHUNK_TILES - 1, Math.max(0, E.x - 1))],
+        h = T[Math.min(CHUNK_TILES - 1, E.x + E.w)],
+        m = Math.min(R.g > 0 ? WORLD_ROWS - R.g : 99, h.g > 0 ? WORLD_ROWS - h.g : 99);
+      m < 99 && m - E.row > MAX_STEP + 1 && (E.row = m - (MAX_STEP + 1));
+      const t = T[Math.min(CHUNK_TILES - 1, E.x)].c;
       t > 0 && E.row - t < 3 && (E.row = t + 3);
     }
-    S.h = T[vt - 1].g;
+    S.h = T[CHUNK_TILES - 1].g;
   }
   decorate(S, T, C, E, R, h) {
     const m = R.theme ?? R.id,
@@ -8985,15 +8984,15 @@ class Xn {
       },
       a = FRDECOR[R.look ?? R.bgId ?? R.id] ?? t[m] ?? t.plains;
     if (a.length)
-    for (let v = 1; v < vt - 1; v++)
+    for (let v = 1; v < CHUNK_TILES - 1; v++)
       T[v] <= 0 ||
         E.hazards.some((o) => v >= o.x && v < o.x + o.w) ||
-        (h.chance(0.42) && S.push({ key: h.pick(a), x: v, row: Ft - T[v], flip: h.chance(0.5) }));
-    for (const v of S) v.row === 0 && (v.row = Ft - Math.max(1, T[Math.max(0, Math.min(vt - 1, v.x))]));
+        (h.chance(0.42) && S.push({ key: h.pick(a), x: v, row: WORLD_ROWS - T[v], flip: h.chance(0.5) }));
+    for (const v of S) v.row === 0 && (v.row = WORLD_ROWS - Math.max(1, T[Math.max(0, Math.min(CHUNK_TILES - 1, v.x))]));
   }
 }
-Ht.length;
-const At = {
+REGIONS.length;
+const TILE_ROLE = {
     top: 0,
     top2: 1,
     fill: 2,
@@ -9011,125 +9010,125 @@ const At = {
     fill3: 14,
     crumble: 15,
   },
-  Vn = 16;
-function Kt(A, S, T) {
+  TILE_PX = 16;
+function hash3(A, S, T) {
   let C = (A * 374761393 + S * 668265263 + T * 2147483647) | 0;
   return ((C = Math.imul(C ^ (C >>> 13), 1274126177)), ((C ^ (C >>> 16)) >>> 0) / 4294967296);
 }
-function Te(A, S, T, C, E = !1) {
+function drawSoil(A, S, T, C, E = !1) {
   const R = T.pal,
-    h = E ? Ke(R.soil, R.soilDark, 0.6) : R.soil;
+    h = E ? mixColor(R.soil, R.soilDark, 0.6) : R.soil;
   for (let m = 0; m < 16; m++)
     for (let t = 0; t < 16; t++) {
-      const a = Kt(t, m, C);
+      const a = hash3(t, m, C);
       let v = h;
-      (a < 0.12 ? (v = st(h, -0.15)) : a > 0.9 && (v = st(h, 0.1)), A.px(t, m, v));
+      (a < 0.12 ? (v = shade(h, -0.15)) : a > 0.9 && (v = shade(h, 0.1)), A.px(t, m, v));
     }
   switch (S) {
     case "plains":
     case "forest":
       for (let m = 0; m < 3; m++) {
-        const t = Math.floor(Kt(m, 7, C) * 13),
-          a = Math.floor(Kt(m, 9, C) * 13);
-        (A.rect(t, a, 3, 2, R.rock), A.px(t, a, st(R.rock, 0.3)));
+        const t = Math.floor(hash3(m, 7, C) * 13),
+          a = Math.floor(hash3(m, 9, C) * 13);
+        (A.rect(t, a, 3, 2, R.rock), A.px(t, a, shade(R.rock, 0.3)));
       }
       if (S === "forest") {
-        const m = Math.floor(Kt(3, 3, C) * 12);
-        A.line(0, m, 15, m + 3, st(R.soil, 0.2));
+        const m = Math.floor(hash3(3, 3, C) * 12);
+        A.line(0, m, 15, m + 3, shade(R.soil, 0.2));
       }
       break;
     case "cave":
     case "abyss":
       for (let m = 0; m < 4; m++) {
-        const t = Math.floor(Kt(m, 2, C) * 14),
-          a = Math.floor(Kt(m, 5, C) * 14);
-        A.rect(t, a, 2, 2, st(h, 0.12));
+        const t = Math.floor(hash3(m, 2, C) * 14),
+          a = Math.floor(hash3(m, 5, C) * 14);
+        A.rect(t, a, 2, 2, shade(h, 0.12));
       }
-      A.line(Math.floor(Kt(1, 1, C) * 8), 0, Math.floor(Kt(2, 1, C) * 16), 15, st(h, -0.25));
+      A.line(Math.floor(hash3(1, 1, C) * 8), 0, Math.floor(hash3(2, 1, C) * 16), 15, shade(h, -0.25));
       break;
     case "desert":
-      for (let m = 0; m < 16; m += 4) A.rect(0, m + (C % 2), 16, 1, st(h, -0.1));
+      for (let m = 0; m < 16; m += 4) A.rect(0, m + (C % 2), 16, 1, shade(h, -0.1));
       break;
     case "snow":
       for (let m = 0; m < 3; m++) {
-        const t = Math.floor(Kt(m, 4, C) * 14),
-          a = Math.floor(Kt(m, 8, C) * 14);
-        (A.px(t, a, R.soilHi), A.px(t + 1, a, st(R.soilHi, 0.3)));
+        const t = Math.floor(hash3(m, 4, C) * 14),
+          a = Math.floor(hash3(m, 8, C) * 14);
+        (A.px(t, a, R.soilHi), A.px(t + 1, a, shade(R.soilHi, 0.3)));
       }
       break;
     case "fortress":
     case "kingdom": {
-      const m = st(h, -0.3),
+      const m = shade(h, -0.3),
         t = C % 2 ? 4 : 0;
       (A.rect(0, 7, 16, 1, m),
         A.rect(0, 15, 16, 1, m),
         A.rect((8 + t) % 16, 0, 1, 7, m),
         A.rect(t, 8, 1, 7, m),
-        A.rect(0, 0, 16, 1, st(h, 0.12)),
-        A.rect(0, 8, 16, 1, st(h, 0.12)));
+        A.rect(0, 0, 16, 1, shade(h, 0.12)),
+        A.rect(0, 8, 16, 1, shade(h, 0.12)));
       break;
     }
   }
 }
-function vi(A, S, T, C) {
+function drawGroundTile(A, S, T, C) {
   const E = T.pal;
-  switch ((Te(A, S, T, C), S)) {
+  switch ((drawSoil(A, S, T, C), S)) {
     case "plains":
     case "forest": {
       (A.rect(0, 0, 16, 4, E.top), A.rect(0, 0, 16, 1, E.topHi));
       for (let R = 0; R < 16; R++) {
-        const h = Math.floor(Kt(R, 0, C) * 3);
-        (A.rect(R, 4, 1, h, E.top), h > 1 && A.px(R, 4 + h, st(E.top, -0.3)));
+        const h = Math.floor(hash3(R, 0, C) * 3);
+        (A.rect(R, 4, 1, h, E.top), h > 1 && A.px(R, 4 + h, shade(E.top, -0.3)));
       }
-      for (let R = 1; R < 16; R += 3) Kt(R, 1, C) > 0.5 && A.px(R, 1, st(E.topHi, 0.3));
+      for (let R = 1; R < 16; R += 3) hash3(R, 1, C) > 0.5 && A.px(R, 1, shade(E.topHi, 0.3));
       break;
     }
     case "cave":
     case "abyss": {
       (A.rect(0, 0, 16, 3, E.top), A.rect(0, 0, 16, 1, E.topHi));
-      for (let R = 0; R < 16; R++) Kt(R, 3, C) > 0.6 && A.px(R, 3, E.top);
+      for (let R = 0; R < 16; R++) hash3(R, 3, C) > 0.6 && A.px(R, 3, E.top);
       if (S === "abyss") for (let R = 0; R < 16; R += 5) A.px(R + (C % 3), 1, E.accent);
       break;
     }
     case "desert": {
       (A.rect(0, 0, 16, 5, E.top), A.rect(0, 0, 16, 1, E.topHi));
-      for (let R = 0; R < 16; R++) A.px(R, 2 + Math.round(Math.sin((R + C) * 0.8)), st(E.top, -0.08));
-      for (let R = 0; R < 16; R++) Kt(R, 5, C) > 0.4 && A.px(R, 5, E.top);
+      for (let R = 0; R < 16; R++) A.px(R, 2 + Math.round(Math.sin((R + C) * 0.8)), shade(E.top, -0.08));
+      for (let R = 0; R < 16; R++) hash3(R, 5, C) > 0.4 && A.px(R, 5, E.top);
       break;
     }
     case "snow": {
       (A.rect(0, 0, 16, 6, E.top), A.rect(0, 0, 16, 1, 16777215), A.rect(0, 5, 16, 1, 14215416));
       for (let R = 0; R < 16; R++) {
-        const h = Math.floor(Kt(R, 2, C) * 3);
+        const h = Math.floor(hash3(R, 2, C) * 3);
         A.rect(R, 6, 1, h, 14740728);
       }
-      A.px(Math.floor(Kt(1, 9, C) * 15), 2, 12640511);
+      A.px(Math.floor(hash3(1, 9, C) * 15), 2, 12640511);
       break;
     }
     case "fortress": {
       (A.rect(0, 0, 16, 4, E.top),
         A.rect(0, 0, 16, 1, E.topHi),
-        A.rect(0, 3, 16, 1, st(E.top, -0.35)),
-        A.rect(7, 0, 1, 3, st(E.top, -0.25)));
+        A.rect(0, 3, 16, 1, shade(E.top, -0.35)),
+        A.rect(7, 0, 1, 3, shade(E.top, -0.25)));
       break;
     }
     case "kingdom": {
       (A.rect(0, 0, 16, 4, E.top),
         A.rect(0, 0, 16, 1, E.topHi),
         A.rect(0, 4, 16, 1, 12623936),
-        A.rect(0, 3, 16, 1, st(E.top, -0.2)),
-        A.px(4, 2, st(E.top, -0.12)),
-        A.px(11, 1, st(E.top, -0.12)));
+        A.rect(0, 3, 16, 1, shade(E.top, -0.2)),
+        A.px(4, 2, shade(E.top, -0.12)),
+        A.px(11, 1, shade(E.top, -0.12)));
       break;
     }
   }
 }
-function pi(A, S, T) {
+function drawEdgeTile(A, S, T) {
   const C = T ? 0 : 15;
-  for (let E = 0; E < 16; E++) A.px(C, E, st(S.pal.soil, -0.4));
-  for (let E = 0; E < 16; E += 2) A.px(T ? 1 : 14, E, st(S.pal.soil, -0.2));
+  for (let E = 0; E < 16; E++) A.px(C, E, shade(S.pal.soil, -0.4));
+  for (let E = 0; E < 16; E += 2) A.px(T ? 1 : 14, E, shade(S.pal.soil, -0.2));
 }
-function Ui(A, S, T, C) {
+function drawWallTile(A, S, T, C) {
   const E = T.pal,
     R =
       S === "fortress"
@@ -9142,34 +9141,34 @@ function Ui(A, S, T, C) {
               ? 10537192
               : 9071170;
   (A.rect(0, 0, 16, 6, R),
-    A.rect(0, 0, 16, 1, st(R, 0.35)),
-    A.rect(0, 5, 16, 1, st(R, -0.4)),
+    A.rect(0, 0, 16, 1, shade(R, 0.35)),
+    A.rect(0, 5, 16, 1, shade(R, -0.4)),
     S === "snow" && A.rect(0, 0, 16, 2, 16777215),
-    (S === "plains" || S === "forest" || S === "desert") && (A.px(4, 3, st(R, -0.3)), A.px(12, 2, st(R, -0.3))),
-    C === 0 && (A.rect(0, 0, 1, 6, st(R, -0.4)), A.rect(2, 6, 2, 4, st(R, -0.3))),
-    C === 2 && (A.rect(15, 0, 1, 6, st(R, -0.4)), A.rect(12, 6, 2, 4, st(R, -0.3))),
+    (S === "plains" || S === "forest" || S === "desert") && (A.px(4, 3, shade(R, -0.3)), A.px(12, 2, shade(R, -0.3))),
+    C === 0 && (A.rect(0, 0, 1, 6, shade(R, -0.4)), A.rect(2, 6, 2, 4, shade(R, -0.3))),
+    C === 2 && (A.rect(15, 0, 1, 6, shade(R, -0.4)), A.rect(12, 6, 2, 4, shade(R, -0.3))),
     S === "kingdom" && A.rect(0, 5, 16, 1, 12623936));
 }
-function es(A, S) {
+function bakeTiles(A, S) {
   const T = `tiles_${S.id}`;
   if (A.textures.exists(T)) return T;
   if (FG.tiles(A, S, T)) return T;
-  const C = Bs(S),
+  const C = themeOf(S),
     E = [];
-  for (let R = 0; R < Vn; R++) {
-    const h = new ht(16, 16);
+  for (let R = 0; R < TILE_PX; R++) {
+    const h = new PixelCanvas(16, 16);
     switch (R) {
-      case At.top:
-        vi(h, C, S, 1);
+      case TILE_ROLE.top:
+        drawGroundTile(h, C, S, 1);
         break;
-      case At.top2:
-        vi(h, C, S, 2);
+      case TILE_ROLE.top2:
+        drawGroundTile(h, C, S, 2);
         break;
-      case At.fill:
-        Te(h, C, S, 3);
+      case TILE_ROLE.fill:
+        drawSoil(h, C, S, 3);
         break;
-      case At.fill2:
-        (Te(h, C, S, 4),
+      case TILE_ROLE.fill2:
+        (drawSoil(h, C, S, 4),
           C === "cave" &&
             (h.poly(
               [
@@ -9185,23 +9184,23 @@ function es(A, S) {
           C === "desert" && (h.circle(10, 10, 2, 14209200), h.px(9, 9, 16777215)),
           C === "plains" && (h.rect(4, 6, 6, 4, 10130568), h.rect(4, 6, 6, 1, 12630184)));
         break;
-      case At.deep:
-        Te(h, C, S, 5, !0);
+      case TILE_ROLE.deep:
+        drawSoil(h, C, S, 5, !0);
         break;
-      case At.topL:
-        (vi(h, C, S, 6), pi(h, S, !0), h.clearPx(0, 0));
+      case TILE_ROLE.topL:
+        (drawGroundTile(h, C, S, 6), drawEdgeTile(h, S, !0), h.clearPx(0, 0));
         break;
-      case At.topR:
-        (vi(h, C, S, 7), pi(h, S, !1), h.clearPx(15, 0));
+      case TILE_ROLE.topR:
+        (drawGroundTile(h, C, S, 7), drawEdgeTile(h, S, !1), h.clearPx(15, 0));
         break;
-      case At.sideL:
-        (Te(h, C, S, 8), pi(h, S, !0));
+      case TILE_ROLE.sideL:
+        (drawSoil(h, C, S, 8), drawEdgeTile(h, S, !0));
         break;
-      case At.sideR:
-        (Te(h, C, S, 9), pi(h, S, !1));
+      case TILE_ROLE.sideR:
+        (drawSoil(h, C, S, 9), drawEdgeTile(h, S, !1));
         break;
-      case At.ceil:
-        (Te(h, C, S, 10, !0), h.rect(0, 13, 16, 3, st(S.pal.soilDark, -0.3)));
+      case TILE_ROLE.ceil:
+        (drawSoil(h, C, S, 10, !0), h.rect(0, 13, 16, 3, shade(S.pal.soilDark, -0.3)));
         for (let m = 0; m < 16; m += 4)
           h.poly(
             [
@@ -9209,45 +9208,45 @@ function es(A, S) {
               [m + 2, 15 + (m % 8, 0)],
               [m + 1, 16],
             ],
-            st(S.pal.soilDark, -0.4),
+            shade(S.pal.soilDark, -0.4),
           );
         if (C === "snow") for (let m = 1; m < 16; m += 5) h.line(m, 13, m, 15, 12642559);
         break;
-      case At.platL:
-        Ui(h, C, S, 0);
+      case TILE_ROLE.platL:
+        drawWallTile(h, C, S, 0);
         break;
-      case At.platM:
-        Ui(h, C, S, 1);
+      case TILE_ROLE.platM:
+        drawWallTile(h, C, S, 1);
         break;
-      case At.platR:
-        Ui(h, C, S, 2);
+      case TILE_ROLE.platR:
+        drawWallTile(h, C, S, 2);
         break;
-      case At.wall: {
-        const m = Ke(S.pal.soilDark, S.pal.sky[0], 0.4);
+      case TILE_ROLE.wall: {
+        const m = mixColor(S.pal.soilDark, S.pal.sky[0], 0.4);
         if ((h.rect(0, 0, 16, 16, m), C === "fortress" || C === "kingdom"))
-          (h.rect(0, 7, 16, 1, st(m, -0.3)), h.rect(8, 0, 1, 7, st(m, -0.3)), h.rect(3, 8, 1, 8, st(m, -0.3)));
-        else for (let t = 0; t < 6; t++) h.px(Math.floor(Kt(t, 1, 11) * 16), Math.floor(Kt(t, 2, 11) * 16), st(m, 0.1));
+          (h.rect(0, 7, 16, 1, shade(m, -0.3)), h.rect(8, 0, 1, 7, shade(m, -0.3)), h.rect(3, 8, 1, 8, shade(m, -0.3)));
+        else for (let t = 0; t < 6; t++) h.px(Math.floor(hash3(t, 1, 11) * 16), Math.floor(hash3(t, 2, 11) * 16), shade(m, 0.1));
         break;
       }
-      case At.fill3:
-        Te(h, C, S, 12);
+      case TILE_ROLE.fill3:
+        drawSoil(h, C, S, 12);
         break;
-      case At.crumble: {
-        (h.rect(0, 0, 16, 16, st(S.pal.rock, -0.1)),
-          h.rect(0, 0, 16, 2, st(S.pal.rock, 0.3)),
-          h.line(3, 2, 6, 9, st(S.pal.rock, -0.5)),
-          h.line(6, 9, 4, 15, st(S.pal.rock, -0.5)),
-          h.line(11, 2, 9, 8, st(S.pal.rock, -0.5)),
-          h.line(9, 8, 13, 13, st(S.pal.rock, -0.5)),
-          h.rect(0, 15, 16, 1, st(S.pal.rock, -0.5)));
+      case TILE_ROLE.crumble: {
+        (h.rect(0, 0, 16, 16, shade(S.pal.rock, -0.1)),
+          h.rect(0, 0, 16, 2, shade(S.pal.rock, 0.3)),
+          h.line(3, 2, 6, 9, shade(S.pal.rock, -0.5)),
+          h.line(6, 9, 4, 15, shade(S.pal.rock, -0.5)),
+          h.line(11, 2, 9, 8, shade(S.pal.rock, -0.5)),
+          h.line(9, 8, 13, 13, shade(S.pal.rock, -0.5)),
+          h.rect(0, 15, 16, 1, shade(S.pal.rock, -0.5)));
         break;
       }
     }
     E.push(h);
   }
-  return (Et(A, T, E, 16, 16), T);
+  return (addSheet(A, T, E, 16, 16), T);
 }
-function Je(A, S, T, C) {
+function makeBody(A, S, T, C) {
   return {
     x: A,
     y: S,
@@ -9263,59 +9262,59 @@ function Je(A, S, T, C) {
     groundRow: 0,
   };
 }
-class zn {
+class World {
   constructor(S, T) {
-    Z(this, "gen");
-    Z(this, "originChunk", 0);
-    Z(this, "loaded", new Map());
-    Z(this, "rtPool", []);
-    Z(this, "crumbles", new Map());
-    Z(this, "gates", new Set());
-    Z(this, "onLoad", () => {});
-    Z(this, "onUnload", () => {});
-    ((this.scene = S), (this.gen = new Xn(T)));
+    defField(this, "gen");
+    defField(this, "originChunk", 0);
+    defField(this, "loaded", new Map());
+    defField(this, "rtPool", []);
+    defField(this, "crumbles", new Map());
+    defField(this, "gates", new Set());
+    defField(this, "onLoad", () => {});
+    defField(this, "onUnload", () => {});
+    ((this.scene = S), (this.gen = new LevelGen(T)));
   }
   lx(S) {
-    return (S - this.originChunk * vt) * gt;
+    return (S - this.originChunk * CHUNK_TILES) * TILE;
   }
   gtx(S) {
-    return Math.floor(S / gt) + this.originChunk * vt;
+    return Math.floor(S / TILE) + this.originChunk * CHUNK_TILES;
   }
   distAt(S) {
-    return S / gt + this.originChunk * vt - me;
+    return S / TILE + this.originChunk * CHUNK_TILES - DIST_OFS;
   }
   chunkOfLocal(S) {
-    return Math.floor(this.gtx(S) / vt);
+    return Math.floor(this.gtx(S) / CHUNK_TILES);
   }
   code(S, T) {
-    if (T < 0 || T >= Ft) return ze;
-    if (S < 0 || this.gates.has(S) || SKY_EDGE.has(S)) return fe;
+    if (T < 0 || T >= WORLD_ROWS) return T_AIR;
+    if (S < 0 || this.gates.has(S) || SKY_EDGE.has(S)) return T_SOLID;
     const C = this.rawCode(S, T);
-    if (C === Ti) {
+    if (C === T_CRUMBLE) {
       const E = this.crumbles.get(`${S},${T}`);
-      if (E && E.state === "gone") return ze;
+      if (E && E.state === "gone") return T_AIR;
     }
     return C;
   }
   rawCode(S, T) {
-    const C = Math.floor(S / vt);
-    return this.gen.get(C).grid[T * vt + (S - C * vt)];
+    const C = Math.floor(S / CHUNK_TILES);
+    return this.gen.get(C).grid[T * CHUNK_TILES + (S - C * CHUNK_TILES)];
   }
   solid(S, T) {
-    return this.code(S, T) === fe;
+    return this.code(S, T) === T_SOLID;
   }
   standable(S, T) {
     const C = this.code(S, T);
-    return C !== ze && C !== 7;
+    return C !== T_AIR && C !== 7;
   }
   solidAtPx(S, T) {
-    return this.solid(this.gtx(S), Math.floor(T / gt));
+    return this.solid(this.gtx(S), Math.floor(T / TILE));
   }
 
   groundRowAt(S) {
-    const T = Math.floor(S / vt),
-      E = this.gen.get(T).ground[S - T * vt];
-    return E > 0 ? Ft - E : -1;
+    const T = Math.floor(S / CHUNK_TILES),
+      E = this.gen.get(T).ground[S - T * CHUNK_TILES];
+    return E > 0 ? WORLD_ROWS - E : -1;
   }
   move(S, T, C = !0) {
     if (((S.hitWall = 0), !C)) {
@@ -9334,32 +9333,32 @@ class zn {
   // 경사: 4 = 오른쪽으로 오르막, 5 = 오른쪽으로 내리막. 발 중심을 경사면에 붙인다
   slopeSnap(S, wasG) {
     if (S.vy < -1) return;
-    const col = this.gtx(S.x), r0 = Math.floor((S.y - 0.01) / gt);
+    const col = this.gtx(S.x), r0 = Math.floor((S.y - 0.01) / TILE);
     for (let r = r0 - 1; r <= r0 + 1; r++) {
       const v = this.code(col, r);
       if (v !== 4 && v !== 5) continue;
-      const fx = Math.max(0, Math.min(gt, S.x - this.lx(col)));
-      const sy = r * gt + (v === 4 ? gt - fx : fx);
-      if (S.y >= sy - (wasG || S.onGround ? 8 : 0) && S.y <= sy + gt) {
-        ((S.y = sy), (S.vy = 0), (S.onGround = !0), (S.groundCode = fe), (S.groundGtx = col), (S.groundRow = r), (S.slopeT = 0.25));
+      const fx = Math.max(0, Math.min(TILE, S.x - this.lx(col)));
+      const sy = r * TILE + (v === 4 ? TILE - fx : fx);
+      if (S.y >= sy - (wasG || S.onGround ? 8 : 0) && S.y <= sy + TILE) {
+        ((S.y = sy), (S.vy = 0), (S.onGround = !0), (S.groundCode = T_SOLID), (S.groundGtx = col), (S.groundRow = r), (S.slopeT = 0.25));
         return;
       }
     }
     // 경사 끝에서 평지로 넘어갈 때 살짝 박힌 몸을 위로 올림
     const v0 = this.code(col, r0);
-    if ((v0 === fe || v0 === _e) && !this.solid(col, r0 - 1) && S.y - r0 * gt <= 9 && (wasG || S.onGround) && S.slopeT > 0)
-      ((S.y = r0 * gt), (S.vy = 0), (S.onGround = !0), (S.groundCode = v0), (S.groundGtx = col), (S.groundRow = r0));
+    if ((v0 === T_SOLID || v0 === T_PLATFORM) && !this.solid(col, r0 - 1) && S.y - r0 * TILE <= 9 && (wasG || S.onGround) && S.slopeT > 0)
+      ((S.y = r0 * TILE), (S.vy = 0), (S.onGround = !0), (S.groundCode = v0), (S.groundGtx = col), (S.groundRow = r0));
   }
   moveX(S, T) {
     if (T === 0) return;
     const C = S.x + T,
       E = T > 0 ? C + S.w / 2 : C - S.w / 2,
       R = this.gtx(E),
-      h = Math.floor((S.y - S.h + 0.5) / gt),
-      m = Math.floor((S.y - 0.5) / gt);
+      h = Math.floor((S.y - S.h + 0.5) / TILE),
+      m = Math.floor((S.y - 0.5) / TILE);
     for (let t = h; t <= m; t++)
       if (this.solid(R, t)) {
-        if (t === m && t * gt > S.y - 9 && !this.solid(R, t - 1) && !this.solid(R, Math.floor((t * gt - S.h + 0.5) / gt)) && (S.onGround || this.code(this.gtx(S.x), t) === 4 || this.code(this.gtx(S.x), t) === 5 || this.code(this.gtx(S.x), t - 1) === 4 || this.code(this.gtx(S.x), t - 1) === 5)) continue;
+        if (t === m && t * TILE > S.y - 9 && !this.solid(R, t - 1) && !this.solid(R, Math.floor((t * TILE - S.h + 0.5) / TILE)) && (S.onGround || this.code(this.gtx(S.x), t) === 4 || this.code(this.gtx(S.x), t) === 5 || this.code(this.gtx(S.x), t - 1) === 4 || this.code(this.gtx(S.x), t - 1) === 5)) continue;
         ((S.x = T > 0 ? this.lx(R) - S.w / 2 - 0.01 : this.lx(R + 1) + S.w / 2 + 0.01),
           (S.vx = 0),
           (S.hitWall = T > 0 ? 1 : -1));
@@ -9367,8 +9366,8 @@ class zn {
       }
     S.x = C;
     // 한 칸 턱을 넘었으면 발을 턱 위로 올린다 (안 올리면 벽 속에 박힘)
-    const fr = Math.floor((S.y - 0.5) / gt);
-    this.solid(R, fr) && !this.solid(R, fr - 1) && (S.y = fr * gt);
+    const fr = Math.floor((S.y - 0.5) / TILE);
+    this.solid(R, fr) && !this.solid(R, fr - 1) && (S.y = fr * TILE);
   }
   moveY(S, T) {
     if (T === 0) return;
@@ -9377,36 +9376,36 @@ class zn {
       R = this.gtx(S.x + S.w / 2 - 0.5);
     if (T > 0) {
       // 발이 이미 블록 속이면 위로 빼낸다
-      const fr = Math.floor((S.y - 0.5) / gt), cx = this.gtx(S.x);
-      if (this.solid(cx, fr) && !this.solid(cx, fr - 1) && S.y - fr * gt < 12) {
-        ((S.y = fr * gt), (S.vy = 0), (S.onGround = !0), (S.groundCode = fe), (S.groundGtx = cx), (S.groundRow = fr));
+      const fr = Math.floor((S.y - 0.5) / TILE), cx = this.gtx(S.x);
+      if (this.solid(cx, fr) && !this.solid(cx, fr - 1) && S.y - fr * TILE < 12) {
+        ((S.y = fr * TILE), (S.vy = 0), (S.onGround = !0), (S.groundCode = T_SOLID), (S.groundGtx = cx), (S.groundRow = fr));
         return;
       }
-      const h = Math.floor((S.y - 1e-4) / gt),
-        m = Math.floor((C - 1e-4) / gt);
+      const h = Math.floor((S.y - 1e-4) / TILE),
+        m = Math.floor((C - 1e-4) / TILE);
       for (let t = h + 1; t <= m; t++)
         for (let a = E; a <= R; a++) {
           const v = this.code(a, t);
           if (v === 4 || v === 5 || v === 7) continue;
-          if (!(v === ze || ((v === _e || v === Ti || v === 6) && (S.dropThrough > 0 || S.y > t * gt + 0.5)))) {
-            ((S.y = t * gt),
+          if (!(v === T_AIR || ((v === T_PLATFORM || v === T_CRUMBLE || v === 6) && (S.dropThrough > 0 || S.y > t * TILE + 0.5)))) {
+            ((S.y = t * TILE),
               (S.vy = 0),
               (S.onGround = !0),
               (S.groundCode = v),
               (S.groundGtx = a),
               (S.groundRow = t),
-              v === Ti && this.touchCrumble(a, t));
+              v === T_CRUMBLE && this.touchCrumble(a, t));
             return;
           }
         }
       S.y = C;
     } else {
-      const h = Math.floor((S.y - S.h) / gt),
-        m = Math.floor((C - S.h) / gt);
+      const h = Math.floor((S.y - S.h) / TILE),
+        m = Math.floor((C - S.h) / TILE);
       for (let t = h - 1; t >= m; t--)
         for (let a = E; a <= R; a++)
           if (this.solid(a, t)) {
-            ((S.y = (t + 1) * gt + S.h + 0.01), (S.vy = 0));
+            ((S.y = (t + 1) * TILE + S.h + 0.01), (S.vy = 0));
             return;
           }
       S.y = C;
@@ -9415,13 +9414,13 @@ class zn {
   ledgeAhead(S, T, C = 6) {
     const E = S.x + T * (S.w / 2 + C),
       R = this.gtx(E),
-      h = Math.floor((S.y + 1) / gt);
+      h = Math.floor((S.y + 1) / TILE);
     for (let m = 0; m < 3; m++) if (this.standable(R, h + m)) return !1;
     return !0;
   }
   wallAhead(S, T) {
     const C = this.gtx(S.x + T * (S.w / 2 + 3)),
-      E = Math.floor((S.y - 2) / gt);
+      E = Math.floor((S.y - 2) / TILE);
     return this.solid(C, E) || this.solid(C, E - 1);
   }
   lineOfSight(S, T, C, E) {
@@ -9437,7 +9436,7 @@ class zn {
   touchCrumble(S, T) {
     const C = `${S},${T}`;
     let E = this.crumbles.get(C);
-    (E || ((E = { state: "solid", t: 0, baseY: T * gt }), this.crumbles.set(C, E)),
+    (E || ((E = { state: "solid", t: 0, baseY: T * TILE }), this.crumbles.set(C, E)),
       E.state === "solid" && ((E.state = "shaking"), (E.t = 0.45)));
   }
   updateCrumbles(S, T) {
@@ -9454,8 +9453,8 @@ class zn {
       else if (E.state === "gone" && ((E.t -= S), E.t <= 0)) {
         const [R, h] = C.split(",").map(Number),
           m = this.lx(R),
-          t = h * gt;
-        (T.x + T.w / 2 > m && T.x - T.w / 2 < m + gt && T.y > t && T.y - T.h < t + gt) ||
+          t = h * TILE;
+        (T.x + T.w / 2 > m && T.x - T.w / 2 < m + TILE && T.y > t && T.y - T.h < t + TILE) ||
           ((E.state = "solid"),
           E.sprite &&
             (this.scene.tweens.killTweensOf(E.sprite),
@@ -9468,8 +9467,8 @@ class zn {
   // (지도가 매우 높아서 조각 하나를 통째로 그리면 그림판이 너무 크다)
   bandRange() {
     const cam = this.scene.cameras.main, BH = FG.BANDH;
-    const y0 = cam.scrollY - 220, y1 = cam.scrollY + xt + 220;
-    return [Math.max(0, Math.floor(y0 / BH)), Math.min(Math.ceil(Oe / BH) - 1, Math.floor(y1 / BH))];
+    const y0 = cam.scrollY - 220, y1 = cam.scrollY + GAME_H + 220;
+    return [Math.max(0, Math.floor(y0 / BH)), Math.min(Math.ceil(WORLD_PX_H / BH) - 1, Math.floor(y1 / BH))];
   }
   update(S) {
     const T = this.chunkOfLocal(S);
@@ -9485,9 +9484,9 @@ class zn {
     // 곧 보일 띠(위아래 한 칸, 앞뒤 조각)를 미리 조금씩 그려 둔다
     if (FG.prepaint) {
       const pre = (C, b) => {
-        if (b < 0 || b * FG.BANDH >= Oe) return;
+        if (b < 0 || b * FG.BANDH >= WORLD_PX_H) return;
         const d = this.gen.get(C);
-        FG.prepaint(this.scene, d, C * vt, (a, v) => this.rawCode(a, v), d.region, b);
+        FG.prepaint(this.scene, d, C * CHUNK_TILES, (a, v) => this.rawCode(a, v), d.region, b);
       };
       for (const [C, E] of this.loaded) for (const b of [b0 - 1, b1 + 1]) E.bands.has(b) || pre(C, b);
       for (const C of [T + 4, T - 3]) if (C >= 0 && !this.loaded.has(C) && FG.chunkSameZone(C, T)) for (let b = b0; b <= b1; b++) pre(C, b);
@@ -9504,77 +9503,77 @@ class zn {
   }
   loadBand(S, M, b) {
     const T = M.data,
-      C = es(this.scene, T.region),
+      C = bakeTiles(this.scene, T.region),
       BH = FG.BANDH,
       Y0 = b * BH,
-      bh = Math.min(BH, Oe - Y0);
+      bh = Math.min(BH, WORLD_PX_H - Y0);
     let E = this.rtPool.pop();
-    (E || (E = this.scene.add.renderTexture(0, 0, Vi, BH).setOrigin(0, 0)),
+    (E || (E = this.scene.add.renderTexture(0, 0, CHUNK_PX, BH).setOrigin(0, 0)),
       E.setVisible(!0).setActive(!0),
       E.clear(),
-      E.setPosition(this.lx(S * vt), Y0).setDepth(0));
+      E.setPosition(this.lx(S * CHUNK_TILES), Y0).setDepth(0));
     const R = [];
     E.beginDraw();
     for (const t of T.decor) {
       t.nat && FG.natDecorTex && FG.natDecorTex(this.scene, t.key);
       const a = this.scene.textures.get(t.key);
       if (!a || a.key === "__MISSING") continue;
-      const v = a.getSourceImage(), y = (t.py ?? t.row * gt) - v.height + 1;
-      y + v.height > Y0 && y < Y0 + bh && E.batchDraw(t.key, t.x * gt + 8 - v.width / 2, y - Y0);
+      const v = a.getSourceImage(), y = (t.py ?? t.row * TILE) - v.height + 1;
+      y + v.height > Y0 && y < Y0 + bh && E.batchDraw(t.key, t.x * TILE + 8 - v.width / 2, y - Y0);
     }
     for (const t of FG.pocketChunk(T.index) ? [] : T.signs) {
-      const y = (t.py ?? t.row * gt) - 28;
-      y + 30 > Y0 && y < Y0 + bh && E.batchDraw("milestone_post", t.x * gt + 2, y - Y0);
+      const y = (t.py ?? t.row * TILE) - 28;
+      y + 30 > Y0 && y < Y0 + bh && E.batchDraw("milestone_post", t.x * TILE + 2, y - Y0);
     }
-    const h = S * vt, r0 = Math.floor(Y0 / gt), r1 = Math.min(Ft, Math.ceil((Y0 + bh) / gt));
-    for (let t = 0; t < vt; t++) {
+    const h = S * CHUNK_TILES, r0 = Math.floor(Y0 / TILE), r1 = Math.min(WORLD_ROWS, Math.ceil((Y0 + bh) / TILE));
+    for (let t = 0; t < CHUNK_TILES; t++) {
       const a = h + t;
       for (let v = r0; v < r1; v++) {
-        const o = T.grid[v * vt + t];
-        if (o === ze) continue;
+        const o = T.grid[v * CHUNK_TILES + t];
+        if (o === T_AIR) continue;
         let n;
-        if ((o === fe || o === _e || o >= 4) && FG.paintChunk) continue;
+        if ((o === T_SOLID || o === T_PLATFORM || o >= 4) && FG.paintChunk) continue;
         if (o >= 4) continue;
-        if (o === fe) {
-          const i = v > 0 && this.rawCode(a, v - 1) === fe,
-            e = v < Ft - 1 ? this.rawCode(a, v + 1) === fe : !0,
-            r = this.rawCode(a - 1, v) === fe || a - 1 < 0,
-            l = this.rawCode(a + 1, v) === fe,
-            s = Ge(a, v);
-          if (!i) n = r ? (l ? (s % 3 === 0 ? At.top2 : At.top) : At.topR) : At.topL;
-          else if (!e) n = At.ceil;
-          else if (!r) n = At.sideL;
-          else if (!l) n = At.sideR;
+        if (o === T_SOLID) {
+          const i = v > 0 && this.rawCode(a, v - 1) === T_SOLID,
+            e = v < WORLD_ROWS - 1 ? this.rawCode(a, v + 1) === T_SOLID : !0,
+            r = this.rawCode(a - 1, v) === T_SOLID || a - 1 < 0,
+            l = this.rawCode(a + 1, v) === T_SOLID,
+            s = hash2(a, v);
+          if (!i) n = r ? (l ? (s % 3 === 0 ? TILE_ROLE.top2 : TILE_ROLE.top) : TILE_ROLE.topR) : TILE_ROLE.topL;
+          else if (!e) n = TILE_ROLE.ceil;
+          else if (!r) n = TILE_ROLE.sideL;
+          else if (!l) n = TILE_ROLE.sideR;
           else {
             let u = 0;
-            for (let d = 1; d <= 4 && v - d >= 0 && this.rawCode(a, v - d) === fe; d++) u = d;
+            for (let d = 1; d <= 4 && v - d >= 0 && this.rawCode(a, v - d) === T_SOLID; d++) u = d;
             n =
-              u >= 4 ? (s % 11 === 0 ? At.fill2 : At.deep) : s % 9 === 0 ? At.fill2 : s % 3 === 0 ? At.fill3 : At.fill;
+              u >= 4 ? (s % 11 === 0 ? TILE_ROLE.fill2 : TILE_ROLE.deep) : s % 9 === 0 ? TILE_ROLE.fill2 : s % 3 === 0 ? TILE_ROLE.fill3 : TILE_ROLE.fill;
           }
-        } else if (o === _e) {
-          const i = this.rawCode(a - 1, v) === _e,
-            e = this.rawCode(a + 1, v) === _e;
-          n = i ? (e ? At.platM : At.platR) : At.platL;
+        } else if (o === T_PLATFORM) {
+          const i = this.rawCode(a - 1, v) === T_PLATFORM,
+            e = this.rawCode(a + 1, v) === T_PLATFORM;
+          n = i ? (e ? TILE_ROLE.platM : TILE_ROLE.platR) : TILE_ROLE.platL;
         } else {
           const i = this.scene.add
-            .image(this.lx(a), v * gt, C, At.crumble)
+            .image(this.lx(a), v * TILE, C, TILE_ROLE.crumble)
             .setOrigin(0, 0)
             .setDepth(1);
           i.setData("bx", i.x);
-          const e = this.crumbles.get(`${a},${v}`) ?? { state: "solid", t: 0, baseY: v * gt };
+          const e = this.crumbles.get(`${a},${v}`) ?? { state: "solid", t: 0, baseY: v * TILE };
           ((e.sprite = i), this.crumbles.set(`${a},${v}`, e), e.state === "gone" && i.setAlpha(0), R.push(i));
           continue;
         }
-        E.batchDrawFrame(C, n, t * gt, v * gt - Y0);
+        E.batchDrawFrame(C, n, t * TILE, v * TILE - Y0);
       }
     }
     E.endDraw();
     FG.paintChunk && FG.paintChunk(this.scene, E, T, h, (a, v) => this.rawCode(a, v), T.region, b);
     for (const t of FG.pocketChunk(T.index) ? [] : T.signs) {
-      const y = (t.py ?? t.row * gt) - 27;
+      const y = (t.py ?? t.row * TILE) - 27;
       if (!(y + 12 > Y0 && y < Y0 + bh)) continue;
-      const a = this.scene.add.text(0, 0, `${t.dist}`, { fontFamily: Di, fontSize: "8px", color: "#3a2a1a" });
-      (E.draw(a, t.x * gt + 2 + 6 - a.width / 2, y - Y0), a.destroy());
+      const a = this.scene.add.text(0, 0, `${t.dist}`, { fontFamily: FONT_TINY, fontSize: "8px", color: "#3a2a1a" });
+      (E.draw(a, t.x * TILE + 2 + 6 - a.width / 2, y - Y0), a.destroy());
     }
     M.bands.set(b, { rt: E, crumbleSprites: R });
   }
@@ -9585,27 +9584,27 @@ class zn {
   }
   // 조각을 옮긴 뒤(기준 조각이 바뀜) 띠 그림판 자리 다시 맞추기
   placeBands() {
-    for (const [a, v] of this.loaded) for (const B of v.bands.values()) B.rt.x = this.lx(a * vt);
+    for (const [a, v] of this.loaded) for (const B of v.bands.values()) B.rt.x = this.lx(a * CHUNK_TILES);
   }
   unloadChunk(S, T) {
     this.onUnload(T.data);
     for (const [b, B] of T.bands) this.unloadBand(T, b, B);
-    const C = S * vt;
+    const C = S * CHUNK_TILES;
     for (const [E, R] of this.crumbles) {
       const h = Number(E.split(",")[0]);
-      h >= C && h < C + vt && ((R.sprite = void 0), R.state !== "gone" && this.crumbles.delete(E));
+      h >= C && h < C + CHUNK_TILES && ((R.sprite = void 0), R.state !== "gone" && this.crumbles.delete(E));
     }
     this.loaded.delete(S);
   }
   maybeRebase(S) {
-    if (Math.abs(S) < tn) return 0;
-    const C = (S > 0 ? 1 : -1) * en;
+    if (Math.abs(S) < REBASE_AT) return 0;
+    const C = (S > 0 ? 1 : -1) * REBASE_CHUNKS;
     if (this.originChunk + C < 0) return 0;
     this.originChunk += C;
-    const E = C * Vi;
+    const E = C * CHUNK_PX;
     for (const [R, h] of this.loaded)
       for (const B of h.bands.values()) {
-        B.rt.x = this.lx(R * vt);
+        B.rt.x = this.lx(R * CHUNK_TILES);
         for (const m of B.crumbleSprites) ((m.x -= E), m.setData("bx", m.getData("bx") - E));
       }
     return E;
@@ -9617,10 +9616,10 @@ class zn {
   }
 }
 // 자연 지형: 픽셀 단위 충돌로 move·moveX·moveY·solidAtPx·ledgeAhead·wallAhead를 바꾼다 (예전 칸 지형도 그대로 처리)
-installFinePhysics(zn.prototype, { gt, vt, Oe, fe, ze, plat: _e, SKY_EDGE, Ft });
-class ai {
+installFinePhysics(World.prototype, { gt: TILE, vt: CHUNK_TILES, Oe: WORLD_PX_H, fe: T_SOLID, ze: T_AIR, plat: T_PLATFORM, SKY_EDGE, Ft: WORLD_ROWS });
+class StatusEffects {
   constructor() {
-    Z(this, "map", new Map());
+    defField(this, "map", new Map());
   }
   apply(S, T, C = 0) {
     if (Math.random() > S.chance) return !1;
@@ -9659,7 +9658,7 @@ class ai {
     return S && S.t > 0 ? 1 - Math.min(0.7, S.power > 0 && S.power < 1 ? S.power : 0.4) : 1;
   }
 }
-const Yn = {
+const ELEM_COLORS = {
     phys: "#ffffff",
     fire: "#ff9040",
     ice: "#90e0ff",
@@ -9671,7 +9670,7 @@ const Yn = {
     earth: "#e0b878",
     light: "#fff8c0",
   },
-  De = [
+  TRAININGS = [
     {
       id: "maxHp",
       name: "최대 체력",
@@ -9800,8 +9799,8 @@ const Yn = {
       tiers: [{ upTo: 10, value: 0.04 }],
     },
   ];
-Object.fromEntries(De.map((A) => [A.id, A]));
-function Yi(A, S) {
+Object.fromEntries(TRAININGS.map((A) => [A.id, A]));
+function trainValue(A, S) {
   let T = 0,
     C = 0;
   for (const E of A.tiers) {
@@ -9810,7 +9809,7 @@ function Yi(A, S) {
   }
   return T;
 }
-const oi = [
+const DIST_MILESTONES = [
   { dist: 250, gold: 60, desc: "첫 발걸음" },
   { dist: 500, gold: 100, desc: "골드 보너스" },
   { dist: 1e3, gold: 250, desc: "골드 보너스" },
@@ -9828,8 +9827,8 @@ const oi = [
   { dist: 12e3, gold: 6e3, desc: "골드 보너스" },
   { dist: 16e3, gold: 1e4, title: "끝없는 방랑자", desc: "칭호와 대량의 골드" },
 ];
-function zs(A) {
-  const S = oi.find((T) => T.dist === A);
+function milestoneAt(A) {
+  const S = DIST_MILESTONES.find((T) => T.dist === A);
   if (S) return S;
   if (A > 16e3 && A % 2e3 === 0) {
     const T = (A - 16e3) / 2e3;
@@ -9842,17 +9841,17 @@ function zs(A) {
   }
   return null;
 }
-function Wn(A, S) {
+function nextMilestones(A, S) {
   const T = [];
-  for (const E of oi) E.dist > A && T.length < S && T.push(E);
+  for (const E of DIST_MILESTONES) E.dist > A && T.length < S && T.push(E);
   let C = Math.max(18e3, Math.ceil((A + 1) / 2e3) * 2e3);
   for (; T.length < S;) {
-    const E = zs(C);
+    const E = milestoneAt(C);
     (E && C > A && T.push(E), (C += 2e3));
   }
   return T;
 }
-const Ys = {
+const UNLOCK_NAMES = {
   tier2_weapons: "2단계 무기",
   steel_armor: "강철 갑옷",
   tier2_skills: "2단계 스킬",
@@ -9863,7 +9862,7 @@ const Ys = {
   adv_upgrade: "고급 강화",
   abyss_armor: "심연 갑옷",
 };
-function Hn() {
+function emptyBonus() {
   return {
     critChance: 0,
     critDamage: 0,
@@ -9881,53 +9880,53 @@ function Hn() {
     specialCdr: 0,
   };
 }
-function Li(A, S) {
-  const T = Hn(),
-    C = ae[A];
+function weaponLevelBonus(A, S) {
+  const T = emptyBonus(),
+    C = WEAPON_BY_ID[A];
   if (!C) return T;
   for (const E of C.upgrade.perks) if (S >= E.level) for (const [R, h] of Object.entries(E.mods)) T[R] += h;
   return T;
 }
-function kn(A, S) {
-  const T = De.find((C) => C.id === S);
-  return Yi(T, A.training[S] ?? 0);
+function trainBonus(A, S) {
+  const T = TRAININGS.find((C) => C.id === S);
+  return trainValue(T, A.training[S] ?? 0);
 }
-function $n(A) {
+function activeSynergies(A) {
   const S = new Set(),
     T = A.weapons.filter(Boolean),
     C = A.skills.filter(Boolean);
-  for (const E of Qi)
+  for (const E of SYNERGIES)
     (E.weapon && !E.weapon.some((R) => T.includes(R))) ||
       (E.armor && !E.armor.includes(A.armor)) ||
       (E.skill && !E.skill.some((R) => C.includes(R))) ||
       S.add(E.id);
   return S;
 }
-function xe(A, S) {
+function computeStats(A, S) {
   const T = S ?? A.equip,
-    C = (p) => kn(A, p),
-    E = He[T.armor] ?? He.cloth,
+    C = (p) => trainBonus(A, p),
+    E = ARMOR_BY_ID[T.armor] ?? ARMOR_BY_ID.cloth,
     R = A.armors[E.id] ?? 0,
     h = E.passive.base + E.passive.perLevel * R,
     m = R >= 5,
     t = R >= 10;
-  let a = ue.maxHp + C("maxHp"),
+  let a = BASE_STATS.maxHp + C("maxHp"),
     v = E.hpMult ?? 1;
   (E.id === "chain" && m && (v += 0.08),
     E.id === "steel" && m && (v += 0.1),
     E.id === "guardian" && (v += h / 100),
     (a = Math.round(a * v)));
-  const o = ue.def + C("def") + E.def + E.defPerLevel * R,
-    n = Math.min(de.maxReduction, o / (o + de.defK)),
-    i = Math.min(de.maxResist, E.resist + E.resistPerLevel * R);
-  let e = ue.critChance + C("critChance");
+  const o = BASE_STATS.def + C("def") + E.def + E.defPerLevel * R,
+    n = Math.min(COMBAT.maxReduction, o / (o + COMBAT.defK)),
+    i = Math.min(COMBAT.maxResist, E.resist + E.resistPerLevel * R);
+  let e = BASE_STATS.critChance + C("critChance");
   E.id === "leather" && (e += h / 100);
-  let r = ue.skillPower + C("skillPower"),
+  let r = BASE_STATS.skillPower + C("skillPower"),
     l = 1;
   (E.id === "cloth" && ((l -= h / 100), t && (r += 0.12)),
     E.id === "mage" && ((r += h / 100), (l -= 0.1), t && (l -= 0.1)));
-  let s = Vt.dashCooldown * E.dashCdMult,
-    u = Vt.dashIframes;
+  let s = PHYS.dashCooldown * E.dashCdMult,
+    u = PHYS.dashIframes;
   E.id === "leather" && ((u += 0.08), m && (u += 0.1));
   let d = 1;
   (E.id === "chain" && t && (d += 0.06), E.id === "abyss" && (d += h / 100));
@@ -9937,17 +9936,17 @@ function xe(A, S) {
     E.id === "abyss" && (f -= 0.5),
     {
       maxHp: a,
-      atk: ue.atk + C("atk"),
+      atk: BASE_STATS.atk + C("atk"),
       def: o,
       defReduction: n,
       resist: i,
-      moveSpeed: ue.moveSpeed * E.moveMult * (1 + C("moveSpeed")),
-      attackSpeed: ue.attackSpeed * E.atkSpeedMult * (1 + C("attackSpeed")),
-      critChance: Math.min(de.critCap, e),
-      critDamage: ue.critDamage + C("critDamage"),
+      moveSpeed: BASE_STATS.moveSpeed * E.moveMult * (1 + C("moveSpeed")),
+      attackSpeed: BASE_STATS.attackSpeed * E.atkSpeedMult * (1 + C("attackSpeed")),
+      critChance: Math.min(COMBAT.critCap, e),
+      critDamage: BASE_STATS.critDamage + C("critDamage"),
       skillPower: r,
-      healEff: ue.healEff + C("healEff"),
-      goldGain: ue.goldGain + C("goldGain"),
+      healEff: BASE_STATS.healEff + C("healEff"),
+      goldGain: BASE_STATS.goldGain + C("goldGain"),
       dashCd: s,
       dashIframes: u,
       skillCdMult: Math.max(0.5, l),
@@ -9965,28 +9964,28 @@ function xe(A, S) {
       armorLevel: R,
       armorPerk5: m,
       armorPerk10: t,
-      synergies: $n(T),
+      synergies: activeSynergies(T),
       loadout: T,
     }
   );
 }
-function is(A, S, T) {
-  const C = ae[T],
+function weaponDamage(A, S, T) {
+  const C = WEAPON_BY_ID[T],
     E = S.weapons[T] ?? 0;
   let R = (A.atk + C.flat * (1 + 0.15 * E)) * (1 + C.upgrade.dmgPerLevel * E);
   return (C.kind === "magic" && (R *= 1 + 0.5 * (A.skillPower - 1)), R * A.dmgMult);
 }
-function Fi(A, S, T) {
+function skillLevelInfo(A, S, T) {
   const C = Math.max(1, S) - 1;
   return {
     level: Math.max(1, S),
-    power: A.power * (1 + li.power * C),
-    cooldown: A.cooldown * Math.max(0.55, 1 - li.cooldown * C) * (T ? T.skillCdMult : 1),
-    radius: A.radius * (1 + li.radius * C),
-    duration: A.duration * (1 + li.duration * C),
+    power: A.power * (1 + SKILL_UP.power * C),
+    cooldown: A.cooldown * Math.max(0.55, 1 - SKILL_UP.cooldown * C) * (T ? T.skillCdMult : 1),
+    radius: A.radius * (1 + SKILL_UP.radius * C),
+    duration: A.duration * (1 + SKILL_UP.duration * C),
   };
 }
-const ke = {
+const EVOLUTIONS = {
     sword: {
       weapon: "sword",
       name: "성검",
@@ -10068,7 +10067,7 @@ const ke = {
       desc: "받는 피해 -10%. 4번째 주먹마다 충격파 (공격력 150%)",
     },
   },
-  Kn = Object.values(ke).map((A) => ({
+  EVO_PERKS = Object.values(EVOLUTIONS).map((A) => ({
     id: `evo_${A.weapon}`,
     name: A.name,
     rarity: "legendary",
@@ -10083,7 +10082,7 @@ const ke = {
       (S.evo.push(`evo_${A.weapon}`), A.weapon === "gauntlet" && (S.dmgTakenMult *= 0.9));
     },
   })),
-  ss = {
+  SKILL_EVOS = {
     shockwave: { name: "대지의 메아리", desc: "충격파가 연달아 3번 퍼진다", color: 14729344 },
     fireburst: { name: "유성우", desc: "화염구 3개를 부채꼴로 던진다", color: 16738848 },
     shadowdash: {
@@ -10099,7 +10098,7 @@ const ke = {
     berserk: { name: "피의 광란", desc: "광전사 지속 중 흡혈 +8%, 이동 속도 +20%", color: 16724016 },
     vampstrike: { name: "사냥의 연쇄", desc: "흡혈의 일격으로 처치하면 재사용 대기시간 초기화", color: 13639760 },
   },
-  Zn = Object.entries(ss).map(([A, S]) => ({
+  SKILL_EVO_PERKS = Object.entries(SKILL_EVOS).map(([A, S]) => ({
     id: `sk_${A}`,
     name: S.name,
     rarity: "epic",
@@ -10113,8 +10112,8 @@ const ke = {
       T.evo.push(`sk_${A}`);
     },
   })),
-  mi = (A) => A.mods.infuse === "",
-  Jn = [
+  noInfuse = (A) => A.mods.infuse === "",
+  INFUSE_PERKS = [
     {
       id: "i_fire",
       name: "화염 부여",
@@ -10123,7 +10122,7 @@ const ke = {
       icon: "flame",
       color: 16736288,
       tag: "원소 부여",
-      req: mi,
+      req: noInfuse,
       desc: () => "무기 공격이 화염 속성이 되고 화상 확률 +10%. 원소 반응을 일으킨다",
       apply: (A) => {
         ((A.infuse = "fire"), (A.burn += 0.1));
@@ -10137,7 +10136,7 @@ const ke = {
       icon: "frost",
       color: 8444159,
       tag: "원소 부여",
-      req: mi,
+      req: noInfuse,
       desc: () => "무기 공격이 냉기 속성이 되고 둔화 확률 +12%. 원소 반응을 일으킨다",
       apply: (A) => {
         ((A.infuse = "ice"), (A.frost += 0.12));
@@ -10151,7 +10150,7 @@ const ke = {
       icon: "bolt",
       color: 16773216,
       tag: "원소 부여",
-      req: mi,
+      req: noInfuse,
       desc: () => "무기 공격이 번개 속성이 되고 연쇄 번개 확률 +6%. 원소 반응을 일으킨다",
       apply: (A) => {
         ((A.infuse = "lightning"), (A.chain += 0.06), (A.chainJumps = Math.max(A.chainJumps, 2)));
@@ -10165,7 +10164,7 @@ const ke = {
       icon: "poison",
       color: 10543168,
       tag: "원소 부여",
-      req: mi,
+      req: noInfuse,
       desc: () => "무기 공격이 독 속성이 되고 중독 확률 +15%. 원소 반응을 일으킨다",
       apply: (A) => {
         ((A.infuse = "poison"), (A.poison += 0.15));
@@ -10188,7 +10187,7 @@ const ke = {
   ],
   // 전투 대기 자세의 무기 각도 (hero.js 포즈 ready)
   READY = { sword: -0.55, greatsword: -1.0, dual: -0.35, spear: -0.2, bow: -0.15, staff: -1.05, hammer: -1.15, scythe: -1.25, crossbow: 0.05 },
-  Qn = {
+  WEAPON_HOLD = {
     sword: { a: 0.7 },
     greatsword: { a: -2.35, behind: !0, dx: -4, dy: -4 },
     dual: { a: 0.8 },
@@ -10200,28 +10199,28 @@ const ke = {
     crossbow: { a: 0.45 },
     gauntlet: { a: 0 },
   },
-  jn = {
+  WEAPON_STATUS = {
     dual: { type: "bleed", chance: 0, dur: 3, power: 0.3 },
     scythe: { type: "poison", chance: 0, dur: 3, power: 0.25 },
   };
-class qn {
+class WeaponSet {
   constructor(S) {
-    Z(this, "slot", 0);
-    Z(this, "ids", ["sword", null]);
-    Z(this, "combo", 0);
-    Z(this, "comboTimer", 0);
-    Z(this, "cd", 0);
-    Z(this, "cur", null);
-    Z(this, "sp", null);
-    Z(this, "specialCd", {});
-    Z(this, "ws");
-    Z(this, "ws2");
-    Z(this, "shots", 0);
-    Z(this, "def");
-    Z(this, "lvl", 0);
-    Z(this, "mods");
-    Z(this, "meleeSwings", 0);
-    Z(this, "evoSwings", 0);
+    defField(this, "slot", 0);
+    defField(this, "ids", ["sword", null]);
+    defField(this, "combo", 0);
+    defField(this, "comboTimer", 0);
+    defField(this, "cd", 0);
+    defField(this, "cur", null);
+    defField(this, "sp", null);
+    defField(this, "specialCd", {});
+    defField(this, "ws");
+    defField(this, "ws2");
+    defField(this, "shots", 0);
+    defField(this, "def");
+    defField(this, "lvl", 0);
+    defField(this, "mods");
+    defField(this, "meleeSwings", 0);
+    defField(this, "evoSwings", 0);
     this.p = S;
     const T = S.host.ph;
     ((this.ws = T.add.image(0, 0, "w_sword").setDepth(21)),
@@ -10243,15 +10242,15 @@ class qn {
   }
   load() {
     FG.HERO.wantFamily(this.p, this.id); // 이 무기 계열 그림을 나눠서 굽는다
-    ((this.def = ae[this.id]),
-      (this.lvl = it.data.weapons[this.id] ?? 0),
-      (this.mods = Li(this.id, this.lvl)),
+    ((this.def = WEAPON_BY_ID[this.id]),
+      (this.lvl = save.data.weapons[this.id] ?? 0),
+      (this.mods = weaponLevelBonus(this.id, this.lvl)),
       this.ws.setTexture(`w_${this.id}`));
-    const S = he[this.id] ?? [0.2, 0.5];
+    const S = WEAPON_GRIP[this.id] ?? [0.2, 0.5];
     (this.ws.setOrigin(S[0], S[1]),
       this.ws2
         .setTexture(this.id === "gauntlet" ? "w_gauntlet" : "w_dual")
-        .setOrigin(...(he[this.id === "gauntlet" ? "gauntlet" : "dual"] ?? [0.2, 0.5])),
+        .setOrigin(...(WEAPON_GRIP[this.id === "gauntlet" ? "gauntlet" : "dual"] ?? [0.2, 0.5])),
       this.ws2.setVisible(this.id === "dual" || this.id === "gauntlet"),
       (this.combo = 0),
       (this.cur = null));
@@ -10262,12 +10261,12 @@ class qn {
       this.sp ||
       ((this.slot = S),
       this.load(),
-      j.play("click"),
+      sound.play("click"),
       this.p.host.fx.burst("glow", this.p.cx, this.p.cy, 6, this.def.look.accent));
   }
   specialCooldownMax(S = this.id) {
-    const T = ae[S],
-      C = Li(S, it.data.weapons[S] ?? 0);
+    const T = WEAPON_BY_ID[S],
+      C = weaponLevelBonus(S, save.data.weapons[S] ?? 0);
     return T.special.cooldown * (1 - C.specialCdr) * Math.max(0.35, 1 - this.p.run.specialCdr);
   }
   evolved(S = this.id) {
@@ -10307,11 +10306,11 @@ class qn {
   }
   baseDamage() {
     const S = this.p;
-    let T = is(S.stats, it.data, this.id) * S.atkMult() * (1 + S.run.weaponDmgPct);
+    let T = weaponDamage(S.stats, save.data, this.id) * S.atkMult() * (1 + S.run.weaponDmgPct);
     return (this.evolved("sword") && (T *= 1.2), S.buffVal("hunter") && this.def.kind === "ranged" && (T *= 1.3), T);
   }
   status() {
-    const S = this.def.status ?? jn[this.id];
+    const S = this.def.status ?? WEAPON_STATUS[this.id];
     if (S) return { ...S, chance: Math.min(1, S.chance + this.mods.statusChance) };
   }
   hitParams(S, T, C, E = "weapon") {
@@ -10343,7 +10342,7 @@ class qn {
     for (const v of t.targets()) {
       if (v.dead || R.has(v) || a >= m) continue;
       const o = v.body;
-      ge(S, T, C, E, o.x - o.w / 2, o.y - o.h, o.w, o.h) &&
+      rectsOverlap(S, T, C, E, o.x - o.w / 2, o.y - o.h, o.w, o.h) &&
         (R.add(v), a++, t.hitTarget(v, { ...h, dir: o.x < this.p.cx ? -1 : 1 }));
     }
     return a;
@@ -10354,8 +10353,8 @@ class qn {
     for (const t of h.targets()) {
       if (t.dead || (E && E.has(t))) continue;
       const a = t.body,
-        v = Ut(S, a.x - a.w / 2, a.x + a.w / 2),
-        o = Ut(T, a.y - a.h, a.y);
+        v = clamp(S, a.x - a.w / 2, a.x + a.w / 2),
+        o = clamp(T, a.y - a.h, a.y);
       Math.hypot(v - S, o - T) <= C && (E == null || E.add(t), m++, h.hitTarget(t, { ...R, dir: a.x < S ? -1 : 1 }));
     }
     return m;
@@ -10402,12 +10401,12 @@ class qn {
         fxDone: !1,
         idx: this.combo,
         total: t,
-        a0: this.lastA ?? (Qn[this.id] ?? { a: 0 }).a, // 휘두름 앞 장의 시작 각도 = 바로 전까지 보이던 각도
+        a0: this.lastA ?? (WEAPON_HOLD[this.id] ?? { a: 0 }).a, // 휘두름 앞 장의 시작 각도 = 바로 전까지 보이던 각도
         vn: (this.vn = (this.vn ?? -1) + 1), // 공격 횟수: 한 타짜리 무기(활·석궁·지팡이)는 이걸로 그림 차례를 돈다
-        dashAtk: this.combo === 0 && T.body.onGround && (T.dashFollowT ?? 9) < Vt.dashTime + FG.HERO.DASH_ATK_WINDOW, // 대시 뒤 첫 타는 찌르기 자세
+        dashAtk: this.combo === 0 && T.body.onGround && (T.dashFollowT ?? 9) < PHYS.dashTime + FG.HERO.DASH_ATK_WINDOW, // 대시 뒤 첫 타는 찌르기 자세
       }),
       (this.cd = t),
-      (this.comboTimer = t + de.comboWindow),
+      (this.comboTimer = t + COMBAT.comboWindow),
       (this.combo = (this.combo + 1) % C.length),
       E.lunge && T.body.onGround && (T.body.vx = h * E.lunge),
       this.evolved())
@@ -10441,7 +10440,7 @@ class qn {
         const v = T.cx + h * 18;
         (T.host.fx.anim("ring", v, T.cy, { scale: 2, tint: 16769184, blend: !0 }),
           T.host.fx.shake(3),
-          j.play("thud"),
+          sound.play("thud"),
           this.hitRadius(v, T.cy, 52, null, {
             ...this.hitParams(1.5, { knockback: 300, stagger: 0.6, arc: "heavy" }, h, "weapon"),
             source: "aoe",
@@ -10474,7 +10473,7 @@ class qn {
     // 휘두름이 시작될 때 앞으로 내딛는다 (balance.js STEP: 한손 6 · 두손 9 · 찌르기 10 … px, 활은 물러나며 쏘기)
     if (C.t >= h && !C.stepped) {
       C.stepped = !0;
-      const v = FG.HERO.stepVel(this, C, Vt.decelGround), b = T.body, d = C.dir;
+      const v = FG.HERO.stepVel(this, C, PHYS.decelGround), b = T.body, d = C.dir;
       v && b.onGround && (b.vx = v > 0 ? d * Math.max(d * b.vx, v) : d * v);
     }
     if (E.projectile) {
@@ -10547,7 +10546,7 @@ class qn {
         {
           pierce: E !== T.projectile ? 99 : this.mods.pierce + (this.evolved("bow") ? 1 : 0),
           scale: E !== T.projectile ? 0.75 : void 0,
-          tint: this.evolved() ? ke[this.id].color : void 0,
+          tint: this.evolved() ? EVOLUTIONS[this.id].color : void 0,
           // 차크람: 끝까지 날아가거나 벽에 닿으면 손으로 돌아오며 다시 벤다 (설명 "갈 때 80%, 올 때 80%")
           onDone: E !== T.projectile
             ? (n) => {
@@ -10557,7 +10556,7 @@ class qn {
             : a
             ? (n) => {
                 (C.host.fx.anim("explode", n.x, n.y, { scale: 1.4, tint: 16756832 }),
-                  j.play("explosion", 0.5),
+                  sound.play("explosion", 0.5),
                   this.hitRadius(n.x, n.y, 40, null, { ...m, source: "aoe", noCrit: !0 }));
               }
             : void 0,
@@ -10644,7 +10643,7 @@ class qn {
     // 아이템마다 고유 특수 (forge/specials.js) — 있으면 그것만
     const SPS = SPX.get(this.def);
     if (SPS) {
-      this._spx ??= SPX.ctx(this, (n, v) => j.play(n, v), FG.origSpecialPower);
+      this._spx ??= SPX.ctx(this, (n, v) => sound.play(n, v), FG.origSpecialPower);
       this.sp = { ...R, kind: "spx", spec: SPS, dur: SPS.dur ?? 2 };
       SPS.start(this._spx, this.sp, S);
       return;
@@ -10654,7 +10653,7 @@ class qn {
         this.sp = { ...R, kind: "flurry", n: 5 + h, dur: (5 + h) * 0.08 + 0.12 };
         break;
       case "greatsword":
-        ((this.sp = { ...R, kind: "groundwave", dur: 0.55 }), j.play("swingHeavy"));
+        ((this.sp = { ...R, kind: "groundwave", dur: 0.55 }), sound.play("swingHeavy"));
         break;
       case "dual":
         this.sp = { ...R, kind: "dashes", n: 3 + h, dur: (3 + h) * 0.17 };
@@ -10677,12 +10676,12 @@ class qn {
             { pierce: this.mods.pierce, speedMul: 1.1 },
           );
         }
-        (j.play("bow"), (T.castT = 0.2), (this.sp = null));
+        (sound.play("bow"), (T.castT = 0.2), (this.sp = null));
         return;
       }
       case "staff": {
-        const m = Ut(S.aimX - T.cx, -230, 230),
-          t = Ut(S.aimY - T.cy, -160, 160);
+        const m = clamp(S.aimX - T.cx, -230, 230),
+          t = clamp(S.aimY - T.cy, -160, 160);
         this.sp = { ...R, kind: "blast", dur: 0.45, tx: T.cx + m, ty: T.cy + t };
         const a = 50 * (1 + this.mods.specialRadius),
           v = T.host.ph.add
@@ -10699,14 +10698,14 @@ class qn {
           repeat: 1,
           onComplete: () => v.destroy(),
         }),
-          j.play("magic"),
+          sound.play("magic"),
           (T.castT = 0.45));
         break;
       }
       case "hammer":
         ((this.sp = { ...R, kind: "slam", dur: 1.2, phase: T.body.onGround ? 0 : 1 }),
           T.body.onGround ? (T.body.vy = -430) : (T.body.vy = 300),
-          j.play("jump"));
+          sound.play("jump"));
         break;
       case "scythe":
         this.sp = { ...R, kind: "whirl", dur: 1.4 + h * 0.14 };
@@ -10726,14 +10725,14 @@ class qn {
                 ? (t) => {
                     (this.hitRadius(t.x, t.y, 48, null, { ...m, dmg: m.dmg * 0.6, source: "aoe" }),
                       T.host.fx.anim("explode", t.x, t.y, { scale: 2 }),
-                      j.play("explosion"));
+                      sound.play("explosion"));
                   }
                 : void 0,
           },
         ),
           (T.body.vx -= E * 200),
           T.host.fx.shake(3),
-          j.play("shoot"),
+          sound.play("shoot"),
           (T.castT = 0.25),
           (this.sp = null));
         return;
@@ -10800,7 +10799,7 @@ class qn {
               scale: 0.9,
               tint: 12638463,
             }),
-            j.play("swing"));
+            sound.play("swing"));
         }
         break;
       }
@@ -10822,7 +10821,7 @@ class qn {
             R.anim("fx_punch", E.cx + C.dir * (18 + Math.random() * 8), E.cy - 4 + (Math.random() - 0.5) * 12, {
               scale: 0.7,
             }),
-            j.play("punch")),
+            sound.play("punch")),
           C.i >= C.n && C.phase === 0 && C.t > 0.5)
         ) {
           C.phase = 1;
@@ -10837,7 +10836,7 @@ class qn {
             R.anim("ring", E.cx + C.dir * 20, E.cy, { scale: m / 26, tint: 16769184 }),
             R.anim("fx_punch", E.cx + C.dir * 20, E.cy, { scale: 2.2 }),
             R.shake(4),
-            j.play("thud"));
+            sound.play("thud"));
         }
         break;
       }
@@ -10847,7 +10846,7 @@ class qn {
           ((C.phase = 1),
           R.anim("fx_smash", E.cx + C.dir * 22, E.body.y - 12, { flip: C.dir < 0, scale: 1.4 }),
           R.shake(4),
-          j.play("thud"),
+          sound.play("thud"),
           R.burst("chunk", E.cx + C.dir * 22, E.body.y - 2, 12, 11049080),
           this.spawnWave(C.dir, h)),
           C.phase === 1 && C.t > 0.43 && ((C.phase = 2), this.spawnWave(C.dir, h * 0.8)));
@@ -10855,7 +10854,7 @@ class qn {
       }
       case "dashes": {
         const m = Math.floor(C.t / 0.17);
-        (m !== C.i && ((C.i = m), (C.hits = new Set()), j.play("dash")),
+        (m !== C.i && ((C.i = m), (C.hits = new Set()), sound.play("dash")),
           (E.iframes = Math.max(E.iframes, 0.1)),
           this.hitRect(
             E.cx - 16,
@@ -10888,7 +10887,7 @@ class qn {
                 tint: 16765088,
                 follow: void 0,
               }),
-              j.play("dash"))));
+              sound.play("dash"))));
         break;
       }
       case "blast": {
@@ -10908,7 +10907,7 @@ class qn {
             R.anim("ring", C.tx, C.ty, { scale: m / 24, tint: 16760960 }),
             R.burst("glow", C.tx, C.ty, 20, 16744512),
             R.shake(4),
-            j.play("explosion"));
+            sound.play("explosion"));
         }
         break;
       }
@@ -10925,7 +10924,7 @@ class qn {
             R.burst("chunk", E.cx, E.body.y - 2, 18, 11049080),
             R.shake(6),
             R.stop(0.08),
-            j.play("thud", 1.4),
+            sound.play("thud", 1.4),
             (C.dur = C.t + 0.15));
         }
         break;
@@ -10936,7 +10935,7 @@ class qn {
             ((C.timer = 0.13),
             this.hitRadius(E.cx, E.cy, 54, null, this.hitParams(h, { knockback: 80, stagger: 0.2 }, C.dir, "special")),
             R.anim("fx_spin", E.cx, E.cy, { scale: 1.5, tint: 13672703, flip: C.i++ % 2 === 0 }),
-            j.play("swing")));
+            sound.play("swing")));
         break;
       }
     }
@@ -11006,7 +11005,7 @@ class qn {
     }
     const T = S.facing,
       C = this.id,
-      E = Qn[C] ?? { a: 0 },
+      E = WEAPON_HOLD[C] ?? { a: 0 },
       R = Number(S.sprite.frame.name) || 0,
       HH = FG.HERO.HANDS,
       h = HH[R] ?? HH[0],
@@ -11036,26 +11035,26 @@ class qn {
       const c = d.step,
         p = c.windup,
         g = c.active,
-        y = Ut(d.t / Math.max(0.01, p), 0, 1),
-        x = Ut((d.t - p) / Math.max(0.01, g + 0.04), 0, 1);
+        y = clamp(d.t / Math.max(0.01, p), 0, 1),
+        x = clamp((d.t - p) / Math.max(0.01, g + 0.04), 0, 1);
       switch (((n = !1), (v = s), (o = u), c.arc)) {
         case "slash":
-          ((a = d.t < p ? ie(E.a, -2, y) : ie(-2, 1.3, Math.sqrt(x))),
-            d.idx % 2 && (a = d.t < p ? ie(E.a, 1.6, y) : ie(1.6, -1.4, Math.sqrt(x))));
+          ((a = d.t < p ? lerp(E.a, -2, y) : lerp(-2, 1.3, Math.sqrt(x))),
+            d.idx % 2 && (a = d.t < p ? lerp(E.a, 1.6, y) : lerp(1.6, -1.4, Math.sqrt(x))));
           break;
         case "heavy":
-          a = d.t < p ? ie(E.a, -2.6, y) : ie(-2.6, 1.3, Math.sqrt(x));
+          a = d.t < p ? lerp(E.a, -2.6, y) : lerp(-2.6, 1.3, Math.sqrt(x));
           break;
         case "smash":
-          ((a = d.t < p ? ie(-1.5, -3, y) : ie(-3, 1.45, x * x * 0.4 + x * 0.6)), (o = u - 2));
+          ((a = d.t < p ? lerp(-1.5, -3, y) : lerp(-3, 1.45, x * x * 0.4 + x * 0.6)), (o = u - 2));
           break;
         case "thrust":
-          ((a = d.idx === 2 ? (d.t < p ? -1.8 : ie(-1.8, 1, Math.sqrt(x))) : 0),
+          ((a = d.idx === 2 ? (d.t < p ? -1.8 : lerp(-1.8, 1, Math.sqrt(x))) : 0),
             (v = s + (d.t < p ? -5 * y : -5 + 16 * Math.sin(x * Math.PI))),
             (o = u + 1));
           break;
         case "spin":
-          a = d.t < p ? ie(E.a, -3, y) : -3 + x * Math.PI * 2;
+          a = d.t < p ? lerp(E.a, -3, y) : -3 + x * Math.PI * 2;
           break;
         case "twin": {
           const w = d.idx % 2 === 0,
@@ -11082,7 +11081,7 @@ class qn {
         }
         case "cast": {
           const w = T > 0 ? d.angle : Math.PI - d.angle;
-          a = d.t < p ? ie(-1.4, -2, y) : w;
+          a = d.t < p ? lerp(-1.4, -2, y) : w;
           break;
         }
       }
@@ -11130,7 +11129,7 @@ class qn {
     this.lastA = a;
     const f = (c) => (T > 0 ? c : Math.PI - c);
     if (this.evolved()) {
-      const c = ke[this.id].color;
+      const c = EVOLUTIONS[this.id].color;
       (this.ws.setTint(c), this.ws2.setTint(c));
     } else (this.ws.clearTint(), this.ws2.clearTint());
     if (
@@ -11159,19 +11158,19 @@ class qn {
     (this.ws.destroy(), this.ws2.destroy(), this.smearG?.destroy(), this.bowG?.destroy());
   }
 }
-class _n {
+class SkillSet {
   constructor(S) {
-    Z(this, "slots", [null, null, null, null]);
-    Z(this, "cds", [0, 0, 0, 0]);
-    Z(this, "maxCds", [1, 1, 1, 1]);
-    Z(this, "blades", []);
-    Z(this, "bladeT", 0);
-    Z(this, "bladeDmg", 0);
-    Z(this, "zones", []);
-    Z(this, "gfx");
-    Z(this, "boltT", 0);
-    Z(this, "dashSkill", null);
-    Z(this, "arcaneReady", [!1, !1, !1, !1]);
+    defField(this, "slots", [null, null, null, null]);
+    defField(this, "cds", [0, 0, 0, 0]);
+    defField(this, "maxCds", [1, 1, 1, 1]);
+    defField(this, "blades", []);
+    defField(this, "bladeT", 0);
+    defField(this, "bladeDmg", 0);
+    defField(this, "zones", []);
+    defField(this, "gfx");
+    defField(this, "boltT", 0);
+    defField(this, "dashSkill", null);
+    defField(this, "arcaneReady", [!1, !1, !1, !1]);
     ((this.p = S), (this.gfx = S.host.ph.add.graphics().setDepth(45)), this.refresh());
   }
   refresh() {
@@ -11184,18 +11183,18 @@ class _n {
     }
   }
   nums(S) {
-    const T = Fi(ve[S], it.data.skills[S] ?? 1, this.p.stats);
+    const T = skillLevelInfo(SKILL_BY_ID[S], save.data.skills[S] ?? 1, this.p.stats);
     return { ...T, cooldown: T.cooldown * Math.max(0.4, 1 - this.p.run.skillCdr) };
   }
   level(S) {
-    return it.data.skills[S] ?? 1;
+    return save.data.skills[S] ?? 1;
   }
   dmg(S) {
     const T = this.p.stats;
     return T.atk * S.power * T.skillPower * this.p.atkMult() * T.dmgMult * (1 + this.p.run.skillDmgPct);
   }
   params(S, T, C = {}) {
-    const E = ve[S];
+    const E = SKILL_BY_ID[S];
     return {
       dmg: T,
       element: E.element,
@@ -11214,8 +11213,8 @@ class _n {
     for (const m of this.p.host.targets()) {
       if (m.dead || (R != null && R.has(m))) continue;
       const t = m.body,
-        a = Ut(S, t.x - t.w / 2, t.x + t.w / 2),
-        v = Ut(T, t.y - t.h, t.y);
+        a = clamp(S, t.x - t.w / 2, t.x + t.w / 2),
+        v = clamp(T, t.y - t.h, t.y);
       Math.hypot(a - S, v - T) <= C &&
         (R == null || R.add(m), h++, this.p.host.hitTarget(m, { ...E, dir: t.x < S ? -1 : 1 }));
     }
@@ -11265,9 +11264,9 @@ class _n {
         if ((s(), i))
           for (const u of [200, 400])
             R.ph.time.delayedCall(u, () => {
-              E.dead || (s(), h.shake(2), j.play("thud", 0.8));
+              E.dead || (s(), h.shake(2), sound.play("thud", 0.8));
             });
-        (h.anim("fx_smash", E.cx, E.body.y - 12, { scale: 1.2 }), h.shake(3), j.play("thud"));
+        (h.anim("fx_smash", E.cx, E.body.y - 12, { scale: 1.2 }), h.shake(3), sound.play("thud"));
         break;
       }
       case "fireburst": {
@@ -11282,7 +11281,7 @@ class _n {
             { hit: e },
             { scale: 1.4, onDone: t ? (l) => this.addZone(l.x, l.y, m.radius * 0.8, 3, this.dmg(m) * 0.15) : void 0 },
           );
-        j.play("magic");
+        sound.play("magic");
         break;
       }
       case "shadowdash": {
@@ -11291,7 +11290,7 @@ class _n {
           (E.body.vy = 0),
           E.weapons.interrupt(),
           h.burst("glow", E.cx, E.cy, 10, 9064656),
-          j.play("dash"),
+          sound.play("dash"),
           t && E.buff("crit", 1.5 + 0.22, 0.3, "crit", "그림자의 칼날"),
           a.has("nightblade") && (E.weapons.specialCd.dual = 0));
         break;
@@ -11306,7 +11305,7 @@ class _n {
           for (const l of r) l.statuses.apply({ type: "freeze", chance: 1, dur: i ? 1.5 : 1 }, 0);
         (h.anim("iceburst", E.cx, E.cy, { scale: m.radius / 40 }),
           h.burst("glow", E.cx, E.cy, 20, 10545407),
-          j.play("ice"),
+          sound.play("ice"),
           h.shake(2));
         break;
       }
@@ -11319,7 +11318,7 @@ class _n {
           i && (E.buff("regen", 5, 0.03, "regen", "생명의 샘"), E.buff("dmgReduce", 5, 0.3, "shield", "생명의 샘")),
           h.burst("rise", E.cx, E.cy, 24, 8454016),
           h.anim("ring", E.cx, E.cy, { scale: 0.8, tint: 8454016 }),
-          j.play("heal"));
+          sound.play("heal"));
         break;
       }
       case "lightning": {
@@ -11350,7 +11349,7 @@ class _n {
         }
         (l.length === 1 && l.push({ x: E.cx + o * 60, y: E.cy - 10 }),
           this.drawBolt(l),
-          j.play("lightning"),
+          sound.play("lightning"),
           h.shake(2));
         break;
       }
@@ -11363,7 +11362,7 @@ class _n {
             a: (r / e) * Math.PI * 2,
             hitCd: new Map(),
           });
-        ((this.bladeT = m.duration * (i ? 1.5 : 1)), (this.bladeDmg = this.dmg(m)), j.play("buff"));
+        ((this.bladeT = m.duration * (i ? 1.5 : 1)), (this.bladeDmg = this.dmg(m)), sound.play("buff"));
         break;
       }
       case "fissure": {
@@ -11379,7 +11378,7 @@ class _n {
           u = new Set();
         i &&
           R.ph.time.delayedCall(420, () => {
-            E.dead || !E.sprite.active || ((s = 0), (u = new Set()), d(), h.shake(3), j.play("thud"));
+            E.dead || !E.sprite.active || ((s = 0), (u = new Set()), d(), h.shake(3), sound.play("thud"));
           });
         const d = () => {
           if (E.dead || !E.sprite.active) return;
@@ -11400,7 +11399,7 @@ class _n {
                 (u.add(p), R.hitTarget(p, { ...r, dir: o })));
           (s++, 20 + s * 22 < l && R.ph.time.delayedCall(45, d));
         };
-        (d(), j.play("thud"), h.shake(3));
+        (d(), sound.play("thud"), h.shake(3));
         break;
       }
       case "berserk": {
@@ -11411,7 +11410,7 @@ class _n {
             E.buff("speed", m.duration, 0.2, "speed", "피의 광란")),
           h.burst("glow", E.cx, E.cy, 20, 16724016),
           h.anim("ring", E.cx, E.cy, { scale: 1, tint: 16728128 }),
-          j.play("buff"),
+          sound.play("buff"),
           h.shake(2));
         break;
       }
@@ -11437,7 +11436,7 @@ class _n {
         } else
           (this.hitRadius(E.cx + o * 24, E.cy, 26, this.params(C, this.dmg(m))),
             h.anim("fx_heavy", E.cx + o * 20, E.cy, { flip: o < 0, tint: 16728160 }));
-        ((E.iframes = Math.max(E.iframes, 0.25)), h.burst("glow", E.cx, E.cy, 10, 13639760), j.play("crit"));
+        ((E.iframes = Math.max(E.iframes, 0.25)), h.burst("glow", E.cx, E.cy, 10, 13639760), sound.play("crit"));
         break;
       }
     }
@@ -11522,7 +11521,7 @@ class _n {
           E.boom &&
             (C.fx.anim("explode", T.cx, T.cy, { scale: 2, tint: 10510591, blend: !0 }),
             C.fx.shake(3),
-            j.play("explosion", 0.8),
+            sound.play("explosion", 0.8),
             this.hitRadius(T.cx, T.cy, 50, this.params("shadowdash", E.dmg * 1.5, { knock: 240, source: "aoe" })))));
     }
     if (this.bladeT > 0) {
@@ -11589,7 +11588,7 @@ class _n {
     (this.clearEffects(), this.gfx.destroy());
   }
 }
-const tr = () => ({
+const emptyBuildStats = () => ({
   atkPct: 0,
   weaponDmgPct: 0,
   atkSpdPct: 0,
@@ -11638,52 +11637,52 @@ const tr = () => ({
   reactPct: 0,
   lethalUsed: !1,
 });
-class Ws {
+class Player {
   constructor(S, T, C, E) {
-    Z(this, "body");
-    Z(this, "sprite");
-    Z(this, "shadow");
-    Z(this, "hp");
-    Z(this, "facing", 1);
-    Z(this, "dead", !1);
-    Z(this, "iframes", 0);
-    Z(this, "hurtT", 0);
-    Z(this, "coyote", 0);
-    Z(this, "jumpBuf", 0);
-    Z(this, "jumpCutDone", !1);
-    Z(this, "dashT", 0);
-    Z(this, "dashCd", 0);
-    Z(this, "dashDir", 1);
-    Z(this, "dashFollowT", 0);
-    Z(this, "castT", 0);
-    Z(this, "stunT", 0);
-    Z(this, "statuses", new ai());
-    Z(this, "buffs", new Map());
-    Z(this, "run", tr());
-    Z(this, "weapons");
-    Z(this, "skills");
-    Z(this, "surface", { ice: !1, quicksand: !1 });
-    Z(this, "afterimages", []);
-    Z(this, "aiT", 0);
-    Z(this, "wasGround", !1);
-    Z(this, "stepT", 0);
-    Z(this, "idleT", 0);
-    Z(this, "regenAcc", 0);
-    Z(this, "lastHitT", 0);
-    Z(this, "airJumps", 1);
-    Z(this, "frenzyStacks", 0);
-    Z(this, "frenzyT", 0);
+    defField(this, "body");
+    defField(this, "sprite");
+    defField(this, "shadow");
+    defField(this, "hp");
+    defField(this, "facing", 1);
+    defField(this, "dead", !1);
+    defField(this, "iframes", 0);
+    defField(this, "hurtT", 0);
+    defField(this, "coyote", 0);
+    defField(this, "jumpBuf", 0);
+    defField(this, "jumpCutDone", !1);
+    defField(this, "dashT", 0);
+    defField(this, "dashCd", 0);
+    defField(this, "dashDir", 1);
+    defField(this, "dashFollowT", 0);
+    defField(this, "castT", 0);
+    defField(this, "stunT", 0);
+    defField(this, "statuses", new StatusEffects());
+    defField(this, "buffs", new Map());
+    defField(this, "run", emptyBuildStats());
+    defField(this, "weapons");
+    defField(this, "skills");
+    defField(this, "surface", { ice: !1, quicksand: !1 });
+    defField(this, "afterimages", []);
+    defField(this, "aiT", 0);
+    defField(this, "wasGround", !1);
+    defField(this, "stepT", 0);
+    defField(this, "idleT", 0);
+    defField(this, "regenAcc", 0);
+    defField(this, "lastHitT", 0);
+    defField(this, "airJumps", 1);
+    defField(this, "frenzyStacks", 0);
+    defField(this, "frenzyT", 0);
     ((this.host = S), (this.stats = T));
     const R = S.ph;
-    ((this.body = Je(C, E, Vt.bodyW, Vt.bodyH)),
+    ((this.body = makeBody(C, E, PHYS.bodyW, PHYS.bodyH)),
       (this.shadow = R.add.image(C, E, "shadow").setDepth(19).setAlpha(0.6).setScale(0.6, 1)),
       FG.HERO.ensureHero(R, FG.HERO_R(), T.armorId, T.armorLevel ?? 0),
       (this.sprite = R.add.sprite(C, E, `hero_${T.armorId}_body`, 0).setOrigin(0.5, 1).setDepth(20)),
       (this.hanim = new FG.HERO.HeroAnim()),
       FG.HERO.attachLayers(R, this),
       (this.hp = this.maxHp),
-      (this.weapons = new qn(this)),
-      (this.skills = new _n(this)));
+      (this.weapons = new WeaponSet(this)),
+      (this.skills = new SkillSet(this)));
     for (let h = 0; h < 6; h++)
       this.afterimages.push(R.add.image(0, 0, `hero_${T.armorId}_full`, FG.HERO.AFTER_FRAME).setOrigin(0.5, 1).setDepth(19).setVisible(!1));
   }
@@ -11730,7 +11729,7 @@ class Ws {
     const T = this.stats.berserkMax + this.run.rageMax;
     if (T > 0) {
       const C = 1 - this.hp / this.maxHp;
-      S += T * Ut(C / 0.8, 0, 1);
+      S += T * clamp(C / 0.8, 0, 1);
     }
     return S;
   }
@@ -11745,7 +11744,7 @@ class Ws {
   }
   critChance(S = 0) {
     let T = this.stats.critChance + this.run.critAdd + this.buffVal("crit") + S;
-    return Math.min(de.critCap, T);
+    return Math.min(COMBAT.critCap, T);
   }
   moveSpeed() {
     let S = this.stats.moveSpeed * (1 + this.buffVal("speed") + this.run.moveSpdPct);
@@ -11814,7 +11813,7 @@ class Ws {
         this.host.fx.text(this.cx, this.body.y - 40, "부활!", "#ffd84a"),
         this.host.fx.burst("rise", this.cx, this.cy, 30, 16765024),
         this.host.fx.anim("ring", this.cx, this.cy, { scale: 2, tint: 16765024 }),
-        j.play("levelup"));
+        sound.play("levelup"));
       return;
     }
     if (this.hp <= 0 && T.armorId === "berserker" && T.armorPerk10 && !this.run.lethalUsed) {
@@ -11828,10 +11827,10 @@ class Ws {
       ((this.hp = 0), this.die());
       return;
     }
-    this.iframes = Vt.hurtIframes;
+    this.iframes = PHYS.hurtIframes;
     const E = 1 - T.knockbackResist;
     ((!T.staggerImmune || S.dmg > this.maxHp * 0.2) && !FG.perkSteady(this) &&
-      ((this.body.vx = S.dir * Vt.hurtKnock * E * (S.knock > 0 ? 1 : 0.4)),
+      ((this.body.vx = S.dir * PHYS.hurtKnock * E * (S.knock > 0 ? 1 : 0.4)),
       (this.body.vy = -170 * Math.max(0.3, E)),
       (this.hurtT = 0.22 * Math.max(0.3, E)),
       // 주인공 피격 동작: 세기(최대 체력 10% 이상 = 크게) · 방향(밀린 쪽이 보는 쪽이면 뒤에서 맞음)
@@ -11850,7 +11849,7 @@ class Ws {
       this.weapons.hide(),
       this.skills.clearEffects(),
       FG.SND.heroDie(),
-      j.play("death"),
+      sound.play("death"),
       this.hanim.set("death", !0));
   }
   update(S, T) {
@@ -11876,8 +11875,8 @@ class Ws {
       }),
       this.dead)
     ) {
-      ((C.vy = Math.min(Vt.maxFall, C.vy + Vt.gravity * S)),
-        (C.vx = Xt(C.vx, 0, 600 * S)),
+      ((C.vy = Math.min(PHYS.maxFall, C.vy + PHYS.gravity * S)),
+        (C.vx = approach(C.vx, 0, 600 * S)),
         this.host.collider.move(C, S),
         this.syncSprite());
       return;
@@ -11887,9 +11886,9 @@ class Ws {
     let h = 0;
     if (
       (R && (T.left && (h -= 1), T.right && (h += 1)),
-      T.jump ? (this.jumpBuf = Vt.jumpBuffer) : (this.jumpBuf = Math.max(0, this.jumpBuf - S)),
+      T.jump ? (this.jumpBuf = PHYS.jumpBuffer) : (this.jumpBuf = Math.max(0, this.jumpBuf - S)),
       C.onGround
-        ? ((this.coyote = Vt.coyote), (this.airJumps = 1 + this.run.extraJumps))
+        ? ((this.coyote = PHYS.coyote), (this.airJumps = 1 + this.run.extraJumps))
         : (this.coyote = Math.max(0, this.coyote - S)),
       // 대시는 앞당김·뒤는 언제든 끊지만 판정 중에는 못 끊는다: 그때 누른 대시는 받아 두었다가 판정이 끝나면 나간다
       (T.dash && this.weapons.inActive() && (this.dashBuf = 0.15), (this.dashBuf = Math.max(0, (this.dashBuf ?? 0) - S))),
@@ -11900,7 +11899,7 @@ class Ws {
         this.hurtT <= 0 &&
         !this.weapons.locksMovement() &&
         ((this.dashBuf = 0), !0) &&
-        ((this.dashT = Vt.dashTime),
+        ((this.dashT = PHYS.dashTime),
         (this.dashDir = h !== 0 ? h : this.facing),
         (this.facing = this.dashDir),
         (this.dashCd = this.stats.dashCd * Math.max(0.35, 1 - this.run.dashCdr)),
@@ -11908,7 +11907,7 @@ class Ws {
         (t = (m = this.host).onPlayerDash) == null || t.call(m),
         (this.dashFollowT = 0),
         this.weapons.interrupt(),
-        j.play("dash"),
+        sound.play("dash"),
         this.host.fx.burst("dust", C.x, C.y, 4, 14209216),
         this.stats.armorId === "leather" &&
           this.stats.armorPerk10 &&
@@ -11917,7 +11916,7 @@ class Ws {
       this.dashT > 0)
     )
       ((this.dashT -= S),
-        (C.vx = this.dashDir * Vt.dashSpeed),
+        (C.vx = this.dashDir * PHYS.dashSpeed),
         (C.vy = 0),
         (this.aiT -= S),
         this.aiT <= 0 && ((this.aiT = 0.03), this.spawnAfterimage()),
@@ -11926,11 +11925,11 @@ class Ws {
       const a = this.moveSpeed() * this.weapons.moveMult(),
         v = (this.surface.ice || C.groundSpec === 4) && C.onGround;
       if (h !== 0) {
-        const o = C.onGround ? (v ? 320 : Vt.accelGround) : Vt.accelAir;
-        ((C.vx = Xt(C.vx, h * a, o * S)), this.weapons.attacking() || (this.facing = h));
+        const o = C.onGround ? (v ? 320 : PHYS.accelGround) : PHYS.accelAir;
+        ((C.vx = approach(C.vx, h * a, o * S)), this.weapons.attacking() || (this.facing = h));
       } else if (this.hurtT <= 0) {
-        const o = C.onGround ? (v ? 120 : Vt.decelGround) : Vt.decelAir;
-        C.vx = Xt(C.vx, 0, o * S);
+        const o = C.onGround ? (v ? 120 : PHYS.decelGround) : PHYS.decelAir;
+        C.vx = approach(C.vx, 0, o * S);
       }
       (R && this.jumpBuf > 0 && (C.onGround || this.coyote > 0)
         ? T.down && C.onGround && (C.groundCode === 2 || C.groundCode === 3 || C.groundCode === 20)
@@ -11939,7 +11938,7 @@ class Ws {
             (this.jumpBuf = 0),
             (this.coyote = 0),
             (this.jumpCutDone = !1),
-            j.play("jump"),
+            sound.play("jump"),
             this.host.fx.burst("dust", C.x, C.y, 3, 14209216))
         : R &&
           T.jump &&
@@ -11950,12 +11949,12 @@ class Ws {
           (C.vy = -500 * 0.88),
           (this.jumpBuf = 0),
           (this.jumpCutDone = !1),
-          j.play("jump", 1.25),
+          sound.play("jump", 1.25),
           this.host.fx.anim("ring", C.x, C.y - 2, { scale: 0.7, scaleY: 0.3, tint: 13691135 }),
           this.host.fx.burst("glow", C.x, C.y, 5, 13691135)),
         // 점프는 누르는 길이와 상관없이 항상 최대 높이 (키를 일찍 떼도 끊지 않는다)
 
-        (C.vy = Math.min(Vt.maxFall, C.vy + Vt.gravity * S * (C.vy > 0 ? 1.15 : 1))));
+        (C.vy = Math.min(PHYS.maxFall, C.vy + PHYS.gravity * S * (C.vy > 0 ? 1.15 : 1))));
       // 물: 천천히 가라앉고, 점프 키로 헤엄쳐 오른다 (걷는 속도도 느리다)
       if (C.inWater) {
         C.vy > 90 && (C.vy = 90);
@@ -12018,16 +12017,16 @@ class Ws {
     for (const S of this.afterimages) S.destroy();
   }
 }
-class Hs {
+class Fx {
   constructor(S) {
-    Z(this, "nums", []);
-    Z(this, "sprites", []);
-    Z(this, "emitters", {});
-    Z(this, "hitstop", 0);
+    defField(this, "nums", []);
+    defField(this, "sprites", []);
+    defField(this, "emitters", {});
+    defField(this, "hitstop", 0);
     this.scene = S;
     for (let C = 0; C < 48; C++) {
       const E = S.add
-        .text(0, 0, "", { fontFamily: ei, fontSize: "12px", color: "#ffffff", stroke: "#140e18", strokeThickness: 3 })
+        .text(0, 0, "", { fontFamily: FONT_BODY, fontSize: "12px", color: "#ffffff", stroke: "#140e18", strokeThickness: 3 })
         .setOrigin(0.5)
         .setDepth(60)
         .setVisible(!1);
@@ -12091,7 +12090,7 @@ class Hs {
       }));
   }
   number(S, T, C, E = "#ffffff", R = !1) {
-    if (!it.data.settings.damageNumbers && E !== "#ffd84a" && E !== "#7be36a") return;
+    if (!save.data.settings.damageNumbers && E !== "#ffd84a" && E !== "#7be36a") return;
     let h = this.nums.find((m) => !m.active);
     (h || (h = this.nums.reduce((m, t) => (m.life < t.life ? m : t))),
       (h.active = !0),
@@ -12104,7 +12103,7 @@ class Hs {
         .setPosition(S + (Math.random() - 0.5) * 8, T)
         .setVisible(!0)
         .setAlpha(1)
-        .setFontFamily(R ? ei : ii)
+        .setFontFamily(R ? FONT_BODY : FONT_SMALL)
         .setFontSize(R ? 14 : 11)
         .setScale(R ? 1.3 : 1));
   }
@@ -12120,7 +12119,7 @@ class Hs {
         .setPosition(S, T)
         .setVisible(!0)
         .setAlpha(1)
-        .setFontFamily(ei)
+        .setFontFamily(FONT_BODY)
         .setFontSize(12)
         .setScale(1));
   }
@@ -12142,7 +12141,7 @@ class Hs {
         .setDepth(E.depth ?? 40)
         .setAlpha(E.alpha ?? 1)
         .setOrigin(E.originX ?? 0.5, 0.5)
-        .setBlendMode(E.blend ? zt.BlendModes.ADD : zt.BlendModes.NORMAL),
+        .setBlendMode(E.blend ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL),
       E.tint !== void 0 ? h.setTint(E.tint) : h.clearTint(),
       h.play(S, !0),
       // ② 2-9: 옛 고리 · 터짐은 도트판으로 그리고 이 그림은 숨긴 채 끝까지 돌린다 (풀 자리 반납은 그대로)
@@ -12175,15 +12174,15 @@ class Hs {
       }, this);
   }
   shake(S, T = 120) {
-    it.data.settings.shake && this.scene.cameras.main.shake(T, S * 0.0025, !1);
+    save.data.settings.shake && this.scene.cameras.main.shake(T, S * 0.0025, !1);
   }
   stop(S) {
     this.hitstop = Math.max(this.hitstop, S);
   }
 }
-class ks {
+class Projectiles {
   constructor(S) {
-    Z(this, "list", []);
+    defField(this, "list", []);
     this.host = S;
   }
   get() {
@@ -12361,7 +12360,7 @@ class ks {
             if (h.dead || E.hitSet.has(h)) continue;
             const m = h.body,
               t = E.ground ? E.y - 28 : E.y - R;
-            if (ge(E.x - R, t, R * 2, E.ground ? 28 : R * 2, m.x - m.w / 2, m.y - m.h, m.w, m.h)) {
+            if (rectsOverlap(E.x - R, t, R * 2, E.ground ? 28 : R * 2, m.x - m.w / 2, m.y - m.h, m.w, m.h)) {
               if (E.aoe > 0 && E.pierce <= 0) {
                 this.kill(E);
                 break;
@@ -12377,7 +12376,7 @@ class ks {
           const R = C.body;
           if (
             !C.dead &&
-            ge(E.x - E.radius, E.y - E.radius, E.radius * 2, E.radius * 2, R.x - R.w / 2, R.y - R.h, R.w, R.h) &&
+            rectsOverlap(E.x - E.radius, E.y - E.radius, E.radius * 2, E.radius * 2, R.x - R.w / 2, R.y - R.h, R.w, R.h) &&
             C.iframes <= 0
           ) {
             if (E.aoe > 0) {
@@ -12403,7 +12402,7 @@ class ks {
     for (const S of this.list) S.active && ((S.aoe = 0), (S.onDone = void 0), this.kill(S));
   }
 }
-const Hi = () => ({
+const emptyInput = () => ({
     left: !1,
     right: !1,
     down: !1,
@@ -12419,75 +12418,75 @@ const Hi = () => ({
     aimX: 0,
     aimY: 0,
   }),
-  Ts = (A) => `${Math.round(A * 100)}%`,
-  qe = (A) => (A ? "켜짐" : "꺼짐"),
-  Ss = (A) => (A >= 1 ? 0 : Math.round((A + 0.25) * 100) / 100);
-function $s(A) {
-  const S = it.data.settings;
+  fmtVol = (A) => `${Math.round(A * 100)}%`,
+  onOff = (A) => (A ? "켜짐" : "꺼짐"),
+  nextVol = (A) => (A >= 1 ? 0 : Math.round((A + 0.25) * 100) / 100);
+function settingsRows(A) {
+  const S = save.data.settings;
   let T = A.scale.isFullscreen;
   return [
     {
-      label: () => `배경음: ${Ts(S.music)}`,
+      label: () => `배경음: ${fmtVol(S.music)}`,
       apply: () => {
-        ((S.music = Ss(S.music)), j.setVolumes(S.music, S.sfx, S.amb ?? 0.7), it.touch());
+        ((S.music = nextVol(S.music)), sound.setVolumes(S.music, S.sfx, S.amb ?? 0.7), save.touch());
       },
     },
     {
-      label: () => `효과음: ${Ts(S.sfx)}`,
+      label: () => `효과음: ${fmtVol(S.sfx)}`,
       apply: () => {
-        ((S.sfx = Ss(S.sfx)), j.setVolumes(S.music, S.sfx, S.amb ?? 0.7), it.touch(), j.play("coin"));
+        ((S.sfx = nextVol(S.sfx)), sound.setVolumes(S.music, S.sfx, S.amb ?? 0.7), save.touch(), sound.play("coin"));
       },
     },
     {
-      label: () => `환경음: ${Ts(S.amb ?? 0.7)}`,
+      label: () => `환경음: ${fmtVol(S.amb ?? 0.7)}`,
       apply: () => {
-        ((S.amb = Ss(S.amb ?? 0.7)), j.setVolumes(S.music, S.sfx, S.amb), it.touch());
+        ((S.amb = nextVol(S.amb ?? 0.7)), sound.setVolumes(S.music, S.sfx, S.amb), save.touch());
       },
     },
     {
-      label: () => `화면 흔들림: ${qe(S.shake)}`,
+      label: () => `화면 흔들림: ${onOff(S.shake)}`,
       apply: () => {
-        ((S.shake = !S.shake), it.touch());
+        ((S.shake = !S.shake), save.touch());
       },
     },
     {
-      label: () => `피해 숫자: ${qe(S.damageNumbers)}`,
+      label: () => `피해 숫자: ${onOff(S.damageNumbers)}`,
       apply: () => {
-        ((S.damageNumbers = !S.damageNumbers), it.touch());
+        ((S.damageNumbers = !S.damageNumbers), save.touch());
       },
     },
     {
-      label: () => `적 체력 바: ${qe(S.enemyHpBars)}`,
+      label: () => `적 체력 바: ${onOff(S.enemyHpBars)}`,
       apply: () => {
-        ((S.enemyHpBars = !S.enemyHpBars), it.touch());
+        ((S.enemyHpBars = !S.enemyHpBars), save.touch());
       },
     },
     {
-      label: () => `화면 가리는 앞 배경: ${qe(S.foreground)}`,
+      label: () => `화면 가리는 앞 배경: ${onOff(S.foreground)}`,
       apply: () => {
-        ((S.foreground = !S.foreground), it.touch());
+        ((S.foreground = !S.foreground), save.touch());
       },
     },
     {
-      label: () => `살아 있는 풀 · 흔들림: ${qe(S.react !== !1)}`,
+      label: () => `살아 있는 풀 · 흔들림: ${onOff(S.react !== !1)}`,
       apply: () => {
-        ((S.react = S.react === !1), it.touch());
+        ((S.react = S.react === !1), save.touch());
       },
     },
     {
-      label: () => `빛 그림자: ${qe(S.shadows !== !1)}`,
+      label: () => `빛 그림자: ${onOff(S.shadows !== !1)}`,
       apply: () => {
-        ((S.shadows = S.shadows === !1), it.touch());
+        ((S.shadows = S.shadows === !1), save.touch());
       },
     },
     {
-      label: () => `창 전환 시 자동 일시정지: ${qe(S.autoPause)}`,
+      label: () => `창 전환 시 자동 일시정지: ${onOff(S.autoPause)}`,
       apply: () => {
-        ((S.autoPause = !S.autoPause), it.touch());
+        ((S.autoPause = !S.autoPause), save.touch());
       },
     },
     {
-      label: () => `전체 화면: ${qe(T)}`,
+      label: () => `전체 화면: ${onOff(T)}`,
       apply: () => {
         try {
           (A.scale.toggleFullscreen(), (T = !T));
@@ -12496,16 +12495,16 @@ function $s(A) {
     },
   ];
 }
-const Oi = [
+const CONTROLS_HELP = [
     "키보드: A/D 이동 · Space 점프(2단 가능) · S+Space 발판 내려가기 · Shift 대시",
     "좌클릭 공격 · 우클릭 특수 · Q/E/R/F 스킬 · 1/2 무기 · E 상호작용 · Esc 메뉴",
   ],
-  ki = { common: "#d8d0c0", rare: "#6ab8ff", epic: "#c58aff", legendary: "#ffa040" },
-  Ks = { common: "일반", rare: "희귀", epic: "영웅", legendary: "전설" },
-  er = (A) => A.weaponKinds.includes("melee"),
-  ir = (A) => A.weaponKinds.some((S) => S === "ranged" || S === "magic"),
-  Xi = (A) => A.skills.length > 0,
-  sr = [
+  RARITY4_COL = { common: "#d8d0c0", rare: "#6ab8ff", epic: "#c58aff", legendary: "#ffa040" },
+  RARITY4_NAME = { common: "일반", rare: "희귀", epic: "영웅", legendary: "전설" },
+  isMeleeBuild = (A) => A.weaponKinds.includes("melee"),
+  isRangedBuild = (A) => A.weaponKinds.some((S) => S === "ranged" || S === "magic"),
+  hasSkills = (A) => A.skills.length > 0,
+  BASE_PERKS = [
     {
       id: "b_atk",
       name: "예리한 칼날",
@@ -12585,7 +12584,7 @@ const Oi = [
       max: 5,
       icon: "book",
       color: 8429823,
-      req: Xi,
+      req: hasSkills,
       desc: () => "스킬 재사용 대기시간 -7%",
       apply: (A) => {
         A.skillCdr += 0.07;
@@ -12598,7 +12597,7 @@ const Oi = [
       max: 6,
       icon: "star",
       color: 10518783,
-      req: Xi,
+      req: hasSkills,
       desc: () => "스킬 피해 +15%",
       apply: (A) => {
         A.skillDmgPct += 0.15;
@@ -12875,7 +12874,7 @@ const Oi = [
       max: 2,
       icon: "wave",
       color: 12640511,
-      req: er,
+      req: isMeleeBuild,
       desc: (A) => `근접 공격 ${A === 1 ? 4 : 3}번마다 관통하는 검기 발사`,
       apply: (A, S) => {
         A.waveEvery = S === 1 ? 4 : 3;
@@ -12888,7 +12887,7 @@ const Oi = [
       max: 3,
       icon: "star",
       color: 16769184,
-      req: ir,
+      req: isRangedBuild,
       desc: () => "원거리·마법 기본 공격이 25% 확률로 투사체 2개 추가",
       apply: (A) => {
         A.multishot += 0.25;
@@ -12925,7 +12924,7 @@ const Oi = [
       max: 1,
       icon: "clock",
       color: 12624127,
-      req: Xi,
+      req: hasSkills,
       desc: () => "스킬을 쓰면 다른 스킬의 재사용 대기시간 -1.5초",
       apply: (A) => {
         A.timeWarp += 1.5;
@@ -12956,8 +12955,8 @@ const Oi = [
       },
     },
   ],
-  ti = [...sr, ...Jn, ...Zn, ...Kn],
-  Ci = [
+  PERKS = [...BASE_PERKS, ...INFUSE_PERKS, ...SKILL_EVO_PERKS, ...EVO_PERKS],
+  RARE_PERKS = [
     {
       id: "x_heart",
       name: "용의 심장",
@@ -13193,8 +13192,8 @@ const Oi = [
       },
     },
   ],
-  Ee = Object.fromEntries([...ti, ...Ci].map((A) => [A.id, A])),
-  Zs = {
+  PERK_BY_ID = Object.fromEntries([...PERKS, ...RARE_PERKS].map((A) => [A.id, A])),
+  REACTIONS = {
     steam: { name: "증기 폭발", desc: "화상 + 냉기: 넓은 범위 화염 폭발", text: "#e8f4ff", color: 15267071 },
     overload: { name: "과부하", desc: "화상 + 번개: 강하게 밀쳐내는 폭발", text: "#ffb040", color: 16756800 },
     superconduct: {
@@ -13212,7 +13211,7 @@ const Oi = [
       color: 16724032,
     },
   };
-function nr(A) {
+function statusFlags(A) {
   const S = A.statuses;
   return {
     burn: S.has("burn"),
@@ -13222,7 +13221,7 @@ function nr(A) {
     bleed: S.has("bleed") ? S.get("bleed").stacks : 0,
   };
 }
-function rr(A, S, T, C) {
+function applyReactions(A, S, T, C) {
   const E = A.statuses,
     R = S.element === "fire" || (!T.burn && E.has("burn")),
     h = S.element === "ice" || (!T.chill && E.has("chill")) || (!T.freeze && E.has("freeze")),
@@ -13242,28 +13241,28 @@ function rr(A, S, T, C) {
               ? "hemorrhage"
               : null;
 }
-const Ot = 16,
-  Wt = 14,
-  ne = ot - 32,
-  Qt = 326;
-function $i(A, S) {
-  return _i(ae[A].upgrade.costBase, 1.3, S);
+const PANEL_X = 16,
+  PANEL_Y = 14,
+  PANEL_W = GAME_W - 32,
+  PANEL_H = 326;
+function weaponUpCost(A, S) {
+  return priceCurve(WEAPON_BY_ID[A].upgrade.costBase, 1.3, S);
 }
-function Ki(A, S) {
-  return _i(Math.max(60, He[A].price * 0.25), 1.3, S);
+function armorUpCost(A, S) {
+  return priceCurve(Math.max(60, ARMOR_BY_ID[A].price * 0.25), 1.3, S);
 }
-function Zi(A, S) {
-  const T = De.find((C) => C.id === A);
-  return _i(T.costBase, T.costGrowth, S);
+function trainCost(A, S) {
+  const T = TRAININGS.find((C) => C.id === A);
+  return priceCurve(T.costBase, T.costGrowth, S);
 }
-class Ne {
+class Panel {
   constructor(S, T, C) {
-    Z(this, "objs", []);
-    Z(this, "frame", []);
-    Z(this, "sel", 0);
-    Z(this, "closed", !1);
-    Z(this, "keyHandler");
-    Z(this, "goldText");
+    defField(this, "objs", []);
+    defField(this, "frame", []);
+    defField(this, "sel", 0);
+    defField(this, "closed", !1);
+    defField(this, "keyHandler");
+    defField(this, "goldText");
     ((this.scene = S), (this.title = T), (this.onClose = C));
     const F = FG.panelFrame(this, S, T);
     ((this.goldText = F.goldText),
@@ -13275,21 +13274,21 @@ class Ne {
             : a.key === "Tab"
               ? (a.preventDefault && a.preventDefault(), this.facs && this.facIdx >= 0 && this.switchTo(this.facs[(this.facIdx + (a.shiftKey ? this.facs.length - 1 : 1)) % this.facs.length]))
               : a.key === "w" || a.key === "W" || a.key === "ArrowUp"
-                ? ((this.sel = Math.max(0, this.sel - (this.cols ?? 1))), j.play("click"), this.render())
+                ? ((this.sel = Math.max(0, this.sel - (this.cols ?? 1))), sound.play("click"), this.render())
                 : a.key === "s" || a.key === "S" || a.key === "ArrowDown"
-                  ? ((this.sel = Math.min(this.count() - 1, this.sel + (this.cols ?? 1))), j.play("click"), this.render())
+                  ? ((this.sel = Math.min(this.count() - 1, this.sel + (this.cols ?? 1))), sound.play("click"), this.render())
                   : this.cols && (a.key === "a" || a.key === "A" || a.key === "ArrowLeft")
-                    ? ((this.sel = Math.max(0, this.sel - 1)), j.play("click"), this.render())
+                    ? ((this.sel = Math.max(0, this.sel - 1)), sound.play("click"), this.render())
                     : this.cols && (a.key === "d" || a.key === "D" || a.key === "ArrowRight")
-                      ? ((this.sel = Math.min(this.count() - 1, this.sel + 1)), j.play("click"), this.render())
+                      ? ((this.sel = Math.min(this.count() - 1, this.sel + 1)), sound.play("click"), this.render())
                       : a.key === "Enter" && this.primary());
       }),
       S.input.keyboard.on("keydown", this.keyHandler),
-      j.play("open"));
+      sound.play("open"));
   }
   nav(S) {
     const T = this.count();
-    T <= 1 || ((this.sel = (this.sel + S + T) % T), j.play("click"), this.render());
+    T <= 1 || ((this.sel = (this.sel + S + T) % T), sound.play("click"), this.render());
   }
   confirm() {
     this.closed || this.primary();
@@ -13301,17 +13300,17 @@ class Ne {
   primary() {}
   render() {
     for (const S of this.objs) (this.scene.tweens.killTweensOf(S), S.destroy());
-    ((this.objs = []), this.goldText.setText(yt(it.data.gold)), this.build());
+    ((this.objs = []), this.goldText.setText(fmtNum(save.data.gold)), this.build());
   }
   close() {
     if (!this.closed) {
       ((this.closed = !0), this.scene.input.keyboard.off("keydown", this.keyHandler));
       for (const S of [...this.objs, ...this.frame]) (this.scene.tweens.killTweensOf(S), S.destroy());
-      ((this.objs = []), (this.frame = []), j.play("close"), this.onClose());
+      ((this.objs = []), (this.frame = []), sound.play("close"), this.onClose());
     }
   }
-  t(S, T, C, E = "body", R = q.text, h = {}) {
-    const m = ct(this.scene, S, T, C, E, R, h).setScrollFactor(0).setDepth(203);
+  t(S, T, C, E = "body", R = INK.text, h = {}) {
+    const m = mkText(this.scene, S, T, C, E, R, h).setScrollFactor(0).setDepth(203);
     return (this.objs.push(m), m);
   }
   img(S, T, C, E) {
@@ -13327,7 +13326,7 @@ class Ne {
     return (this.objs.push(h), h);
   }
   btn(S, T, C, E, R, h, m = {}) {
-    const t = Be(this.scene, S, T, C, E, R, h, { style: m.style, small: m.small ?? !0, depth: 210 });
+    const t = mkButton(this.scene, S, T, C, E, R, h, { style: m.style, small: m.small ?? !0, depth: 210 });
     return (
       t.bg.setScrollFactor(0),
       t.label.setScrollFactor(0),
@@ -13337,17 +13336,17 @@ class Ne {
     );
   }
   listItem(S, T, C, E, R, h, m, t, a, v) {
-    const o = Ot + 10,
+    const o = PANEL_X + 10,
       n = 196;
     this.box(o, T, n, 25, this.sel === S ? "ui_inner_sel" : "ui_inner")
       .setInteractive({ useHandCursor: !0 })
       .on("pointerdown", () => {
-        ((this.sel = S), j.play("click"), a(), this.render());
+        ((this.sel = S), sound.play("click"), a(), this.render());
       });
     const r = this.img(o + 13, T + 12, C, v);
-    (bi(r, 20),
+    (fitScale(r, 20),
       t === "locked" && r.setTint(4210752),
-      this.t(o + 28, T + 2, E, "small", t === "locked" ? q.textDim : h),
+      this.t(o + 28, T + 2, E, "small", t === "locked" ? INK.textDim : h),
       this.t(o + 28, T + 13, R, "tiny", m),
       t === "equipped" && this.img(o + n - 10, T + 12, "icon_check"),
       t === "locked" && this.img(o + n - 10, T + 12, "icon_lock"));
@@ -13356,10 +13355,10 @@ class Ne {
     return { wordWrap: { width: T, useAdvancedWrap: !0 } };
   }
 }
-class dr extends Ne {
+class SettingsPanel extends Panel {
   constructor(T, C, E) {
     super(T, "설정", C);
-    Z(this, "rows", $s(this.scene));
+    defField(this, "rows", settingsRows(this.scene));
     ((this.onTitle = E), this.render());
   }
   count() {
@@ -13370,10 +13369,10 @@ class dr extends Ne {
   }
   build() {
     if (this.alb && FG.settingsBuild) return FG.settingsBuild(this);
-    const T = Ot + 10,
-      C = Wt + 32,
+    const T = PANEL_X + 10,
+      C = PANEL_Y + 32,
       E = 280;
-    (this.box(T, C, E + 16, Qt - 42),
+    (this.box(T, C, E + 16, PANEL_H - 42),
       this.rows.forEach((a, v) => {
         const o = this.btn(T + 8, C + 8 + v * 26, E, 22, a.label(), () => {
           ((this.sel = v), a.apply(), this.render());
@@ -13385,53 +13384,53 @@ class dr extends Ne {
         ((this.sel = R), this.primary());
       });
     this.sel === R && h.setSelected(!0);
-    const m = Ot + 318,
-      t = ne - 328;
-    (this.box(m, C, t, Qt - 42),
-      this.t(m + 8, C + 4, "조작법", "small", q.gold),
-      Oi.forEach((a, v) => this.t(m + 8, C + 22 + v * 30, a, "tiny", q.text, this.wrap(a, t - 16))),
+    const m = PANEL_X + 318,
+      t = PANEL_W - 328;
+    (this.box(m, C, t, PANEL_H - 42),
+      this.t(m + 8, C + 4, "조작법", "small", INK.gold),
+      CONTROLS_HELP.forEach((a, v) => this.t(m + 8, C + 22 + v * 30, a, "tiny", INK.text, this.wrap(a, t - 16))),
       this.t(
         m + 8,
-        C + 22 + Oi.length * 30 + 4,
+        C + 22 + CONTROLS_HELP.length * 30 + 4,
         "",
         "tiny",
-        q.textDim,
+        INK.textDim,
         this.wrap("", t - 16),
       ));
   }
 }
 // 설정 창: 알비온식 어두운 대화창 (2026-11-28)
-dr.prototype.alb = 1;
-const bt = 252;
-let be = 3370; // 거점 너비 (hub4 HUB_W와 같게 · 길드 홀 안에서는 홀 너비)
-class cr {
+SettingsPanel.prototype.alb = 1;
+const HUB_FLOOR_Y = 252;
+let hubWidth = 3370; // 거점 너비 (hub4 HUB_W와 같게 · 길드 홀 안에서는 홀 너비)
+class HubCollider {
   move(S, T) {
     ((S.x += S.vx * T),
       (S.y += S.vy * T),
       (S.onGround = !1),
       (S.hitWall = 0),
-      S.y >= bt && ((S.y = bt), (S.vy = 0), (S.onGround = !0), (S.groundCode = 1)),
+      S.y >= HUB_FLOOR_Y && ((S.y = HUB_FLOOR_Y), (S.vy = 0), (S.onGround = !0), (S.groundCode = 1)),
       S.x < 20 && ((S.x = 20), (S.vx = 0), (S.hitWall = -1)),
-      S.x > be - 20 && ((S.x = be - 20), (S.vx = 0), (S.hitWall = 1)));
+      S.x > hubWidth - 20 && ((S.x = hubWidth - 20), (S.vx = 0), (S.hitWall = 1)));
   }
   solidAtPx(S, T) {
-    return T >= bt || S < 16 || S > be - 16;
+    return T >= HUB_FLOOR_Y || S < 16 || S > hubWidth - 16;
   }
 }
-class vr {
+class TrainingDummy {
   constructor(S, T) {
-    Z(this, "kind", "object");
-    Z(this, "dead", !1);
-    Z(this, "statuses", new ai());
-    Z(this, "hp", 1e9);
-    Z(this, "maxHp", 1e9);
-    Z(this, "body");
-    Z(this, "sprite");
-    Z(this, "total", 0);
-    Z(this, "window", []);
-    ((this.body = Je(T, bt, 16, 28)),
+    defField(this, "kind", "object");
+    defField(this, "dead", !1);
+    defField(this, "statuses", new StatusEffects());
+    defField(this, "hp", 1e9);
+    defField(this, "maxHp", 1e9);
+    defField(this, "body");
+    defField(this, "sprite");
+    defField(this, "total", 0);
+    defField(this, "window", []);
+    ((this.body = makeBody(T, HUB_FLOOR_Y, 16, 28)),
       (this.sprite = S.add
-        .sprite(T, bt + 1, "dummy", 0)
+        .sprite(T, HUB_FLOOR_Y + 1, "dummy", 0)
         .setOrigin(0.5, 1)
         .setDepth(8)));
   }
@@ -13450,32 +13449,32 @@ class vr {
     return ((this.window = this.window.filter((T) => S - T.t < 3e3)), this.window.reduce((T, C) => T + C.d, 0) / 3);
   }
 }
-class pr extends zt.Scene {
+class HubScene extends Phaser.Scene {
   constructor() {
     super("Hub");
-    Z(this, "isHub", !0);
-    Z(this, "fx");
-    Z(this, "collider", new cr());
-    Z(this, "player");
-    Z(this, "projectiles");
-    Z(this, "dummy");
-    Z(this, "facilities", []);
-    Z(this, "keys");
-    Z(this, "inp", Hi());
-    Z(this, "panelOpen", null);
-    Z(this, "prompt");
-    Z(this, "promptBg");
-    Z(this, "goldText");
-    Z(this, "bestText");
-    Z(this, "dpsText");
-    Z(this, "bg", []);
-    Z(this, "leaving", !1);
-    Z(this, "near", null);
-    Z(this, "rmbHeld", !1);
-    Z(this, "pad");
-    Z(this, "mouseT", { t: -1e9 });
-    Z(this, "closedAt", -1e9);
-    Z(this, "toastY", 0);
+    defField(this, "isHub", !0);
+    defField(this, "fx");
+    defField(this, "collider", new HubCollider());
+    defField(this, "player");
+    defField(this, "projectiles");
+    defField(this, "dummy");
+    defField(this, "facilities", []);
+    defField(this, "keys");
+    defField(this, "inp", emptyInput());
+    defField(this, "panelOpen", null);
+    defField(this, "prompt");
+    defField(this, "promptBg");
+    defField(this, "goldText");
+    defField(this, "bestText");
+    defField(this, "dpsText");
+    defField(this, "bg", []);
+    defField(this, "leaving", !1);
+    defField(this, "near", null);
+    defField(this, "rmbHeld", !1);
+    defField(this, "pad");
+    defField(this, "mouseT", { t: -1e9 });
+    defField(this, "closedAt", -1e9);
+    defField(this, "toastY", 0);
   }
   get ph() {
     return this;
@@ -13484,19 +13483,19 @@ class pr extends zt.Scene {
   create(DATA) {
     var n;
     const HALL = !!DATA?.hall; this.sys.settings.data = {};
-    be = HALL ? FG.HALL_W : 3370;
+    hubWidth = HALL ? FG.HALL_W : 3370;
     ((this.leaving = !1),
       (this.panelOpen = null),
       (this.bg = []),
       (this.closedAt = -1e9),
       (this.toastY = 0),
-      (this.pad = new ri(this)),
-      (this.mouseT = Xs(this)));
+      (this.pad = new InputPad(this)),
+      (this.mouseT = mouseTracker(this)));
     // 새 거점: 불씨 마을
-    const H2 = HALL ? FG.buildHall(this, bt) : FG.buildHub(this, bt);
-    ((this.h2 = H2), (this.fx = new Hs(this)), (this.projectiles = new ks(this)));
+    const H2 = HALL ? FG.buildHall(this, HUB_FLOOR_Y) : FG.buildHub(this, HUB_FLOOR_Y);
+    ((this.h2 = H2), (this.fx = new Fx(this)), (this.projectiles = new Projectiles(this)));
     const dz = H2.facilities.find((f) => f.dummyX);
-    this.dummy = new vr(this, dz ? dz.dummyX : HALL ? -400 : 760);
+    this.dummy = new TrainingDummy(this, dz ? dz.dummyX : HALL ? -400 : 760);
     const P = () => FG.panels(),
       cl = () => this.onPanelClose(),
       OPEN = {
@@ -13538,15 +13537,15 @@ class pr extends zt.Scene {
     this.input.keyboard.on("keydown-TAB", () => FG.tabHub(this));
     const t = (i, e, r) => null;
     const a = FG.hubStats(this);
-    ((this.player = new Ws(this, a, HALL ? (DATA.at ? FG.hallAt(DATA.at) : FG.hallAt("door") + 40) : DATA?.from === "G" ? FG.guildDoorX : FG.hubArrivalX(1500), bt)),
+    ((this.player = new Player(this, a, HALL ? (DATA.at ? FG.hallAt(DATA.at) : FG.hallAt("door") + 40) : DATA?.from === "G" ? FG.guildDoorX : FG.hubArrivalX(1500), HUB_FLOOR_Y)),
       (this.player.facing = HALL ? 1 : -1),
       // 왼쪽 위 돈·기록 라벨은 쓰지 않는다 (2026-11-28 · 돈은 가방[Tab]에서)
-      Ce(this, 4, 4, 150, 34, "ui_hud_gold").setScrollFactor(0).setDepth(100).setVisible(!1),
+      mkPanel(this, 4, 4, 150, 34, "ui_hud_gold").setScrollFactor(0).setDepth(100).setVisible(!1),
       this.add.image(16, 15, "icon_gold").setScrollFactor(0).setDepth(101).setVisible(!1),
-      (this.goldText = ct(this, 26, 8, "", "body", "#ffd84a").setScrollFactor(0).setDepth(101).setVisible(!1)),
+      (this.goldText = mkText(this, 26, 8, "", "body", "#ffd84a").setScrollFactor(0).setDepth(101).setVisible(!1)),
       this.add.image(16, 29, "icon_flag").setScrollFactor(0).setDepth(101).setVisible(!1),
-      (this.bestText = ct(this, 26, 23, "", "tiny", "#f2e6c4").setScrollFactor(0).setDepth(101).setVisible(!1)),
-      (this.dpsText = ct(this, this.dummy.body.x ?? 760, bt - 52, "", "tiny", q.orange, { stroke: "#140e18", strokeThickness: 3 })
+      (this.bestText = mkText(this, 26, 23, "", "tiny", "#f2e6c4").setScrollFactor(0).setDepth(101).setVisible(!1)),
+      (this.dpsText = mkText(this, this.dummy.body.x ?? 760, HUB_FLOOR_Y - 52, "", "tiny", INK.orange, { stroke: "#140e18", strokeThickness: 3 })
         .setOrigin(0.5)
         .setDepth(9)),
       (this.promptBg = this.add
@@ -13554,23 +13553,23 @@ class pr extends zt.Scene {
         .setOrigin(0.5)
         .setDepth(50)
         .setVisible(!1)),
-      (this.prompt = ct(this, 0, 0, "", "small", "#f2e6c4").setOrigin(0.5).setDepth(51).setVisible(!1)));
-    const v = ct(this, ot - 6, 6, "", "tiny", q.textDim, {
+      (this.prompt = mkText(this, 0, 0, "", "small", "#f2e6c4").setOrigin(0.5).setDepth(51).setVisible(!1)));
+    const v = mkText(this, GAME_W - 6, 6, "", "tiny", INK.textDim, {
       stroke: "#140e18",
       strokeThickness: 3,
     })
       .setOrigin(1, 0)
       .setScrollFactor(0)
       .setDepth(100);
-    (it.data.runs > 3 && v.setAlpha(0.5),
-      it.loadError &&
-        (ct(this, ot / 2, 50, it.loadError, "small", q.red)
+    (save.data.runs > 3 && v.setAlpha(0.5),
+      save.loadError &&
+        (mkText(this, GAME_W / 2, 50, save.loadError, "small", INK.red)
           .setOrigin(0.5)
           .setScrollFactor(0)
           .setDepth(100),
-        (it.loadError = null)),
+        (save.loadError = null)),
       void 0); // 시작 안내판은 띄우지 않는다 (2026-11-29)
-    const o = zt.Input.Keyboard.KeyCodes;
+    const o = Phaser.Input.Keyboard.KeyCodes;
     ((this.keys = this.input.keyboard.addKeys({
       A: o.A,
       D: o.D,
@@ -13589,11 +13588,11 @@ class pr extends zt.Scene {
     })),
       this.time.delayedCall(700, () => this.checkAchievements()),
       (n = this.input.mouse) == null || n.disableContextMenu(),
-      this.cameras.main.setBounds(0, 0, be, xt),
+      this.cameras.main.setBounds(0, 0, hubWidth, GAME_H),
       this.cameras.main.startFollow(this.player.sprite, !0, 0.12, 0.12, 0, 60),
       this.cameras.main.fadeIn(500),
-      j.setVolumes(it.data.settings.music, it.data.settings.sfx, it.data.settings.amb ?? 0.7),
-      j.playMusic("hub", { root: 62, scale: [0, 2, 4, 5, 7, 9, 11], tempo: 92, wave: "triangle", mood: 9, hub: !0 }),
+      sound.setVolumes(save.data.settings.music, save.data.settings.sfx, save.data.settings.amb ?? 0.7),
+      sound.playMusic("hub", { root: 62, scale: [0, 2, 4, 5, 7, 9, 11], tempo: 92, wave: "triangle", mood: 9, hub: !0 }),
       FG.hubQuest(this),
       (window.__hub = this));
   }
@@ -13613,7 +13612,7 @@ class pr extends zt.Scene {
       T.receive(R, h, C),
       this.fx.number(T.body.x, T.body.y - T.body.h - 4, h ? `${R}!` : `${R}`, h ? "#ffd84a" : "#ffffff", h),
       this.fx.anim("hitspark", T.body.x, T.body.y - 14, { scale: h ? 1.5 : 1 }),
-      j.play(h ? "crit" : "hit"),
+      sound.play(h ? "crit" : "hit"),
       C.source === "weapon" && this.fx.stop(0.03),
       R
     );
@@ -13621,9 +13620,9 @@ class pr extends zt.Scene {
   hurtPlayer(T) {}
 
   openSettings() {
-    (j.play("click"),
+    (sound.play("click"),
       (this.player.body.vx = 0),
-      (this.panelOpen = new dr(
+      (this.panelOpen = new SettingsPanel(
         this,
         () => this.onPanelClose(),
         () => {
@@ -13634,19 +13633,19 @@ class pr extends zt.Scene {
       )));
   }
   checkAchievements() {
-    it.grantAchievements().ids.forEach((C, E) => {
-      const R = zi[C];
-      this.time.delayedCall(E * 600, () => this.hubToast(`업적 달성: ${R.name}  +${yt(R.gold)}G`));
+    save.grantAchievements().ids.forEach((C, E) => {
+      const R = ACH_BY_ID[C];
+      this.time.delayedCall(E * 600, () => this.hubToast(`업적 달성: ${R.name}  +${fmtNum(R.gold)}G`));
     });
   }
   hubToast(T) {
     const C = 48 + (this.toastY++ % 4) * 16,
-      E = ct(this, ot / 2, C, T, "small", q.green, { stroke: "#140e18", strokeThickness: 3 })
+      E = mkText(this, GAME_W / 2, C, T, "small", INK.green, { stroke: "#140e18", strokeThickness: 3 })
         .setOrigin(0.5, 0)
         .setScrollFactor(0)
         .setDepth(160)
         .setAlpha(0);
-    (j.play("levelup"),
+    (sound.play("levelup"),
       this.tweens.add({
         targets: E,
         alpha: 1,
@@ -13669,23 +13668,23 @@ class pr extends zt.Scene {
   goHall(d) {
     this.leaving ||
       ((this.leaving = !0),
-      j.play("thud", 0.5),
+      sound.play("thud", 0.5),
       this.cameras.main.fadeOut(260, 0, 0, 0),
       this.time.delayedCall(280, () => this.scene.restart(d)));
   }
   startRun() {
     this.leaving ||
       ((this.leaving = !0),
-      j.play("portal"),
+      sound.play("portal"),
       this.cameras.main.fadeOut(600, 0, 0, 0),
       this.time.delayedCall(650, () => this.scene.start("Run")));
   }
   update(T, C) {
     const E = Math.min(0.05, C / 1e3);
-    it.tick(performance.now());
+    save.tick(performance.now());
     const R = this.keys,
       h = this.input.activePointer,
-      m = zt.Input.Keyboard.JustDown,
+      m = Phaser.Input.Keyboard.JustDown,
       t = this.inp,
       a = !!this.panelOpen || this.leaving,
       bg = FG.hubBagOpen(this);
@@ -13713,26 +13712,26 @@ class pr extends zt.Scene {
       if (l) {
         const s = i.navY();
         (s && l.nav(s),
-          i.justDown(Mt.A)
+          i.justDown(PAD_BTN.A)
             ? l.confirm()
-            : i.justDown(Mt.X)
+            : i.justDown(PAD_BTN.X)
               ? l.secondary()
-              : (i.justDown(Mt.B) || i.justDown(Mt.START)) && l.close());
+              : (i.justDown(PAD_BTN.B) || i.justDown(PAD_BTN.START)) && l.close());
       } else if (
         !a &&
         (t.left || (t.left = i.axis.x < -0.35),
         t.right || (t.right = i.axis.x > 0.35),
-        t.jump || (t.jump = i.justDown(Mt.A)),
-        t.jumpHeld || (t.jumpHeld = i.down(Mt.A)),
-        t.dash || (t.dash = i.justDown(Mt.B)),
-        t.attackHeld || (t.attackHeld = i.down(Mt.X)),
-        t.special || (t.special = i.justDown(Mt.Y)),
-        i.justDown(Mt.UP) && (t.swap = this.player.weapons.slot === 0 ? 1 : 0),
-        i.justDown(Mt.LB) && (t.skills[0] = !0),
-        i.justDown(Mt.LT) && (t.skills[2] = !0),
-        i.justDown(Mt.RT) && (t.skills[3] = !0),
-        i.justDown(Mt.RB) && (o = !0),
-        i.justDown(Mt.START) && this.openSettings(),
+        t.jump || (t.jump = i.justDown(PAD_BTN.A)),
+        t.jumpHeld || (t.jumpHeld = i.down(PAD_BTN.A)),
+        t.dash || (t.dash = i.justDown(PAD_BTN.B)),
+        t.attackHeld || (t.attackHeld = i.down(PAD_BTN.X)),
+        t.special || (t.special = i.justDown(PAD_BTN.Y)),
+        i.justDown(PAD_BTN.UP) && (t.swap = this.player.weapons.slot === 0 ? 1 : 0),
+        i.justDown(PAD_BTN.LB) && (t.skills[0] = !0),
+        i.justDown(PAD_BTN.LT) && (t.skills[2] = !0),
+        i.justDown(PAD_BTN.RT) && (t.skills[3] = !0),
+        i.justDown(PAD_BTN.RB) && (o = !0),
+        i.justDown(PAD_BTN.START) && this.openSettings(),
         i.preferred(this.mouseT.t))
       ) {
         const s = this.player,
@@ -13751,7 +13750,7 @@ class pr extends zt.Scene {
       (o &&
         !a &&
         this.near &&
-        (j.play("click"), (this.player.body.vx = 0), (this.panelOpen = this.near.open())),
+        (sound.play("click"), (this.player.body.vx = 0), (this.panelOpen = this.near.open())),
       FG.hubSkillTick(this, E),
       this.player.update(E, t),
       this.projectiles.update(E),
@@ -13762,23 +13761,23 @@ class pr extends zt.Scene {
       const l = this.near.id === "exit" ? "[F] 탐험 시작 (0m부터)" : this.near.exit ? `[F] ${this.near.name} 으로 출발` : `[F] ${this.near.name}`;
       (this.prompt
         .setText(l)
-        .setPosition(this.near.x, bt - 64)
+        .setPosition(this.near.x, HUB_FLOOR_Y - 64)
         .setVisible(!0),
         this.promptBg
           .setSize(this.prompt.width + 12, 16)
-          .setPosition(this.near.x, bt - 64)
+          .setPosition(this.near.x, HUB_FLOOR_Y - 64)
           .setVisible(!0));
     } else (this.prompt.setVisible(!1), this.promptBg.setVisible(!1));
-    (this.goldText.setText(yt(it.data.gold)), this.bestText.setText(`밟아 본 구역 ${FG.seenCount()} / 48`));
+    (this.goldText.setText(fmtNum(save.data.gold)), this.bestText.setText(`밟아 본 구역 ${FG.seenCount()} / 48`));
     const e = this.dummy.dps(this.time.now);
     this.dpsText.setText(e > 0 ? `초당 피해 ${e.toFixed(1)}` : "");
     FG.hubParallax(this, this.h2);
     FG.hubQuestTick(this, E);
   }
 }
-class mr {
+class Pickups {
   constructor(S, T, C, E) {
-    Z(this, "coins", []);
+    defField(this, "coins", []);
     ((this.scene = S), (this.collider = T), (this.onCollect = C), (this.onHeart = E));
   }
   dropHeart(S, T) {
@@ -13806,7 +13805,7 @@ class mr {
         : ((R = {
             active: !1,
             s: this.scene.add.sprite(0, 0, "coin").setDepth(22),
-            body: Je(0, 0, 6, 6),
+            body: makeBody(0, 0, 6, 6),
             value: 0,
             life: 0,
             delay: 0,
@@ -13852,11 +13851,11 @@ class mr {
       const m = T - h.body.x,
         t = C - 10 - (h.body.y - 3),
         a = Math.hypot(m, t);
-      if ((h.delay <= 0 && a < Ri.magnetRange * E && (h.magnet = !0), h.magnet)) {
-        const v = Ri.magnetSpeed;
+      if ((h.delay <= 0 && a < LOOT_CFG.magnetRange * E && (h.magnet = !0), h.magnet)) {
+        const v = LOOT_CFG.magnetSpeed;
         if (((h.body.x += (m / Math.max(1, a)) * v * S), (h.body.y += (t / Math.max(1, a)) * v * S), a < 10)) {
           const o = h.heart;
-          (this.collect(h), !o && R++ < 2 && j.play(h.value >= 10 ? "coinBig" : "coin"));
+          (this.collect(h), !o && R++ < 2 && sound.play(h.value >= 10 ? "coinBig" : "coin"));
           continue;
         }
       } else {
@@ -13866,7 +13865,7 @@ class mr {
           (this.collider.move(h.body, S),
           h.body.onGround &&
             ((h.body.vx *= v ? 0.5 : Math.max(0, 1 - 8 * S)), v && Math.abs(h.body.vy) < 1 && (h.body.vy = 0)),
-          h.body.y > Oe + 60)
+          h.body.y > WORLD_PX_H + 60)
         ) {
           ((h.active = !1), h.s.setVisible(!1));
           continue;
@@ -13887,12 +13886,12 @@ class mr {
     for (const S of this.coins) ((S.active = !1), S.s.setVisible(!1));
   }
 }
-class xr {
+class RunEvents {
   constructor(S) {
-    Z(this, "objs", []);
-    Z(this, "hittables", []);
-    Z(this, "state", new Map());
-    Z(this, "nearest", null);
+    defField(this, "objs", []);
+    defField(this, "hittables", []);
+    defField(this, "state", new Map());
+    defField(this, "nearest", null);
     this.s = S;
   }
   st(S) {
@@ -13900,21 +13899,21 @@ class xr {
     return (T || ((T = {}), this.state.set(S, T)), T);
   }
   onChunkLoad(S) {
-    const T = this.s.world.lx(S.index * vt);
+    const T = this.s.world.lx(S.index * CHUNK_TILES);
     for (const C of S.hazards) this.makeHazard(S, C, T);
     for (const sg of S.signs ?? []) {
       if (sg.dist % 200 !== 100 || !FG.waystoneOk(S.index)) continue;
       // 표지판 옆에서 실제로 밟을 수 있는 칸 (갱도 구멍 위는 피한다)
-      const col = this.s.collider, y = sg.py ?? sg.row * gt;
+      const col = this.s.collider, y = sg.py ?? sg.row * TILE;
       const ok = (px) => col.solidAtPx(px, y + 4) && col.solidAtPx(px - 6, y + 4) && col.solidAtPx(px + 6, y + 4) && !col.solidAtPx(px, y - 8);
-      const px = [-22, 30, -40, 48, 8].map((d) => T + sg.x * gt + d).find(ok);
+      const px = [-22, 30, -40, 48, 8].map((d) => T + sg.x * TILE + d).find(ok);
       px != null && this.objs.push(FG.waystone(this, S.index, px, y));
     }
-    FG.zoneObjs(this, S, T, Ye);
+    FG.zoneObjs(this, S, T, AFFIX_IDS);
     (S.chests ?? []).forEach((c, k) => {
       const tr = FG.chestRoll(S.index, k, c.tier);
       if (tr == null) return;
-      const o = this.chest(`${S.index}:c${k}`, T + c.x * gt + 8, c.py ?? c.row * gt, tr, void 0, { camp: c.camp });
+      const o = this.chest(`${S.index}:c${k}`, T + c.x * TILE + 8, c.py ?? c.row * TILE, tr, void 0, { camp: c.camp });
       ((o.chunk = S.index), this.objs.push(o));
     });
   }
@@ -13930,18 +13929,18 @@ class xr {
   makeHazard(S, T, C) {
     const E = this.s,
       R = E.add,
-      h = C + T.x * gt,
-      m = T.py ?? T.row * gt,
-      t = T.w * gt,
+      h = C + T.x * TILE,
+      m = T.py ?? T.row * TILE,
+      t = T.w * TILE,
       a = { chunk: S.index, x: h, y: m, sprites: [], alive: !0, kind: T.type },
       v = E.player,
-      o = (i, e, r, l) => ge(i, e, r, l, v.body.x - 4, v.body.y - 6, 8, 6),
+      o = (i, e, r, l) => rectsOverlap(i, e, r, l, v.body.x - 4, v.body.y - 6, 8, 6),
       n = () => 9 * E.diffAtPlayer().atkMult;
     switch (T.type) {
       case "spikes": {
         for (let i = 0; i < T.w; i++)
           a.sprites.push(
-            R.image(h + i * gt, m, "spikes")
+            R.image(h + i * TILE, m, "spikes")
               .setOrigin(0, 1)
               .setDepth(5),
           );
@@ -13961,7 +13960,7 @@ class xr {
         const i = T.type === "poison" ? "pool_poison" : "pool_void";
         for (let r = 0; r < T.w; r++)
           a.sprites.push(
-            R.sprite(h + r * gt, m + 1, i)
+            R.sprite(h + r * TILE, m + 1, i)
               .setOrigin(0, 1)
               .setDepth(5)
               .play(i + "_anim"),
@@ -13987,12 +13986,12 @@ class xr {
         const i = T.type === "ice" ? "icefloor" : "quicksand";
         for (let e = 0; e < T.w; e++)
           a.sprites.push(
-            R.image(h + e * gt, m, i)
+            R.image(h + e * TILE, m, i)
               .setOrigin(0, T.type === "ice" ? 0 : 0.3)
               .setDepth(4),
           );
         a.update = () => {
-          const e = !v.dead && ge(h, m - 3, t, 6, v.body.x - 3, v.body.y - 1, 6, 2);
+          const e = !v.dead && rectsOverlap(h, m - 3, t, 6, v.body.x - 3, v.body.y - 1, 6, 2);
           T.type === "ice" ? e && (E.surfaceFlags.ice = !0) : e && (E.surfaceFlags.quicksand = !0);
         };
         break;
@@ -14006,7 +14005,7 @@ class xr {
         let r = 0,
           l = 0;
         a.update = (s) => {
-          (r === 0 && !v.dead && Math.abs(v.cx - (h + 8)) < 22 && v.body.y > m && ((r = 1), (l = 0.55), j.play("warn")),
+          (r === 0 && !v.dead && Math.abs(v.cx - (h + 8)) < 22 && v.body.y > m && ((r = 1), (l = 0.55), sound.play("warn")),
             r === 1 &&
               ((l -= s),
               (e.x = h + 8 + (Math.random() - 0.5) * 2),
@@ -14054,7 +14053,7 @@ class xr {
             i.forEach((d, f) => d.setVisible(u).setScale(u ? 1.2 : 1, u ? 1.3 - f * 0.1 : 1)),
             u &&
               !v.dead &&
-              ge(h + 2, m - 48, 12, 48, v.body.x - 5, v.body.y - 22, 10, 22) &&
+              rectsOverlap(h + 2, m - 48, 12, 48, v.body.x - 5, v.body.y - 22, 10, 22) &&
               E.hurtPlayer({
                 dmg: n(),
                 element: "fire",
@@ -14068,7 +14067,7 @@ class xr {
         break;
       }
       case "arrowTrap": {
-        const i = R.image(h - gt, m - gt * 2, "arrowtrap")
+        const i = R.image(h - TILE, m - TILE * 2, "arrowtrap")
           .setOrigin(0, 0)
           .setDepth(5)
           .setFlipX(!0);
@@ -14088,13 +14087,13 @@ class xr {
               (i.clearTint(),
                 E.projectiles.spawn(
                   { sprite: "p_ebolt", speed: 380, life: 1.5, radius: 4 },
-                  h - gt,
+                  h - TILE,
                   m - 24,
                   Math.PI,
                   "enemy",
                   { ehit: { dmg: n(), element: "phys", knock: 1, dir: -1, melee: !1, srcX: h } },
                 ),
-                j.play("shoot"));
+                sound.play("shoot"));
             }));
         };
         break;
@@ -14109,7 +14108,7 @@ class xr {
           l = 0;
         a.update = (s) => {
           ((l -= s),
-            e === 0 && l <= 0 && o(h - 2, m - 8, 20, 8) && ((e = 1), (r = 0.65), i.setFrame(1), j.play("warn")),
+            e === 0 && l <= 0 && o(h - 2, m - 8, 20, 8) && ((e = 1), (r = 0.65), i.setFrame(1), sound.play("warn")),
             e === 1 &&
               ((r -= s),
               i.setAlpha(Math.floor(r * 16) % 2 ? 1 : 0.5),
@@ -14119,7 +14118,7 @@ class xr {
                 i.setFrame(0).setAlpha(1),
                 E.fx.anim("ring", h + 8, m - 8, { scale: 1.3, tint: 8429823 }),
                 E.fx.burst("glow", h + 8, m - 8, 12, 8429823),
-                j.play("magic"),
+                sound.play("magic"),
                 !v.dead &&
                   Math.hypot(v.cx - (h + 8), v.cy - (m - 10)) < 34 &&
                   E.hurtPlayer({
@@ -14170,67 +14169,67 @@ class xr {
     ((this.objs = []), (this.hittables = []));
   }
 }
-class Cs {
+class Enemy {
   constructor(S, T, C, E, R, h = {}) {
-    Z(this, "kind", "enemy");
-    Z(this, "def");
-    Z(this, "body");
-    Z(this, "sprite");
-    Z(this, "label");
-    Z(this, "hp");
-    Z(this, "maxHp");
-    Z(this, "atk");
-    Z(this, "baseDef");
-    Z(this, "speed");
-    Z(this, "windup");
-    Z(this, "cooldown");
-    Z(this, "statuses", new ai());
-    Z(this, "state", "idle");
-    Z(this, "st", 0);
-    Z(this, "cd", 0);
-    Z(this, "facing", -1);
-    Z(this, "homeX");
-    Z(this, "dead", !1);
-    Z(this, "removed", !1);
-    Z(this, "traits");
-    Z(this, "isElite");
-    Z(this, "rare");
-    Z(this, "stunT", 0);
-    Z(this, "flashT", 0);
-    Z(this, "sinceHit", 99);
-    Z(this, "aggro", !1);
-    Z(this, "heavy");
-    Z(this, "diff");
-    Z(this, "summons", []);
-    Z(this, "buffT", 0);
-    Z(this, "hitDone", !1);
-    Z(this, "contactDone", !1);
-    Z(this, "aux", 0);
-    Z(this, "aux2", 0);
-    Z(this, "tx", 0);
-    Z(this, "ty", 0);
-    Z(this, "traitT", {});
-    Z(this, "dashT", 0);
-    Z(this, "hoverPh", Math.random() * 6);
-    Z(this, "warn");
-    Z(this, "life", 0);
-    Z(this, "opts");
-    Z(this, "hpBg");
-    Z(this, "hpFg");
+    defField(this, "kind", "enemy");
+    defField(this, "def");
+    defField(this, "body");
+    defField(this, "sprite");
+    defField(this, "label");
+    defField(this, "hp");
+    defField(this, "maxHp");
+    defField(this, "atk");
+    defField(this, "baseDef");
+    defField(this, "speed");
+    defField(this, "windup");
+    defField(this, "cooldown");
+    defField(this, "statuses", new StatusEffects());
+    defField(this, "state", "idle");
+    defField(this, "st", 0);
+    defField(this, "cd", 0);
+    defField(this, "facing", -1);
+    defField(this, "homeX");
+    defField(this, "dead", !1);
+    defField(this, "removed", !1);
+    defField(this, "traits");
+    defField(this, "isElite");
+    defField(this, "rare");
+    defField(this, "stunT", 0);
+    defField(this, "flashT", 0);
+    defField(this, "sinceHit", 99);
+    defField(this, "aggro", !1);
+    defField(this, "heavy");
+    defField(this, "diff");
+    defField(this, "summons", []);
+    defField(this, "buffT", 0);
+    defField(this, "hitDone", !1);
+    defField(this, "contactDone", !1);
+    defField(this, "aux", 0);
+    defField(this, "aux2", 0);
+    defField(this, "tx", 0);
+    defField(this, "ty", 0);
+    defField(this, "traitT", {});
+    defField(this, "dashT", 0);
+    defField(this, "hoverPh", Math.random() * 6);
+    defField(this, "warn");
+    defField(this, "life", 0);
+    defField(this, "opts");
+    defField(this, "hpBg");
+    defField(this, "hpFg");
     var o, n;
     ((this.host = S),
-      (this.def = se[T]),
+      (this.def = MONSTER_BY_ID[T]),
       (this.opts = h),
       (this.traits = h.traits ?? []),
       (this.isElite = this.traits.length > 0),
       (this.rare = this.traits.length > 1),
-      (this.diff = ni(R)));
+      (this.diff = zoneScaling(R)));
     const m = this.def,
       t = this.diff,
       a = this.isElite ? (this.rare ? 4 : 2.6) : 1;
     // 하드 밸런스: 적 하나하나가 강하다 (체력 x2.6 · 공격 x1.6, 대신 수는 적게)
     // 세기는 balance.js가 구역 단계로 정한다 (불려 나온 것은 체력 0.7)
-    const fb = FG.foeBal(T, R, se);
+    const fb = FG.foeBal(T, R, MONSTER_BY_ID);
     ((this.maxHp = Math.max(1, Math.round(fb.hp * a * (h.summoned ? 0.7 : 1)))),
       (this.hp = Math.max(1, Math.round(this.maxHp * (h.hpRatio ?? 1)))),
       (this.atk = fb.atk * (this.isElite ? 1.35 : 1)),
@@ -14241,7 +14240,7 @@ class Cs {
       (this.heavy = this.traits.includes("armored") ? 1 : (m.heavy ?? 0)));
     const v = (this.isElite ? 1.25 : 1) * (m.frScale ?? 1);
     if (
-      ((this.body = Je(C, E, m.w * v, m.h * v)),
+      ((this.body = makeBody(C, E, m.w * v, m.h * v)),
       (this.homeX = C),
       (this._hy = E),
       (FG.foeEnsure(S, T), (this.sprite = S.add.sprite(C, E, `e_${T}`, 0).setOrigin(0.5, 1).setDepth(10).setScale(v))),
@@ -14252,11 +14251,11 @@ class Cs {
       !m.foe && m.ai === "burrower" && ((this.state = "burrowed"), this.sprite.setVisible(!1)),
       this.isElite)
     ) {
-      const i = yi[this.traits[0]];
-      const e = `${this.traits.map((r) => yi[r].name).join("·")} ${m.name}`;
+      const i = AFFIXES[this.traits[0]];
+      const e = `${this.traits.map((r) => AFFIXES[r].name).join("·")} ${m.name}`;
       (this.label = void 0), !1 && S.add
         .text(C, E, e, {
-          fontFamily: Di,
+          fontFamily: FONT_TINY,
           fontSize: "8px",
           color: this.rare ? "#ffa040" : "#ffd84a",
           stroke: "#140e18",
@@ -14342,7 +14341,7 @@ class Cs {
     ((this.state = "reveal"),
       (this.st = 0.35),
       (this.body.vy = -160),
-      j.play("warn"),
+      sound.play("warn"),
       this.host.fx.burst("dust", this.cx, this.body.y, 6, 11575440));
   }
   die() {
@@ -14358,7 +14357,7 @@ class Cs {
       dead
         ? this.host.time.delayedCall(260, () => this.remove())
         : (S.burst("chunk", this.cx, this.cy, this.isElite ? 20 : 10, 16777215),
-          S.burst("glow", this.cx, this.cy, 8, this.isElite ? yi[this.traits[0]].color : 16769216),
+          S.burst("glow", this.cx, this.cy, 8, this.isElite ? AFFIXES[this.traits[0]].color : 16769216),
           this.sprite.setTintFill(16777215),
           this.host.tweens.add({
             targets: this.sprite,
@@ -14410,7 +14409,7 @@ class Cs {
   }
   playerInRect(S, T, C, E) {
     const R = this.host.player.body;
-    return !this.host.player.dead && ge(S, T, C, E, R.x - R.w / 2, R.y - R.h, R.w, R.h);
+    return !this.host.player.dead && rectsOverlap(S, T, C, E, R.x - R.w / 2, R.y - R.h, R.w, R.h);
   }
   contact(S) {
     if (this.contactDone) return;
@@ -14430,7 +14429,7 @@ class Cs {
       i;
     if (h.gravity) {
       const r = a - m,
-        l = Ut(Math.abs(r) / h.speed, 0.45, 1.4);
+        l = clamp(Math.abs(r) / h.speed, 0.45, 1.4);
       ((n = r / l), (i = (v - t - 0.5 * h.gravity * l * l) / l));
     }
     const e = T + (T > 1 || Math.random() < 0.5 ? this.diff.extraProj : 0);
@@ -14452,7 +14451,7 @@ class Cs {
         ? this.host.projectiles.spawn(h, m, t, 0, "enemy", s, { vx: n * (1 + l * 0.5), vy: i - Math.abs(l) * 40 })
         : this.host.projectiles.spawn(h, m, t, o + l, "enemy", s);
     }
-    j.play("shoot");
+    sound.play("shoot");
   }
   update(S) {
     var r;
@@ -14500,8 +14499,8 @@ class Cs {
       this.stunT > 0 || h)
     ) {
       ((this.stunT -= S),
-        (R.vx = Xt(R.vx, 0, 500 * S)),
-        E.flying ? (R.vy = Xt(R.vy, 0, 400 * S)) : (R.vy = Math.min(600, R.vy + 1500 * S)),
+        (R.vx = approach(R.vx, 0, 500 * S)),
+        E.flying ? (R.vy = approach(R.vy, 0, 400 * S)) : (R.vy = Math.min(600, R.vy + 1500 * S)),
         T.world.move(R, S, !E.flying),
         this.sprite.setFrame(E.foe ? FG.foeHurt(this) : 8),
         h && this.statuses.has("freeze") && this.sprite.setTint(10543359),
@@ -14531,7 +14530,7 @@ class Cs {
           break;
         }
         if (this.state === "idle")
-          ((R.vx = Xt(R.vx, 0, 400 * S)),
+          ((R.vx = approach(R.vx, 0, 400 * S)),
             this.st <= 0 &&
               (this.setState("patrol", 1 + Math.random() * 2), (this.aux = Math.random() < 0.5 ? -1 : 1)));
         else {
@@ -14560,14 +14559,14 @@ class Cs {
       case "flee": {
         if (v > 320 && this.sinceHit > 3) {
           // 플레이어가 멀면 제자리에서 기다린다 (보기 전에 사라지지 않도록)
-          ((R.vx = Xt(R.vx, 0, 900 * S)), (e = "idle"));
+          ((R.vx = approach(R.vx, 0, 900 * S)), (e = "idle"));
           break;
         }
         this.aux -= S;
         const l = t > 0 ? -1 : 1,
           s = v < 220 ? l : 1;
         if (
-          ((R.vx = Xt(R.vx, s * n, 900 * S)),
+          ((R.vx = approach(R.vx, s * n, 900 * S)),
           (this.facing = s),
           (e = "move"),
           R.onGround && (T.world.wallAhead(R, s) || T.world.ledgeAhead(R, s)) && (R.vy = -420),
@@ -14600,11 +14599,11 @@ class Cs {
       }
       case "windup": {
         ((e = 6),
-          (R.vx = Xt(R.vx, 0, 600 * S)),
+          (R.vx = approach(R.vx, 0, 600 * S)),
           E.ai !== "charger" && E.ai !== "turret" && E.ai !== "blinker" && i(),
           Math.floor(this.st * 12) % 2 === 0 ? this.sprite.setTint(16740464) : this.sprite.clearTint(),
           E.flying && E.ai !== "flyer" && this.hover(S, R.x, R.y, 0.1),
-          E.ai === "blinker" && this.sprite.setAlpha(Ut(this.st / this.windup, 0.15, 1)),
+          E.ai === "blinker" && this.sprite.setAlpha(clamp(this.st / this.windup, 0.15, 1)),
           this.st <= 0 && (this.sprite.clearTint(), this.sprite.setAlpha(1), this.beginAttack(t, a, v)));
         break;
       }
@@ -14614,19 +14613,19 @@ class Cs {
       }
       case "recover": {
         ((e = this.def.ai === "burrower" ? 2 : "idle"),
-          (R.vx = Xt(R.vx, 0, 500 * S)),
+          (R.vx = approach(R.vx, 0, 500 * S)),
           E.flying && this.hover(S, C.cx - this.facing * 40, C.body.y - 70, 0.6),
           this.st <= 0 && this.setState(E.ai === "burrower" ? "burrowed" : "chase"));
         break;
       }
       case "burrowed": {
         (this.sprite.setVisible(!1),
-          (R.vx = Xt(R.vx, Math.sign(t) * n * 1.3, 600 * S)),
+          (R.vx = approach(R.vx, Math.sign(t) * n * 1.3, 600 * S)),
           Math.random() < S * 12 && T.fx.burst("dust", this.cx, R.y, 1, 10520688),
           o &&
             Math.abs(t) < 14 &&
             this.cd <= 0 &&
-            ((R.vx = 0), this.setState("windup", 0.65), this.showWarn(this.cx, R.y, 40), j.play("warn")),
+            ((R.vx = 0), this.setState("windup", 0.65), this.showWarn(this.cx, R.y, 40), sound.play("warn")),
           !o && Math.abs(R.x - this.homeX) > 400 && (R.vx = Math.sign(this.homeX - R.x) * n));
         break;
       }
@@ -14646,16 +14645,16 @@ class Cs {
       let done = !1;
       for (let k = 1; k <= 6 && !done; k++)
         for (const [dx, dy] of [[0, -k], [-k, 0], [k, 0], [0, k]]) {
-          const nx = R.x + dx * gt, ny = R.y + dy * gt;
+          const nx = R.x + dx * TILE, ny = R.y + dy * TILE;
           if (!W.solidAtPx(nx, ny - R.h / 2) && !W.solidAtPx(nx, ny - 2) && !W.solidAtPx(nx, ny - R.h + 2)) {
-            ((R.x = nx), (R.y = Math.floor(ny / gt) * gt), (R.vy = 0), (done = !0));
+            ((R.x = nx), (R.y = Math.floor(ny / TILE) * TILE), (R.vy = 0), (done = !0));
             break;
           }
         }
     }
     if (E.flying || (this.state === "burrowed" && !1))
       (T.world.move(R, S, !1), T.world.solidAtPx(R.x, R.y - 2) && (R.y -= 60 * S));
-    else if ((this.dashT <= 0 && (R.vy = Math.min(650, R.vy + 1500 * S)), T.world.move(R, S), R.y > Oe + 60)) {
+    else if ((this.dashT <= 0 && (R.vy = Math.min(650, R.vy + 1500 * S)), T.world.move(R, S), R.y > WORLD_PX_H + 60)) {
       ((this.dead = !0), this.remove());
       return;
     }
@@ -14672,7 +14671,7 @@ class Cs {
     this.sprite.setPosition(Math.round(S.x), Math.round(S.y) + (this.vdy = this.host.world?.footVis?.(this) ?? 0)).setFlipX(this.facing < 0);
     const T = Math.round(S.y - this.sprite.displayHeight),
       C =
-        it.data.settings.enemyHpBars &&
+        save.data.settings.enemyHpBars &&
         !this.isBoss &&
         !this.dead &&
         this.hp < this.maxHp &&
@@ -14681,7 +14680,7 @@ class Cs {
         this.state !== "burrowed" &&
         this.def.ai !== "golden";
     if (C) {
-      const E = Math.round(Ut(S.w + 6, 14, 34));
+      const E = Math.round(clamp(S.w + 6, 14, 34));
       this.hpBg ||
         ((this.hpBg = this.host.add.rectangle(0, 0, E, 3, 1314328, 0.85).setOrigin(0, 0).setDepth(11)),
         (this.hpFg = this.host.add
@@ -14700,8 +14699,8 @@ class Cs {
     const R = this.body;
     this.hoverPh += S * 3;
     const h = C + Math.sin(this.hoverPh) * 6;
-    ((R.vx = Xt(R.vx, Ut((T - R.x) * 2, -this.speed, this.speed), 400 * S)),
-      (R.vy = Xt(R.vy, Ut((h - R.y) * 3, -this.speed, this.speed), 500 * S)));
+    ((R.vx = approach(R.vx, clamp((T - R.x) * 2, -this.speed, this.speed), 400 * S)),
+      (R.vy = approach(R.vy, clamp((h - R.y) * 3, -this.speed, this.speed), 500 * S)));
   }
   chase(S, T, C, E, R, h) {
     const m = this.host,
@@ -14711,9 +14710,9 @@ class Cs {
       o = (i) => {
         const e = Math.sign(i);
         return e !== 0 && !t.flying && m.world.ledgeAhead(a, e) && Math.abs(C) < 40
-          ? ((a.vx = Xt(a.vx, 0, 600 * S)), !1)
+          ? ((a.vx = approach(a.vx, 0, 600 * S)), !1)
           : (e !== 0 && !t.flying && a.onGround && m.world.wallAhead(a, e) && (a.vy = -380),
-            (a.vx = Xt(a.vx, i, 700 * S)),
+            (a.vx = approach(a.vx, i, 700 * S)),
             i !== 0);
       },
       n = this.cd <= 0;
@@ -14723,14 +14722,14 @@ class Cs {
         return (
           h(),
           Math.abs(T) < t.range + a.w / 2 && Math.abs(C) < 30
-            ? ((a.vx = Xt(a.vx, 0, 600 * S)), n && this.startWindup(), "idle")
+            ? ((a.vx = approach(a.vx, 0, 600 * S)), n && this.startWindup(), "idle")
             : o(v * R * (t.ai === "shield" ? 0.8 : 1))
               ? "move"
               : "idle"
         );
       case "hopper": {
         if ((h(), a.onGround)) {
-          if (((a.vx = Xt(a.vx, 0, 500 * S)), n && E < 120)) return (this.startWindup(), 6);
+          if (((a.vx = approach(a.vx, 0, 500 * S)), n && E < 120)) return (this.startWindup(), 6);
           ((this.aux -= S), this.aux <= 0 && ((this.aux = 0.7 + Math.random() * 0.4), (a.vy = -220), (a.vx = v * R)));
         }
         return a.onGround ? "idle" : "move";
@@ -14830,7 +14829,7 @@ class Cs {
         ? (S.flying
             ? this.showWarn(this.cx, this.cy, 128, "warncircle", 128)
             : this.showWarn(this.cx, T.y, S.range * 2 + T.w + 30),
-          j.play("warn"))
+          sound.play("warn"))
         : S.ai === "turret" && S.id === "ballista"
           ? ((this.tx = this.facing),
             this.showWarn(this.cx + this.facing * 200, this.cy - 2, 400, "beam", 2),
@@ -14838,7 +14837,7 @@ class Cs {
           : S.ai === "ambush" && S.id === "sporecap"
             ? this.showWarn(this.cx, this.cy, S.range * 2, "warncircle", S.range * 2)
             : S.ai === "charger" && C.fx.text(this.cx, T.y - T.h - 10, "!", "#ff5a4a"),
-      S.ai === "blinker" && (j.play("portal"), C.fx.burst("glow", this.cx, this.cy, 8, 8405184)));
+      S.ai === "blinker" && (sound.play("portal"), C.fx.burst("glow", this.cx, this.cy, 8, 8405184)));
   }
   beginAttack(S, T, C) {
     const E = this.def,
@@ -14850,13 +14849,13 @@ class Cs {
       case "shield":
         (this.setState("attack", 0.22),
           (R.vx = this.facing * this.speed * (E.ai === "shield" ? 1.5 : 2.4)),
-          j.play("swing"));
+          sound.play("swing"));
         break;
       case "hopper":
-        (this.setState("attack", 1.2), (R.vy = -340), (R.vx = Ut(S * 1.8, -220, 220)), j.play("jump"));
+        (this.setState("attack", 1.2), (R.vy = -340), (R.vx = clamp(S * 1.8, -220, 220)), sound.play("jump"));
         break;
       case "charger":
-        (this.setState("attack", 0.55), j.play("dash"));
+        (this.setState("attack", 0.55), sound.play("dash"));
         break;
       case "ranged":
       case "lobber":
@@ -14872,20 +14871,20 @@ class Cs {
         if (E.ai === "flyer" || E.id === "gargoyle") {
           this.setState("attack", 0.5);
           const t = Math.atan2(m.cy - this.cy, m.cx - this.cx);
-          ((R.vx = Math.cos(t) * this.speed * 2.6), (R.vy = Math.sin(t) * this.speed * 2.6), j.play("dash"));
+          ((R.vx = Math.cos(t) * this.speed * 2.6), (R.vy = Math.sin(t) * this.speed * 2.6), sound.play("dash"));
         } else
           E.id === "sporecap"
             ? (this.setState("attack", 0.3),
               h.fx.burst("glow", this.cx, this.cy, 24, 10145856),
               h.fx.anim("ring", this.cx, this.cy, { scale: E.range / 26, tint: 10145856 }),
               C < E.range + 6 && this.hit(1, !1, "poison"),
-              j.play("explosion", 0.5))
+              sound.play("explosion", 0.5))
             : E.id === "tentacle"
               ? (this.setState("attack", 0.3),
                 h.fx.anim("tentacle_up", this.cx + this.facing * 28, R.y - 24, { flip: this.facing < 0 }),
                 h.fx.shake(2),
-                j.play("thud"))
-              : (this.setState("attack", 0.25), (R.vx = this.facing * this.speed * 2), j.play("swing"));
+                sound.play("thud"))
+              : (this.setState("attack", 0.25), (R.vx = this.facing * this.speed * 2), sound.play("swing"));
         break;
       case "summoner": {
         this.setState("attack", 0.4);
@@ -14894,7 +14893,7 @@ class Cs {
           const v = h.spawnEnemy(t, this.cx + a, E.flying ? this.cy : R.y, { summoned: !0, noGold: !0 });
           v && (this.summons.push(v), (v.aggro = !0), h.fx.burst("glow", v.cx, v.cy, 10, 4259792));
         }
-        j.play("magic");
+        sound.play("magic");
         break;
       }
       case "support": {
@@ -14907,7 +14906,7 @@ class Cs {
                   h.fx.number(t.cx, t.cy - 14, `+${a}`, "#7be36a"),
                   h.fx.burst("rise", t.cx, t.cy, 10, 8454016));
               }
-            j.play("heal");
+            sound.play("heal");
           } else this.fire(0, 1);
         else {
           for (const t of h.enemies)
@@ -14915,7 +14914,7 @@ class Cs {
               Math.abs(t.cx - this.cx) < 180 &&
               ((t.buffT = 6), t.sprite.setTint(16748688), h.fx.burst("rise", t.cx, t.cy, 6, 16732240));
           (h.fx.anim("ring", this.cx, this.cy, { scale: 3, tint: 16728128 }),
-            j.play("buff"),
+            sound.play("buff"),
             C < 40 && this.hit(0.8, !0));
         }
         break;
@@ -14929,14 +14928,14 @@ class Cs {
           (h.fx.anim("ring", this.cx, this.cy, { scale: 2.4, tint: 8429823 }),
             h.fx.burst("glow", this.cx, this.cy, 16, 8429823),
             C < 64 && this.hit(1, !1, "arcane"),
-            j.play("magic"));
+            sound.play("magic"));
         else {
           const t = E.range + R.w / 2 + 14;
           (Math.abs(S) < t && Math.abs(T) < 40 && this.hit(1.2, !0),
             h.fx.anim("fx_smash", this.cx + this.facing * 16, R.y - 12, { scale: 1.6 }),
             h.fx.burst("chunk", this.cx, R.y - 2, 14, 11049080),
             h.fx.shake(4),
-            j.play("thud", 1.2));
+            sound.play("thud", 1.2));
           for (const a of [-1, 1])
             h.projectiles.spawn(
               { sprite: "shockwave", speed: 200, life: 0.7, radius: 8 },
@@ -14955,7 +14954,7 @@ class Cs {
           this.sprite.setVisible(!0),
           h.fx.burst("chunk", this.cx, R.y - 2, 16, 10520688),
           h.fx.shake(3),
-          j.play("thud"),
+          sound.play("thud"),
           Math.abs(m.cx - this.cx) < 26 && Math.abs(m.body.y - R.y) < 40 && this.hit(1.2, !0, void 0, void 0, 1),
           (m.body.vy = Math.min(m.body.vy, Math.abs(m.cx - this.cx) < 26 ? -260 : m.body.vy)));
         break;
@@ -14973,7 +14972,7 @@ class Cs {
           this.sprite.setAlpha(1),
           this.setState("attack", 0.42),
           (this.aux = 0.24),
-          j.play("portal"));
+          sound.play("portal"));
         break;
       }
       default:
@@ -14987,7 +14986,7 @@ class Cs {
     switch (h.ai) {
       case "melee":
       case "shield": {
-        m.vx = Xt(m.vx, 0, 900 * S);
+        m.vx = approach(m.vx, 0, 900 * S);
         const a = h.range + 6;
         (!this.hitDone &&
           this.playerInRect(this.facing > 0 ? this.cx : this.cx - a - m.w / 2, m.y - m.h, a + m.w / 2, m.h) &&
@@ -15026,7 +15025,7 @@ class Cs {
           }
           this.st <= 0 && this.setState("recover", h.recovery);
         } else {
-          m.vx = Xt(m.vx, 0, 600 * S);
+          m.vx = approach(m.vx, 0, 600 * S);
           const a = h.range + 4;
           (!this.hitDone &&
             this.playerInRect(this.facing > 0 ? this.cx : this.cx - a - m.w / 2, m.y - m.h, a + m.w / 2, m.h) &&
@@ -15044,7 +15043,7 @@ class Cs {
             tint: h.id === "phantom" ? 10535167 : 16736448,
           }),
             this.playerInRect(this.facing > 0 ? this.cx : this.cx - a, m.y - m.h - 4, a, m.h + 8) && this.hit(1, !0),
-            j.play("swing"));
+            sound.play("swing"));
         }
         this.st <= 0 && this.setState("recover", h.recovery);
         break;
@@ -15078,7 +15077,7 @@ class Cs {
               (E.x = m),
               (E.y = h.body.y),
               C.fx.burst("glow", this.cx, this.cy, 10, 11559167),
-              j.play("portal"));
+              sound.play("portal"));
           }
           break;
         case "summon":
@@ -15089,13 +15088,13 @@ class Cs {
           ) {
             const h = C.currentRegion()
                 .enemies.map((t) => t.id)
-                .filter((t) => se[t].ai !== "turret" && se[t].ai !== "summoner"),
+                .filter((t) => MONSTER_BY_ID[t].ai !== "turret" && MONSTER_BY_ID[t].ai !== "summoner"),
               m = h[Math.floor(Math.random() * h.length)] ?? "slime";
             for (const t of [-30, 30]) {
-              const a = C.spawnEnemy(m, this.cx + t, se[m].flying ? this.cy - 20 : E.y, { summoned: !0, noGold: !0 });
+              const a = C.spawnEnemy(m, this.cx + t, MONSTER_BY_ID[m].flying ? this.cy - 20 : E.y, { summoned: !0, noGold: !0 });
               a && ((a.aggro = !0), this.summons.push(a), C.fx.burst("glow", a.cx, a.cy, 8, 4247744));
             }
-            j.play("magic");
+            sound.play("magic");
           }
           break;
         case "swift":
@@ -15107,7 +15106,7 @@ class Cs {
             (this.dashT = 0.32),
             (this.contactDone = !1),
             (E.vx = Math.sign(C.player.cx - this.cx) * 380),
-            j.play("dash"));
+            sound.play("dash"));
           break;
       }
   }
@@ -15120,45 +15119,45 @@ class Cs {
       this.hpBg && ((this.hpBg.x -= S), (this.hpFg.x -= S)));
   }
 }
-class yr {
+class Boss {
   constructor(S, T, C, E, R, h, m) {
-    Z(this, "kind", "boss");
-    Z(this, "def");
-    Z(this, "body");
-    Z(this, "sprite");
-    Z(this, "statuses", new ai());
-    Z(this, "hp");
-    Z(this, "maxHp");
-    Z(this, "atk");
-    Z(this, "baseDef");
-    Z(this, "phase", 1);
-    Z(this, "dead", !1);
-    Z(this, "facing", -1);
-    Z(this, "busy", !1);
-    Z(this, "idleT", 1.4);
-    Z(this, "poise", 0);
-    Z(this, "staggerT", 0);
-    Z(this, "flashT", 0);
-    Z(this, "hidden", !1);
-    Z(this, "shieldFront", !1);
-    Z(this, "tier");
-    Z(this, "waiters", []);
-    Z(this, "lastPattern", "");
-    Z(this, "holdFrame", null);
-    Z(this, "temp", []);
-    Z(this, "minions", []);
-    Z(this, "wind", 0);
-    Z(this, "speedMul", 1);
-    ((this.host = S), (this.groundY = E), (this.arenaL = R), (this.arenaR = h), (this.def = ji[T]));
-    const t = ni(m);
+    defField(this, "kind", "boss");
+    defField(this, "def");
+    defField(this, "body");
+    defField(this, "sprite");
+    defField(this, "statuses", new StatusEffects());
+    defField(this, "hp");
+    defField(this, "maxHp");
+    defField(this, "atk");
+    defField(this, "baseDef");
+    defField(this, "phase", 1);
+    defField(this, "dead", !1);
+    defField(this, "facing", -1);
+    defField(this, "busy", !1);
+    defField(this, "idleT", 1.4);
+    defField(this, "poise", 0);
+    defField(this, "staggerT", 0);
+    defField(this, "flashT", 0);
+    defField(this, "hidden", !1);
+    defField(this, "shieldFront", !1);
+    defField(this, "tier");
+    defField(this, "waiters", []);
+    defField(this, "lastPattern", "");
+    defField(this, "holdFrame", null);
+    defField(this, "temp", []);
+    defField(this, "minions", []);
+    defField(this, "wind", 0);
+    defField(this, "speedMul", 1);
+    ((this.host = S), (this.groundY = E), (this.arenaL = R), (this.arenaR = h), (this.def = BOSS_BY_ID[T]));
+    const t = zoneScaling(m);
     this.tier = t.tier;
     const bs = FG.zoneStage(m);
     ((this.maxHp = Math.round((FG.BAL.hpOf(bs) * FG.BAL.BOSS.hp) / (1 + (this.def.def + t.defAdd) / 100))),
       (this.hp = this.maxHp),
       (this.atk = FG.BAL.atkOf(bs) * FG.BAL.BOSS.atk),
       (this.baseDef = this.def.def + t.defAdd),
-      (this.body = Je(C, this.def.flying ? E - 80 : E, this.def.w, this.def.h)),
-      gn[T],
+      (this.body = makeBody(C, this.def.flying ? E - 80 : E, this.def.w, this.def.h)),
+      BOSS_SIZES[T],
       (FG.foeEnsure(S, T), (this.sprite = S.add.sprite(C, this.body.y, `b_${T}`, 0).setOrigin(0.5, 1).setDepth(12))),
       (this.speedMul = 1 + t.tier * 0.04));
   }
@@ -15197,7 +15196,7 @@ class yr {
   enterPhase2() {
     ((this.phase = 2),
       (this.speedMul *= 1.2),
-      j.play("bossRoar"),
+      sound.play("bossRoar"),
       this.host.fx.shake(6, 500),
       this.host.cameras.main.flash(250, 255, 80, 60),
       this.host.fx.text(this.cx, this.body.y - this.body.h - 16, "분노!", "#ff5a4a"),
@@ -15209,7 +15208,7 @@ class yr {
     for (const E of this.minions) !E.dead && "die" in E && E.die();
     this.host.onBossKilled(this);
     const S = this.host.fx;
-    j.play("explosion", 1.5);
+    sound.play("explosion", 1.5);
     let T = 0;
     const C = () => {
       if (T++ > 6) {
@@ -15225,7 +15224,7 @@ class yr {
       (S.anim("explode", this.cx + (Math.random() - 0.5) * this.body.w, this.cy + (Math.random() - 0.5) * this.body.h, {
         scale: 1.2,
       }),
-        j.play("explosion"),
+        sound.play("explosion"),
         this.host.time.delayedCall(140, C));
     };
     (this.sprite.setTintFill(16777215), C());
@@ -15258,12 +15257,12 @@ class yr {
   }
   hitRect(S, T, C, E, R, h, m) {
     const t = this.pl().body;
-    return !this.pl().dead && ge(S, T, C, E, t.x - t.w / 2, t.y - t.h, t.w, t.h) ? (this.dmg(R, !0, h, m), !0) : !1;
+    return !this.pl().dead && rectsOverlap(S, T, C, E, t.x - t.w / 2, t.y - t.h, t.w, t.h) ? (this.dmg(R, !0, h, m), !0) : !1;
   }
   hitCircle(S, T, C, E, R, h) {
     const m = this.pl(),
-      t = Ut(S, m.body.x - 5, m.body.x + 5),
-      a = Ut(T, m.body.y - 22, m.body.y);
+      t = clamp(S, m.body.x - 5, m.body.x + 5),
+      a = clamp(T, m.body.y - 22, m.body.y);
     return !m.dead && Math.hypot(t - S, a - T) < C ? (this.dmg(E, !1, R, h), !0) : !1;
   }
   // 공격 범위 빨간 표시는 쓰지 않는다 (2026-11-28 사용자 요청) — 몬스터의 준비 동작으로 읽는다
@@ -15328,7 +15327,7 @@ class yr {
     this.body.vx = 0;
   }
   clampX(S, T = 30) {
-    return Ut(S, this.arenaL + T, this.arenaR - T);
+    return clamp(S, this.arenaL + T, this.arenaR - T);
   }
   cleanupTemp() {
     for (const S of this.temp) S.destroy();
@@ -15360,7 +15359,7 @@ class yr {
           await this.wait(0.75),
           this.frame(5),
           C.shake(6),
-          j.play("thud", 1.5),
+          sound.play("thud", 1.5),
           C.burst("chunk", this.cx + this.facing * 40, this.groundY - 2, 20, 11049080),
           C.anim("fx_smash", this.cx + this.facing * 40, this.groundY - 12, { scale: 2 }),
           this.hitRect(this.cx + (this.facing > 0 ? -10 : -110), this.groundY - 50, 120, 50, 1.4),
@@ -15382,7 +15381,7 @@ class yr {
         let m = 0,
           t = !1;
         for (
-          j.play("dash");
+          sound.play("dash");
           m < 1.5 &&
           !this.dead &&
           ((R.vx = this.facing * 340 * this.speedMul),
@@ -15394,7 +15393,7 @@ class yr {
           ));
         )
           (await this.wait(0.03), (m += 0.03));
-        ((R.vx = 0), C.shake(7), j.play("thud", 1.5), (this.staggerT = 0.9), this.frame(7));
+        ((R.vx = 0), C.shake(7), sound.play("thud", 1.5), (this.staggerT = 0.9), this.frame(7));
         const a = h ? 5 : 3;
         for (let v = 0; v < a; v++) {
           const o = this.clampX(v === 0 ? E.cx : this.arenaL + Math.random() * (this.arenaR - this.arenaL));
@@ -15429,7 +15428,7 @@ class yr {
             0.9,
           );
         }
-        (j.play("swingHeavy"), await this.wait(0.9));
+        (sound.play("swingHeavy"), await this.wait(0.9));
         break;
       }
       case "quake": {
@@ -15440,7 +15439,7 @@ class yr {
               await this.wait(0.35),
               this.frame(2),
               R.vy = -480,
-              R.vx = Ut((E.cx - this.cx) * 1.1, -260, 260),
+              R.vx = clamp((E.cx - this.cx) * 1.1, -260, 260),
               this.warnBar(this.clampX(E.cx), 90, 0.6),
               await this.wait(0.15);
             !R.onGround && !this.dead;
@@ -15449,7 +15448,7 @@ class yr {
           ((R.vx = 0),
             this.frame(5),
             C.shake(6),
-            j.play("thud", 1.4),
+            sound.play("thud", 1.4),
             C.anim("ring", this.cx, this.groundY - 6, { scale: 2.6, scaleY: 0.7, tint: 16769184 }),
             this.hitRect(this.cx - 60, this.groundY - 30, 120, 30, 1.1),
             this.wave(-1, 0.7),
@@ -15476,7 +15475,7 @@ class yr {
             { type: "poison", chance: 1, dur: 4, power: 0.15 },
           );
         }
-        (j.play("magic"), await this.wait(1.2));
+        (sound.play("magic"), await this.wait(1.2));
         break;
       }
       case "vineEruption": {
@@ -15489,7 +15488,7 @@ class yr {
             T.time.delayedCall(400 / this.speedMul, () => {
               this.dead ||
                 (C.anim("vine", a, this.groundY - 20, { scale: 1.2 }),
-                j.play("thud", 0.6),
+                sound.play("thud", 0.6),
                 this.hitRect(a - 14, this.groundY - 48, 28, 48, 1, "poison", {
                   type: "poison",
                   chance: 0.6,
@@ -15536,11 +15535,11 @@ class yr {
         for (let m = 0; m < (h ? 2 : 1); m++) {
           (this.frame(6),
             C.burst("chunk", this.cx, this.groundY - 2, 14, 10520688),
-            j.play("thud"),
+            sound.play("thud"),
             (this.hidden = !0),
             this.sprite.setVisible(!1));
           for (let a = 0; a < 1; a += 0.05)
-            ((R.x = Xt(R.x, E.cx, 360 * 0.05)),
+            ((R.x = approach(R.x, E.cx, 360 * 0.05)),
               C.burst("dust", this.cx, this.groundY, 2, 10520688),
               await this.wait(0.05));
           const t = this.clampX(E.cx);
@@ -15551,7 +15550,7 @@ class yr {
             this.sprite.setVisible(!0),
             this.frame(5),
             C.shake(6),
-            j.play("thud", 1.5),
+            sound.play("thud", 1.5),
             C.burst("chunk", t, this.groundY - 2, 24, 10520688),
             this.hitRect(t - 26, this.groundY - 110, 52, 110, 1.4) && (E.body.vy = -380),
             await this.wait(0.7));
@@ -15563,7 +15562,7 @@ class yr {
           this.warnBar(this.cx + this.facing * 90, 170, 0.6),
           await this.wait(0.6),
           this.frame(5),
-          j.play("dash"));
+          sound.play("dash"));
         for (let m = 0; m < 0.4; m += 0.03)
           ((R.vx = this.facing * 420),
             this.hitRect(R.x - R.w / 2 - 10, R.y - R.h, R.w + 20, R.h, 1.2),
@@ -15583,7 +15582,7 @@ class yr {
             t + (a - (m - 1) / 2) * 0.18,
             0.7,
           );
-        (j.play("shoot"), await this.wait(0.7));
+        (sound.play("shoot"), await this.wait(0.7));
         break;
       }
       case "tailSweep": {
@@ -15591,7 +15590,7 @@ class yr {
           this.warnBar(this.cx, 300, 0.75),
           await this.wait(0.75),
           this.frame(5),
-          j.play("swingHeavy"),
+          sound.play("swingHeavy"),
           C.shake(4),
           C.anim("fx_heavy", this.cx, this.groundY - 10, { scale: 3, scaleY: 0.5 }),
           this.hitRect(this.cx - 150, this.groundY - 18, 300, 18, 1.1),
@@ -15603,7 +15602,7 @@ class yr {
           this.warnBar(this.cx + this.facing * 60, 150, 0.7),
           await this.wait(0.7),
           this.frame(5),
-          j.play("swingHeavy"),
+          sound.play("swingHeavy"),
           C.shake(5),
           C.anim("fx_heavy", this.cx + this.facing * 50, this.groundY - 18, {
             flip: this.facing < 0,
@@ -15618,7 +15617,7 @@ class yr {
             this.warnBar(this.cx + this.facing * 60, 150, 0.45),
             await this.wait(0.45),
             this.frame(5),
-            j.play("swingHeavy"),
+            sound.play("swingHeavy"),
             C.anim("fx_heavy", this.cx + this.facing * 50, this.groundY - 18, { flip: this.facing < 0, scale: 2.4 }),
             this.hitRect(this.cx + (this.facing > 0 ? -10 : -140), this.groundY - 28, 150, 28, 1.5)),
           await this.wait(0.6));
@@ -15640,7 +15639,7 @@ class yr {
         ((R.vx = 0),
           this.frame(5),
           C.shake(7),
-          j.play("thud", 1.5),
+          sound.play("thud", 1.5),
           C.anim("fx_smash", this.cx, this.groundY - 12, { scale: 2.2 }),
           C.burst("chunk", this.cx, this.groundY - 2, 18, 13676672),
           this.hitCircle(this.cx, this.groundY - 10, 52, 1.5),
@@ -15683,19 +15682,19 @@ class yr {
             void 0,
             { scale: 2.6 },
           );
-        (j.play("magic"), await this.wait(1));
+        (sound.play("magic"), await this.wait(1));
         break;
       }
       case "frostSlash": {
         (this.frame(4), await this.wait(0.5));
         const m = this.clampX(E.cx - this.facing * 30);
-        (this.warnLine(this.cx, this.cy, m, this.cy, 0.25, 8442111), await this.wait(0.25), j.play("dash"));
+        (this.warnLine(this.cx, this.cy, m, this.cy, 0.25, 8442111), await this.wait(0.25), sound.play("dash"));
         for (let t = 0; t < 0.3 && Math.abs(R.x - m) > 10; t += 0.02)
           ((R.vx = Math.sign(m - R.x) * 600), await this.wait(0.02));
         ((R.vx = 0),
           this.faceP(),
           this.frame(5),
-          j.play("swingHeavy"),
+          sound.play("swingHeavy"),
           C.anim("fx_heavy", this.cx + this.facing * 24, this.cy, {
             flip: this.facing < 0,
             tint: 10543359,
@@ -15736,7 +15735,7 @@ class yr {
               dur: 2,
               power: 0.4,
             }));
-        (j.play("ice"), C.shake(3), await this.wait(0.6));
+        (sound.play("ice"), C.shake(3), await this.wait(0.6));
         break;
       }
       case "dashThrust": {
@@ -15746,7 +15745,7 @@ class yr {
           (this.warnLine(this.cx, this.cy, t, this.cy, 0.45, 8442111),
             await this.wait(0.45),
             this.frame(6),
-            j.play("dash"));
+            sound.play("dash"));
           for (let a = 0; a < 0.6 && Math.abs(R.x - t) > 12; a += 0.02)
             ((R.vx = this.facing * 640),
               this.hitRect(R.x - 16, this.cy - 12, 32, 24, 1.1, "ice"),
@@ -15774,7 +15773,7 @@ class yr {
                 { scale: 2.4 },
               )
             : this.wave(a, 0.8, 250, 10543359, 2.4),
-            j.play("ice"),
+            sound.play("ice"),
             await this.wait(0.7));
         }
         break;
@@ -15796,7 +15795,7 @@ class yr {
             ),
             await this.wait(0.12));
         }
-        (this.frame(5), j.play("explosion", 0.6), await this.wait(1));
+        (this.frame(5), sound.play("explosion", 0.6), await this.wait(1));
         break;
       }
       case "shieldCharge": {
@@ -15804,7 +15803,7 @@ class yr {
           (this.shieldFront = !0),
           C.text(this.cx, R.y - R.h - 10, "!", "#ff5a4a"),
           await this.wait(0.7),
-          j.play("dash"));
+          sound.play("dash"));
         let m = !1;
         for (
           let t = 0;
@@ -15825,7 +15824,7 @@ class yr {
       }
       case "callSoldiers": {
         (this.frame(6),
-          j.play("bossRoar"),
+          sound.play("bossRoar"),
           await this.wait(0.6),
           await this.summon(Math.random() < 0.5 ? "pikeman" : "xbowman", 2, 3),
           await this.wait(0.6));
@@ -15843,7 +15842,7 @@ class yr {
             dur: 3,
             power: 0.2,
           }),
-            j.play("explosion", 0.3),
+            sound.play("explosion", 0.3),
             await this.wait(0.1));
         }
         await this.wait(0.5);
@@ -15858,7 +15857,7 @@ class yr {
           this.warnBar((t + a) / 2, Math.abs(a - t), 0.8),
           await this.wait(0.8),
           this.frame(5),
-          j.play("magic"));
+          sound.play("magic"));
         const v = T.add.image(this.cx, this.cy, "beam").setOrigin(0, 0.5).setDepth(28).setTint(16736511);
         this.temp.push(v);
         for (let o = 0; o <= 1.6; o += 0.03) {
@@ -15887,7 +15886,7 @@ class yr {
             0.6,
             "dark",
           );
-        (j.play("magic"), await this.wait(1.2));
+        (sound.play("magic"), await this.wait(1.2));
         break;
       }
       case "teleport": {
@@ -15905,7 +15904,7 @@ class yr {
           await this.wait(0.4),
           C.anim("tentacle_up", t, this.groundY - 24, { scale: 1.2 }),
           this.hitRect(t - 12, this.groundY - 48, 24, 48, 1.1, "dark"),
-          j.play("thud"),
+          sound.play("thud"),
           await this.wait(0.5));
         break;
       }
@@ -15919,7 +15918,7 @@ class yr {
               this.dead ||
                 (C.anim("tentacle_up", a, this.groundY - 24, { scale: 1.2 }),
                 this.hitRect(a - 12, this.groundY - 48, 24, 48, 1, "dark"),
-                j.play("thud", 0.6));
+                sound.play("thud", 0.6));
             }));
         }
         await this.wait(1.4);
@@ -15938,7 +15937,7 @@ class yr {
               0.6,
               "arcane",
             );
-          j.play("magic");
+          sound.play("magic");
         }
         await this.wait(0.6);
         break;
@@ -15961,7 +15960,7 @@ class yr {
             void 0,
             { tint: 10535167, scale: 1.6 },
           );
-        (j.play("swing"), await this.wait(0.8));
+        (sound.play("swing"), await this.wait(0.8));
         break;
       }
       case "teleportSlam": {
@@ -15980,7 +15979,7 @@ class yr {
           (R.y = this.groundY),
           this.frame(5),
           C.shake(6),
-          j.play("thud", 1.4),
+          sound.play("thud", 1.4),
           C.anim("ring", this.cx, this.groundY - 8, { scale: 2.4, scaleY: 0.8, tint: 8429823 }),
           this.hitCircle(this.cx, this.groundY - 10, 46, 1.4, "arcane"),
           this.wave(-1, 0.7, 240, 8429823),
@@ -16000,7 +15999,7 @@ class yr {
           T.fx.text((this.arenaL + this.arenaR) / 2, t - 16, m ? "땅에 붙어라!" : "뛰어라!", "#80fff0"),
           await this.wait(0.9),
           this.frame(5),
-          j.play("magic"));
+          sound.play("magic"));
         const a = T.add
           .image(this.arenaL, t, "beam")
           .setOrigin(0, 0.5)
@@ -16045,14 +16044,14 @@ class yr {
       (this.flashT > 0 &&
         ((this.flashT -= S),
         this.flashT <= 0 && (this.sprite.clearTint(), this.phase === 2 && !this.def.foe && this.sprite.setTint(16756896))),
-      this.staggerT > 0 && ((this.staggerT -= S), (T.vx = Xt(T.vx, 0, 800 * S))),
+      this.staggerT > 0 && ((this.staggerT -= S), (T.vx = approach(T.vx, 0, 800 * S))),
       !this.busy && !C.bossIntro && this.staggerT <= 0)
     ) {
       if (((this.idleT -= S), this.idleT > 0 && !this.def.flying)) {
         const h = C.player.cx - this.cx;
         Math.abs(h) > 90
-          ? ((T.vx = Xt(T.vx, Math.sign(h) * 70 * this.speedMul, 300 * S)), (this.facing = h > 0 ? 1 : -1))
-          : (T.vx = Xt(T.vx, 0, 400 * S));
+          ? ((T.vx = approach(T.vx, Math.sign(h) * 70 * this.speedMul, 300 * S)), (this.facing = h > 0 ? 1 : -1))
+          : (T.vx = approach(T.vx, 0, 400 * S));
       }
       if (this.idleT <= 0) {
         const h = this.def.patterns.filter((t) => t !== this.lastPattern || this.def.patterns.length < 2),
@@ -16067,12 +16066,12 @@ class yr {
     if (this.def.flying) {
       if (!this.busy || this.lastPattern !== "teleport") {
         const h = this.groundY - 90 + Math.sin(this.host.time.now / 500) * 10;
-        ((T.vy = Xt(T.vy, (h - T.y) * 2, 300 * S)),
-          this.busy || (T.vx = Xt(T.vx, Ut((C.player.cx - this.cx) * 0.6, -60, 60), 200 * S)));
+        ((T.vy = approach(T.vy, (h - T.y) * 2, 300 * S)),
+          this.busy || (T.vx = approach(T.vx, clamp((C.player.cx - this.cx) * 0.6, -60, 60), 200 * S)));
       }
       C.world.move(T, S, !1);
     } else ((T.vy = Math.min(800, T.vy + 1500 * S)), C.world.move(T, S));
-    ((T.x = Ut(T.x, this.arenaL + T.w / 2, this.arenaR - T.w / 2)),
+    ((T.x = clamp(T.x, this.arenaL + T.w / 2, this.arenaR - T.w / 2)),
       this.wind !== 0 && !C.player.dead && (C.player.body.vx += this.wind * S * 4));
     const E = this.sprite;
     if ((E.setPosition(Math.round(T.x), Math.round(T.y) + (this.vdy = C.world?.footVis?.(this) ?? 0)).setFlipX(this.facing < 0), this.staggerT > 0))
@@ -16084,7 +16083,7 @@ class yr {
     }
     if (!this.hidden && !C.player.dead && C.player.iframes <= 0) {
       const h = C.player.body;
-      ge(T.x - T.w / 2 + 6, T.y - T.h + 6, T.w - 12, T.h - 6, h.x - h.w / 2, h.y - h.h, h.w, h.h) && this.dmg(0.5, !0);
+      rectsOverlap(T.x - T.w / 2 + 6, T.y - T.h + 6, T.w - 12, T.h - 6, h.x - h.w / 2, h.y - h.h, h.w, h.h) && this.dmg(0.5, !0);
     }
   }
   shift(S) {
@@ -16095,22 +16094,22 @@ class yr {
     ((this.dead = !0), (this.waiters = []), this.cleanupTemp(), this.sprite.destroy());
   }
 }
-const Tr = { common: 62, rare: 27, epic: 9, legendary: 2 };
-function Ji(A) {
+const RARITY_WEIGHTS = { common: 62, rare: 27, epic: 9, legendary: 2 };
+function xpForLevel(A) {
   return Math.round(10 + 6 * A + 1.2 * Math.pow(A, 1.55));
 }
-class Sr {
+class RunBuild {
   constructor(S, T) {
-    Z(this, "level", 1);
-    Z(this, "xp", 0);
-    Z(this, "pending", 0);
-    Z(this, "rerolls", 1);
-    Z(this, "owned", new Map());
-    Z(this, "relics", []);
-    Z(this, "order", []);
-    Z(this, "streak", 0);
-    Z(this, "streakT", 0);
-    Z(this, "bestStreak", 0);
+    defField(this, "level", 1);
+    defField(this, "xp", 0);
+    defField(this, "pending", 0);
+    defField(this, "rerolls", 1);
+    defField(this, "owned", new Map());
+    defField(this, "relics", []);
+    defField(this, "order", []);
+    defField(this, "streak", 0);
+    defField(this, "streakT", 0);
+    defField(this, "bestStreak", 0);
     ((this.mods = S), (this.ctx = T));
   }
   stacks(S) {
@@ -16119,7 +16118,7 @@ class Sr {
   addXp(S) {
     this.xp += S * (1 + this.mods.xpMult);
     let T = 0;
-    for (; this.xp >= Ji(this.level);) ((this.xp -= Ji(this.level)), this.level++, this.pending++, T++);
+    for (; this.xp >= xpForLevel(this.level);) ((this.xp -= xpForLevel(this.level)), this.level++, this.pending++, T++);
     return T;
   }
   onKill() {
@@ -16145,7 +16144,7 @@ class Sr {
       R = this.mods.luck,
       h = this.level,
       m = (v) => {
-        let o = Tr[v.rarity];
+        let o = RARITY_WEIGHTS[v.rarity];
         if (C) v.rarity === "legendary" && (o *= 1 + R * 0.5);
         else {
           if (v.rarity === "legendary" && h < 6 && !v.evo) return 0;
@@ -16168,23 +16167,23 @@ class Sr {
     return t;
   }
   offerLevel() {
-    const S = this.draw(ti, 3, !1),
-      T = this.available(ti).filter((C) => C.evo && !S.some((E) => E.def.id === C.id));
+    const S = this.draw(PERKS, 3, !1),
+      T = this.available(PERKS).filter((C) => C.evo && !S.some((E) => E.def.id === C.id));
     if (T.length && Math.random() < 0.7) {
       const C = T[Math.floor(Math.random() * T.length)];
       S.some((E) => E.def.evo) || (S[S.length > 0 ? Math.floor(Math.random() * S.length) : 0] = { def: C, stack: 1 });
     }
-    return S.length === 0 ? this.draw(Ci, 1, !0) : S;
+    return S.length === 0 ? this.draw(RARE_PERKS, 1, !0) : S;
   }
   offerRelics(S = 3) {
-    const T = this.draw(Ci, S, !0);
-    return T.length ? T : this.draw(ti, S, !1);
+    const T = this.draw(RARE_PERKS, S, !0);
+    return T.length ? T : this.draw(PERKS, S, !1);
   }
   offerShop() {
-    return [...this.draw(ti, 2, !1), ...this.draw(Ci, 1, !0)];
+    return [...this.draw(PERKS, 2, !1), ...this.draw(RARE_PERKS, 1, !0)];
   }
   acquire(S) {
-    const T = Ee[S];
+    const T = PERK_BY_ID[S];
     if (!T) return;
     const C = this.stacks(S) + 1;
     C > T.max ||
@@ -16195,13 +16194,13 @@ class Sr {
       S === "x_coin" && (this.rerolls += 2));
   }
 }
-class Cr {
+class SkillFx {
   constructor(S) {
-    Z(this, "orbs", []);
-    Z(this, "orbHitCd", new Map());
-    Z(this, "gfx");
-    Z(this, "boltT", 0);
-    Z(this, "orbAngle", 0);
+    defField(this, "orbs", []);
+    defField(this, "orbHitCd", new Map());
+    defField(this, "gfx");
+    defField(this, "boltT", 0);
+    defField(this, "orbAngle", 0);
     ((this.s = S), (this.gfx = S.add.graphics().setDepth(46)));
   }
   get pl() {
@@ -16217,8 +16216,8 @@ class Cr {
     for (const m of this.s.targets()) {
       if (m.dead) continue;
       const t = m.body,
-        a = Ut(S, t.x - t.w / 2, t.x + t.w / 2),
-        v = Ut(T, t.y - t.h, t.y);
+        a = clamp(S, t.x - t.w / 2, t.x + t.w / 2),
+        v = clamp(T, t.y - t.h, t.y);
       Math.hypot(a - S, v - T) <= C && this.s.hitTarget(m, this.params(E, R, { ...h, dir: t.x < S ? -1 : 1 }));
     }
   }
@@ -16241,7 +16240,7 @@ class Cr {
         R.push({ x: t.body.x, y: t.body.y - t.body.h / 2 }),
         this.s.hitTarget(t, this.params(C, "lightning", { status: { type: "stun", chance: 0.25, dur: 0.3 } })));
     }
-    R.length > 1 && (this.bolt(R), j.play("lightning", 0.6));
+    R.length > 1 && (this.bolt(R), sound.play("lightning", 0.6));
   }
   smite(S) {
     const T = S.body.x,
@@ -16252,20 +16251,20 @@ class Cr {
     ]),
       this.s.fx.anim("explode", T, C, { scale: 1.2, tint: 16775328, blend: !0 }),
       this.s.fx.shake(2),
-      j.play("lightning"),
+      sound.play("lightning"),
       this.aoe(T, C, 30, this.atk() * 2, "lightning", { stagger: 0.4 }));
   }
   explode(S, T, C) {
     (this.s.fx.anim("explode", S, T, { scale: 1.3, tint: 16752736 }),
       this.s.fx.burst("glow", S, T, 10, 16744512),
-      j.play("explosion", 0.6),
+      sound.play("explosion", 0.6),
       this.aoe(S, T, 42, this.atk() * C, "fire", { knock: 160 }));
   }
   dashNova(S) {
     const T = this.pl;
     (this.s.fx.anim("ring", T.cx, T.cy, { scale: 2.2, tint: 9492735, blend: !0 }),
       this.s.fx.burst("glow", T.cx, T.cy, 14, 9492735),
-      j.play("thud", 0.8),
+      sound.play("thud", 0.8),
       this.aoe(T.cx, T.cy, 52, this.atk() * S, "arcane", { knock: 240, stagger: 0.4 }));
   }
   bolt(S) {
@@ -16304,7 +16303,7 @@ class Cr {
           .setTint(8450303)
           .setScale(0.8)
           .setDepth(26)
-          .setBlendMode(zt.BlendModes.ADD),
+          .setBlendMode(Phaser.BlendModes.ADD),
         a: 0,
       });
     for (; this.orbs.length > E;) this.orbs.pop().s.destroy();
@@ -16337,64 +16336,64 @@ class Cr {
     ((this.orbs = []), this.gfx.destroy());
   }
 }
-const gi = 12,
-  Es = 19;
-class Er extends zt.Scene {
+const GATE_L = 12,
+  GATE_R = 19;
+class RunScene extends Phaser.Scene {
   constructor() {
     super("Run");
-    Z(this, "isHub", !1);
-    Z(this, "world");
-    Z(this, "player");
-    Z(this, "fx");
-    Z(this, "projectiles");
-    Z(this, "gold");
-    Z(this, "evm");
-    Z(this, "collider");
-    Z(this, "enemies", []);
-    Z(this, "boss", null);
-    Z(this, "bossIntro", !1);
-    Z(this, "run");
-    Z(this, "killed", new Set());
-    Z(this, "enemyHp", new Map());
-    Z(this, "bossDefeated", new Set());
-    Z(this, "surfaceFlags", { ice: !1, quicksand: !1 });
-    Z(this, "maxDist", 0);
-    Z(this, "regionIdx", -1);
-    Z(this, "bg", null);
-    Z(this, "oldBg", null);
-    Z(this, "ambient", null);
-    Z(this, "vignette");
-    Z(this, "weather");
-    Z(this, "keys");
-    Z(this, "inp", Hi());
-    Z(this, "camLook", 0);
-    Z(this, "camX", 0);
-    Z(this, "camY", 0);
-    Z(this, "checkpointT", 0);
-    Z(this, "dying", !1);
-    Z(this, "nextMs", null);
-    Z(this, "recordShown", !1);
-    Z(this, "recordFlag");
-    Z(this, "prompt");
-    Z(this, "promptKey");
-    Z(this, "gateSprites", new Map());
-    Z(this, "arenaLock", null);
-    Z(this, "seed", 0);
-    Z(this, "pauseReq", !1);
-    Z(this, "nextBgPreload", -1);
-    Z(this, "timeScale", 1);
-    Z(this, "diffCache", ni(0));
-    Z(this, "abandoned", !1);
-    Z(this, "build");
-    Z(this, "effects");
-    Z(this, "levelDelay", 0);
-    Z(this, "relicQueue", 0);
-    Z(this, "reactCd", new WeakMap());
-    Z(this, "lastHitWeapon");
-    Z(this, "pad");
-    Z(this, "mouseT", { t: -1e9 });
-    Z(this, "mouseLock", !1);
-    Z(this, "promptKeyText");
+    defField(this, "isHub", !1);
+    defField(this, "world");
+    defField(this, "player");
+    defField(this, "fx");
+    defField(this, "projectiles");
+    defField(this, "gold");
+    defField(this, "evm");
+    defField(this, "collider");
+    defField(this, "enemies", []);
+    defField(this, "boss", null);
+    defField(this, "bossIntro", !1);
+    defField(this, "run");
+    defField(this, "killed", new Set());
+    defField(this, "enemyHp", new Map());
+    defField(this, "bossDefeated", new Set());
+    defField(this, "surfaceFlags", { ice: !1, quicksand: !1 });
+    defField(this, "maxDist", 0);
+    defField(this, "regionIdx", -1);
+    defField(this, "bg", null);
+    defField(this, "oldBg", null);
+    defField(this, "ambient", null);
+    defField(this, "vignette");
+    defField(this, "weather");
+    defField(this, "keys");
+    defField(this, "inp", emptyInput());
+    defField(this, "camLook", 0);
+    defField(this, "camX", 0);
+    defField(this, "camY", 0);
+    defField(this, "checkpointT", 0);
+    defField(this, "dying", !1);
+    defField(this, "nextMs", null);
+    defField(this, "recordShown", !1);
+    defField(this, "recordFlag");
+    defField(this, "prompt");
+    defField(this, "promptKey");
+    defField(this, "gateSprites", new Map());
+    defField(this, "arenaLock", null);
+    defField(this, "seed", 0);
+    defField(this, "pauseReq", !1);
+    defField(this, "nextBgPreload", -1);
+    defField(this, "timeScale", 1);
+    defField(this, "diffCache", zoneScaling(0));
+    defField(this, "abandoned", !1);
+    defField(this, "build");
+    defField(this, "effects");
+    defField(this, "levelDelay", 0);
+    defField(this, "relicQueue", 0);
+    defField(this, "reactCd", new WeakMap());
+    defField(this, "lastHitWeapon");
+    defField(this, "pad");
+    defField(this, "mouseT", { t: -1e9 });
+    defField(this, "mouseLock", !1);
+    defField(this, "promptKeyText");
   }
   get ph() {
     return this;
@@ -16429,81 +16428,81 @@ class Er extends zt.Scene {
       (this.abandoned = !1),
       (this.cleaned = !1),
       (this.mouseLock = !1),
-      (this.pad = new ri(this)),
-      (this.mouseT = Xs(this)));
+      (this.pad = new InputPad(this)),
+      (this.mouseT = mouseTracker(this)));
     const T = () => {
-        it.data.settings.autoPause && this.scene.isActive() && !this.dying && (this.pauseReq = !0);
+        save.data.settings.autoPause && this.scene.isActive() && !this.dying && (this.pauseReq = !0);
       },
       C = () => {
         ((this.mouseLock = !0), this.pad.poll());
       };
-    (this.game.events.on(zt.Core.Events.BLUR, T),
-      this.game.events.on(zt.Core.Events.HIDDEN, T),
+    (this.game.events.on(Phaser.Core.Events.BLUR, T),
+      this.game.events.on(Phaser.Core.Events.HIDDEN, T),
       this.events.on("resume", C),
       this.events.once("shutdown", () => {
-        (this.game.events.off(zt.Core.Events.BLUR, T),
-          this.game.events.off(zt.Core.Events.HIDDEN, T),
+        (this.game.events.off(Phaser.Core.Events.BLUR, T),
+          this.game.events.off(Phaser.Core.Events.HIDDEN, T),
           this.events.off("resume", C));
       }),
-      (this.run = it.beginRun()),
+      (this.run = save.beginRun()),
       // 지형은 저장 파일마다 고정 (탐험마다 바뀌지 않는다)
       (this.seed = FG.worldSeed()),
       this.cameras.main.setBackgroundColor("#0b0a10"),
-      (this.world = new zn(this, this.seed)),
+      (this.world = new World(this, this.seed)),
       (this.collider = this.world),
-      (this.fx = new Hs(this)),
-      (this.projectiles = new ks(this)));
+      (this.fx = new Fx(this)),
+      (this.projectiles = new Projectiles(this)));
     FG.startRun(this);
     const E = FG.stats(this),
-      R = this.world.lx(me) + 8,
-      h = (Ft - 6 - UGR) * gt;
-    ((this.player = new Ws(this, E, R, h)),
-      (this.build = new Sr(this.player.run, () => ({
+      R = this.world.lx(DIST_OFS) + 8,
+      h = (WORLD_ROWS - 6 - UGR) * TILE;
+    ((this.player = new Player(this, E, R, h)),
+      (this.build = new RunBuild(this.player.run, () => ({
         weaponKinds: this.player.stats.loadout.weapons
           .filter((v) => !!v)
           .map((v) => {
             var o;
-            return ((o = ae[v]) == null ? void 0 : o.kind) ?? "melee";
+            return ((o = WEAPON_BY_ID[v]) == null ? void 0 : o.kind) ?? "melee";
           }),
         weapons: this.player.stats.loadout.weapons.filter((v) => !!v),
         skills: this.player.skills.slots.filter((v) => !!v),
       }))),
       FG.loadProg(this),
       FG.hookBuild(this),
-      (this.effects = new Cr(this)),
+      (this.effects = new SkillFx(this)),
       (this.levelDelay = 0),
       (this.relicQueue = 0),
-      (this.gold = new mr(
+      (this.gold = new Pickups(
         this,
         this.world,
         (v) => this.addGold(v),
         () => {
           (this.player.heal(this.player.maxHp * 0.12),
-            j.play("heal"),
+            sound.play("heal"),
             this.fx.burst("rise", this.player.cx, this.player.cy, 8, 8454016));
         },
       )),
-      (this.evm = new xr(this)),
+      (this.evm = new RunEvents(this)),
       (this.world.onLoad = (v) => this.onChunkLoad(v)),
       (this.world.onUnload = (v) => this.onChunkUnload(v)),
       (this.vignette = this.add
-        .image(ot / 2, xt / 2, "vignette")
+        .image(GAME_W / 2, GAME_H / 2, "vignette")
         .setScrollFactor(0)
         .setDepth(80)
         .setAlpha(0)),
       (this.weather = this.add
-        .rectangle(ot / 2, xt / 2, ot, xt, 16777215, 0)
+        .rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 16777215, 0)
         .setScrollFactor(0)
         .setDepth(79)),
       (this.recordFlag = this.add.image(0, 0, "record_flag").setOrigin(0.5, 1).setDepth(6).setVisible(!1)),
       (this.prompt = this.add
-        .text(0, 0, "", { fontFamily: ii, fontSize: "10px", color: "#f2e6c4", stroke: "#140e18", strokeThickness: 3 })
+        .text(0, 0, "", { fontFamily: FONT_SMALL, fontSize: "10px", color: "#f2e6c4", stroke: "#140e18", strokeThickness: 3 })
         .setOrigin(0, 0.5)
         .setDepth(70)
         .setVisible(!1)),
       (this.promptKey = this.add.image(0, 0, "ui_key").setDepth(70).setVisible(!1)),
       this.add.text(0, 0, "E", {}).setVisible(!1));
-    const m = zt.Input.Keyboard.KeyCodes;
+    const m = Phaser.Input.Keyboard.KeyCodes;
     ((this.keys = this.input.keyboard.addKeys({
       A: m.A,
       D: m.D,
@@ -16533,8 +16532,8 @@ class Er extends zt.Scene {
       this.updateRegion(!0),
       this.computeNextMilestone());
     const t = this.cameras.main;
-    ((this.camX = Math.max(this.world.lx(0), this.player.x - ot / 2 + 60)),
-      (this.camY = Ut(this.player.body.y - xt * 0.62, 0, Oe - xt)),
+    ((this.camX = Math.max(this.world.lx(0), this.player.x - GAME_W / 2 + 60)),
+      (this.camY = clamp(this.player.body.y - GAME_H * 0.62, 0, WORLD_PX_H - GAME_H)),
       t.setScroll(this.camX, this.camY),
       t.fadeIn(400),
       this.scene.launch("Hud"),
@@ -16550,7 +16549,7 @@ class Er extends zt.Scene {
               );
         }),
       this.evm.update(0),
-      j.setVolumes(it.data.settings.music, it.data.settings.sfx, it.data.settings.amb ?? 0.7),
+      sound.setVolumes(save.data.settings.music, save.data.settings.sfx, save.data.settings.amb ?? 0.7),
       (window.__run = this));
   }
   hud() {
@@ -16558,7 +16557,7 @@ class Er extends zt.Scene {
     return T && T.scene.isActive() ? T : null;
   }
   currentRegion() {
-    return je(Math.max(0, this.regionIdx));
+    return regionByIndex(Math.max(0, this.regionIdx));
   }
   get dist() {
     return Math.max(0, this.world.distAt(this.player.x));
@@ -16568,21 +16567,21 @@ class Er extends zt.Scene {
   }
 
   onChunkLoad(T) {
-    const C = this.world.lx(T.index * vt),
-      E = T.index * vt - me;
+    const C = this.world.lx(T.index * CHUNK_TILES),
+      E = T.index * CHUNK_TILES - DIST_OFS;
     for (const R of T.spawns) {
       if (this.killed.has(R.id)) continue;
       // 자연 지형은 생성기가 서 있을 자리를 검사해 두었다 (칸 격자는 근사라 쓰지 않는다)
-      if (!se[R.enemy]?.flying && !T.fine) {
-        const gx0 = T.index * vt + R.x;
+      if (!MONSTER_BY_ID[R.enemy]?.flying && !T.fine) {
+        const gx0 = T.index * CHUNK_TILES + R.x;
         let room = !0;
         for (let k = 1; k <= 3; k++) this.world.solid(gx0, R.row - k) && (room = !1);
         if (!room || !this.world.standable(gx0, R.row)) continue;
       }
-      const h = se[R.enemy],
-        m = C + R.x * gt + 8 + (R.ox ?? 0),
-        t = R.py != null ? R.py - 1 : R.row * gt,
-        a = new Cs(this, R.enemy, m, (h.flying, t), Math.max(0, E + R.x), {
+      const h = MONSTER_BY_ID[R.enemy],
+        m = C + R.x * TILE + 8 + (R.ox ?? 0),
+        t = R.py != null ? R.py - 1 : R.row * TILE,
+        a = new Enemy(this, R.enemy, m, (h.flying, t), Math.max(0, E + R.x), {
           spawnId: R.id,
           traits: R.traits,
           homeChunk: T.index,
@@ -16603,11 +16602,11 @@ class Er extends zt.Scene {
         C.opts.homeChunk !== T.index ||
         (C.opts.spawnId && this.enemyHp.set(C.opts.spawnId, C.hp / C.maxHp), C.remove());
     ((this.enemies = this.enemies.filter((C) => !C.removed)), this.evm.onChunkUnload(T));
-    for (const [C, E] of this.gateSprites) Math.floor(C / vt) === T.index && (E.destroy(), this.gateSprites.delete(C));
+    for (const [C, E] of this.gateSprites) Math.floor(C / CHUNK_TILES) === T.index && (E.destroy(), this.gateSprites.delete(C));
   }
   arenaInfo(T) {
     const C = T.arena.part === 0 ? T.index : T.index - 1;
-    return { a0: C, leftGate: C * vt + gi, rightGate: (C + 1) * vt + Es, trigger: C * vt + gi + 3 };
+    return { a0: C, leftGate: C * CHUNK_TILES + GATE_L, rightGate: (C + 1) * CHUNK_TILES + GATE_R, trigger: C * CHUNK_TILES + GATE_L + 3 };
   }
   setupArena(T) {
     const C = this.arenaInfo(T);
@@ -16616,7 +16615,7 @@ class Er extends zt.Scene {
   }
   makeGate(T, C) {
     if (this.gateSprites.has(T)) return;
-    const R = this.world.groundRowAt(T) * gt,
+    const R = this.world.groundRowAt(T) * TILE,
       h = this.add
         .sprite(this.world.lx(T), C ? R : R - 96, "gate", 0)
         .setOrigin(0, 1)
@@ -16636,18 +16635,18 @@ class Er extends zt.Scene {
     (this.tweens.add({ targets: h, y: h.getData("gy"), duration: 300, ease: "Bounce" }), this.fx.shake(3));
     const m = this.world.lx(E.leftGate + 1),
       t = this.world.lx(E.rightGate),
-      a = this.world.groundRowAt(E.trigger) * gt,
+      a = this.world.groundRowAt(E.trigger) * TILE,
       v = C.arena.boss;
-    ((this.boss = new yr(this, v, t - 80, a, m, t, this.dist)),
+    ((this.boss = new Boss(this, v, t - 80, a, m, t, this.dist)),
       (this.boss.arenaChunk = E.a0),
       (this.arenaLock = { l: m, r: t }),
       (this.bossIntro = !0));
     for (const e of this.enemies) !e.dead && e.cx > m - 20 && e.cx < t + 20 && e.remove();
     this.enemies = this.enemies.filter((e) => !e.removed);
-    const o = ji[v];
-    j.play("bossRoar");
+    const o = BOSS_BY_ID[v];
+    sound.play("bossRoar");
     const n = this.currentRegion();
-    (j.playMusic(`boss_${v}`, { ...n.music, tempo: n.music.tempo + 24, boss: !0, wave: "sawtooth", seed: 7, region: n.src ?? n.id }),
+    (sound.playMusic(`boss_${v}`, { ...n.music, tempo: n.music.tempo + 24, boss: !0, wave: "sawtooth", seed: 7, region: n.src ?? n.id }),
       (i = this.hud()) == null || i.bossIntro(o.name, o.title),
       this.time.delayedCall(1700, () => {
         this.bossIntro = !1;
@@ -16658,8 +16657,8 @@ class Er extends zt.Scene {
     FG.onBossKilled(this, T);
     const C = T.arenaChunk;
     this.bossDefeated.add(C);
-    const E = C * vt + gi,
-      R = (C + 1) * vt + Es;
+    const E = C * CHUNK_TILES + GATE_L,
+      R = (C + 1) * CHUNK_TILES + GATE_R;
     (this.world.gates.delete(E), this.world.gates.delete(R));
     for (const t of [E, R]) {
       const a = this.gateSprites.get(t);
@@ -16673,28 +16672,28 @@ class Er extends zt.Scene {
       void 0, // 보스 처치 글은 띄우지 않는다 (2026-12-01)
       this.queueRelic(2.2),
       this.player.heal(this.player.maxHp * 0.3),
-      j.play("record"),
+      sound.play("record"),
       this.fx.stop(0.25),
       this.cameras.main.flash(300, 255, 240, 200));
     const h = this.currentRegion();
     (this.time.delayedCall(2500, () => {
-      this.dying || j.playMusic(`region_${h.id}`, { ...h.music, region: h.look ?? h.src ?? h.id });
+      this.dying || sound.playMusic(`region_${h.id}`, { ...h.music, region: h.look ?? h.src ?? h.id });
     }),
       this.time.delayedCall(1500, () => {
         var t;
         ((t = this.boss) == null || t.destroy(), (this.boss = null));
       }),
-      it.checkpoint(this.run));
+      save.checkpoint(this.run));
   }
   freeOldRegionTextures(T) {
-    const C = new Set([T - 1, T, T + 1].filter((E) => E >= 0).map((E) => je(E).id));
+    const C = new Set([T - 1, T, T + 1].filter((E) => E >= 0).map((E) => regionByIndex(E).id));
     for (const E of this.world.loaded.values()) C.add(E.data.region.id);
     (this.bg && C.add(this.bg.region.id), this.oldBg && C.add(this.oldBg.region.id));
     // 아직 화면의 무언가가 쓰는 텍스처는 지우지 않는다 (지우면 다음 렌더에서 멈춘다)
     const used = new Set(), walk = (L) => { for (const o of L) (o.texture && used.add(o.texture.key), o.list && walk(o.list)); };
     for (const sc of this.game.scene.scenes) sc.sys.displayList && walk(sc.sys.displayList.list);
     for (let E = Math.max(0, T - 4); E < T - 1; E++) {
-      const R = je(E).id;
+      const R = regionByIndex(E).id;
       if (!C.has(R))
         for (const h of [`bg_${R}_sky`, `bg_${R}_0`, `bg_${R}_1`, `bg_${R}_2`, `tiles_${R}`])
           this.textures.exists(h) && !used.has(h) && this.textures.remove(h);
@@ -16703,27 +16702,27 @@ class Er extends zt.Scene {
   updateRegion(T = !1) {
     var n, i;
     const C = this.dist,
-      E = bs(C),
-      R = je(E + 1);
+      E = regionIndexAt(C),
+      R = regionByIndex(E + 1);
     FG.foePreload(this, E), FG.foePreload(this, E + 1);
     if (
-      (this.nextBgPreload !== E + 1 && R.start - C < 150 && ((this.nextBgPreload = E + 1), AiAsync(this, R), es(this, R)),
+      (this.nextBgPreload !== E + 1 && R.start - C < 150 && ((this.nextBgPreload = E + 1), AiAsync(this, R), bakeTiles(this, R)),
       E === this.regionIdx && !T)
     )
       return;
     ((this.regionIdx = E), this.freeOldRegionTextures(E));
-    const h = je(E),
+    const h = regionByIndex(E),
       // 빠진 층 그림(미리 그리기가 덜 끝났거나 지워짐)은 이 자리에서 그려 붙인다 — 빈 텍스처(초록 격자) 방지. 쓰는 중인 하늘은 건드리지 않는다
-      m = ((k) => ([0, 1, 2].forEach((r) => this.textures.exists(`${k}_${r}`) || lt(this, `${k}_${r}`, On(h, r))), k))(Ai(this, h)),
+      m = ((k) => ([0, 1, 2].forEach((r) => this.textures.exists(`${k}_${r}`) || addTex(this, `${k}_${r}`, paintBg(h, r))), k))(bakeBg(this, h)),
       t = this.add
-        .image(ot / 2, xt / 2, m + "_sky")
+        .image(GAME_W / 2, GAME_H / 2, m + "_sky")
         .setScrollFactor(0)
         .setDepth(-100)
         .setAlpha(T ? 1 : 0),
       v = [0.1, 0.25, 0.45].map((e, r) =>
         this.add
-          .tileSprite(ot / 2, xt / 2, ot, this.textures.get(`${m}_${r}`).getSourceImage().height, `${m}_${r}`)
-          .setOrigin(0.5, xt / 2 / this.textures.get(`${m}_${r}`).getSourceImage().height)
+          .tileSprite(GAME_W / 2, GAME_H / 2, GAME_W, this.textures.get(`${m}_${r}`).getSourceImage().height, `${m}_${r}`)
+          .setOrigin(0.5, GAME_H / 2 / this.textures.get(`${m}_${r}`).getSourceImage().height)
           .setScrollFactor(0)
           .setDepth(-99 + r)
           .setAlpha(T ? 1 : 0)
@@ -16753,7 +16752,7 @@ class Er extends zt.Scene {
       }
       
     }
-    (this.boss || j.playMusic(`region_${h.id}`, { ...h.music, region: h.look ?? h.src ?? h.id }),
+    (this.boss || sound.playMusic(`region_${h.id}`, { ...h.music, region: h.look ?? h.src ?? h.id }),
       (i = this.ambient) == null || i.destroy(),
       (this.ambient = this.makeAmbient(h)),
       FG.regionFx(this, h));
@@ -16768,8 +16767,8 @@ class Er extends zt.Scene {
     const C = T.pal,
       E = {
         pollen: {
-          x: { min: 0, max: ot },
-          y: { min: 0, max: xt },
+          x: { min: 0, max: GAME_W },
+          y: { min: 0, max: GAME_H },
           speedX: { min: -10, max: 10 },
           speedY: { min: -8, max: 4 },
           lifespan: 4e3,
@@ -16778,8 +16777,8 @@ class Er extends zt.Scene {
           tint: C.accent,
         },
         spores: {
-          x: { min: 0, max: ot },
-          y: xt + 4,
+          x: { min: 0, max: GAME_W },
+          y: GAME_H + 4,
           speedY: { min: -30, max: -10 },
           speedX: { min: -10, max: 10 },
           lifespan: 6e3,
@@ -16789,7 +16788,7 @@ class Er extends zt.Scene {
           blendMode: "ADD",
         },
         drips: {
-          x: { min: 0, max: ot },
+          x: { min: 0, max: GAME_W },
           y: -4,
           speedY: { min: 120, max: 200 },
           lifespan: 2500,
@@ -16799,7 +16798,7 @@ class Er extends zt.Scene {
         },
         sand: {
           x: -6,
-          y: { min: 0, max: xt },
+          y: { min: 0, max: GAME_H },
           speedX: { min: 180, max: 320 },
           speedY: { min: -10, max: 20 },
           lifespan: 3e3,
@@ -16808,7 +16807,7 @@ class Er extends zt.Scene {
           tint: 15255696,
         },
         snow: {
-          x: { min: -100, max: ot },
+          x: { min: -100, max: GAME_W },
           y: -6,
           speedX: { min: 10, max: 60 },
           speedY: { min: 30, max: 70 },
@@ -16818,8 +16817,8 @@ class Er extends zt.Scene {
           tint: 16777215,
         },
         embers: {
-          x: { min: 0, max: ot },
-          y: xt + 4,
+          x: { min: 0, max: GAME_W },
+          y: GAME_H + 4,
           speedY: { min: -60, max: -20 },
           speedX: { min: -20, max: 20 },
           lifespan: 5e3,
@@ -16829,8 +16828,8 @@ class Er extends zt.Scene {
           blendMode: "ADD",
         },
         motes: {
-          x: { min: 0, max: ot },
-          y: { min: 0, max: xt },
+          x: { min: 0, max: GAME_W },
+          y: { min: 0, max: GAME_H },
           speedX: { min: -12, max: 12 },
           speedY: { min: -12, max: 12 },
           lifespan: 5e3,
@@ -16840,8 +16839,8 @@ class Er extends zt.Scene {
           blendMode: "ADD",
         },
         sparkles: {
-          x: { min: 0, max: ot },
-          y: { min: 0, max: xt },
+          x: { min: 0, max: GAME_W },
+          y: { min: 0, max: GAME_H },
           speedY: { min: -6, max: 6 },
           lifespan: 2e3,
           frequency: 90,
@@ -16851,7 +16850,7 @@ class Er extends zt.Scene {
           blendMode: "ADD",
         },
         ash: {
-          x: { min: -100, max: ot },
+          x: { min: -100, max: GAME_W },
           y: -6,
           speedX: { min: 8, max: 40 },
           speedY: { min: 16, max: 42 },
@@ -16861,8 +16860,8 @@ class Er extends zt.Scene {
           tint: 12105912,
         },
         fireflies: {
-          x: { min: 0, max: ot },
-          y: { min: 40, max: xt },
+          x: { min: 0, max: GAME_W },
+          y: { min: 40, max: GAME_H },
           speedX: { min: -14, max: 14 },
           speedY: { min: -14, max: 8 },
           lifespan: 4e3,
@@ -16873,7 +16872,7 @@ class Er extends zt.Scene {
         },
         glass: {
           x: -6,
-          y: { min: 0, max: xt },
+          y: { min: 0, max: GAME_H },
           speedX: { min: 160, max: 300 },
           speedY: { min: -10, max: 20 },
           lifespan: 3e3,
@@ -16883,8 +16882,8 @@ class Er extends zt.Scene {
           blendMode: "ADD",
         },
         sparks: {
-          x: { min: 0, max: ot },
-          y: { min: 0, max: xt },
+          x: { min: 0, max: GAME_W },
+          y: { min: 0, max: GAME_H },
           speedX: { min: -50, max: 50 },
           speedY: { min: -50, max: 50 },
           lifespan: 500,
@@ -16895,8 +16894,8 @@ class Er extends zt.Scene {
           blendMode: "ADD",
         },
         clouds: {
-          x: ot + 30,
-          y: { min: 0, max: xt * 0.8 },
+          x: GAME_W + 30,
+          y: { min: 0, max: GAME_H * 0.8 },
           speedX: { min: -60, max: -25 },
           lifespan: 2e4,
           frequency: 900,
@@ -16943,7 +16942,7 @@ class Er extends zt.Scene {
     const E = this.player,
       R = E.stats;
     if (T.kind === "object") return T.receive(C.dmg, !1, C);
-    const h = nr(T);
+    const h = statusFlags(T);
     C.source !== "dot" && C.source !== "proc" && (this.lastHitWeapon = C.weaponId);
     let m = C.dmg,
       t = !1;
@@ -16983,11 +16982,11 @@ class Er extends zt.Scene {
         (a.critHeal > 0 && E.heal(E.maxHp * a.critHeal, !1),
         a.smite > 0 && Math.random() < a.smite && this.effects.smite(T)),
       !o && !C.noReact && C.source !== "dot" && this.react(T, C, h, t, n));
-    const i = o ? "#a0a0a0" : t ? "#ffd84a" : (Yn[C.element] ?? "#ffffff");
+    const i = o ? "#a0a0a0" : t ? "#ffd84a" : (ELEM_COLORS[C.element] ?? "#ffffff");
     if (
       // 무기 · 특수 타격은 타격 순서(hitfeel.js): 무게별 멈춤 · 적 떨림 · 멈춤 끝 파편 · 카메라 밀림 · 숫자 +60ms
       (C.source === "weapon" || C.source === "special" || C.hfw
-        ? HF.onHit(this, T, C, t, !!it.data.settings.shake, [0, 0, o ? `${n}` : t ? `${n}!` : `${n}`, i, t])
+        ? HF.onHit(this, T, C, t, !!save.data.settings.shake, [0, 0, o ? `${n}` : t ? `${n}!` : `${n}`, i, t])
         : this.fx.number(T.body.x, T.body.y - T.body.h - 2, o ? `${n}` : t ? `${n}!` : `${n}`, i, t),
       o
         ? (FG.SND.block(T.body.x, T.body.y - T.body.h / 2),
@@ -17061,10 +17060,10 @@ class Er extends zt.Scene {
       t = this.player.run,
       a = 900 / (1 + t.reactPct * 0.5);
     if (m - (this.reactCd.get(T) ?? -1e9) < a) return;
-    const v = rr(T, C, E, R);
+    const v = applyReactions(T, C, E, R);
     if (!v) return;
     (this.reactCd.set(T, m), (this.run.reactions = (this.run.reactions ?? 0) + 1));
-    const o = Zs[v],
+    const o = REACTIONS[v],
       n = this.player,
       i = n.stats.atk * n.atkMult() * n.stats.dmgMult * (1 + t.reactPct),
       e = T.body.x,
@@ -17075,18 +17074,18 @@ class Er extends zt.Scene {
       case "steam":
         (T.statuses.clear("burn"),
           T.statuses.clear("chill"),
-          j.play("explosion", 0.8),
+          sound.play("explosion", 0.8),
           this.effects.aoe(e, r, 52, i * 1.6, "fire", { ...l, knock: 220, stagger: 0.4 }));
         break;
       case "overload":
         (T.statuses.clear("burn"),
           this.fx.shake(3),
-          j.play("explosion"),
+          sound.play("explosion"),
           this.effects.aoe(e, r, 46, i * 1.5, "fire", { ...l, knock: 320, knockUp: 180, stagger: 0.5 }));
         break;
       case "superconduct":
         (T.statuses.apply({ type: "armorBreak", chance: 1, dur: 5, power: 0.5 }, 0),
-          j.play("lightning", 0.7),
+          sound.play("lightning", 0.7),
           this.hitTarget(T, {
             dmg: i * 1,
             element: "lightning",
@@ -17103,7 +17102,7 @@ class Er extends zt.Scene {
         const s = T.statuses.get("poison"),
           u = s ? s.power * s.stacks * Math.max(0, s.t) * 2 : 0;
         (T.statuses.clear("poison"),
-          j.play("explosion", 0.6));
+          sound.play("explosion", 0.6));
         for (const d of this.targets())
           d.dead ||
             d === T ||
@@ -17114,7 +17113,7 @@ class Er extends zt.Scene {
       }
       case "shatter":
         (T.statuses.clear("freeze"),
-          j.play("ice"),
+          sound.play("ice"),
           this.fx.shake(3),
           this.hitTarget(T, {
             dmg: Math.max(h, i) * 0.9,
@@ -17130,7 +17129,7 @@ class Er extends zt.Scene {
         break;
       case "hemorrhage":
         (T.statuses.clear("bleed"),
-          j.play("crit"),
+          sound.play("crit"),
           n.heal(n.maxHp * 0.02, !1),
           this.hitTarget(T, {
             dmg: i * 2.2,
@@ -17158,7 +17157,7 @@ class Er extends zt.Scene {
     if (up) {
       const R = this.player;
       ((E = this.hud()) == null || E.levelUpFx(this.build.level),
-        j.play("levelup"),
+        sound.play("levelup"),
         R.heal(R.maxHp * 0.08, !1),
         this.fx.burst("rise", R.cx, R.cy, 18, 8442111),
         this.fx.anim("ring", R.cx, R.cy, { scale: 1.4, tint: 8442111, blend: !0 }),
@@ -17168,7 +17167,7 @@ class Er extends zt.Scene {
   takePerk(T) {
     var m;
     const C = this.player,
-      E = Ee[T];
+      E = PERK_BY_ID[T];
     if (!E) return;
     const R = C.maxHp;
     this.build.acquire(T);
@@ -17240,34 +17239,34 @@ class Er extends zt.Scene {
       m = [];
     for (const v of T.stock) {
       if (v.sold) continue;
-      const o = Ee[v.id];
+      const o = PERK_BY_ID[v.id];
       if (!o) continue;
       const n = this.build.stacks(v.id),
         i = n >= o.max;
       m.push({
-        label: `${o.name}  ·  ${yt(v.price)}G`,
-        desc: `${Ks[o.rarity]} ${o.relic ? "유물" : "각성"} — ${i ? "이미 최대" : o.desc(n + 1)}`,
+        label: `${o.name}  ·  ${fmtNum(v.price)}G`,
+        desc: `${RARITY4_NAME[o.rarity]} ${o.relic ? "유물" : "각성"} — ${i ? "이미 최대" : o.desc(n + 1)}`,
         icon: `perk_${o.icon}`,
         tint: o.color,
         enabled: !i && h() >= v.price,
         cb: () => {
-          ((this.run.gold -= v.price), (v.sold = !0), this.takePerk(v.id), j.play("buy"));
+          ((this.run.gold -= v.price), (v.sold = !0), this.takePerk(v.id), sound.play("buy"));
         },
       });
     }
     const t = Math.round((45 * (1 + E * 0.3)) / 5) * 5,
       a = this.player;
     (m.push({
-      label: `치유의 물약  ·  ${yt(t)}G`,
+      label: `치유의 물약  ·  ${fmtNum(t)}G`,
       desc: T.healUsed ? "품절" : "체력 50% 회복, 상태 이상 해제",
       icon: "icon_heart",
       enabled: !T.healUsed && a.hp < a.maxHp && h() >= t,
       cb: () => {
-        ((this.run.gold -= t), (T.healUsed = !0), a.heal(a.maxHp * 0.5), a.statuses.clear(), j.play("heal"));
+        ((this.run.gold -= t), (T.healUsed = !0), a.heal(a.maxHp * 0.5), a.statuses.clear(), sound.play("heal"));
       },
     }),
       m.push({ label: "그냥 지나간다", desc: "", cb: () => {} }),
-      C.choice("방랑 상인", `탐험 골드 ${yt(h())}G  ·  쓴 골드는 정산되지 않습니다`, m));
+      C.choice("방랑 상인", `탐험 골드 ${fmtNum(h())}G  ·  쓴 골드는 정산되지 않습니다`, m));
   }
   hurtPlayer(T) {
     if (this.dying) return;
@@ -17282,9 +17281,9 @@ class Er extends zt.Scene {
   spawnEnemy(T, C, E, R) {
     if (this.enemies.length > 60 && !(R != null && (R.boss || R.force))) return null; // 구역 보스(와 보스가 꼭 부르는 것)는 수 제한과 상관없이
     // 지운 옛 몬스터(보스가 부르는 졸개 등)는 지금 구역의 몬스터로 바꿔 부른다
-    (se[T] && FG.foeReady(T)) || (T = FG.foeAlias(this, T, C, E));
-    if (!T || !se[T]) return null;
-    const h = new Cs(this, T, C, E, this.dist, R);
+    (MONSTER_BY_ID[T] && FG.foeReady(T)) || (T = FG.foeAlias(this, T, C, E));
+    if (!T || !MONSTER_BY_ID[T]) return null;
+    const h = new Enemy(this, T, C, E, this.dist, R);
     return (this.enemies.push(h), h);
   }
   onEnemyKilled(T) {
@@ -17319,7 +17318,7 @@ class Er extends zt.Scene {
     if (
       (h.killHealPct > 0 && this.player.heal(this.player.maxHp * h.killHealPct, !1),
       h.armorId === "abyss" && h.armorPerk10 && this.player.buff("speed", 2, 0.25, "speed", "심연의 질주"),
-      this.player.buffVal("berserk") > 0 && (it.data.skills.berserk ?? 1) >= 5)
+      this.player.buffVal("berserk") > 0 && (save.data.skills.berserk ?? 1) >= 5)
     ) {
       const a = this.player.buffs.get("berserk");
       a && (a.t += 1);
@@ -17327,8 +17326,8 @@ class Er extends zt.Scene {
     let m = Math.max(T.def.gold, 0.13 * T.def.hp + 0.4 * T.def.atk);
     (T.def.ai === "golden" &&
       ((m = 60 + this.dist / 25),
-      j.play("coinBig")),
-      T.isElite && (m *= T.rare ? Ri.rareEliteGoldMult : Ri.eliteGoldMult),
+      sound.play("coinBig")),
+      T.isElite && (m *= T.rare ? LOOT_CFG.rareEliteGoldMult : LOOT_CFG.eliteGoldMult),
       (m *= C),
       // 처치 골드는 없앴다 (2026-11-29 경제 개편) — 몬스터 전리품 · 가끔 골드 주머니 (glue onKill)
       !T.opts.summoned && Math.random() < (T.isElite ? 0.3 : 0.04) && this.gold.dropHeart(T.cx, T.cy));
@@ -17349,16 +17348,16 @@ class Er extends zt.Scene {
     return this.world.groundYAt(this.world.gtx(T));
   }
   computeNextMilestone() {
-    const T = new Set(it.data.claimed);
+    const T = new Set(save.data.claimed);
     this.nextMs = null;
-    for (const C of oi)
+    for (const C of DIST_MILESTONES)
       if (!T.has(C.dist)) {
         this.nextMs = C;
         return;
       }
     for (let C = 18e3; C < 1e7; C += 2e3)
       if (!T.has(C)) {
-        this.nextMs = zs(C);
+        this.nextMs = milestoneAt(C);
         return;
       }
   }
@@ -17371,7 +17370,7 @@ class Er extends zt.Scene {
     const T = this.keys,
       C = this.input.activePointer,
       E = this.cameras.main,
-      R = zt.Input.Keyboard.JustDown,
+      R = Phaser.Input.Keyboard.JustDown,
       h = this.inp;
     ((h.left = T.A.isDown || T.LEFT.isDown),
       (h.right = T.D.isDown || T.RIGHT.isDown),
@@ -17406,17 +17405,17 @@ class Er extends zt.Scene {
         h.right || (h.right = o.axis.x > 0.35),
         h.down || (h.down = o.axis.y > 0.6),
         h.up || (h.up = o.axis.y < -0.6),
-        h.jump || (h.jump = o.justDown(Mt.A)),
-        h.jumpHeld || (h.jumpHeld = o.down(Mt.A)),
-        h.dash || (h.dash = o.justDown(Mt.B)),
-        h.attackHeld || (h.attackHeld = o.down(Mt.X)),
-        h.special || (h.special = o.justDown(Mt.Y)),
-        o.justDown(Mt.UP) && (h.swap = this.player.weapons.slot === 0 ? 1 : 0),
-        o.justDown(Mt.LB) && (h.skills[0] = !0),
-        o.justDown(Mt.LT) && (h.skills[2] = !0),
-        o.justDown(Mt.RT) && (h.skills[3] = !0),
-        o.justDown(Mt.RB) && (v = !0),
-        o.justDown(Mt.START) && (this.pauseReq = !0),
+        h.jump || (h.jump = o.justDown(PAD_BTN.A)),
+        h.jumpHeld || (h.jumpHeld = o.down(PAD_BTN.A)),
+        h.dash || (h.dash = o.justDown(PAD_BTN.B)),
+        h.attackHeld || (h.attackHeld = o.down(PAD_BTN.X)),
+        h.special || (h.special = o.justDown(PAD_BTN.Y)),
+        o.justDown(PAD_BTN.UP) && (h.swap = this.player.weapons.slot === 0 ? 1 : 0),
+        o.justDown(PAD_BTN.LB) && (h.skills[0] = !0),
+        o.justDown(PAD_BTN.LT) && (h.skills[2] = !0),
+        o.justDown(PAD_BTN.RT) && (h.skills[3] = !0),
+        o.justDown(PAD_BTN.RB) && (v = !0),
+        o.justDown(PAD_BTN.START) && (this.pauseReq = !0),
         o.preferred(this.mouseT.t)))
     ) {
       const n = this.player,
@@ -17445,15 +17444,15 @@ class Er extends zt.Scene {
     // 구역을 불러오는 동안: 로딩 화면만 움직이고 게임은 멈춘다
     if (FG.loadGate(this, Math.min(0.05, C / 1e3))) return;
     if (
-      (it.tick(performance.now()),
+      (save.tick(performance.now()),
       this.readInput(),
-      this.inp.interact && (this.evm.interact(), j.play("click"), this.player && (this.player.interactT = 0.21)),
+      this.inp.interact && (this.evm.interact(), sound.play("click"), this.player && (this.player.interactT = 0.21)),
       this.fx.hitstop > 0)
     ) {
       ((this.fx.hitstop -= E), this.fx.update(E * 0.3));
       return;
     }
-    ((this.run.time += E), (this.diffCache = ni(this.dist)));
+    ((this.run.time += E), (this.diffCache = zoneScaling(this.dist)));
     const R = this.player;
     ((R.surface.ice = this.surfaceFlags.ice),
       (R.surface.quicksand = this.surfaceFlags.quicksand),
@@ -17464,9 +17463,9 @@ class Er extends zt.Scene {
       const n = Math.floor(R.regenAcc);
       ((R.regenAcc -= n), R.heal(n, !1));
     }
-    (R.update(E, this.dying ? Hi() : this.inp),
+    (R.update(E, this.dying ? emptyInput() : this.inp),
       FG.unstick(this.world, R.body),
-      !R.dead && R.body.y > Oe + 40 && this.pitFall(),
+      !R.dead && R.body.y > WORLD_PX_H + 40 && this.pitFall(),
       this.world.update(R.x),
       this.world.updateCrumbles(E, R.body));
     const m = this.world.maybeRebase(R.x);
@@ -17505,7 +17504,7 @@ class Er extends zt.Scene {
         this.promptKey.setPosition(this.prompt.x - 9, t.y - 46).setVisible(!0),
         this.promptKeyText ||
           (this.promptKeyText = this.add
-            .text(0, 0, "F", { fontFamily: ii, fontSize: "10px", color: "#302830" })
+            .text(0, 0, "F", { fontFamily: FONT_SMALL, fontSize: "10px", color: "#302830" })
             .setOrigin(0.5)
             .setDepth(71)),
         this.promptKeyText.setPosition(this.promptKey.x, this.promptKey.y - 1).setVisible(!0))
@@ -17520,7 +17519,7 @@ class Er extends zt.Scene {
         (this.run.distance = Math.floor(this.maxDist)),
         this.snapBuild(),
         FG.saveSnap(this),
-        it.checkpoint(this.run)),
+        save.checkpoint(this.run)),
       R.dead && !this.dying && this.beginDeath());
   }
   snapBuild() {
@@ -17534,9 +17533,9 @@ class Er extends zt.Scene {
   pitFall() {
     var R;
     const T = this.player,
-      C = Math.round(T.maxHp * de.pitDamage);
-    if (((T.hp -= C), this.recordDamageTaken(C), this.fx.shake(4), j.play("playerHurt"), T.hp <= 0)) {
-      ((T.hp = 0), T.die(), (T.body.y = Oe + 30), (T.body.vy = 0));
+      C = Math.round(T.maxHp * COMBAT.pitDamage);
+    if (((T.hp -= C), this.recordDamageTaken(C), this.fx.shake(4), sound.play("playerHurt"), T.hp <= 0)) {
+      ((T.hp = 0), T.die(), (T.body.y = WORLD_PX_H + 30), (T.body.vy = 0));
       return;
     }
     let E = this.world.gtx(T.x);
@@ -17546,7 +17545,7 @@ class Er extends zt.Scene {
       if (m > 0 && t && !this.world.gates.has(E - h) && FG.sameZone(E, E - h)) {
         E = E - h - 2;
         const gy0 = this.world.groundYAt(E);
-        T.body.y = (gy0 >= 0 ? gy0 : m * gt) - 1;
+        T.body.y = (gy0 >= 0 ? gy0 : m * TILE) - 1;
         break;
       }
     }
@@ -17556,7 +17555,7 @@ class Er extends zt.Scene {
       (T.iframes = 1.2),
       this.fx.number(T.cx, T.body.y - 30, `-${C}`, "#ff5a4a", !0),
       (R = this.hud()) == null || R.toast("추락! 체력이 감소했다", "#ff5a4a"),
-      (this.camX = T.x - ot / 2));
+      (this.camX = T.x - GAME_W / 2));
   }
   rebase(T) {
     var C;
@@ -17579,28 +17578,28 @@ class Er extends zt.Scene {
   updateCamera(T) {
     const C = this.cameras.main,
       E = this.player;
-    this.camLook = ie(this.camLook, E.facing * 56 + E.body.vx * 0.15, Math.min(1, T * 2.2));
-    let R = E.x + this.camLook - ot / 2,
-      h = E.body.y - xt * 0.62;
+    this.camLook = lerp(this.camLook, E.facing * 56 + E.body.vx * 0.15, Math.min(1, T * 2.2));
+    let R = E.x + this.camLook - GAME_W / 2,
+      h = E.body.y - GAME_H * 0.62;
     const bc = FG.bossCam(this); // ④ 구역 보스: 들어감은 보스로, 싸움은 둘 사이로
-    bc && ((R = bc.x - ot / 2), (h = bc.y - xt * 0.62));
-    (this.arenaLock && (R = (this.arenaLock.l + this.arenaLock.r) / 2 - ot / 2), (h = Ut(h, 0, Oe - xt)));
+    bc && ((R = bc.x - GAME_W / 2), (h = bc.y - GAME_H * 0.62));
+    (this.arenaLock && (R = (this.arenaLock.l + this.arenaLock.r) / 2 - GAME_W / 2), (h = clamp(h, 0, WORLD_PX_H - GAME_H)));
     const m = this.arenaLock ? 4 : 7;
-    ((this.camX = ie(this.camX, R, Math.min(1, T * m))), (this.camY = ie(this.camY, h, Math.min(1, T * 4))));
+    ((this.camX = lerp(this.camX, R, Math.min(1, T * m))), (this.camY = lerp(this.camY, h, Math.min(1, T * 4))));
     const t = this.world.lx(0);
     ((this.camX = FG.zoneCam(this, Math.max(t, this.camX))), C.setScroll(Math.round(this.camX + HF.camKick(this)), Math.round(this.camY)));
   }
   updateParallax() {
     const T = this.cameras.main,
-      C = T.scrollX + this.world.originChunk * vt * gt;
+      C = T.scrollX + this.world.originChunk * CHUNK_TILES * TILE;
     FG.parallax(this, C);
     for (const E of [this.bg, this.oldBg])
       if (E)
         for (const R of E.layers) {
           const h = R.getData("f");
           // 새로 지은 구역(zbg): 지도 자체 높이 기준 — 맨 아래에선 땅 띠가 보이고, 위로 오를수록 가까운 층부터 천천히 내려간다
-          const zb = E.region?.zbg || (E._sp && this._frSkyZone), up = zb ? Ut(1 - (T.scrollY + xt / 2) / (E.region.zbgRef ?? 8448), 0, 1) : 0;
-          ((R.tilePositionX = (C * h) % 640), (R.tilePositionY = 0), R.setY(zb ? xt / 2 - BGUP + 40 + up * (50 + h * 420) : xt / 2 - BGUP + Math.min(xt * 1.6, (OREF - xt - T.scrollY) * (0.2 + h * 0.95))));
+          const zb = E.region?.zbg || (E._sp && this._frSkyZone), up = zb ? clamp(1 - (T.scrollY + GAME_H / 2) / (E.region.zbgRef ?? 8448), 0, 1) : 0;
+          ((R.tilePositionX = (C * h) % 640), (R.tilePositionY = 0), R.setY(zb ? GAME_H / 2 - BGUP + 40 + up * (50 + h * 420) : GAME_H / 2 - BGUP + Math.min(GAME_H * 1.6, (OREF - GAME_H - T.scrollY) * (0.2 + h * 0.95))));
         }
   }
   beginDeath() {
@@ -17611,11 +17610,11 @@ class Er extends zt.Scene {
       (this.timeScale = 0.35),
       this.cameras.main.zoomTo(1.25, 900),
       (T = this.hud()) == null || T.deathFade(this.abandoned),
-      j.stopMusic(),
+      sound.stopMusic(),
       this.time.delayedCall(1400, () => {
         ((this.timeScale = 1), (this.run.distance = Math.floor(this.maxDist)), this.snapBuild());
         FG.settleLoot(this, this.abandoned);
-        const C = it.settle(this.run, this.abandoned);
+        const C = save.settle(this.run, this.abandoned);
         (this.cameras.main.fadeOut(500, 0, 0, 0),
           this.time.delayedCall(550, () => {
             (this.cleanup(), this.scene.stop("Hud"), this.scene.start("Result", { result: C }));
@@ -17627,11 +17626,11 @@ class Er extends zt.Scene {
   extract() {
     // 귀환 (2026-11-29): 죽음 연출(느려짐·확대·"거점으로 귀환한다..." 글) 대신 귀환 전용 빛기둥 연출
     if (this.dying || this.player.dead) return;
-    ((this.dying = !0), (this.abandoned = !0), (this.player.hurt = () => {}), j.stopMusic()); // 무적 깜빡임 없이 맞지 않게
+    ((this.dying = !0), (this.abandoned = !0), (this.player.hurt = () => {}), sound.stopMusic()); // 무적 깜빡임 없이 맞지 않게
     FG.recallFx(this, () => {
       ((this.run.distance = Math.floor(this.maxDist)), this.snapBuild());
       FG.settleLoot(this, !0);
-      const C = it.settle(this.run, !0);
+      const C = save.settle(this.run, !0);
       (this.cameras.main.fadeOut(450, 0, 0, 0),
         this.time.delayedCall(500, () => {
           (this.cleanup(), this.scene.stop("Hud"), this.scene.start("Result", { result: C }));
@@ -17655,97 +17654,97 @@ class Er extends zt.Scene {
   // 구역 이동: 타일 x로 순간이동 (그 구역 안의 조각만 새로 만든다)
   travelTo(tx, face = 1, row = null, py = null) {
     const C = this.player,
-      R = Math.floor(tx / vt);
+      R = Math.floor(tx / CHUNK_TILES);
     for (const e of this.enemies) e.remove();
     ((this.enemies = []), this.boss && (this.boss.destroy(), (this.boss = null)), (this.arenaLock = null), (this.bossIntro = !1), this.projectiles.clearAll());
     for (let a = R; a <= R + 2; a++) this.world.gen.getMeta(a);
     const h = Math.max(0, R - 4),
-      m = (h - this.world.originChunk) * vt * gt;
+      m = (h - this.world.originChunk) * CHUNK_TILES * TILE;
     this.world.originChunk = h;
     this.world.placeBands();
     this.rebase(m);
     const t = row ?? this.world.groundRowAt(tx),
       gy0 = py ?? (row == null ? this.world.groundYAt(tx) : -1);
     ((C.body.x = this.world.lx(tx) + 8),
-      (C.body.y = (gy0 > 0 ? gy0 : (t > 0 ? t : Ft - 6 - UGR) * gt) - 1),
+      (C.body.y = (gy0 > 0 ? gy0 : (t > 0 ? t : WORLD_ROWS - 6 - UGR) * TILE) - 1),
       (C.body.vy = 0),
       (C.body.vx = 0),
       (C.facing = face),
-      (this.camX = C.x - ot / 2),
+      (this.camX = C.x - GAME_W / 2),
       (this.cameras.main.scrollX = this.camX),
       this.world.update(C.x),
       this.regionIdx >= 0 && this.updateRegion());
   }
   debugTeleport(T) {
     const C = this.player,
-      E = me + Math.floor(T),
-      R = Math.floor(E / vt);
+      E = DIST_OFS + Math.floor(T),
+      R = Math.floor(E / CHUNK_TILES);
     for (let a = 0; a <= R + 2; a++) this.world.gen.getMeta(a);
     const h = Math.max(0, R - 4),
-      m = (h - this.world.originChunk) * vt * gt;
+      m = (h - this.world.originChunk) * CHUNK_TILES * TILE;
     this.world.originChunk = h;
     this.world.placeBands();
     this.rebase(m);
     const t = this.world.groundRowAt(E),
       gy0 = this.world.groundYAt(E);
     ((C.body.x = this.world.lx(E) + 8),
-      (C.body.y = (gy0 > 0 ? gy0 : (t > 0 ? t : Ft - 6) * gt) - 1),
+      (C.body.y = (gy0 > 0 ? gy0 : (t > 0 ? t : WORLD_ROWS - 6) * TILE) - 1),
       (C.body.vy = 0),
-      (this.camX = C.x - ot / 2),
+      (this.camX = C.x - GAME_W / 2),
       this.world.update(C.x),
       (this.maxDist = Math.max(this.maxDist, T - 1)));
   }
 
 }
-class wr extends zt.Scene {
+class HudScene extends Phaser.Scene {
   constructor() {
     super("Hud");
-    Z(this, "run");
-    Z(this, "hpBar");
-    Z(this, "hpText");
-    Z(this, "distText");
-    Z(this, "bestText");
-    Z(this, "goldText");
-    Z(this, "goldIcon");
-    Z(this, "killText");
-    Z(this, "buffIcons", []);
-    Z(this, "wSlots", []);
-    Z(this, "armorIcon");
-    Z(this, "sSlots", []);
-    Z(this, "bossBar");
-    Z(this, "bossName");
-    Z(this, "bossMark");
-    Z(this, "toasts", []);
-    Z(this, "modal", []);
-    Z(this, "modalOpen", !1);
-    Z(this, "lastW", ["", ""]);
-    Z(this, "lastSkills", "");
-    Z(this, "goldScale", 1);
-    Z(this, "progBg");
-    Z(this, "progFill");
-    Z(this, "progBest");
-    Z(this, "progSkull");
-    Z(this, "progText");
-    Z(this, "modalBtns", []);
-    Z(this, "modalSel", -1);
-    Z(this, "pad");
-    Z(this, "xpBar");
-    Z(this, "xpBg");
-    Z(this, "lvText");
-    Z(this, "streakText");
-    Z(this, "relicIcons", []);
-    Z(this, "relicSig", "");
-    Z(this, "lastLevel", 1);
-    Z(this, "cardMode", null);
-    Z(this, "choiceCancel", null);
-    Z(this, "bannerQueue", []);
-    Z(this, "bannerBusy", !1);
+    defField(this, "run");
+    defField(this, "hpBar");
+    defField(this, "hpText");
+    defField(this, "distText");
+    defField(this, "bestText");
+    defField(this, "goldText");
+    defField(this, "goldIcon");
+    defField(this, "killText");
+    defField(this, "buffIcons", []);
+    defField(this, "wSlots", []);
+    defField(this, "armorIcon");
+    defField(this, "sSlots", []);
+    defField(this, "bossBar");
+    defField(this, "bossName");
+    defField(this, "bossMark");
+    defField(this, "toasts", []);
+    defField(this, "modal", []);
+    defField(this, "modalOpen", !1);
+    defField(this, "lastW", ["", ""]);
+    defField(this, "lastSkills", "");
+    defField(this, "goldScale", 1);
+    defField(this, "progBg");
+    defField(this, "progFill");
+    defField(this, "progBest");
+    defField(this, "progSkull");
+    defField(this, "progText");
+    defField(this, "modalBtns", []);
+    defField(this, "modalSel", -1);
+    defField(this, "pad");
+    defField(this, "xpBar");
+    defField(this, "xpBg");
+    defField(this, "lvText");
+    defField(this, "streakText");
+    defField(this, "relicIcons", []);
+    defField(this, "relicSig", "");
+    defField(this, "lastLevel", 1);
+    defField(this, "cardMode", null);
+    defField(this, "choiceCancel", null);
+    defField(this, "bannerQueue", []);
+    defField(this, "bannerBusy", !1);
   }
   create() {
     ((this.run = this.scene.get("Run")),
       (this.modalBtns = []),
       (this.modalSel = -1),
-      (this.pad = new ri(this)),
+      (this.pad = new InputPad(this)),
       (this.relicIcons = []),
       (this.relicSig = ""),
       (this.lastLevel = 1),
@@ -17760,36 +17759,36 @@ class wr extends zt.Scene {
       (this.sSlots = []),
       (this.bannerQueue = []),
       (this.bannerBusy = !1),
-      Ce(this, 4, 4, 168, 22),
+      mkPanel(this, 4, 4, 168, 22),
       this.add.image(14, 15, "icon_heart"),
-      (this.hpBar = new cs(this, 22, 9, 146, 12, 14170682)),
-      (this.hpText = ct(this, 95, 14, "", "tiny", "#ffffff", { stroke: "#140e18", strokeThickness: 3 })
+      (this.hpBar = new HudBar(this, 22, 9, 146, 12, 14170682)),
+      (this.hpText = mkText(this, 95, 14, "", "tiny", "#ffffff", { stroke: "#140e18", strokeThickness: 3 })
         .setOrigin(0.5)
         .setDepth(5)),
-      (this.distText = ct(this, ot / 2, 4, "0m", "big", q.text, { stroke: "#140e18", strokeThickness: 4 }).setOrigin(
+      (this.distText = mkText(this, GAME_W / 2, 4, "0m", "big", INK.text, { stroke: "#140e18", strokeThickness: 4 }).setOrigin(
         0.5,
         0,
       )),
-      (this.bestText = ct(this, ot / 2, 23, "", "tiny", q.textDim, { stroke: "#140e18", strokeThickness: 3 }).setOrigin(
+      (this.bestText = mkText(this, GAME_W / 2, 23, "", "tiny", INK.textDim, { stroke: "#140e18", strokeThickness: 3 }).setOrigin(
         0.5,
         0,
       )),
-      (this.goldIcon = this.add.image(ot - 12, 13, "icon_gold")),
-      (this.goldText = ct(this, ot - 20, 7, "0", "body", q.gold, { stroke: "#140e18", strokeThickness: 3 }).setOrigin(
+      (this.goldIcon = this.add.image(GAME_W - 12, 13, "icon_gold")),
+      (this.goldText = mkText(this, GAME_W - 20, 7, "0", "body", INK.gold, { stroke: "#140e18", strokeThickness: 3 }).setOrigin(
         1,
         0,
       )),
-      (this.killText = ct(this, ot - 8, 24, "", "tiny", q.textDim, { stroke: "#140e18", strokeThickness: 3 }).setOrigin(
+      (this.killText = mkText(this, GAME_W - 8, 24, "", "tiny", INK.textDim, { stroke: "#140e18", strokeThickness: 3 }).setOrigin(
         1,
         0,
       )));
     for (let h = 0; h < 2; h++) {
       const m = 8 + h * 28,
-        t = xt - 30,
+        t = GAME_H - 30,
         a = this.add.image(m + 11, t + 11, "ui_slot"),
         v = this.add.image(m + 11, t + 11, "w_sword"),
         o = this.add.rectangle(m + 1, t + 1, 20, 20, 0, 0.6).setOrigin(0, 0),
-        n = ct(this, m + 2, t - 2, String(h + 1), "tiny", q.text, { stroke: "#140e18", strokeThickness: 3 }),
+        n = mkText(this, m + 2, t - 2, String(h + 1), "tiny", INK.text, { stroke: "#140e18", strokeThickness: 3 }),
         i = this.add
           .image(m + 19, t + 3, "perk_star")
           .setScale(0.55)
@@ -17797,31 +17796,31 @@ class wr extends zt.Scene {
           .setVisible(!1);
       this.wSlots.push({ bg: a, icon: v, cd: o, key: n, star: i });
     }
-    (this.add.image(70, xt - 19, "ui_slot"),
-      (this.armorIcon = this.add.image(70, xt - 19, "icon_a_cloth")),
-      ct(this, 8, xt - 42, "우클릭: 특수", "tiny", q.textDim, { stroke: "#140e18", strokeThickness: 3 }));
+    (this.add.image(70, GAME_H - 19, "ui_slot"),
+      (this.armorIcon = this.add.image(70, GAME_H - 19, "icon_a_cloth")),
+      mkText(this, 8, GAME_H - 42, "우클릭: 특수", "tiny", INK.textDim, { stroke: "#140e18", strokeThickness: 3 }));
     const T = ["Q", "E", "R", "F"];
     for (let h = 0; h < 4; h++) {
-      const m = ot / 2 - 54 + h * 28,
-        t = xt - 30,
+      const m = GAME_W / 2 - 54 + h * 28,
+        t = GAME_H - 30,
         a = this.add.image(m + 11, t + 11, "ui_slot"),
         v = this.add.image(m + 11, t + 11, "icon_s_shockwave"),
         o = this.add.rectangle(m + 1, t + 1, 20, 20, 0, 0.65).setOrigin(0, 0),
-        n = ct(this, m + 11, t + 11, "", "tiny", "#ffffff", { stroke: "#140e18", strokeThickness: 3 }).setOrigin(0.5),
-        i = ct(this, m + 2, t - 2, T[h], "tiny", q.text, { stroke: "#140e18", strokeThickness: 3 }),
+        n = mkText(this, m + 11, t + 11, "", "tiny", "#ffffff", { stroke: "#140e18", strokeThickness: 3 }).setOrigin(0.5),
+        i = mkText(this, m + 2, t - 2, T[h], "tiny", INK.text, { stroke: "#140e18", strokeThickness: 3 }),
         e = this.add.image(m + 11, t + 11, "icon_lock").setVisible(!1);
       this.sSlots.push({ bg: a, icon: v, cd: o, cdText: n, key: i, lock: e });
     }
-    ((this.bossName = ct(this, ot / 2, 40, "", "small", "#ffb0a0", { stroke: "#140e18", strokeThickness: 3 })
+    ((this.bossName = mkText(this, GAME_W / 2, 40, "", "small", "#ffb0a0", { stroke: "#140e18", strokeThickness: 3 })
       .setOrigin(0.5, 0)
       .setVisible(!1)),
-      (this.bossBar = new cs(this, ot / 2 - 150, 53, 300, 9, 12595248).setVisible(!1)),
+      (this.bossBar = new HudBar(this, GAME_W / 2 - 150, 53, 300, 9, 12595248).setVisible(!1)),
       (this.bossMark = this.add
-        .rectangle(ot / 2, 54, 1, 7, 16777215, 0.7)
+        .rectangle(GAME_W / 2, 54, 1, 7, 16777215, 0.7)
         .setOrigin(0.5, 0)
         .setVisible(!1)));
     const C = 150,
-      E = ot / 2 - C / 2,
+      E = GAME_W / 2 - C / 2,
       R = 36;
     ((this.progBg = this.add.rectangle(E, R, C, 4, 1314328, 0.75).setOrigin(0).setStrokeStyle(1, 5917242)),
       (this.progFill = this.add.rectangle(E + 1, R + 1, 0, 2, 15253616).setOrigin(0)),
@@ -17830,14 +17829,14 @@ class wr extends zt.Scene {
         .setOrigin(0.5, 0)
         .setVisible(!1)),
       (this.progSkull = this.add.image(E + C + 7, R + 2, "icon_skull")),
-      (this.progText = ct(this, ot / 2, R + 6, "", "tiny", q.textDim, {
+      (this.progText = mkText(this, GAME_W / 2, R + 6, "", "tiny", INK.textDim, {
         stroke: "#140e18",
         strokeThickness: 3,
       }).setOrigin(0.5, 0)),
       (this.xpBg = this.add.rectangle(4, 27, 168, 5, 1314328, 0.85).setOrigin(0).setStrokeStyle(1, 3813440)),
       (this.xpBar = this.add.rectangle(5, 28, 0, 3, 7000319).setOrigin(0)),
-      (this.lvText = ct(this, 176, 22, "Lv 1", "small", "#9fe0ff", { stroke: "#140e18", strokeThickness: 3 })),
-      (this.streakText = ct(this, 8, 98, "", "small", q.orange, { stroke: "#140e18", strokeThickness: 3 }).setAlpha(0)),
+      (this.lvText = mkText(this, 176, 22, "Lv 1", "small", "#9fe0ff", { stroke: "#140e18", strokeThickness: 3 })),
+      (this.streakText = mkText(this, 8, 98, "", "small", INK.orange, { stroke: "#140e18", strokeThickness: 3 }).setAlpha(0)),
       FG.hudCreate(this),
       this.input.keyboard.on("keydown-ESC", () => this.cancelModal()),
       this.input.keyboard.on("keydown", (h) => {
@@ -17881,17 +17880,17 @@ class wr extends zt.Scene {
     C &&
       ((this.modalSel = this.modalSel < 0 ? 0 : Math.max(0, Math.min(C - 1, this.modalSel + T))),
       this.modalBtns.forEach((E, R) => E.b.setSelected(R === this.modalSel)),
-      j.play("click"));
+      sound.play("click"));
   }
   activateSel() {
     const T = this.modalBtns[this.modalSel];
-    !T || !T.b.enabled || (j.play("click"), T.fn());
+    !T || !T.b.enabled || (sound.play("click"), T.fn());
   }
   addModalBtn(T, C) {
     this.modalBtns.push({ b: T, fn: C });
   }
   // 오른쪽 위 글자 알림은 쓰지 않는다 (2026-11-28 사용자 요청) — 대신 플레이어 머리 위에 짧게 떴다 사라진다 (획득·가방 가득·레벨 포인트 같은 피드백)
-  toast(T, C = q.text) {
+  toast(T, C = INK.text) {
     const sc = this.run, p = sc?.player;
     if (!p || !sc.fx) return;
     const now = this.time.now;
@@ -17915,14 +17914,14 @@ class wr extends zt.Scene {
     this.bannerBusy = !0;
     const C = 152,
       E = this.add
-        .rectangle(ot / 2, C, ot, 38, 0, 0.5)
+        .rectangle(GAME_W / 2, C, GAME_W, 38, 0, 0.5)
         .setDepth(39)
         .setAlpha(0),
-      R = ct(this, ot / 2, C - 8, T.title, "big", T.color, { stroke: "#140e18", strokeThickness: 4 })
+      R = mkText(this, GAME_W / 2, C - 8, T.title, "big", T.color, { stroke: "#140e18", strokeThickness: 4 })
         .setOrigin(0.5)
         .setDepth(40)
         .setAlpha(0),
-      h = ct(this, ot / 2, C + 9, T.sub, "small", q.text, { stroke: "#140e18", strokeThickness: 3 })
+      h = mkText(this, GAME_W / 2, C + 9, T.sub, "small", INK.text, { stroke: "#140e18", strokeThickness: 3 })
         .setOrigin(0.5)
         .setDepth(40)
         .setAlpha(0);
@@ -17938,7 +17937,7 @@ class wr extends zt.Scene {
     });
   }
   newRecord() {
-    const T = ct(this, ot / 2, 64, "신기록!", "title", q.gold, { stroke: "#3a2008", strokeThickness: 6 })
+    const T = mkText(this, GAME_W / 2, 64, "신기록!", "title", INK.gold, { stroke: "#3a2008", strokeThickness: 6 })
       .setOrigin(0.5)
       .setDepth(41)
       .setScale(2.2)
@@ -17947,15 +17946,15 @@ class wr extends zt.Scene {
       this.tweens.add({ targets: T, alpha: 0, y: 50, duration: 600, delay: 2e3, onComplete: () => T.destroy() }));
   }
   bossIntro(T, C) {
-    const E = this.add.rectangle(ot / 2, -20, ot, 40, 0).setDepth(45),
-      R = this.add.rectangle(ot / 2, xt + 20, ot, 40, 0).setDepth(45);
+    const E = this.add.rectangle(GAME_W / 2, -20, GAME_W, 40, 0).setDepth(45),
+      R = this.add.rectangle(GAME_W / 2, GAME_H + 20, GAME_W, 40, 0).setDepth(45);
     (this.tweens.add({ targets: E, y: 20, duration: 300, hold: 1300, yoyo: !0, onComplete: () => E.destroy() }),
-      this.tweens.add({ targets: R, y: xt - 20, duration: 300, hold: 1300, yoyo: !0, onComplete: () => R.destroy() }));
-    const h = ct(this, ot / 2, xt / 2 - 30, C, "small", "#ffb0a0", { stroke: "#140e18", strokeThickness: 3 })
+      this.tweens.add({ targets: R, y: GAME_H - 20, duration: 300, hold: 1300, yoyo: !0, onComplete: () => R.destroy() }));
+    const h = mkText(this, GAME_W / 2, GAME_H / 2 - 30, C, "small", "#ffb0a0", { stroke: "#140e18", strokeThickness: 3 })
         .setOrigin(0.5)
         .setDepth(46)
         .setAlpha(0),
-      m = ct(this, ot / 2, xt / 2 - 10, T, "title", "#ff6a5a", { stroke: "#140e18", strokeThickness: 6 })
+      m = mkText(this, GAME_W / 2, GAME_H / 2 - 10, T, "title", "#ff6a5a", { stroke: "#140e18", strokeThickness: 6 })
         .setOrigin(0.5)
         .setDepth(46)
         .setAlpha(0)
@@ -17975,19 +17974,19 @@ class wr extends zt.Scene {
   // 쓰러졌을 때 · 귀환할 때 가운데 글은 띄우지 않는다 (2026-11-29 사용자 요청: "쓰러졌다..." 제거)
   deathFade(T = !1) {}
   openModal() {
-    ((this.modalOpen = !0), this.scene.pause("Run"), j.play("open"));
+    ((this.modalOpen = !0), this.scene.pause("Run"), sound.play("open"));
   }
   cards(T, C, E, R, h) {
     if (this.modalOpen || E.length === 0) return !1;
-    (this.openModal(), j.play("levelup"));
-    const m = this.add.rectangle(0, 0, ot, xt, 328714, 0.72).setOrigin(0).setDepth(90).setInteractive(),
-      t = ct(this, ot / 2, 40, T, "title", q.gold, { stroke: "#2a1408", strokeThickness: 6 })
+    (this.openModal(), sound.play("levelup"));
+    const m = this.add.rectangle(0, 0, GAME_W, GAME_H, 328714, 0.72).setOrigin(0).setDepth(90).setInteractive(),
+      t = mkText(this, GAME_W / 2, 40, T, "title", INK.gold, { stroke: "#2a1408", strokeThickness: 6 })
         .setOrigin(0.5)
         .setDepth(92)
         .setScale(1.3)
         .setAlpha(0);
     this.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 260, ease: "Back.easeOut" });
-    const a = ct(this, ot / 2, 64, C, "small", q.textDim, { stroke: "#140e18", strokeThickness: 3 })
+    const a = mkText(this, GAME_W / 2, 64, C, "small", INK.textDim, { stroke: "#140e18", strokeThickness: 3 })
       .setOrigin(0.5)
       .setDepth(92);
     return (
@@ -18001,8 +18000,8 @@ class wr extends zt.Scene {
   // 선택 창 등장 연출: 2초 동안 빛이 퍼지고 카드가 한 장씩 뒤집혀 나온다. 그동안은 고를 수 없다
   cardIntro() {
     const T = this.cardMode,
-      ADD = zt.BlendModes.ADD,
-      cx = ot / 2,
+      ADD = Phaser.BlendModes.ADD,
+      cx = GAME_W / 2,
       cy = 180,
       push = (o) => (this.modal.push(o), o);
     const g = push(this.add.image(cx, cy, "vx_glow").setBlendMode(ADD).setTint(16767088).setDepth(91).setScale(0.2).setAlpha(0.9));
@@ -18021,7 +18020,7 @@ class wr extends zt.Scene {
       duration: 2e3,
       onComplete: () => {
         if (this.cardMode !== T) return;
-        (bg.setVisible(!1), bar.setVisible(!1), (T.intro = !1), j.play("open"));
+        (bg.setVisible(!1), bar.setVisible(!1), (T.intro = !1), sound.play("open"));
         for (const c of T.cards)
           (this.tweens.killTweensOf(c), c.setPosition(c.getData("fx"), c.getData("fy")).setScale(1).setAlpha(1));
         for (const o of T.objs) o !== void 0 && o.alpha === 0 && !T.cards.includes(o) && o.setAlpha?.(1);
@@ -18040,7 +18039,7 @@ class wr extends zt.Scene {
       E = 156,
       R = 196,
       h = 14,
-      m = (ot - (C * E + (C - 1) * h)) / 2,
+      m = (GAME_W - (C * E + (C - 1) * h)) / 2,
       t = 82;
     if (
       (T.offers.forEach((v, o) => {
@@ -18055,9 +18054,9 @@ class wr extends zt.Scene {
         const D0 = T.intro ? 350 + o * 380 : o * 70;
         e.setData("fx", i + E / 2).setData("fy", t + R / 2);
         T.intro
-          ? (e.setPosition(ot / 2, t + R / 2).setScale(0, 1),
+          ? (e.setPosition(GAME_W / 2, t + R / 2).setScale(0, 1),
             this.tweens.add({ targets: e, x: i + E / 2, scaleX: 1, alpha: 1, duration: 420, delay: D0, ease: "Back.easeOut",
-              onStart: () => j.play("click"),
+              onStart: () => sound.play("click"),
               onComplete: () => this.cardMode === T && this.run?.fx && (this.cameras.main.shake(60, 0.002)) }))
           : this.tweens.add({ targets: e, y: t + R / 2, alpha: 1, duration: 220, delay: D0, ease: "Cubic.easeOut" });
         (0,
@@ -18077,35 +18076,35 @@ class wr extends zt.Scene {
             .setTint(n.iconKey ? 16777215 : n.color)
             .setDepth(94),
           band = this.add.rectangle(l, t + 72, E - 12, 22, 0x2a1a10).setDepth(93),
-          d = ct(this, l, t + 64, n.name, "big", ki[n.rarity], { stroke: "#140e18", strokeThickness: 3 })
+          d = mkText(this, l, t + 64, n.name, "big", RARITY4_COL[n.rarity], { stroke: "#140e18", strokeThickness: 3 })
             .setOrigin(0.5, 0)
             .setDepth(94),
-          f = `${Ks[n.rarity]} ${n.tag ?? (n.relic ? "유물" : "각성")}${n.max > 1 ? `  ·  ${v.stack}/${n.max}` : ""}`;
+          f = `${RARITY4_NAME[n.rarity]} ${n.tag ?? (n.relic ? "유물" : "각성")}${n.max > 1 ? `  ·  ${v.stack}/${n.max}` : ""}`;
         if (n.evo) {
           const x = this.add
             .nineslice(i + E / 2, t + R / 2, "ui_card_legendary", void 0, E + 8, R + 8, 6, 6, 6, 6)
             .setDepth(91)
             .setAlpha(0.2)
-            .setBlendMode(zt.BlendModes.ADD);
+            .setBlendMode(Phaser.BlendModes.ADD);
           (this.tweens.add({ targets: x, alpha: 0.65, duration: 500, yoyo: !0, repeat: -1 }),
             T.objs.push(x),
-            r.push(ct(this, i + 10, t + 8, "진화", "tiny", "#ffd84a").setDepth(94)));
+            r.push(mkText(this, i + 10, t + 8, "진화", "tiny", "#ffd84a").setDepth(94)));
         }
-        const c = ct(this, l, t + 84, f, "tiny", q.textDim)
+        const c = mkText(this, l, t + 84, f, "tiny", INK.textDim)
             .setOrigin(0.5, 0)
             .setDepth(94),
-          p = ct(this, l, t + 102, n.desc(v.stack), "small", q.text, {
+          p = mkText(this, l, t + 102, n.desc(v.stack), "small", INK.text, {
             align: "center",
             wordWrap: { width: E - 20, useAdvancedWrap: !0 },
           })
             .setOrigin(0.5, 0)
             .setDepth(94),
-          g = ct(this, l, t + R - 18, `[${o + 1}]`, "small", q.textDim)
+          g = mkText(this, l, t + R - 18, `[${o + 1}]`, "small", INK.textDim)
             .setOrigin(0.5, 0)
             .setDepth(94);
         (v.stack > 1 &&
           r.push(
-            ct(this, i + E - 10, t + 8, "강화", "tiny", q.green)
+            mkText(this, i + E - 10, t + 8, "강화", "tiny", INK.green)
               .setOrigin(1, 0)
               .setDepth(94),
           ),
@@ -18117,19 +18116,19 @@ class wr extends zt.Scene {
       }),
       T.reroll)
     ) {
-      const v = Be(this, ot / 2 - 70, t + 206, 140, 20, "다시 뽑기 [R]", () => this.rerollCards(), {
+      const v = mkButton(this, GAME_W / 2 - 70, t + 206, 140, 20, "다시 뽑기 [R]", () => this.rerollCards(), {
         depth: 93,
         small: !0,
       });
       T.objs.push(...v.container);
     }
-    const a = ct(
+    const a = mkText(
       this,
-      ot / 2,
-      xt - 14,
+      GAME_W / 2,
+      GAME_H - 14,
       "",
       "tiny",
-      q.textDim,
+      INK.textDim,
     )
       .setOrigin(0.5)
       .setDepth(93);
@@ -18146,7 +18145,7 @@ class wr extends zt.Scene {
         C.intro || (this.tweens.killTweensOf(E), E.setAlpha(1), E.setScale(R === T ? 1.05 : 1));
         E.setTint(R === T ? 16777215 : 13154456);
       }),
-      j.play("click"));
+      sound.play("click"));
   }
   moveCard(T) {
     const C = this.cardMode;
@@ -18158,21 +18157,21 @@ class wr extends zt.Scene {
     const C = this.cardMode;
     if (!C || this.time.now < (C.lockUntil ?? 0)) return;
     const E = C.offers[T];
-    E && ((this.cardMode = null), this.closeModal(!0), C.pick(E.def.id), j.play("buff"));
+    E && ((this.cardMode = null), this.closeModal(!0), C.pick(E.def.id), sound.play("buff"));
   }
   rerollCards() {
     const T = this.cardMode;
     if (!T || !T.reroll || this.time.now < (T.lockUntil ?? 0)) return;
     const C = T.reroll();
     if (!C || !C.length) {
-      j.play("error");
+      sound.play("error");
       return;
     }
     ((T.offers = C),
       (T.sel = -1),
       (this.modal = this.modal.filter((E) => !T.objs.includes(E))),
       this.buildCards(),
-      j.play("portal"));
+      sound.play("portal"));
   }
   levelUpFx(T) {
     (this.tweens.add({ targets: this.lvText, scale: { from: 1.5, to: 1 }, duration: 420, ease: "Back.easeOut" }),
@@ -18192,7 +18191,7 @@ class wr extends zt.Scene {
       (this.cardMode = null),
       (this.choiceCancel = null),
       T && this.scene.resume("Run"),
-      j.play("close"));
+      sound.play("close"));
   }
   choice(T, C, E) {
     if (this.modalOpen) return;
@@ -18201,26 +18200,26 @@ class wr extends zt.Scene {
       cancel = E[E.length - 1],
       n = Math.max(1, main.length),
       gap = 8,
-      cw = Math.min(138, Math.floor((ot - 60 - gap * (n - 1)) / n)),
+      cw = Math.min(138, Math.floor((GAME_W - 60 - gap * (n - 1)) / n)),
       ch = 150,
       PW = Math.max(300, n * cw + (n - 1) * gap + 40),
       PH = ch + 110,
-      px = (ot - PW) / 2,
-      py = (xt - PH) / 2,
-      bg = this.add.rectangle(0, 0, ot, xt, 0x08060c, 0.66).setOrigin(0).setDepth(90).setInteractive(),
-      sheet = Ce(this, px, py, PW, PH, "ui_panel_gold").setDepth(91),
-      title = ct(this, ot / 2, py + 10, T, "big", q.text).setOrigin(0.5, 0).setDepth(92),
-      sub = ct(this, ot / 2, py + 30, C, "tiny", q.textDim).setOrigin(0.5, 0).setDepth(92),
+      px = (GAME_W - PW) / 2,
+      py = (GAME_H - PH) / 2,
+      bg = this.add.rectangle(0, 0, GAME_W, GAME_H, 0x08060c, 0.66).setOrigin(0).setDepth(90).setInteractive(),
+      sheet = mkPanel(this, px, py, PW, PH, "ui_panel_gold").setDepth(91),
+      title = mkText(this, GAME_W / 2, py + 10, T, "big", INK.text).setOrigin(0.5, 0).setDepth(92),
+      sub = mkText(this, GAME_W / 2, py + 30, C, "tiny", INK.textDim).setOrigin(0.5, 0).setDepth(92),
       rule = this.add.rectangle(px + 16, py + 44, PW - 32, 1, 0x7a5434).setOrigin(0).setDepth(92);
     this.modal.push(bg, sheet, title, sub, rule);
     this.choiceCancel = () => (this.closeModal(!0), cancel.cb());
-    const x0 = (ot - (n * cw + (n - 1) * gap)) / 2,
+    const x0 = (GAME_W - (n * cw + (n - 1) * gap)) / 2,
       y0 = py + 52;
     main.forEach((e, r) => {
       const off = e.enabled === !1,
         x = x0 + r * (cw + gap),
         fire = () => {
-          if (off) return void j.play("error");
+          if (off) return void sound.play("error");
           (this.closeModal(!0), e.cb());
         },
         card = this.add
@@ -18235,8 +18234,8 @@ class wr extends zt.Scene {
         const ic = this.add.image(x + cw / 2, y0 + 34, e.icon).setDepth(94).setScale(2);
         (e.tint !== void 0 && ic.setTint(e.tint), objs.push(ic));
       }
-      const lab = ct(this, x + cw / 2, y0 + 66, e.label, "small", off ? q.textDim : q.text, { align: "center", wordWrap: { width: cw - 12, useAdvancedWrap: !0 } }).setOrigin(0.5, 0).setDepth(94),
-        des = ct(this, x + cw / 2, y0 + 70 + lab.height, e.desc ?? "", "tiny", q.textDim, { align: "center", wordWrap: { width: cw - 14, useAdvancedWrap: !0 } }).setOrigin(0.5, 0).setDepth(94);
+      const lab = mkText(this, x + cw / 2, y0 + 66, e.label, "small", off ? INK.textDim : INK.text, { align: "center", wordWrap: { width: cw - 12, useAdvancedWrap: !0 } }).setOrigin(0.5, 0).setDepth(94),
+        des = mkText(this, x + cw / 2, y0 + 70 + lab.height, e.desc ?? "", "tiny", INK.textDim, { align: "center", wordWrap: { width: cw - 14, useAdvancedWrap: !0 } }).setOrigin(0.5, 0).setDepth(94);
       objs.push(lab, des);
       for (const o of objs) o.setData("y0", o.y);
       off && (card.setTint(0xb0a090), medal.setTint(0x8a7a6a));
@@ -18256,7 +18255,7 @@ class wr extends zt.Scene {
       card.on("pointerdown", fire);
       (this.modal.push(...objs), this.addModalBtn(btn, fire));
     });
-    const cb = Be(this, ot / 2 - 70, py + PH - 32, 140, 20, cancel.label + "  [Esc]", () => this.choiceCancel(), { depth: 92, small: !0 });
+    const cb = mkButton(this, GAME_W / 2 - 70, py + PH - 32, 140, 20, cancel.label + "  [Esc]", () => this.choiceCancel(), { depth: 92, small: !0 });
     (this.modal.push(...cb.container), this.addModalBtn(cb, () => this.choiceCancel()));
     this.modalSel = 0;
     this.modalBtns[0] && this.modalBtns[0].b.setSelected(!0);
@@ -18271,7 +18270,7 @@ class wr extends zt.Scene {
     } catch (e) {}
     // 알비온식 어두운 대화창 (2026-11-28)
     const L = view === "settings"
-      ? [...$s(this).map((e) => ({ label: e.label, fn: (P) => (e.apply(), P.set(e.label())) })), { label: () => "◀  돌아가기", back: !0, fn: () => this.openPause("main") }]
+      ? [...settingsRows(this).map((e) => ({ label: e.label, fn: (P) => (e.apply(), P.set(e.label())) })), { label: () => "◀  돌아가기", back: !0, fn: () => this.openPause("main") }]
       : [
           { label: () => "계속하기", primary: !0, fn: () => this.closeModal(!0) },
           { label: () => "지도  [M]", fn: () => (this.closeModal(!0), FG.toggleMapHud?.(this)) },
@@ -18290,7 +18289,7 @@ class wr extends zt.Scene {
   updateBuildWidgets(T) {
     const C = this.run.build;
     if (!C) return;
-    const E = Ji(C.level),
+    const E = xpForLevel(C.level),
       R = (this.frXpMax ?? 166) * Math.min(1, C.xp / E);
     if (
       ((this.xpBar.width += (R - this.xpBar.width) * Math.min(1, T * 12)),
@@ -18302,7 +18301,7 @@ class wr extends zt.Scene {
       (this.streakText
         .setText(`${C.streak} 연속 처치${m > 0 ? `  보상 +${m}%` : ""}`)
         .setAlpha(Math.min(1, C.streakT * 1.5)),
-        this.streakText.setColor(C.streak >= 30 ? "#ff5a4a" : C.streak >= 10 ? q.orange : q.text));
+        this.streakText.setColor(C.streak >= 30 ? "#ff5a4a" : C.streak >= 10 ? INK.orange : INK.text));
     }
     this.streakText.setAlpha(0); // 처치로 뜨는 글은 쓰지 않는다 (2026-12-01)
     const h = C.relics.join(",");
@@ -18311,7 +18310,7 @@ class wr extends zt.Scene {
       for (const m of this.relicIcons) m.destroy();
       ((this.relicIcons = []),
         C.relics.forEach((m, t) => {
-          const a = Ee[m];
+          const a = PERK_BY_ID[m];
           if (!a) return;
           const v = 14 + (t % 12) * 17,
             o = 12 + Math.floor(t / 12) * 17;
@@ -18324,7 +18323,7 @@ class wr extends zt.Scene {
   }
   updateProgress(T, C, E) {
     if (!E && FG.zoneProgress(this)) return;
-    const R = qi(T),
+    const R = regionAt(T),
       h = !E;
     for (const n of [this.progBg, this.progFill, this.progSkull, this.progText]) n.setVisible(h);
     if (!h) {
@@ -18336,10 +18335,10 @@ class wr extends zt.Scene {
     this.progFill.width = (this.progBg.width - 2) * t;
     const a = (C - R.start) / m;
     this.progBest.setVisible(a > 0 && a < 1).setX(this.progBg.x + this.progBg.width * a);
-    const v = this.run.bossDefeated.has(ts(R.end));
+    const v = this.run.bossDefeated.has(chunkOfDist(R.end));
     this.progSkull.setAlpha(v ? 0.35 : 1);
     const o = Math.max(0, Math.ceil(R.end - T));
-    this.progText.setText(v ? `다음 지역까지 ${yt(o)}m` : `보스까지 약 ${yt(Math.max(0, o - 40))}m`);
+    this.progText.setText(v ? `다음 지역까지 ${fmtNum(o)}m` : `보스까지 약 ${fmtNum(Math.max(0, o - 40))}m`);
   }
   update(T, C) {
     const E = C / 1e3,
@@ -18349,23 +18348,23 @@ class wr extends zt.Scene {
     if ((this.pad.poll(), this.modalOpen && this.cardMode)) {
       const s = this.pad.navX();
       (s && this.moveCard(s),
-        this.pad.justDown(Mt.A) && this.cardMode.sel >= 0
+        this.pad.justDown(PAD_BTN.A) && this.cardMode.sel >= 0
           ? this.pickCard(this.cardMode.sel)
-          : this.pad.justDown(Mt.Y) && this.rerollCards());
+          : this.pad.justDown(PAD_BTN.Y) && this.rerollCards());
     } else if (this.modalOpen) {
       const s = this.pad.navY() || this.pad.navX();
       (s && this.moveSel(s),
-        this.pad.justDown(Mt.A) && this.activateSel(),
-        (this.pad.justDown(Mt.B) || this.pad.justDown(Mt.START)) && this.cancelModal());
+        this.pad.justDown(PAD_BTN.A) && this.activateSel(),
+        (this.pad.justDown(PAD_BTN.B) || this.pad.justDown(PAD_BTN.START)) && this.cancelModal());
     }
     const h = R.player;
     (this.hpBar.set(h.hp / h.maxHp, E), this.hpText.setText(`${Math.ceil(h.hp)} / ${h.maxHp}`));
     const m = Math.floor(R.dist);
-    FG.zoneHudText(this, R) || this.distText.setText(`${yt(m)}m`);
+    FG.zoneHudText(this, R) || this.distText.setText(`${fmtNum(m)}m`);
     const t = Math.max(R.run.prevBest, Math.floor(R.maxDist)),
       a = R.nextMilestone();
-    (((t) => this.bestText.style.color !== t && this.bestText.setColor(t))(R.maxDist > R.run.prevBest && R.run.prevBest > 0 ? q.gold : q.textDim),
-      this.goldText.setText(yt(R.run.gold + R.run.milestoneGold + (it.data.gold ?? 0))),
+    (((t) => this.bestText.style.color !== t && this.bestText.setColor(t))(R.maxDist > R.run.prevBest && R.run.prevBest > 0 ? INK.gold : INK.textDim),
+      this.goldText.setText(fmtNum(R.run.gold + R.run.milestoneGold + (save.data.gold ?? 0))),
       (this.goldScale = Math.max(1, this.goldScale - E * 2)),
       this.goldText.setScale(this.goldScale),
       this.goldIcon.setScale(this.goldScale),
@@ -18377,7 +18376,7 @@ class wr extends zt.Scene {
       if (
         (u !== this.lastW[s] &&
           ((this.lastW[s] = u ?? ""),
-          u ? (d.icon.setTexture(`w_${u}`).setVisible(!0).setRotation(-0.785), bi(d.icon, 26)) : d.icon.setVisible(!1)),
+          u ? (d.icon.setTexture(`w_${u}`).setVisible(!0).setRotation(-0.785), fitScale(d.icon, 26)) : d.icon.setVisible(!1)),
         d.bg.setTexture(v.slot === s && u ? "ui_slot_sel" : "ui_slot"),
         d.key.setAlpha(u ? 1 : 0.3),
         d.star.setVisible(!!u && h.run.evo.includes(`evo_${u}`)),
@@ -18390,12 +18389,12 @@ class wr extends zt.Scene {
     }
     this.armorIcon.setTexture(`icon_a_${h.stats.armorId}`);
     const o = h.skills,
-      n = o.slots.join(",") + it.data.skillSlots;
+      n = o.slots.join(",") + save.data.skillSlots;
     (n !== this.lastSkills &&
       ((this.lastSkills = n),
       o.slots.forEach((s, u) => {
         const d = this.sSlots[u],
-          f = u >= it.data.skillSlots;
+          f = u >= save.data.skillSlots;
         (d.lock.setVisible(f),
           d.icon.setVisible(!!s && !f),
           s && d.icon.setTexture(`icon_s_${s}`),
@@ -18421,8 +18420,8 @@ class wr extends zt.Scene {
     for (h.run.atkPct > 0 && i.push({ icon: "icon_b_atk", f: 1 }); this.buffIcons.length < i.length;) {
       const s = this.buffIcons.length;
       this.buffIcons.push({
-        img: this.add.image(14 + s * 13, xt - 94, "icon_b_atk"), // 왼쪽 위는 의뢰 목록 자리
-        bar: this.add.rectangle(9 + s * 13, xt - 88, 10, 2, 16777215).setOrigin(0, 0),
+        img: this.add.image(14 + s * 13, GAME_H - 94, "icon_b_atk"), // 왼쪽 위는 의뢰 목록 자리
+        bar: this.add.rectangle(9 + s * 13, GAME_H - 88, 10, 2, 16777215).setOrigin(0, 0),
       });
     }
     this.buffIcons.forEach((s, u) => {
@@ -18450,16 +18449,16 @@ class wr extends zt.Scene {
     this.updateBuildWidgets(E);
   }
 }
-const Mr = (A) => (A.length === 0 ? "없음" : A.length <= 2 ? A.join(", ") : `${A.length}종`);
-class Pr extends zt.Scene {
+const listOrCount = (A) => (A.length === 0 ? "없음" : A.length <= 2 ? A.join(", ") : `${A.length}종`);
+class ResultScene extends Phaser.Scene {
   constructor() {
     super("Result");
-    Z(this, "result");
-    Z(this, "leaving", !1);
-    Z(this, "pad");
+    defField(this, "result");
+    defField(this, "leaving", !1);
+    defField(this, "pad");
   }
   init(T) {
-    ((this.result = T.result ?? it.data.pendingResult),
+    ((this.result = T.result ?? save.data.pendingResult),
       (this.leaving = !1),
       (this.frPicked = !1),
       (this.frPicking = !1));
@@ -18470,147 +18469,147 @@ class Pr extends zt.Scene {
       this.scene.start("Hub");
       return;
     }
-    j.playMusic("result", { root: 57, scale: [0, 2, 3, 5, 7, 8, 10], tempo: 70, wave: "triangle", mood: 10, hub: !0 });
+    sound.playMusic("result", { root: 57, scale: [0, 2, 3, 5, 7, 8, 10], tempo: 70, wave: "triangle", mood: 10, hub: !0 });
     // 쓰러졌으면 알비온식 사망 화면 (탐험 일지 대신 · 2026-11-28)
     if (!T.abandoned && FG.deathScreen(this, T)) return;
     // 살아 돌아오면 탐험 일지·가져온 것 창 없이 바로 거점으로 (2026-11-29)
     if (T.abandoned) {
       try {
-        const key = Ai(this, qi(T.distance));
-        this.add.image(ot / 2, xt / 2, key + "_sky");
-        [0, 1, 2].forEach((m) => this.add.tileSprite(ot / 2, xt / 2, ot, xt, `${key}_${m}`));
+        const key = bakeBg(this, regionAt(T.distance));
+        this.add.image(GAME_W / 2, GAME_H / 2, key + "_sky");
+        [0, 1, 2].forEach((m) => this.add.tileSprite(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, `${key}_${m}`));
       } catch (l) {}
-      this.add.rectangle(0, 0, ot, xt, 0x08060c, 0.62).setOrigin(0);
+      this.add.rectangle(0, 0, GAME_W, GAME_H, 0x08060c, 0.62).setOrigin(0);
       this.cameras.main.fadeIn(300);
       this.frPicked = !0;
       this.time.delayedCall(10, () => this.leave());
       return;
     }
-    const C = (T.achievementsNow ?? []).filter((l) => zi[l]),
-      W = ot,
-      H = xt,
-      reg = qi(T.distance);
+    const C = (T.achievementsNow ?? []).filter((l) => ACH_BY_ID[l]),
+      W = GAME_W,
+      H = GAME_H,
+      reg = regionAt(T.distance);
     // 쓰러진 지역의 풍경을 깔고 어둡게 덮는다
     try {
-      const key = Ai(this, reg);
+      const key = bakeBg(this, reg);
       (this.add.image(W / 2, H / 2, key + "_sky"), [0, 1, 2].forEach((m) => this.add.tileSprite(W / 2, H / 2, W, H, `${key}_${m}`).setTilePosition(T.distance * [0.2, 0.5, 1][m], 0)));
     } catch (l) {}
     this.add.rectangle(0, 0, W, H, 0x08060c, 0.62).setOrigin(0);
     const px = 18, py = 12, PW = W - 36, PH = H - 24;
-    Ce(this, px, py, PW, PH, "ui_panel_gold");
-    (ct(this, px + 18, py + 10, T.abandoned ? "탐험 일지 · 귀환" : "탐험 일지 · 전사", "big", q.text),
-      ct(this, px + PW - 18, py + 14, `${it.data.runs ?? 0}번째 탐험`, "small", q.textDim).setOrigin(1, 0),
+    mkPanel(this, px, py, PW, PH, "ui_panel_gold");
+    (mkText(this, px + 18, py + 10, T.abandoned ? "탐험 일지 · 귀환" : "탐험 일지 · 전사", "big", INK.text),
+      mkText(this, px + PW - 18, py + 14, `${save.data.runs ?? 0}번째 탐험`, "small", INK.textDim).setOrigin(1, 0),
       this.add.rectangle(px + 14, py + 32, PW - 28, 1, 0x7a5434).setOrigin(0));
     // ── 왼쪽: 도달 거리 ──
     const LX = px + 14, LY = py + 40, LW = 220, LH = PH - 52;
     this.add.nineslice(LX, LY, "ui_parch_dark", void 0, LW, LH, 6, 6, 6, 6).setOrigin(0);
     const lc = LX + LW / 2;
-    (ct(this, lc, LY + 10, T.frZoneName ?? reg.name, "body", q.text).setOrigin(0.5, 0),
-      ct(this, lc, LY + 26, T.abandoned ? "에서 무사히 귀환했다" : "에서 쓰러졌다", "tiny", q.textDim).setOrigin(0.5, 0));
-    const dist = ct(this, lc, LY + 44, "0m", "title", q.text).setOrigin(0.5, 0);
+    (mkText(this, lc, LY + 10, T.frZoneName ?? reg.name, "body", INK.text).setOrigin(0.5, 0),
+      mkText(this, lc, LY + 26, T.abandoned ? "에서 무사히 귀환했다" : "에서 쓰러졌다", "tiny", INK.textDim).setOrigin(0.5, 0));
+    const dist = mkText(this, lc, LY + 44, "0m", "title", INK.text).setOrigin(0.5, 0);
     dist.setText(`구역 ${T.frZones ?? 1}곳`);
     // 지역 진행 막대
     // 격자 지도에서는 거리 막대·거리 기록을 보이지 않는다
     if (T.newRecord) {
       const st = this.add.container(LX + LW - 34, LY + 70).setRotation(-0.25).setScale(3).setAlpha(0);
-      (st.add(this.add.circle(0, 0, 22, 0xa8261a, 0.9)), st.add(this.add.circle(0, 0, 18).setStrokeStyle(1, 0xffd0a0)), st.add(ct(this, 0, 0, "신기록", "small", "#fff0d0").setOrigin(0.5)));
-      this.tweens.add({ targets: st, scale: 1, alpha: 1, duration: 260, delay: 1250, ease: "Back.easeOut", onStart: () => (j.play("record"), this.cameras.main.shake(120, 0.004)) });
+      (st.add(this.add.circle(0, 0, 22, 0xa8261a, 0.9)), st.add(this.add.circle(0, 0, 18).setStrokeStyle(1, 0xffd0a0)), st.add(mkText(this, 0, 0, "신기록", "small", "#fff0d0").setOrigin(0.5)));
+      this.tweens.add({ targets: st, scale: 1, alpha: 1, duration: 260, delay: 1250, ease: "Back.easeOut", onStart: () => (sound.play("record"), this.cameras.main.shake(120, 0.004)) });
     }
     // 칩
     const chip = (x, y, label, val) => {
       this.add.nineslice(x, y, "ui_inner", void 0, 62, 34, 4, 4, 4, 4).setOrigin(0);
-      (ct(this, x + 31, y + 4, label, "tiny", q.textDim).setOrigin(0.5, 0), ct(this, x + 31, y + 16, val, "small", q.text).setOrigin(0.5, 0));
+      (mkText(this, x + 31, y + 4, label, "tiny", INK.textDim).setOrigin(0.5, 0), mkText(this, x + 31, y + 16, val, "small", INK.text).setOrigin(0.5, 0));
     };
     (chip(LX + 10, LY + 160, "레벨", `Lv ${T.level ?? 1}`), chip(LX + 79, LY + 160, "유물", `${(T.relics ?? []).length}개`), chip(LX + 148, LY + 160, "연속", `${T.bestStreak ?? 0}`));
     if (C.length) {
-      const l = C.map((u) => zi[u].name).join(", "),
-        sx = ct(this, lc, LY + 202, `업적 달성! ${l}\n(+${yt(T.achievementGold ?? 0)}G 지급)`, "tiny", q.green, { align: "center", wordWrap: { width: LW - 20, useAdvancedWrap: !0 } }).setOrigin(0.5, 0).setAlpha(0);
-      this.tweens.add({ targets: sx, alpha: 1, delay: 2200, onStart: () => j.play("levelup") });
+      const l = C.map((u) => ACH_BY_ID[u].name).join(", "),
+        sx = mkText(this, lc, LY + 202, `업적 달성! ${l}\n(+${fmtNum(T.achievementGold ?? 0)}G 지급)`, "tiny", INK.green, { align: "center", wordWrap: { width: LW - 20, useAdvancedWrap: !0 } }).setOrigin(0.5, 0).setAlpha(0);
+      this.tweens.add({ targets: sx, alpha: 1, delay: 2200, onStart: () => sound.play("levelup") });
     }
     // ── 오른쪽: 기록 장부 ──
     const RX = LX + LW + 12, RW = px + PW - 14 - RX;
     let v = LY + 2, n = 250;
     const sec = (name) => {
-      (ct(this, RX + 4, v, name, "small", q.gold), this.add.rectangle(RX + 4, v + 14, RW - 8, 1, 0x9a7448).setOrigin(0), (v += 18));
+      (mkText(this, RX + 4, v, name, "small", INK.gold), this.add.rectangle(RX + 4, v + 14, RW - 8, 1, 0x9a7448).setOrigin(0), (v += 18));
     };
-    const row = (l, val, col = q.text) => {
-      const f = ct(this, RX + 10, v, l, "small", q.textDim).setAlpha(0),
-        c = ct(this, RX + RW - 8, v, val, "small", col).setOrigin(1, 0).setAlpha(0);
+    const row = (l, val, col = INK.text) => {
+      const f = mkText(this, RX + 10, v, l, "small", INK.textDim).setAlpha(0),
+        c = mkText(this, RX + RW - 8, v, val, "small", col).setOrigin(1, 0).setAlpha(0);
       (this.tweens.add({ targets: [f, c], alpha: 1, x: "+=0", duration: 200, delay: (n += 90) }), (v += 14));
     };
     sec("전투");
     (row("일반 몬스터 처치", `${T.kills - T.elites}`),
-      row("엘리트 처치", `${T.elites}`, q.orange),
-      row("보스 처치", T.bosses > 0 ? `${T.bosses}  (${T.bossIds.map((l) => (ji[l] ? ji[l].name : "")).join(", ")})` : "0", q.red),
-      row("준 피해 / 최대 일격", `${yt(T.dmgDealt ?? 0)} / ${yt(T.maxHit ?? 0)}`, q.orange),
-      row("받은 피해", `${yt(T.dmgTaken ?? 0)}`),
-      row("원소 반응 · 무기 진화", `${T.reactions ?? 0}회 · ${Mr((T.evolved ?? []).map((l) => (ke[l.slice(4)] ? ke[l.slice(4)].name : null)).filter((l) => !!l))}`, q.purple),
+      row("엘리트 처치", `${T.elites}`, INK.orange),
+      row("보스 처치", T.bosses > 0 ? `${T.bosses}  (${T.bossIds.map((l) => (BOSS_BY_ID[l] ? BOSS_BY_ID[l].name : "")).join(", ")})` : "0", INK.red),
+      row("준 피해 / 최대 일격", `${fmtNum(T.dmgDealt ?? 0)} / ${fmtNum(T.maxHit ?? 0)}`, INK.orange),
+      row("받은 피해", `${fmtNum(T.dmgTaken ?? 0)}`),
+      row("원소 반응 · 무기 진화", `${T.reactions ?? 0}회 · ${listOrCount((T.evolved ?? []).map((l) => (EVOLUTIONS[l.slice(4)] ? EVOLUTIONS[l.slice(4)].name : null)).filter((l) => !!l))}`, INK.purple),
       (v += 4));
     sec("탐험");
-    (row("탐험 시간", Ns(T.time)), (v += 4));
+    (row("탐험 시간", fmtTime(T.time)), (v += 4));
     // 정산
     const gy = Math.max(v + 4, py + PH - 92);
     this.add.nineslice(RX, gy, "ui_inner", void 0, RW, 72, 4, 4, 4, 4).setOrigin(0);
-    const g1 = ct(this, RX + 10, gy + 6, "획득 골드", "small", q.textDim),
-      g1v = ct(this, RX + 170, gy + 6, yt(T.gold), "small", q.gold).setOrigin(1, 0),
-      g2 = ct(this, RX + 10, gy + 20, "가져온 재료", "small", q.textDim),
-      g2v = ct(this, RX + 170, gy + 20, `${T.frLoot?.safe ? Object.values(T.frLoot.mats ?? {}).reduce((a, b) => a + b, 0) : 0}개`, "small", q.green).setOrigin(1, 0);
+    const g1 = mkText(this, RX + 10, gy + 6, "획득 골드", "small", INK.textDim),
+      g1v = mkText(this, RX + 170, gy + 6, fmtNum(T.gold), "small", INK.gold).setOrigin(1, 0),
+      g2 = mkText(this, RX + 10, gy + 20, "가져온 재료", "small", INK.textDim),
+      g2v = mkText(this, RX + 170, gy + 20, `${T.frLoot?.safe ? Object.values(T.frLoot.mats ?? {}).reduce((a, b) => a + b, 0) : 0}개`, "small", INK.green).setOrigin(1, 0);
     this.add.rectangle(RX + 10, gy + 36, 160, 1, 0x9a7448).setOrigin(0);
-    const tl = ct(this, RX + 10, gy + 42, "총 정산", "body", q.text),
-      tv = ct(this, RX + 170, gy + 38, "0", "big", q.gold).setOrigin(1, 0);
+    const tl = mkText(this, RX + 10, gy + 42, "총 정산", "body", INK.text),
+      tv = mkText(this, RX + 170, gy + 38, "0", "big", INK.gold).setOrigin(1, 0);
     for (const o of [g1, g1v, g2, g2v, tl, tv]) (o.setAlpha(0), this.tweens.add({ targets: o, alpha: 1, delay: n + 100 }));
     (this.add.image(RX + 184, gy + 47, "icon_gold").setScale(1.4),
-      this.tweens.addCounter({ from: 0, to: T.total, duration: 900, delay: (n += 200), onUpdate: (l) => tv.setText(yt(l.getValue())), onComplete: () => j.play("coinBig") }),
-      ct(this, RX + RW - 10, gy + 6, `보유 골드 ${yt(it.data.gold)}`, "tiny", q.textDim).setOrigin(1, 0),
-      Be(this, RX + RW - 150, gy + 40, 140, 24, "거점으로 귀환  ▶", () => this.leave(), { style: "green" }),
+      this.tweens.addCounter({ from: 0, to: T.total, duration: 900, delay: (n += 200), onUpdate: (l) => tv.setText(fmtNum(l.getValue())), onComplete: () => sound.play("coinBig") }),
+      mkText(this, RX + RW - 10, gy + 6, `보유 골드 ${fmtNum(save.data.gold)}`, "tiny", INK.textDim).setOrigin(1, 0),
+      mkButton(this, RX + RW - 150, gy + 40, 140, 24, "거점으로 귀환  ▶", () => this.leave(), { style: "green" }),
       this.input.keyboard.on("keydown-ENTER", () => this.leave()),
       this.input.keyboard.on("keydown-SPACE", () => this.leave()),
-      (this.pad = new ri(this)),
+      (this.pad = new InputPad(this)),
       this.pad.poll(),
       this.cameras.main.fadeIn(400));
   }
   update() {
-    this.pad && (this.pad.poll(), (this.pad.justDown(Mt.A) || this.pad.justDown(Mt.START)) && this.leave());
+    this.pad && (this.pad.poll(), (this.pad.justDown(PAD_BTN.A) || this.pad.justDown(PAD_BTN.START)) && this.leave());
   }
   leave() {
     if (this.leaving || this.frPicking) return;
     if (!this.frPicked && FG.resultPick(this, this.result, () => ((this.frPicked = !0), this.leave()))) return;
     this.leaving ||
       ((this.leaving = !0),
-      (it.data.pendingResult = null),
-      it.write(),
+      (save.data.pendingResult = null),
+      save.write(),
       this.cameras.main.fadeOut(400),
       this.time.delayedCall(420, () => this.scene.start("Hub")));
   }
 }
 window.__FG = FG;
-FG.bind({ OREF, Ft, TOPR, UGR, Oe, Os, Mi, frTint, As, Et, it, ae, He, ve, Ee, xe, lt, fn, ht, ct, Ce, Be, q, j, ot, xt, Ne, yt, zt, de, ce, le, Ot, Wt, ne, Qt, De, Zi, Yi, _t, We, oi, Wn, Zs, ss, Ns, Ys, Ht, ke });
-const Ar = new zt.Game({
-  type: zt.AUTO,
+FG.bind({ OREF, WORLD_ROWS, TOPR, UGR, WORLD_PX_H, MONSTERS, BOSSES, frTint, HERO_POSES, addSheet, save, WEAPON_BY_ID, ARMOR_BY_ID, SKILL_BY_ID, PERK_BY_ID, computeStats, addTex, weaponPix, PixelCanvas, mkText, mkPanel, mkButton, INK, sound, GAME_W, GAME_H, Panel, fmtNum, Phaser, COMBAT, WEAPONS, ARMORS, PANEL_X, PANEL_Y, PANEL_W, PANEL_H, TRAININGS, trainCost, trainValue, fmtPct, ACHIEVEMENTS, DIST_MILESTONES, nextMilestones, REACTIONS, SKILL_EVOS, fmtTime, UNLOCK_NAMES, REGIONS, EVOLUTIONS });
+const game = new Phaser.Game({
+  type: Phaser.AUTO,
   parent: "game",
-  width: ot,
-  height: xt,
+  width: GAME_W,
+  height: GAME_H,
   backgroundColor: "#0b0a10",
   pixelArt: !0,
   roundPixels: !0,
   fps: { target: 60, smoothStep: !0 },
-  scale: { mode: zt.Scale.FIT, autoCenter: zt.Scale.CENTER_BOTH },
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   input: { mouse: { preventDefaultWheel: !0 } },
-  scene: [Ln, Bn, pr, Er, wr, Pr],
+  scene: [BootScene, TitleScene, HubScene, RunScene, HudScene, ResultScene],
 });
 // 나갈 때 · 숨길 때: 탐험 중이면 지금 자리와 짐까지 저장한다
-const saveNow = () => (window.__run && FG.saveSnap(window.__run), it.write());
+const saveNow = () => (window.__run && FG.saveSnap(window.__run), save.write());
 window.addEventListener("beforeunload", saveNow);
 window.addEventListener("pagehide", saveNow);
 document.addEventListener("visibilitychange", () => {
   document.hidden && saveNow();
 });
-window.__game = Ar;
-FG.moonInstall(Ar);
-initTouch({ resume: () => j.resume() });
+window.__game = game;
+FG.moonInstall(game);
+initTouch({ resume: () => sound.resume() });
 // 첫 클릭 · 키 · 터치에서 오디오를 켠다 (브라우저는 사용자 입력 전 소리를 막음) → 타이틀 음악 · 메뉴 소리가 그때부터 남
-for (const ev of ["pointerdown", "keydown", "touchend"]) window.addEventListener(ev, () => j.resume(), { capture: !0, passive: !0 });
-window.__save = it;
-window.__computeStats = xe;
-window.__econ = { trainCost: Zi, weaponUpCost: $i, armorUpCost: Ki };
-window.__perks = Ee;
+for (const ev of ["pointerdown", "keydown", "touchend"]) window.addEventListener(ev, () => sound.resume(), { capture: !0, passive: !0 });
+window.__save = save;
+window.__computeStats = computeStats;
+window.__econ = { trainCost: trainCost, weaponUpCost: weaponUpCost, armorUpCost: armorUpCost };
+window.__perks = PERK_BY_ID;

@@ -21,15 +21,15 @@ const BD0 = { X0, Y0, X1, Y1 };
 
 // 창 뼈대: 양피지 한 장 + 머리글 + 조작 안내
 export function panelFrame(P, S, title, R) {
-  const { ot: W, xt: H, ct, q, Be } = R;
+  const { GAME_W: W, GAME_H: H, mkText, INK, mkButton } = R;
   const D = 200;
   const out = [];
   const add = (o, d = 0) => (o.setScrollFactor(0).setDepth(D + d), out.push(o), o);
   // 알비온식 창 (P.alb): 틀은 build()가 그린다 — 여기서는 어둡게 깔기만 (2026-11-28)
   if (P.alb) {
     add(S.add.rectangle(0, 0, W, H, 0x08060c, 0.55).setOrigin(0).setInteractive());
-    const goldText = add(ct(S, -200, -200, "", "tiny", "#000000")).setVisible(!1);
-    P.hintText = add(ct(S, -200, -200, "", "tiny", "#000000")).setVisible(!1);
+    const goldText = add(mkText(S, -200, -200, "", "tiny", "#000000")).setVisible(!1);
+    P.hintText = add(mkText(S, -200, -200, "", "tiny", "#000000")).setVisible(!1);
     P.switchTo = () => {};
     return { objs: out, goldText };
   }
@@ -39,22 +39,22 @@ export function panelFrame(P, S, title, R) {
   const [main, sub] = title.split(" · ");
   const rb = UK.ribbon(S, W / 2, 6, Math.max(120, main.length * 16 + 40), main, { font: "big", h: 26 });
   rb.objs.forEach((o, i) => add(o, 3 + i * 0.1));
-  sub && add(ct(S, 22, 15, sub, "small", "#e8d4b0", { stroke: "#140a04", strokeThickness: 3 }), 3);
+  sub && add(mkText(S, 22, 15, sub, "small", "#e8d4b0", { stroke: "#140a04", strokeThickness: 3 }), 3);
   add(S.add.rectangle(16, 37, W - 36, 1, LINE).setOrigin(0), 2);
   add(S.add.rectangle(16, 38, W - 36, 1, 0xfff4d0, 0.6).setOrigin(0), 2);
   add(S.add.nineslice(W - 160, 12, "ui_hud_gold", void 0, 98, 20, 6, 6, 6, 6).setOrigin(0), 2);
   add(S.add.image(W - 148, 22, "icon_gold"), 3);
-  const goldText = add(ct(S, W - 138, 16, "", "body", "#ffd84a"), 3);
-  const x = Be(S, W - 54, 12, 28, 20, "✕", () => P.close(), { small: !0, depth: D + 3 });
+  const goldText = add(mkText(S, W - 138, 16, "", "body", "#ffd84a"), 3);
+  const x = mkButton(S, W - 54, 12, 28, 20, "✕", () => P.close(), { small: !0, depth: D + 3 });
   x.bg.setScrollFactor(0), x.label.setScrollFactor(0), out.push(...x.container);
   add(S.add.rectangle(16, H - 27, W - 36, 1, LINE).setOrigin(0), 2);
-  P.hintText = add(ct(S, W / 2, H - 22, "", "tiny", "#d8c8a8", { stroke: "#140a04", strokeThickness: 2 }).setOrigin(0.5, 0), 3);
+  P.hintText = add(mkText(S, W / 2, H - 22, "", "tiny", "#d8c8a8", { stroke: "#140a04", strokeThickness: 2 }).setOrigin(0.5, 0), 3);
   P.switchTo = () => {};
   return { objs: out, goldText };
 }
 
 export function makeScreens(R, D) {
-  const { Ne, it: SAVE, j, q, yt } = R;
+  const { Panel, save: SAVE, sound, INK, fmtNum } = R;
   const { mkItem, kindOf, itemIcon, IT, sd, STARTER, refresh, elCss, shopPrice, matCost, hubSellPrice, rarityDeco, BAG_MAX = 50 } = D;
   const matsOf = () => (sd().mats = sd().mats ?? {});
   const gkey = (id, g) => (g > 1 ? `${id}@${g}` : id);
@@ -81,20 +81,20 @@ export function makeScreens(R, D) {
 
   function describe(P, it, x, y, w, dep = 206, noMats = !1) {
     const b = IT.BASE[it.id] && !it.mats ? IT.BASE[it.id] : { ...it, fused: 1 };
-    const tx = (s, st = "small", col = q.text) => {
+    const tx = (s, st = "small", col = INK.text) => {
       const t = P.t(x, y, s, st, col, P.wrap(s, w)).setDepth(dep);
       y += t.height + 3;
     };
-    if (b.fused) (tx(IT.describe(it)), noMats || tx(`재료: ${(it.mats ?? []).map((m) => IT.BASE[m]?.name ?? m).join(" + ")}`, "tiny", q.textDim));
-    else if (b.kind === "weapon") (tx(`기본 공격 — ${b.attack}`), tx(`특수 동작 — ${b.special}`), tx(`속도 ${b.speed} · 사거리 ${b.range}`, "tiny", q.textDim));
-    else if (b.kind === "skill") (tx(b.desc), tx(`쿨타임 ${b.cd}초 · 피해 ${b.dmg}`, "tiny", q.blue));
-    else if (b.kind === "magic") (tx(b.desc), tx(`마나 ${b.mana} · 피해 ${b.dmg}`, "tiny", q.blue));
+    if (b.fused) (tx(IT.describe(it)), noMats || tx(`재료: ${(it.mats ?? []).map((m) => IT.BASE[m]?.name ?? m).join(" + ")}`, "tiny", INK.textDim));
+    else if (b.kind === "weapon") (tx(`기본 공격 — ${b.attack}`), tx(`특수 동작 — ${b.special}`), tx(`속도 ${b.speed} · 사거리 ${b.range}`, "tiny", INK.textDim));
+    else if (b.kind === "skill") (tx(b.desc), tx(`쿨타임 ${b.cd}초 · 피해 ${b.dmg}`, "tiny", INK.blue));
+    else if (b.kind === "magic") (tx(b.desc), tx(`마나 ${b.mana} · 피해 ${b.dmg}`, "tiny", INK.blue));
     else if (b.kind === "armor") (tx(`방어 ${b.defense}`), tx(b.desc));
-    else if (b.kind === "stone") return (tx(b.desc), tx(`${it.count ?? 1}개`, "tiny", q.textDim), y);
-    b.fused || tx(`특성: ${(b.traits ?? []).join(", ") || "없음"}`, "tiny", q.textDim);
+    else if (b.kind === "stone") return (tx(b.desc), tx(`${it.count ?? 1}개`, "tiny", INK.textDim), y);
+    b.fused || tx(`특성: ${(b.traits ?? []).join(", ") || "없음"}`, "tiny", INK.textDim);
     return y;
   }
-  const nameCol = (it) => (it.el ? ink(elCss(it.el)) : q.text);
+  const nameCol = (it) => (it.el ? ink(elCss(it.el)) : INK.text);
 
   // ══ 상점: 왼쪽 진열장, 오른쪽 계산대와 주인 ══
   const KEEPER = {
@@ -106,7 +106,7 @@ export function makeScreens(R, D) {
     sell: ["npc_trader", "무엇이든 사들이지. 값은 후하게 쳐주네.", "좋은 물건이군."],
   };
   const inBox = (p, b, m = 0) => p.x >= b.x - m && p.x <= b.x + b.w + m && p.y >= b.y && p.y <= b.y + b.h;
-  class FrShop extends Ne {
+  class FrShop extends Panel {
     constructor(scene, onClose, kinds, title) {
       super(scene, title, onClose);
       this.R = R;
@@ -166,7 +166,7 @@ export function makeScreens(R, D) {
         if (this.closed || g?.k !== "list" || g.moved) return;
         const i = g.off + g.row;
         if (i >= this.count() || this.sel === i) return;
-        (this.sel = i), (this.say = KEEPER[this.kind][2]), j.play("click"), this.render();
+        (this.sel = i), (this.say = KEEPER[this.kind][2]), sound.play("click"), this.render();
       };
       scene.input.on("pointerdown", this.dn), scene.input.on("pointermove", this.mv), scene.input.on("pointerup", this.up);
       this.render();
@@ -192,7 +192,7 @@ export function makeScreens(R, D) {
       const bid = this.list()[this.sel]?.[2];
       const lockd = bid && !IT.canEquip({ id: bid, grade: g });
       this.say = lockd ? `T${g}는 아직 자네 손에 맞지 않아. ${IT.needText({ id: bid, grade: g })}.` : g === 1 ? KEEPER[this.kind][1] : `T${g}라. 그만큼 값이 나가지만 훨씬 세지.`;
-      j.play("click");
+      sound.play("click");
       this.render();
     }
     // 고른 물건을 지금 고른 티어로 [저장 키, 골드, 기본 id] (티어는 살 때 고른다 · 2026-11-28)
@@ -221,19 +221,19 @@ export function makeScreens(R, D) {
     buy() {
       const [id, price] = this.cur();
       if (FREE.has(id)) return void ((this.say = "그건 처음부터 자네 것일세. 돈 받을 물건이 아니야."), this.render());
-      if (!IT.canEquip({ id: String(id).split("@")[0], grade: this.grade })) return void (j.play("error"), (this.say = `아직 자네 손에 맞지 않아. ${IT.needText({ id: String(id).split("@")[0], grade: this.grade })}. V키로 운명 보드를 보게.`), this.render());
+      if (!IT.canEquip({ id: String(id).split("@")[0], grade: this.grade })) return void (sound.play("error"), (this.say = `아직 자네 손에 맞지 않아. ${IT.needText({ id: String(id).split("@")[0], grade: this.grade })}. V키로 운명 보드를 보게.`), this.render());
       const c = matCost(this.grade);
-      if (c && (matsOf()[c.mat.id] ?? 0) < c.n) return void (j.play("error"), (this.say = `${c.mat.name}가 모자라. ${c.n}개는 있어야 하네.`), this.render());
+      if (c && (matsOf()[c.mat.id] ?? 0) < c.n) return void (sound.play("error"), (this.say = `${c.mat.name}가 모자라. ${c.n}개는 있어야 하네.`), this.render());
       // 산 물건은 가방으로 (빈 기술·마법 칸이 있으면 바로 장착) — 가방이 꽉 차면 팔지 않는다 (2026-11-28)
       const d = sd();
       d.bag ??= [];
       const auto = this.kind === "skill" ? (!d.equip.s1 ? "s1" : !d.equip.s2 ? "s2" : null) : this.kind === "magic" ? (!d.equip.magic ? "magic" : null) : null;
-      if (!auto && d.bag.length >= BAG_MAX) return void (j.play("error"), (this.say = "가방이 꽉 찼네. 창고에 좀 넣고 오게."), this.render());
-      if (!SAVE.spend(price)) return void (j.play("error"), (this.say = "골드가 모자라는군. 탐험을 더 다녀오게."), this.render());
+      if (!auto && d.bag.length >= BAG_MAX) return void (sound.play("error"), (this.say = "가방이 꽉 찼네. 창고에 좀 넣고 오게."), this.render());
+      if (!SAVE.spend(price)) return void (sound.play("error"), (this.say = "골드가 모자라는군. 탐험을 더 다녀오게."), this.render());
       c && (matsOf()[c.mat.id] -= c.n);
       auto ? (d.owned.push(id), (d.equip[auto] = id)) : d.bag.push(id);
       SAVE.write();
-      j.play("buy");
+      sound.play("buy");
       refresh(this.scene);
       this.say = auto ? "바로 손에 익혀 두었네. 쓰러지면 끝이니 조심하게." : "가방에 넣어 두었네. 쓰러지면 끝이니 조심하게.";
       this.render();
@@ -242,7 +242,7 @@ export function makeScreens(R, D) {
     modeTabs(sx, sy) {
       return; // 사기·팔기 탭 없음: 상점은 사기만, 팔기는 판매소에서 (2026-11-29)
       for (const [m, ko] of [[!1, "사기"], [!0, "팔기"]])
-        this.btn(sx + 12 + (m ? 60 : 0), sy + 6, 56, 18, ko, () => this.sellMode !== m && ((this.sellMode = m), (this.sel = 0), (this.say = m ? "가방에서 팔 물건을 고르게. 값은 넉넉히 쳐주지." : KEEPER[this.kind][1]), j.play("click"), this.render()), { style: this.sellMode === m ? "green" : void 0, small: !0 });
+        this.btn(sx + 12 + (m ? 60 : 0), sy + 6, 56, 18, ko, () => this.sellMode !== m && ((this.sellMode = m), (this.sel = 0), (this.say = m ? "가방에서 팔 물건을 고르게. 값은 넉넉히 쳐주지." : KEEPER[this.kind][1]), sound.play("click"), this.render()), { style: this.sellMode === m ? "green" : void 0, small: !0 });
     }
     // 팔기: 진열장에 가방 물건 · 계산대에서 판매
     buildSell() {
@@ -258,13 +258,13 @@ export function makeScreens(R, D) {
       bag.slice(page * PER, page * PER + PER).forEach((r, k) => {
         const i = page * PER + k, c = k % 5, row = Math.floor(k / 5), cx = sx + 40 + c * 65, cy = sy + 52 + row * 62;
         const on = i === this.sel;
-        on && A(this, sc.add.image(cx, cy, "vx_glow").setTint(0xffd070).setAlpha(0.5).setScale(1.4).setBlendMode(R.zt.BlendModes.ADD), 204);
+        on && A(this, sc.add.image(cx, cy, "vx_glow").setTint(0xffd070).setAlpha(0.5).setScale(1.4).setBlendMode(R.Phaser.BlendModes.ADD), 204);
         A(this, sc.add.rectangle(cx, cy, 44, 44, 0x1a0e08, 0.85).setStrokeStyle(1, on ? 0xffd84a : 0x8a6038), 204);
         A(this, sc.add.image(cx, cy, itemIcon(sc, r.it)).setScale(1.7), 205);
         for (const o of rarityDeco?.(sc, r.it, cx, cy, 44, 205.5) ?? []) A(this, o, o.depth);
-        this.t(cx, cy + 24, `+${yt(r.price)}`, "tiny", "#ffe08a", { stroke: "#0a0604", strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(206);
+        this.t(cx, cy + 24, `+${fmtNum(r.price)}`, "tiny", "#ffe08a", { stroke: "#0a0604", strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(206);
         const hit = A(this, sc.add.rectangle(cx, cy, 56, 56, 0, 0).setInteractive({ useHandCursor: !0 }), 208);
-        hit.on("pointerdown", () => this.sel !== i && ((this.sel = i), j.play("click"), this.render()));
+        hit.on("pointerdown", () => this.sel !== i && ((this.sel = i), sound.play("click"), this.render()));
       });
       bag.length || this.t(sx + sw / 2, sy + shh / 2, "가방이 비었다", "body", "#e8d0a0", { stroke: "#0a0604", strokeThickness: 3 }).setOrigin(0.5).setDepth(206);
       // 계산대
@@ -273,7 +273,7 @@ export function makeScreens(R, D) {
       const [npc] = KEEPER[this.kind];
       sc.textures.exists(npc) && A(this, sc.add.sprite(cx0 + 54, sy + 132, npc, 0).setOrigin(0.5, 1).setScale(3).play(`${npc}_idle`), 203);
       note(this, cx0 + 96, sy + 38, cw - 106, 52, 5, 0, 204);
-      this.t(cx0 + 104, sy + 44, this.say ?? "", "tiny", q.text, this.wrap("", cw - 122)).setDepth(206);
+      this.t(cx0 + 104, sy + 44, this.say ?? "", "tiny", INK.text, this.wrap("", cw - 122)).setDepth(206);
       const ty = sy + 132;
       woodBg(this, cx0, ty, cw, shh - 132, { base: 0x8a5a30, dark: 0x3a2210, hi: 0xc08850, plank: 14 }, 204);
       const r = bag[this.sel];
@@ -282,11 +282,11 @@ export function makeScreens(R, D) {
       this.img(cx0 + 30, ty + 34, "ui_medal").setScale(0.75).setDepth(206);
       this.img(cx0 + 30, ty + 34, itemIcon(sc, r.it)).setScale(1.7).setDepth(207);
       this.t(cx0 + 52, ty + 18, r.it.name, "body", nameCol(r.it)).setDepth(206);
-      this.t(cx0 + 52, ty + 34, `가방 ${r.i + 1}번째 칸`, "tiny", q.textDim).setDepth(206);
+      this.t(cx0 + 52, ty + 34, `가방 ${r.i + 1}번째 칸`, "tiny", INK.textDim).setDepth(206);
       describe(this, r.it, cx0 + 16, ty + 56, cw - 32, 206, !0);
       const by = Y1 - 34;
       this.img(cx0 + 18, by + 12, "icon_gold").setScale(1.3).setDepth(206);
-      this.t(cx0 + 30, by + 2, `+${yt(r.price)}`, "big", "#ffe08a", { stroke: "#2a1408", strokeThickness: 3 }).setDepth(206);
+      this.t(cx0 + 30, by + 2, `+${fmtNum(r.price)}`, "big", "#ffe08a", { stroke: "#2a1408", strokeThickness: 3 }).setDepth(206);
       this.btn(X1 - 108, by + 2, 98, 26, this.sellArm === r.k ? "한 번 더: 판매" : "판매하기", () => this.sellNow(r), { style: this.sellArm === r.k ? "red" : "green", enabled: r.price > 0, small: this.sellArm === r.k });
       this.hintText?.setText("");
     }
@@ -297,15 +297,15 @@ export function makeScreens(R, D) {
       if (["rare", "epic", "legendary"].includes(IT.RARITY_OF(r.it)) && this.sellArm !== r.k) {
         this.sellArm = r.k;
         this.say = "귀한 물건이로군. 정말 팔 건가? 한 번 더 누르게.";
-        j.play("error");
+        sound.play("error");
         return void this.render();
       }
       this.sellArm = null;
       d.bag.splice(r.i, 1);
       SAVE.data.gold += r.price;
       SAVE.write();
-      j.play("coinBig");
-      this.say = `${r.it.name}, ${yt(r.price)} 골드에 사지.`;
+      sound.play("coinBig");
+      this.say = `${r.it.name}, ${fmtNum(r.price)} 골드에 사지.`;
       refresh(this.scene);
       this.render();
     }
@@ -338,7 +338,7 @@ export function makeScreens(R, D) {
         const it = mkItem(id);
         const sel = i === this.sel;
         const n = countOf(id);
-        sel && A(this, sc.add.image(cx, by - 18, "vx_glow").setTint(0xffd070).setAlpha(0.55).setScale(1.6).setBlendMode(R.zt.BlendModes.ADD), 204);
+        sel && A(this, sc.add.image(cx, by - 18, "vx_glow").setTint(0xffd070).setAlpha(0.55).setScale(1.6).setBlendMode(R.Phaser.BlendModes.ADD), 204);
         A(this, sc.add.ellipse(cx, by, 30, 6, 0x000000, 0.4), 204);
         const ic = A(this, sc.add.image(cx, by - 18, itemIcon(sc, it)).setScale(2.3), 205);
         for (const o of rarityDeco?.(sc, it, cx, by - 18, 50, 205.5) ?? []) A(this, o, o.depth);
@@ -350,11 +350,11 @@ export function makeScreens(R, D) {
         if (FREE.has(id)) this.t(cx, by + 13, "기본", "small", "#8fe07a", { stroke: "#0a0604", strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(206);
         else {
           A(this, sc.add.image(cx - 19, by + 20, "icon_gold").setScale(0.8), 206);
-          this.t(cx + 5, by + 13, yt(price), "small", this.canPay(price) ? "#ffe08a" : "#ff8a7a", { stroke: "#0a0604", strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(206);
+          this.t(cx + 5, by + 13, fmtNum(price), "small", this.canPay(price) ? "#ffe08a" : "#ff8a7a", { stroke: "#0a0604", strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(206);
         }
         !FREE.has(id) && n > 0 && this.t(cx + 14, by - 38, `×${n}`, "tiny", "#ffe8a0", { stroke: "#2a1408", strokeThickness: 2 }).setDepth(207);
         const hit = A(this, sc.add.rectangle(cx, by - 22, 60, 64, 0, 0).setInteractive({ useHandCursor: !0 }), 208);
-        hit.on("pointerdown", () => this.sel !== i && ((this.sel = i), (this.say = KEEPER[this.kind][2]), j.play("click"), this.render()));
+        hit.on("pointerdown", () => this.sel !== i && ((this.sel = i), (this.say = KEEPER[this.kind][2]), sound.play("click"), this.render()));
         void tg;
       });
       const pages = Math.ceil(L.length / PER);
@@ -375,7 +375,7 @@ export function makeScreens(R, D) {
       const bub = note(this, cx0 + 96, sy + 38, cw - 106, 52, 5, 0, 204);
       void bub;
       A(this, sc.add.triangle(cx0 + 98, sy + 74, 0, 0, 10, 4, 0, 10, 0xeedcb4), 204);
-      this.t(cx0 + 104, sy + 44, this.say ?? greet, "tiny", q.text, this.wrap("", cw - 122)).setDepth(206);
+      this.t(cx0 + 104, sy + 44, this.say ?? greet, "tiny", INK.text, this.wrap("", cw - 122)).setDepth(206);
       // 계산대 판
       const ty = sy + 132;
       woodBg(this, cx0, ty, cw, shh - 132, { base: 0x8a5a30, dark: 0x3a2210, hi: 0xc08850, plank: 14 }, 204);
@@ -390,7 +390,7 @@ export function makeScreens(R, D) {
       this.img(cx0 + 30, ty + 34, itemIcon(sc, it)).setScale(1.7).setDepth(207);
       for (const o of rarityDeco?.(sc, it, cx0 + 30, ty + 34, 38, 207.5) ?? []) A(this, o, o.depth);
       this.t(cx0 + 52, ty + 18, it.name, "body", nameCol(it)).setDepth(206);
-      this.t(cx0 + 52, ty + 34, `${KO[this.kind]}${it.el ? " · " + IT.elName(it.el) : ""} · ${FREE.has(id) ? "기본 지급" : `${IT.GRADE_ROMAN[this.grade]} · 위력 ×${IT.GRADE_MULT[this.grade]}`}`, "tiny", FREE.has(id) ? q.textDim : ink(IT.GRADE_CSS[this.grade])).setDepth(206);
+      this.t(cx0 + 52, ty + 34, `${KO[this.kind]}${it.el ? " · " + IT.elName(it.el) : ""} · ${FREE.has(id) ? "기본 지급" : `${IT.GRADE_ROMAN[this.grade]} · 위력 ×${IT.GRADE_MULT[this.grade]}`}`, "tiny", FREE.has(id) ? INK.textDim : ink(IT.GRADE_CSS[this.grade])).setDepth(206);
       A(this, sc.add.rectangle(cx0 + 16, ty + 52, cw - 32, 1, 0x9a7448), 206).setOrigin(0);
       describe(this, mkItem(bid), cx0 + 16, ty + 56, cw - 32, 206, !0);
       // 티어 고르기 (살 때 정한다 · Q/E) — 잠긴 티어는 자물쇠
@@ -405,7 +405,7 @@ export function makeScreens(R, D) {
       // 값과 구매
       const by = Y1 - 34;
       this.img(cx0 + 18, by + 12, "icon_gold").setScale(1.3).setDepth(206);
-      this.t(cx0 + 30, by + 2, FREE.has(id) ? "무료" : yt(price), "big", "#ffe08a", { stroke: "#2a1408", strokeThickness: 3 }).setDepth(206);
+      this.t(cx0 + 30, by + 2, FREE.has(id) ? "무료" : fmtNum(price), "big", "#ffe08a", { stroke: "#2a1408", strokeThickness: 3 }).setDepth(206);
       const n = countOf(id);
       const mc = matCost(this.grade);
       const have = mc ? matsOf()[mc.mat.id] ?? 0 : 0;
@@ -421,7 +421,7 @@ export function makeScreens(R, D) {
 
   // ══ 장비 관리소: 왼쪽 옷장(인형), 오른쪽 궤짝 ══
   const SL = [["weapon", "무기", ["weapon"]], ["armor", "방어구", ["armor"]], ["s1", "Q", ["skill", "magic"]], ["s2", "E", ["skill", "magic"]], ["magic", "R", ["skill", "magic"]]];
-  class FrLoadout extends Ne {
+  class FrLoadout extends Panel {
     constructor(scene, onClose) {
       super(scene, "장비 관리소 · 창고와 출발 장비", onClose);
       this.R = R;
@@ -443,7 +443,7 @@ export function makeScreens(R, D) {
     pickSlot(i) {
       this.slot = i;
       this.sel = this.curIdx();
-      j.play("click");
+      sound.play("click");
       this.render();
     }
     curIdx() {
@@ -466,12 +466,12 @@ export function makeScreens(R, D) {
       const d = sd();
       const i = d.owned.indexOf(id);
       const price = hubSellPrice(id);
-      if (i < 0 || price <= 0) return void j.play("error");
+      if (i < 0 || price <= 0) return void sound.play("error");
       d.owned.splice(i, 1);
       if (!d.owned.includes(id)) for (const k of Object.keys(d.equip)) d.equip[k] === id && (d.equip[k] = k === "weapon" ? "W01" : k === "armor" ? "A01" : null);
       SAVE.data.gold += price;
       SAVE.write();
-      j.play("coinBig");
+      sound.play("coinBig");
       refresh(this.scene);
       this.render();
     }
@@ -480,12 +480,12 @@ export function makeScreens(R, D) {
       const key = SL[this.slot][0];
       if (id) {
         const [bid, gs] = String(id).split("@"), probe = { id: bid, grade: Number(gs) || 1 };
-        if (!IT.canEquip(probe)) return void (j.play("error"), this.scene.hud?.()?.toast?.(IT.needText(probe), "#ff8a8a"), (this.say = IT.needText(probe)), this.render());
+        if (!IT.canEquip(probe)) return void (sound.play("error"), this.scene.hud?.()?.toast?.(IT.needText(probe), "#ff8a8a"), (this.say = IT.needText(probe)), this.render());
       }
       if (id && (key === "s1" || key === "s2" || key === "magic")) for (const k of ["s1", "s2", "magic"]) k !== key && d.equip[k] === id && (d.equip[k] = null);
       d.equip[key] = id;
       SAVE.write();
-      j.play("buy");
+      sound.play("buy");
       refresh(this.scene);
       this.render();
     }
@@ -497,7 +497,7 @@ export function makeScreens(R, D) {
       A(this, sc.add.rectangle(wx + 14, wy + 14, ww - 28, wh - 28, 0x1a0e08, 0.55).setOrigin(0), 203);
       frameWood(this, wx, wy, ww, wh, 10, 0x6a4022);
       const cx = wx + ww / 2;
-      A(this, sc.add.image(cx, wy + 120, "vx_glow").setTint(0xffc070).setAlpha(0.35).setScale(3).setBlendMode(R.zt.BlendModes.ADD), 203);
+      A(this, sc.add.image(cx, wy + 120, "vx_glow").setTint(0xffc070).setAlpha(0.35).setScale(3).setBlendMode(R.Phaser.BlendModes.ADD), 203);
       // 받침대
       woodBg(this, cx - 40, wy + 196, 80, 10, { base: 0x9a6a3a, dark: 0x4a2c16, hi: 0xd09a5a, plank: 10 }, 204);
       const pk = sc.textures.exists("player_" + SAVE.data.equip.armor) ? "player_" + SAVE.data.equip.armor : null;
@@ -534,7 +534,7 @@ export function makeScreens(R, D) {
         const x = kx + 22 + (i % cols) * (ts + gap) + ts / 2, y = wy + 30 + r * (ts + gap) + ts / 2 - 4;
         const sel = i === this.sel;
         const b = A(this, sc.add.image(x, y, sel ? "ui_slot_sel" : "ui_slot").setScale(ts / 28).setInteractive({ useHandCursor: !0 }), 205);
-        b.on("pointerdown", () => (this.sel === i ? this.equip(id) : ((this.sel = i), j.play("click"), this.render())));
+        b.on("pointerdown", () => (this.sel === i ? this.equip(id) : ((this.sel = i), sound.play("click"), this.render())));
         if (id) {
           const it = mkItem(id);
           A(this, sc.add.image(x, y, itemIcon(sc, it)).setScale(1.3), 206);
@@ -550,12 +550,12 @@ export function makeScreens(R, D) {
       if (cur) {
         const it = mkItem(cur);
         this.t(kx + 14, wy + 170, it.name, "body", nameCol(it)).setDepth(206);
-        this.t(kx + kw - 14, wy + 172, FREE.has(cur) ? "기본 지급 · 잃지 않음" : `쓰러지면 잃음 · 보유 ${countOf(cur)}개`, "tiny", FREE.has(cur) ? q.green : q.orange).setOrigin(1, 0).setDepth(206);
+        this.t(kx + kw - 14, wy + 172, FREE.has(cur) ? "기본 지급 · 잃지 않음" : `쓰러지면 잃음 · 보유 ${countOf(cur)}개`, "tiny", FREE.has(cur) ? INK.green : INK.orange).setOrigin(1, 0).setDepth(206);
         describe(this, it, kx + 14, wy + 188, kw - 28);
         d.equip[key] !== cur && this.btn(kx + kw - 86, Y1 - 28, 76, 20, "장착", () => this.equip(cur), { style: "green" });
         const sp = hubSellPrice(cur);
-        sp > 0 && this.btn(kx + kw - 172, Y1 - 28, 80, 20, `판매 ${yt(sp)}G`, () => this.sell(cur));
-      } else this.t(kx + 14, wy + 170, "이 칸을 비워 둔다.", "small", q.textDim).setDepth(206);
+        sp > 0 && this.btn(kx + kw - 172, Y1 - 28, 80, 20, `판매 ${fmtNum(sp)}G`, () => this.sell(cur));
+      } else this.t(kx + 14, wy + 170, "이 칸을 비워 둔다.", "small", INK.textDim).setDepth(206);
       // 재료는 뺐다
       [].forEach((m, i) => {
         const mx = wx + 46 + i * 50;
@@ -567,7 +567,7 @@ export function makeScreens(R, D) {
   }
 
   // ══ 훈련소: 돌벽에 걸린 나무 현판 ══
-  class Training extends Ne {
+  class Training extends Panel {
     constructor(scene, onClose) {
       super(scene, "훈련소 · 영구 능력치", onClose);
       this.R = R;
@@ -575,18 +575,18 @@ export function makeScreens(R, D) {
       this.render();
     }
     count() {
-      return R.De.length;
+      return R.TRAININGS.length;
     }
     primary() {
-      this.train(R.De[this.sel]);
+      this.train(R.TRAININGS[this.sel]);
     }
     train(C) {
       const lv = SAVE.data.training[C.id] ?? 0;
       if (lv >= C.maxLevel) return;
-      if (!SAVE.spend(R.Zi(C.id, lv))) return void j.play("error");
+      if (!SAVE.spend(R.trainCost(C.id, lv))) return void sound.play("error");
       SAVE.data.training[C.id] = lv + 1;
       SAVE.write();
-      j.play("levelup");
+      sound.play("levelup");
       this.render();
     }
     build() {
@@ -594,11 +594,11 @@ export function makeScreens(R, D) {
       const S = SAVE.data, sc = this.scene;
       A(this, sc.add.image(X0, Y0, PAPER.stoneKey(sc, X1 - X0, Y1 - Y0)).setOrigin(0), 202);
       A(this, sc.add.rectangle(X0, Y0, X1 - X0, 10, 0x000000, 0.35).setOrigin(0), 203);
-      const fmt = (C, v) => (C.fmt === "pct" ? `+${R._t(v, v < 0.1 ? 1 : 0)}` : `+${Math.round(v * 10) / 10}`);
+      const fmt = (C, v) => (C.fmt === "pct" ? `+${R.fmtPct(v, v < 0.1 ? 1 : 0)}` : `+${Math.round(v * 10) / 10}`);
       const gap = 8, cw = Math.floor((X1 - X0 - 16 - gap * 4) / 5), ch = 128;
-      R.De.forEach((C, i) => {
+      R.TRAININGS.forEach((C, i) => {
         const x = X0 + 8 + (i % 5) * (cw + gap), y = Y0 + 12 + Math.floor(i / 5) * (ch + 10);
-        const lv = S.training[C.id] ?? 0, max = lv >= C.maxLevel, cost = R.Zi(C.id, lv);
+        const lv = S.training[C.id] ?? 0, max = lv >= C.maxLevel, cost = R.trainCost(C.id, lv);
         const sel = i === this.sel;
         const cx = x + cw / 2;
         // 못과 끈
@@ -616,17 +616,17 @@ export function makeScreens(R, D) {
         const n = Math.min(C.maxLevel, 15), per = C.maxLevel / n, pw = Math.floor((cw - 20) / n);
         for (let k = 0; k < n; k++) A(this, sc.add.rectangle(x + 10 + k * pw + (cw - 20 - pw * n) / 2, y + 70, pw - 1, 5, lv >= (k + 1) * per ? (max ? 0x7ad04a : 0xffc040) : 0x3a2210).setOrigin(0), 206);
         this.t(cx, y + 78, `Lv ${lv}/${C.maxLevel}`, "tiny", "#f0d8b0", { stroke: "#2a1408", strokeThickness: 2 }).setOrigin(0.5, 0).setDepth(206);
-        const now = R.Yi(C, lv), nxt = R.Yi(C, lv + 1);
+        const now = R.trainValue(C, lv), nxt = R.trainValue(C, lv + 1);
         this.t(cx, y + 90, max ? `${fmt(C, now)} 최대` : `${fmt(C, now)} ▸ ${fmt(C, nxt)}`, "tiny", max ? "#a8f080" : "#ffe8b0", { stroke: "#2a1408", strokeThickness: 2 }).setOrigin(0.5, 0).setDepth(206);
-        this.btn(x + 10, y + ch - 24, cw - 20, 18, max ? "최대" : `훈련 ${yt(cost)}G`, () => ((this.sel = i), this.train(C)), { style: "green", enabled: !max && S.gold >= cost });
+        this.btn(x + 10, y + ch - 24, cw - 20, 18, max ? "최대" : `훈련 ${fmtNum(cost)}G`, () => ((this.sel = i), this.train(C)), { style: "green", enabled: !max && S.gold >= cost });
       });
-      const C = R.De[this.sel];
+      const C = R.TRAININGS[this.sel];
       this.hintText?.setText("");
     }
   }
 
   // ══ 기록 게시판: 코르크판에 꽂힌 쪽지 ══
-  class Board extends Ne {
+  class Board extends Panel {
     constructor(scene, onClose) {
       super(scene, "기록 게시판", onClose);
       this.R = R;
@@ -653,19 +653,19 @@ export function makeScreens(R, D) {
       const sc = this.scene, T = SAVE.data;
       A(this, sc.add.image(X0 + 8, Y0 + 8, PAPER.corkKey(sc, X1 - X0 - 16, Y1 - Y0 - 16)).setOrigin(0), 202);
       frameWood(this, X0, Y0, X1 - X0, Y1 - Y0, 8, 0x6a4022);
-      const done = R.We.filter((a) => T.achievements.includes(a.id)).length;
-      ["기록", `업적 ${done}/${R.We.length}`, "도감", "전투 지식"].forEach((s, i) => {
+      const done = R.ACHIEVEMENTS.filter((a) => T.achievements.includes(a.id)).length;
+      ["기록", `업적 ${done}/${R.ACHIEVEMENTS.length}`, "도감", "전투 지식"].forEach((s, i) => {
         const x = 128 + i * 86;
         const on = i === this.tab;
         const n = A(this, sc.add.image(x + 42, 22, PAPER.noteKey(sc, 84, 22, 20 + i)).setRotation((i - 1) * 0.03).setInteractive({ useHandCursor: !0 }), 204);
-        n.on("pointerdown", () => ((this.tab = i), j.play("click"), this.render()));
+        n.on("pointerdown", () => ((this.tab = i), sound.play("click"), this.render()));
         on || n.setTint(0xc8b490);
-        this.t(x + 42, 16, s, "small", on ? q.text : q.textDim).setOrigin(0.5, 0).setDepth(206);
+        this.t(x + 42, 16, s, "small", on ? INK.text : INK.textDim).setOrigin(0.5, 0).setDepth(206);
         on && pin(this, x + 8, 15, 0xc83a2a);
       });
       if (this.tab === 0) this.records(T);
       else if (this.tab === 1) this.achieve(T);
-      else if (this.tab === 2) drawCodex(this, { A, note, pin, R, q, j, SAVE, describe, itemIcon, mkItem, X0, Y0, X1, Y1 });
+      else if (this.tab === 2) drawCodex(this, { A, note, pin, R, q: INK, j: sound, SAVE, describe, itemIcon, mkItem, X0, Y0, X1, Y1 });
       else this.codex();
       this.hintText?.setText(this.tab === 2 ? "책갈피로 지역 · 쪽지로 분류 · 움직임 단추로 동작을 골라 보세요" : "");
     }
@@ -675,67 +675,67 @@ export function makeScreens(R, D) {
       // 최고 기록
       note(this, nx, ny, 170, 70, 3, -0.02);
       pin(this, nx + 85, ny + 5, 0xc83a2a);
-      this.t(nx + 12, ny + 10, "최고 도달 거리", "small", q.textDim).setDepth(206);
-      this.t(nx + 12, ny + 24, `${yt(T.best)}m`, "title", q.text).setDepth(206);
-      T.activeTitle && this.t(nx + 158, ny + 10, `「${T.activeTitle}」`, "tiny", q.orange).setOrigin(1, 0).setDepth(206);
+      this.t(nx + 12, ny + 10, "최고 도달 거리", "small", INK.textDim).setDepth(206);
+      this.t(nx + 12, ny + 24, `${fmtNum(T.best)}m`, "title", INK.text).setDepth(206);
+      T.activeTitle && this.t(nx + 158, ny + 10, `「${T.activeTitle}」`, "tiny", INK.orange).setOrigin(1, 0).setDepth(206);
       // 통계
       note(this, nx, ny + 78, 170, 102, 4, 0.015);
       pin(this, nx + 20, ny + 83, 0x3a6ac8);
       let y = ny + 92;
-      const row = (a, b, c = q.text) => (this.t(nx + 12, y, a, "tiny", q.textDim).setDepth(206), this.t(nx + 158, y, b, "tiny", c).setOrigin(1, 0).setDepth(206), (y += 13));
-      row("총 탐험", `${T.runs}회`), row("누적 골드", yt(T.totalGold), q.gold), row("몬스터 처치", yt(T.kills)), row("엘리트 처치", yt(T.eliteKills)), row("플레이 시간", R.Ns(T.playTime)), row("업적", `${R.We.filter((a) => T.achievements.includes(a.id)).length}개`);
+      const row = (a, b, c = INK.text) => (this.t(nx + 12, y, a, "tiny", INK.textDim).setDepth(206), this.t(nx + 158, y, b, "tiny", c).setOrigin(1, 0).setDepth(206), (y += 13));
+      row("총 탐험", `${T.runs}회`), row("누적 골드", fmtNum(T.totalGold), INK.gold), row("몬스터 처치", fmtNum(T.kills)), row("엘리트 처치", fmtNum(T.eliteKills)), row("플레이 시간", R.fmtTime(T.playTime)), row("업적", `${R.ACHIEVEMENTS.filter((a) => T.achievements.includes(a.id)).length}개`);
       // 최근 탐험
       note(this, nx, ny + 188, 170, 66, 6, -0.01);
       pin(this, nx + 150, ny + 193, 0x3aa85a);
-      this.t(nx + 12, ny + 196, "최근 탐험", "small", q.textDim).setDepth(206);
-      T.recentRuns.slice(0, 3).forEach((r, i) => this.t(nx + 12, ny + 212 + i * 11, `${yt(r.dist)}m · +${yt(r.gold)}G`, "tiny", q.text).setDepth(206));
-      T.recentRuns.length || this.t(nx + 12, ny + 212, "아직 기록이 없다", "tiny", q.textDim).setDepth(206);
+      this.t(nx + 12, ny + 196, "최근 탐험", "small", INK.textDim).setDepth(206);
+      T.recentRuns.slice(0, 3).forEach((r, i) => this.t(nx + 12, ny + 212 + i * 11, `${fmtNum(r.dist)}m · +${fmtNum(r.gold)}G`, "tiny", INK.text).setDepth(206));
+      T.recentRuns.length || this.t(nx + 12, ny + 212, "아직 기록이 없다", "tiny", INK.textDim).setDepth(206);
       // 보스 처치
       const bx = nx + 184;
       note(this, bx, ny, 190, 154, 8, 0.012);
       pin(this, bx + 95, ny + 5, 0xd8a020);
-      this.t(bx + 12, ny + 10, "토벌 기록", "small", q.textDim).setDepth(206);
+      this.t(bx + 12, ny + 10, "토벌 기록", "small", INK.textDim).setDepth(206);
       ZONE_BOSSES.forEach((b, i) => {
         const k = T.bossKills[b.id] ?? 0;
-        this.t(bx + 12 + (i % 2) * 88, ny + 26 + Math.floor(i / 2) * 10, `${k > 0 ? b.name : "???"}${k > 0 ? ` ×${k}` : ""}`, "tiny", k > 0 ? q.text : q.textDim).setDepth(206);
+        this.t(bx + 12 + (i % 2) * 88, ny + 26 + Math.floor(i / 2) * 10, `${k > 0 ? b.name : "???"}${k > 0 ? ` ×${k}` : ""}`, "tiny", k > 0 ? INK.text : INK.textDim).setDepth(206);
       });
       // 지역
       note(this, bx, ny + 160, 190, 94, 9, -0.015);
       pin(this, bx + 20, ny + 165, 0xc83a2a);
-      this.t(bx + 12, ny + 166, "밟아 본 땅", "small", q.textDim).setDepth(206);
+      this.t(bx + 12, ny + 166, "밟아 본 땅", "small", INK.textDim).setDepth(206);
       const seen = sd().seen ?? {};
-      const regs = R.Ht.filter((r) => r.zone);
+      const regs = R.REGIONS.filter((r) => r.zone);
       const nSeen = regs.filter((r) => seen[r.zone.id]).length;
-      this.t(bx + 12, ny + 180, `구역 ${nSeen} / ${regs.length}`, "body", q.text).setDepth(206);
-      regs.filter((r) => seen[r.zone.id]).slice(-8).forEach((r, i) => this.t(bx + 12 + (i % 2) * 90, ny + 198 + Math.floor(i / 2) * 12, r.name, "tiny", q.text).setDepth(206));
+      this.t(bx + 12, ny + 180, `구역 ${nSeen} / ${regs.length}`, "body", INK.text).setDepth(206);
+      regs.filter((r) => seen[r.zone.id]).slice(-8).forEach((r, i) => this.t(bx + 12 + (i % 2) * 90, ny + 198 + Math.floor(i / 2) * 12, r.name, "tiny", INK.text).setDepth(206));
       // 거리 보상
       const rx = bx + 204, rw = X1 - 18 - rx;
       note(this, rx, ny, rw, 254, 10, 0.01);
       pin(this, rx + rw / 2, ny + 5, 0x3a6ac8);
-      this.t(rx + 12, ny + 10, "거리별 첫 도달 보상", "small", q.textDim).setDepth(206);
+      this.t(rx + 12, ny + 10, "거리별 첫 도달 보상", "small", INK.textDim).setDepth(206);
       let yy = ny + 28;
-      for (const m of [...R.oi, ...R.Wn(Math.max(16e3, T.best), 2)]) {
+      for (const m of [...R.DIST_MILESTONES, ...R.nextMilestones(Math.max(16e3, T.best), 2)]) {
         if (yy > ny + 240) break;
         const c = T.claimed.includes(m.dist);
-        const un = (m.unlocks ?? []).map((l) => R.Ys[l]).join(", ");
-        this.t(rx + 12, yy, `${c ? "✔" : "·"} ${yt(m.dist)}m`, "tiny", c ? q.green : q.text).setDepth(206);
-        this.t(rx + 70, yy, `+${yt(m.gold)}G${un ? " · " + un : ""}`, "tiny", c ? q.textDim : q.gold).setDepth(206);
+        const un = (m.unlocks ?? []).map((l) => R.UNLOCK_NAMES[l]).join(", ");
+        this.t(rx + 12, yy, `${c ? "✔" : "·"} ${fmtNum(m.dist)}m`, "tiny", c ? INK.green : INK.text).setDepth(206);
+        this.t(rx + 70, yy, `+${fmtNum(m.gold)}G${un ? " · " + un : ""}`, "tiny", c ? INK.textDim : INK.gold).setDepth(206);
         yy += 12;
       }
     }
     achieve(T) {
       const { X0, Y0, X1, Y1 } = this.bd ?? BD0;
       const cols = 4, w = 140, h = 47, gx = (X1 - X0 - 28 - cols * w) / (cols - 1);
-      R.We.forEach((a, i) => {
+      R.ACHIEVEMENTS.forEach((a, i) => {
         const x = X0 + 14 + (i % cols) * (w + gx), y = Y0 + 14 + Math.floor(i / cols) * (h + 4);
         if (y + h > Y1 - 6) return;
         const ok = T.achievements.includes(a.id);
         const n = note(this, x, y, w, h, 30 + i, ((i % 3) - 1) * 0.02);
         ok || this.alb || n.setTint(0xb8a888);
         pin(this, x + w / 2, y + 5, ok ? 0xc83a2a : 0x7a6a5a);
-        this.t(x + 8, y + 8, a.name, "small", ok ? q.text : q.textDim).setDepth(206);
-        this.t(x + 8, y + 22, a.desc, "tiny", q.textDim, this.wrap("", w - 16)).setDepth(206);
-        this.t(x + w - 8, y + 9, `+${yt(a.gold)}G`, "tiny", ok ? q.textDim : q.gold).setOrigin(1, 0).setDepth(206);
+        this.t(x + 8, y + 8, a.name, "small", ok ? INK.text : INK.textDim).setDepth(206);
+        this.t(x + 8, y + 22, a.desc, "tiny", INK.textDim, this.wrap("", w - 16)).setDepth(206);
+        this.t(x + w - 8, y + 9, `+${fmtNum(a.gold)}G`, "tiny", ok ? INK.textDim : INK.gold).setOrigin(1, 0).setDepth(206);
         if (ok) {
           const st = A(this, this.scene.add.circle(x + w - 18, y + h - 14, 9).setStrokeStyle(2, 0xb02a1a, 0.85), 206);
           void st;
@@ -752,32 +752,32 @@ export function makeScreens(R, D) {
       pin(this, L + w / 2, y0 + 5, 0xc83a2a);
       pin(this, Rr + w / 2, y0 + 5, 0x3a6ac8);
       let y = y0 + 12;
-      this.t(L + 12, y, "원소 반응", "small", q.text).setDepth(206);
+      this.t(L + 12, y, "원소 반응", "small", INK.text).setDepth(206);
       y += 15;
-      this.t(L + 12, y, "상태 이상이 걸린 적을 다른 원소로 치면 터진다.", "tiny", q.textDim).setDepth(206);
+      this.t(L + 12, y, "상태 이상이 걸린 적을 다른 원소로 치면 터진다.", "tiny", INK.textDim).setDepth(206);
       y += 14;
-      for (const v of Object.values(R.Zs)) {
+      for (const v of Object.values(R.REACTIONS)) {
         if (y > y0 + h - 22) break;
         this.t(L + 12, y, v.name, "small", ink(v.text)).setDepth(206);
-        const t = this.t(L + 74, y + 1, v.desc, "tiny", q.text, this.wrap("", w - 86)).setDepth(206);
+        const t = this.t(L + 74, y + 1, v.desc, "tiny", INK.text, this.wrap("", w - 86)).setDepth(206);
         y += Math.max(16, t.height + 4);
       }
       let m = y0 + 12;
-      this.t(Rr + 12, m, "무기 진화 (탐험 중 Lv6 이상)", "small", q.text).setDepth(206);
+      this.t(Rr + 12, m, "무기 진화 (탐험 중 Lv6 이상)", "small", INK.text).setDepth(206);
       m += 16;
-      for (const v of Object.values(R.ke)) {
+      for (const v of Object.values(R.EVOLUTIONS)) {
         if (m > y0 + h / 2) break;
         const o = v.weapon in SAVE.data.weapons;
-        this.t(Rr + 12, m, `${o ? R.ae[v.weapon].name : "???"} → ${v.name}`, "tiny", o ? q.text : q.textDim).setDepth(206);
-        this.t(Rr + w - 12, m, `${R.Ee[v.catalyst]?.name ?? "?"} ×${v.need}`, "tiny", q.orange).setOrigin(1, 0).setDepth(206);
+        this.t(Rr + 12, m, `${o ? R.WEAPON_BY_ID[v.weapon].name : "???"} → ${v.name}`, "tiny", o ? INK.text : INK.textDim).setDepth(206);
+        this.t(Rr + w - 12, m, `${R.PERK_BY_ID[v.catalyst]?.name ?? "?"} ×${v.need}`, "tiny", INK.orange).setOrigin(1, 0).setDepth(206);
         m += 11;
       }
       m += 8;
-      this.t(Rr + 12, m, "스킬 강화 (장착 스킬 Lv3 이상)", "small", q.text).setDepth(206);
+      this.t(Rr + 12, m, "스킬 강화 (장착 스킬 Lv3 이상)", "small", INK.text).setDepth(206);
       m += 16;
-      for (const [v, o] of Object.entries(R.ss)) {
+      for (const [v, o] of Object.entries(R.SKILL_EVOS)) {
         if (m > y0 + h - 12) break;
-        this.t(Rr + 12, m, `${R.ve[v]?.name ?? v} → ${o.name}`, "tiny", SAVE.data.skills[v] ? q.text : q.textDim).setDepth(206);
+        this.t(Rr + 12, m, `${R.SKILL_BY_ID[v]?.name ?? v} → ${o.name}`, "tiny", SAVE.data.skills[v] ? INK.text : INK.textDim).setDepth(206);
         m += 11;
       }
     }
@@ -831,7 +831,7 @@ export function makeScreens(R, D) {
     dt(P, x + 48, y + 6, o.title, "body", "#f2dfc2", { stroke: "#f2dfc2", strokeThickness: 1 });
     o.sub && dt(P, x + 48, y + 22, o.sub, "tiny", "#c8b49a");
     // 골드
-    const gt = dt(P, x + w - 24, y + 8, yt(SAVE.data.gold), "small", "#ffe08a").setOrigin(1, 0);
+    const gt = dt(P, x + w - 24, y + 8, fmtNum(SAVE.data.gold), "small", "#ffe08a").setOrigin(1, 0);
     A(P, sc.add.image(x + w - 30 - gt.width, y + 13, "icon_gold"), 206);
     const cl = A(P, sc.add.image(x + w - 17, y + 5, "alb_close").setOrigin(0).setInteractive({ useHandCursor: !0 }), 209);
     cl.on("pointerover", () => cl.setTexture("alb_close_hov"));
@@ -865,7 +865,7 @@ export function makeScreens(R, D) {
     const ry = B.y + 38;
     // 사기·팔기 탭 없음 (2026-11-29): 상점은 사기만, 판매소는 팔기만
     for (const [m, ko, xx] of [])
-      abtn(this, B.x + 48 + xx, ry, 36, ko, () => this.sellMode !== m && ((this.sellMode = m), (this.sel = 0), (this.say = m ? "가방에서 팔 물건을 고르게. 값은 넉넉히 쳐주지." : greet), j.play("click"), this.render()), { style: this.sellMode === m ? "paper" : "navy" });
+      abtn(this, B.x + 48 + xx, ry, 36, ko, () => this.sellMode !== m && ((this.sellMode = m), (this.sel = 0), (this.say = m ? "가방에서 팔 물건을 고르게. 값은 넉넉히 쳐주지." : greet), sound.play("click"), this.render()), { style: this.sellMode === m ? "paper" : "navy" });
     if (this.sellMode) return this.albSell(B);
     const L = this.list();
     this.sel = Math.max(0, Math.min(this.sel, L.length - 1));
@@ -902,7 +902,7 @@ export function makeScreens(R, D) {
       if (FREE.has(rid)) at(this, lx + 217, y0 + 10, "기본", "tiny", "#1d6418").setOrigin(0.5, 0);
       else {
         A(this, sc.add.image(lx + 196, y0 + 15, "icon_gold"), 206);
-        at(this, lx + 203, y0 + 10, yt(rprice), "tiny", this.canPay(rprice) ? ALB.C.ink : ALB.C.inkRed, { stroke: this.canPay(rprice) ? ALB.C.ink : ALB.C.inkRed, strokeThickness: 1 });
+        at(this, lx + 203, y0 + 10, fmtNum(rprice), "tiny", this.canPay(rprice) ? ALB.C.ink : ALB.C.inkRed, { stroke: this.canPay(rprice) ? ALB.C.ink : ALB.C.inkRed, strokeThickness: 1 });
       }
       A(this, sc.add.rectangle(lx, y0, 246, RH, 0, 0).setOrigin(0).setInteractive({ useHandCursor: !0 }), 208); // 고르기 · 끌기는 생성자의 dn · mv · up
     }
@@ -940,7 +940,7 @@ export function makeScreens(R, D) {
       on && A(this, sc.add.rectangle(dx + 6, y, dw - 18, RT, 0xfff0c8, 0.5).setOrigin(0).setStrokeStyle(1, 0xc8a050), 204);
       at(this, dx + 10, y + 1, `T${g}`, "tiny", on ? ALB.C.ink : ALB.C.label);
       at(this, dx + 42, y + 1, `×${IT.GRADE_MULT[g]}`, "tiny", ALB.C.ink);
-      const pr = g === 1 && FREE.has(bid) ? "무료" : `${yt(shopPrice(bid, g))}G`, mc2 = matCost(g);
+      const pr = g === 1 && FREE.has(bid) ? "무료" : `${fmtNum(shopPrice(bid, g))}G`, mc2 = matCost(g);
       at(this, dx + 88, y + 1, ok ? `${pr}${mc2 ? ` + ${mc2.mat.name} ${mc2.n}` : ""}` : "잠김", "tiny", ok ? ALB.C.ink : ALB.C.inkRed);
       if (y >= sy0 && y + RT <= sy1) {
         const hit = A(this, sc.add.rectangle(dx + 6, y, dw - 18, RT, 0, 0).setOrigin(0).setInteractive({ useHandCursor: !0 }), 208);
@@ -969,7 +969,7 @@ export function makeScreens(R, D) {
     else at(this, dx + 8, by + 5, FREE.has(id) ? "항상 보유" : `보유 ${countOf(id)}개 (쓰러지면 잃음)`, "tiny", ALB.C.label);
     at(this, dx + 8, by + 20, "가격", "tiny", ALB.C.label);
     A(this, sc.add.image(dx + 38, by + 25, "icon_gold"), 206);
-    bold(this, dx + 45, by + 18, FREE.has(id) ? "무료" : yt(price), "body", this.canPay(price) || FREE.has(id) ? ALB.C.ink : ALB.C.inkRed);
+    bold(this, dx + 45, by + 18, FREE.has(id) ? "무료" : fmtNum(price), "body", this.canPay(price) || FREE.has(id) ? ALB.C.ink : ALB.C.inkRed);
     abtn(this, dx + 6, dy + dh - 20, dw - 12, FREE.has(id) ? "기본 장비" : locked ? "잠김 (운명 보드 V)" : `T${this.grade} 구매`, () => this.buy(), { style: "red", h: 15, enabled: !FREE.has(id) && !locked && this.canPay(price) });
     this.hintText?.setText("");
   };
@@ -988,7 +988,7 @@ export function makeScreens(R, D) {
       aslot(this, x, y, R0?.it, { hi: k === this.sel && !!R0 });
       if (!R0) continue;
       const hit = A(this, sc.add.rectangle(x, y, 28, 28, 0, 0).setInteractive({ useHandCursor: !0 }), 208);
-      hit.on("pointerdown", () => this.sel !== k && ((this.sel = k), (this.sellArm = null), j.play("click"), this.render()));
+      hit.on("pointerdown", () => this.sel !== k && ((this.sel = k), (this.sellArm = null), sound.play("click"), this.render()));
     }
     const dx = lx + 258, dw = B.bw - 258, dy = ly, dh = B.bh;
     inset(this, dx, dy, dw, dh, 5);
@@ -1002,7 +1002,7 @@ export function makeScreens(R, D) {
     const by = dy + dh - 46;
     // 정보 표 (이름표 회갈색 · 값 짙게)
     const total = bag.reduce((s2, b) => s2 + b.price, 0);
-    const rows = [["가방 전체 값", `${yt(total)}G`], ["확인", ["rare", "epic", "legendary"].includes(IT.RARITY_OF(r.it)) ? "두 번 눌러 판매" : "한 번에 판매"]];
+    const rows = [["가방 전체 값", `${fmtNum(total)}G`], ["확인", ["rare", "epic", "legendary"].includes(IT.RARITY_OF(r.it)) ? "두 번 눌러 판매" : "한 번에 판매"]];
     const t0 = Math.max(descEnd + 4, by - 4 - rows.length * 12);
     rows.forEach(([a, b], k) => {
       const y = t0 + k * 12;
@@ -1014,7 +1014,7 @@ export function makeScreens(R, D) {
     grooveP(this, dx + 6, by, dw - 12);
     at(this, dx + 8, by + 6, "판매가", "tiny", ALB.C.label);
     A(this, sc.add.image(dx + 46, by + 11, "icon_gold"), 206);
-    bold(this, dx + 53, by + 4, `+${yt(r.price)}`, "body", ALB.C.ink);
+    bold(this, dx + 53, by + 4, `+${fmtNum(r.price)}`, "body", ALB.C.ink);
     const arm = this.sellArm === r.k;
     abtn(this, dx + 6, dy + dh - 20, dw - 12, arm ? "한 번 더 눌러 판매" : "판매하기", () => this.sellNow(r), { style: "red", h: 15, enabled: r.price > 0 });
     this.hintText?.setText("");
@@ -1024,28 +1024,28 @@ export function makeScreens(R, D) {
   Training.prototype.alb = 1;
   Training.prototype.albBuild = function () {
     const S = SAVE.data, sc = this.scene;
-    const total = R.De.reduce((s, C) => s + (S.training[C.id] ?? 0), 0);
+    const total = R.TRAININGS.reduce((s, C) => s + (S.training[C.id] ?? 0), 0);
     const B = win(this, { x: 100, y: 18, w: 440, h: 324, title: "훈련소", sub: "“골드로 몸을 단련하게. 한 번 익힌 건 잃지 않네.”", medal: ALB.portraitKey(sc, 34, "npc_trainer", 10, 2) });
     dt(this, B.x + 48, B.y + 40, `훈련 합계 Lv ${total}`, "tiny", "#c8b49a");
-    const fmt = (C, v) => (C.fmt === "pct" ? `+${R._t(v, v < 0.1 ? 1 : 0)}` : `+${Math.round(v * 10) / 10}`);
+    const fmt = (C, v) => (C.fmt === "pct" ? `+${R.fmtPct(v, v < 0.1 ? 1 : 0)}` : `+${Math.round(v * 10) / 10}`);
     const lx = B.bx, hy = B.by + 1, RH = 23;
     colHead(this, lx, hy, 118, "능력치", !0), colHead(this, lx + 120, hy, 104, "단계"), colHead(this, lx + 226, hy, 110, "효과 (지금 ▸ 다음)"), colHead(this, lx + 338, hy, 82, "훈련");
     const ty = hy + 14;
-    vline(this, lx + 119, ty, R.De.length * RH), vline(this, lx + 225, ty, R.De.length * RH), vline(this, lx + 337, ty, R.De.length * RH);
-    R.De.forEach((C, i) => {
-      const y0 = ty + i * RH, lv = S.training[C.id] ?? 0, max = lv >= C.maxLevel, cost = R.Zi(C.id, lv), on = i === this.sel;
+    vline(this, lx + 119, ty, R.TRAININGS.length * RH), vline(this, lx + 225, ty, R.TRAININGS.length * RH), vline(this, lx + 337, ty, R.TRAININGS.length * RH);
+    R.TRAININGS.forEach((C, i) => {
+      const y0 = ty + i * RH, lv = S.training[C.id] ?? 0, max = lv >= C.maxLevel, cost = R.trainCost(C.id, lv), on = i === this.sel;
       i % 2 && A(this, sc.add.rectangle(lx, y0, 420, RH, 0x5a3a22, 0.05).setOrigin(0), 203.5);
       on && A(this, sc.add.rectangle(lx, y0, 420, RH, 0xfff0c8, 0.4).setOrigin(0).setStrokeStyle(1, 0xc8a050), 204);
       A(this, sc.add.image(lx + 2, y0 + 2, ALB.iconMedalKey(sc, 19, `icon_st_${C.id}`, lv > 0 ? 1 : 0)).setOrigin(0), 205);
       at(this, lx + 26, y0 + 6, C.name, "small", ALB.C.ink);
       A(this, sc.add.image(lx + 124, y0 + 9, ALB.gaugeKey(sc, 56, lv / C.maxLevel)).setOrigin(0), 205);
       at(this, lx + 184, y0 + 6, `${lv} / ${C.maxLevel}`, "tiny", max ? "#1d6418" : ALB.C.ink);
-      const now = R.Yi(C, lv), nxt = R.Yi(C, lv + 1);
+      const now = R.trainValue(C, lv), nxt = R.trainValue(C, lv + 1);
       at(this, lx + 230, y0 + 6, max ? `${fmt(C, now)}  최대` : `${fmt(C, now)}  ▸  ${fmt(C, nxt)}`, "tiny", max ? "#1d6418" : ALB.C.ink);
       if (max) bold(this, lx + 379, y0 + 6, "최대", "tiny", "#1d6418").setOrigin(0.5, 0);
-      else abtn(this, lx + 342, y0 + 5, 74, `훈련  ${yt(cost)}G`, () => ((this.sel = i), this.train(C)), { enabled: S.gold >= cost });
+      else abtn(this, lx + 342, y0 + 5, 74, `훈련  ${fmtNum(cost)}G`, () => ((this.sel = i), this.train(C)), { enabled: S.gold >= cost });
       const hit = A(this, sc.add.rectangle(lx, y0, 336, RH, 0, 0).setOrigin(0).setInteractive(), 204.5);
-      hit.on("pointerdown", () => this.sel !== i && ((this.sel = i), j.play("click"), this.render()));
+      hit.on("pointerdown", () => this.sel !== i && ((this.sel = i), sound.play("click"), this.render()));
     });
     this.hintText?.setText("");
   };
@@ -1085,19 +1085,19 @@ export function makeScreens(R, D) {
   Board.prototype.alb = 1;
   Board.prototype.albBuild = function () {
     const sc = this.scene, T = SAVE.data;
-    const live = R.We.filter((a) => !ACH_DEAD.has(a.id)), done = live.filter((a) => T.achievements.includes(a.id)).length;
+    const live = R.ACHIEVEMENTS.filter((a) => !ACH_DEAD.has(a.id)), done = live.filter((a) => T.achievements.includes(a.id)).length;
     const B = win(this, { x: 16, y: 8, w: 608, h: 344, title: "기록 게시판", medal: ALB.iconMedalKey(sc, 34, "icon_flag") });
     const tabs = ["기록", "도감", `업적 ${done}/${live.length}`, "융합 속성"], tw = [40, 40, 62, 58];
     this.tab = Math.max(0, Math.min(3, this.tab ?? 0));
     let tx0 = B.x + 48;
-    tabs.forEach((s, i) => (abtn(this, tx0, B.y + 38, tw[i], s, () => ((this.tab = i), j.play("click"), this.render()), { style: i === this.tab ? "paper" : "navy" }), (tx0 += tw[i] + 3)));
+    tabs.forEach((s, i) => (abtn(this, tx0, B.y + 38, tw[i], s, () => ((this.tab = i), sound.play("click"), this.render()), { style: i === this.tab ? "paper" : "navy" }), (tx0 += tw[i] + 3)));
     this.bd = { X0: B.bx, Y0: B.by - 2, X1: B.bx + B.bw, Y1: B.by + B.bh };
     if (this.tab === 0) this.albRecords(T, B);
     else if (this.tab === 1) {
       // 새 도감: 지금 세계(48구역 · 24곳 몬스터 288종 · 보스 12) 기준 (2026-11-28)
       const P = this;
       const H = { secHead: (...a) => secHead(P, ...a), at: (...a) => at(P, ...a), bold: (...a) => bold(P, ...a), dt: (...a) => dt(P, ...a), inset: (...a) => inset(P, ...a) };
-      drawZoneCodex(this, { A, R, j, SAVE, ...this.bd, ZN, seen: sd().seen ?? {}, H });
+      drawZoneCodex(this, { A, R, j: sound, SAVE, ...this.bd, ZN, seen: sd().seen ?? {}, H });
     } else if (this.tab === 2) this.albAchieve(T, B, live, done);
     else this.albElems(B);
   };
@@ -1106,9 +1106,9 @@ export function makeScreens(R, D) {
     const sc = this.scene, x0 = B.bx, y0 = B.by, LW = 184;
     const bosses = bossList(), slain = bosses.filter((o) => (T.bossKills?.[o.b.id] ?? 0) > 0).length;
     const seen = sd().seen ?? {}, zones = ZN.ZONES.filter((z) => z.kind === "zone"), nSeen = zones.filter((z) => seen[z.id]).length;
-    const live = R.We.filter((a) => !ACH_DEAD.has(a.id));
+    const live = R.ACHIEVEMENTS.filter((a) => !ACH_DEAD.has(a.id));
     secHead(this, x0, y0, LW, "탐험 통계");
-    const rows = [["총 탐험", `${yt(T.runs ?? 0)}회`], ["누적 골드", `${yt(T.totalGold ?? 0)}G`], ["몬스터 처치", yt(T.kills ?? 0)], ["엘리트 처치", yt(T.eliteKills ?? 0)], ["보스 토벌", `${slain} / ${bosses.length}`], ["밟은 구역", `${nSeen} / ${zones.length}`], ["업적", `${live.filter((a) => T.achievements.includes(a.id)).length} / ${live.length}`], ["훈련 합계", `Lv ${sumObj(T.training)}`], ["플레이 시간", R.Ns(T.playTime ?? 0)]];
+    const rows = [["총 탐험", `${fmtNum(T.runs ?? 0)}회`], ["누적 골드", `${fmtNum(T.totalGold ?? 0)}G`], ["몬스터 처치", fmtNum(T.kills ?? 0)], ["엘리트 처치", fmtNum(T.eliteKills ?? 0)], ["보스 토벌", `${slain} / ${bosses.length}`], ["밟은 구역", `${nSeen} / ${zones.length}`], ["업적", `${live.filter((a) => T.achievements.includes(a.id)).length} / ${live.length}`], ["훈련 합계", `Lv ${sumObj(T.training)}`], ["플레이 시간", R.fmtTime(T.playTime ?? 0)]];
     rows.forEach(([a, b], k) => {
       const y = y0 + 16 + k * 13;
       stripe(this, x0, y, LW, 13, k);
@@ -1124,7 +1124,7 @@ export function makeScreens(R, D) {
       stripe(this, x0, y, LW, 13, k);
       at(this, x0 + 6, y + 2, `${k + 1}.`, "tiny", ALB.C.label);
       A(this, sc.add.image(x0 + 24, y + 7, "icon_gold"), 206);
-      bold(this, x0 + 31, y + 2, `+${yt(r.gold ?? 0)}`, "tiny");
+      bold(this, x0 + 31, y + 2, `+${fmtNum(r.gold ?? 0)}`, "tiny");
       at(this, x0 + LW - 6, y + 2, ago(r.at), "tiny", ALB.C.label).setOrigin(1, 0);
     });
     rr.length || at(this, x0 + 6, ry + 20, "아직 마친 탐험이 없다. 거점 문으로 나가 보자.", "tiny", ALB.C.label, { wordWrap: { width: LW - 12 } });
@@ -1141,9 +1141,9 @@ export function makeScreens(R, D) {
         const y = ny + 16 + k * 22;
         stripe(this, x0, y, LW, 22, k);
         bold(this, x0 + 6, y + 2, g.a.name, "tiny");
-        at(this, x0 + LW - 6, y + 2, `+${yt(g.a.gold)}G`, "tiny", "#8a5200").setOrigin(1, 0);
+        at(this, x0 + LW - 6, y + 2, `+${fmtNum(g.a.gold)}G`, "tiny", "#8a5200").setOrigin(1, 0);
         A(this, sc.add.image(x0 + 6, y + 14, ALB.gaugeKey(sc, 96, g.f)).setOrigin(0), 206);
-        at(this, x0 + LW - 6, y + 12, `${yt(g.cur)} / ${yt(g.max)}`, "tiny", ALB.C.label).setOrigin(1, 0);
+        at(this, x0 + LW - 6, y + 12, `${fmtNum(g.cur)} / ${fmtNum(g.max)}`, "tiny", ALB.C.label).setOrigin(1, 0);
       });
     }
     // 오른쪽: 세계 정복 (고리별)
@@ -1197,12 +1197,12 @@ export function makeScreens(R, D) {
       bold(this, x + 32, y + 2, a.name, "small", ok ? ALB.C.ink : ALB.C.ink2);
       at(this, x + 32, y + 14, a.desc, "tiny", ALB.C.label);
       const gw = A(this, sc.add.image(x + CW - 6, y + 4, "icon_gold").setOrigin(1, 0), 206);
-      bold(this, x + CW - 8 - gw.width, y + 3, `+${yt(a.gold)}`, "tiny", ok ? ALB.C.label : "#8a5200").setOrigin(1, 0);
+      bold(this, x + CW - 8 - gw.width, y + 3, `+${fmtNum(a.gold)}`, "tiny", ok ? ALB.C.label : "#8a5200").setOrigin(1, 0);
       const pg = ACH_PROG[a.id];
       if (pg) {
         const cur = Math.min(pg[1], typeof pg[0] === "function" ? pg[0](T) : T[pg[0]] ?? 0);
         A(this, sc.add.image(x + 32, y + 26, ALB.gaugeKey(sc, 110, ok ? 1 : cur / pg[1])).setOrigin(0), 206);
-        at(this, x + 148, y + 24, ok ? "완료" : `${yt(cur)} / ${yt(pg[1])}`, "tiny", ok ? "#1d6418" : ALB.C.ink);
+        at(this, x + 148, y + 24, ok ? "완료" : `${fmtNum(cur)} / ${fmtNum(pg[1])}`, "tiny", ok ? "#1d6418" : ALB.C.ink);
       } else at(this, x + 32, y + 24, ok ? "완료" : "한 번의 탐험 안에서 이뤄야 한다", "tiny", ok ? "#1d6418" : "#8a5200");
     });
   };
@@ -1231,7 +1231,7 @@ export function makeScreens(R, D) {
         on && A(this, sc.add.rectangle(x - 1, y - 1, CWd + 1, CH + 1).setOrigin(0).setStrokeStyle(2, 0x3a2410), 205.5);
         at(this, x + CWd / 2, y + 8, E.name, "tiny", ALB.C.ink).setOrigin(0.5, 0);
         const hit = A(this, sc.add.rectangle(x, y, CWd - 1, CH - 1, 0, 0).setOrigin(0).setInteractive({ useHandCursor: !0 }), 208);
-        hit.on("pointerdown", () => ((this.ex = xi), (this.ey = yi), j.play("click"), this.render()));
+        hit.on("pointerdown", () => ((this.ex = xi), (this.ey = yi), sound.play("click"), this.render()));
       }),
     );
     // 오른쪽: 고른 칸 설명

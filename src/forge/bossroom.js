@@ -122,8 +122,8 @@ export function lock(sc) {
   const b = S.rm.b, ox = S.ox ?? 0;
   for (const e of sc.enemies ?? []) !e.dead && !e.isBoss && !/^gb_/.test(e.def?.id ?? "") && e.cx > ox + b.x0 - 20 && e.cx < ox + b.x1 + 20 && Math.abs(e.body.y - b.y) < b.h + 40 && e.remove();
   sc.enemies && (sc.enemies = sc.enemies.filter((e) => !e.removed));
-  for (const d of S.doors) sc.tweens.add({ targets: d, open: 0, duration: 320, ease: "Quad.easeIn", onComplete: () => (sc.cameras.main.shake(140, 0.004), R?.j.play("thud")) });
-  R?.j.play("block");
+  for (const d of S.doors) sc.tweens.add({ targets: d, open: 0, duration: 320, ease: "Quad.easeIn", onComplete: () => (sc.cameras.main.shake(140, 0.004), R?.sound.play("thud")) });
+  R?.sound.play("block");
   const D = defOf(S.zid);
   D && start(sc, S, D);
 }
@@ -133,7 +133,7 @@ export function unlock(sc) {
   S.locked = !1;
   sc.bossLock = null;
   for (const d of S.doors) sc.tweens.add({ targets: d, open: 1, duration: 1400, ease: "Sine.easeInOut" });
-  R?.j.play("block");
+  R?.sound.play("block");
 }
 
 // s = { key, P, ox(구역 왼쪽 끝 화면 x), gx0(구역 왼쪽 끝 전역 px), z }
@@ -164,7 +164,7 @@ export function update(sc, dt, s) {
 const BF = () => K.bal?.() ?? {};
 const realNow = () => (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
 // 처치한 적이 있으면 짧은 들어감
-const killedBefore = (id) => (R?.it?.data?.bossKills?.[id] ?? 0) > 0;
+const killedBefore = (id) => (R?.save?.data?.bossKills?.[id] ?? 0) > 0;
 function start(sc, S, D) {
   const b = S.rm.b, ox = S.ox ?? 0, F = BF();
   K.ensure?.(sc, D.id); // 그림이 아직 없으면 지금 굽는다 (없으면 엔진이 다른 몬스터로 바꿔 부른다)
@@ -198,9 +198,9 @@ function intro(sc, S, T) {
 }
 function music(sc, S) {
   const h = sc.currentRegion?.();
-  if (!h?.music || !R?.j) return;
+  if (!h?.music || !R?.sound) return;
   const n = S.phase;
-  R.j.playMusic(`boss_${S.zid}_${n}`, { ...h.music, ...(S.def.music ?? {}), tempo: h.music.tempo + 14 + n * 8, boss: !0, wave: n ? "sawtooth" : "square", seed: 7 + n, region: h.look ?? h.src ?? h.id });
+  R.sound.playMusic(`boss_${S.zid}_${n}`, { ...h.music, ...(S.def.music ?? {}), tempo: h.music.tempo + 14 + n * 8, boss: !0, wave: n ? "sawtooth" : "square", seed: 7 + n, region: h.look ?? h.src ?? h.id });
 }
 function flow(sc, S, dt) {
   const e = S.boss, F = BF(), p = sc.player;
@@ -243,7 +243,7 @@ function flow(sc, S, dt) {
         e.fz && (e.fz.mem.afterBrk = 1);
         sc.fx?.shake?.(3);
         sc.fx?.burst?.("dust", e.cx, e.body.y - 2, 10, 0xc8c0a0);
-        R?.j.play("breakHit", 1.15);
+        R?.sound.play("breakHit", 1.15);
       }
     }
   } else if (S.mode === "slow") {
@@ -262,7 +262,7 @@ function final(sc, S) {
   S.dx = e.cx;
   S.dy = e.body.y;
   sc.timeScale = F.slow ?? 0.3;
-  R?.j?.stopMusic?.();
+  R?.sound?.stopMusic?.();
   sc.bossIntro = !1;
   S.def.death?.(sc, e, S);
 }
@@ -287,7 +287,7 @@ function reward(sc, S) {
   // 구역 음악으로
   sc.time.delayedCall(1800, () => {
     const h = sc.currentRegion?.();
-    !sc.dying && h?.music && R?.j.playMusic(`region_${h.id}`, { ...h.music, region: h.look ?? h.src ?? h.id });
+    !sc.dying && h?.music && R?.sound.playMusic(`region_${h.id}`, { ...h.music, region: h.look ?? h.src ?? h.id });
   });
 }
 export const bossDone = (sc, zid) => !!sc.fr?.bossDone?.includes(zid);
@@ -298,7 +298,7 @@ export function cam(sc) {
   if (!S || !e || S.mode === "wait" || S.mode === "done") return null;
   const p = sc.player, b = S.rm.b, ox = S.ox ?? 0;
   const ex = S.mode === "slow" || S.mode === "dying" ? S.dx : e.cx, ey = (S.mode === "slow" || S.mode === "dying" ? S.dy : e.body.y) - 20;
-  const W = R?.ot ?? 640;
+  const W = R?.GAME_W ?? 640;
   let x, y;
   if (S.mode === "intro" || S.mode === "slow" || S.mode === "dying") (x = ex), (y = ey);
   else {
@@ -307,7 +307,7 @@ export function cam(sc) {
     x = far ? p.x + Math.sign(gap) * (W / 2 - 70) : p.x + gap * 0.5;
     y = p.body.y + (ey - p.body.y) * 0.25;
     // 높이 뜬 보스(새 등): 머리가 화면 위 끝 30px 안에 들게 올리되, 주인공 발은 아래 끝 60px 안에 (체력바 위)
-    const H = R?.xt ?? 360;
+    const H = R?.GAME_H ?? 360;
     const top = e.body.y - Math.max(e.body.h ?? 60, (e.sprite?.displayHeight ?? 0) * 0.8);
     y = Math.max(p.body.y - H / 2 + 60, Math.min(y, top - 16 + H / 2));
   }
@@ -322,9 +322,9 @@ function hudOn(sc, S) {
   const hud = sc.hud?.();
   if (!hud || S.hud) return;
   const g = hud.add.graphics().setDepth(30).setAlpha(0);
-  const nm = R.ct(hud, BAR.cx, BAR.y - 3, S.def.name, "small", "#efd9b6", { stroke: "#140e18", strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(31).setAlpha(0);
+  const nm = R.mkText(hud, BAR.cx, BAR.y - 3, S.def.name, "small", "#efd9b6", { stroke: "#140e18", strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(31).setAlpha(0);
   // 이름 한 줄: 들어감 동안 화면 가운데 위에 (처음일 때만 길게)
-  const big = R.ct(hud, (R.ot ?? 640) / 2, 92, S.def.name, "big", "#f2dcc0", { stroke: "#140a08", strokeThickness: 5 }).setOrigin(0.5).setDepth(46).setAlpha(0);
+  const big = R.mkText(hud, (R.GAME_W ?? 640) / 2, 92, S.def.name, "big", "#f2dcc0", { stroke: "#140a08", strokeThickness: 5 }).setOrigin(0.5).setDepth(46).setAlpha(0);
   const hold = Math.max(0, S.T * 1000 - 700);
   hud.tweens.add({ targets: big, alpha: 1, duration: 300, hold, yoyo: !0, onComplete: () => big.destroy() });
   S.hud = { hud, g, nm, big, a: 0 };

@@ -55,7 +55,7 @@ const short = (n) => (n >= 1e8 ? `${(n / 1e8).toFixed(1)}억` : n >= 1e4 ? `${(n
 // o: { ground(지면 y), items: [{label, primary, small, col, act}], stats, version, onPick }
 // 구조 (2026-11-29 확정 C안): 위 레터박스 · 가운데 큰 로고 · 맨 아래 가로 명령 띠 (가운데 솟은 받침 위 진홍 시작)
 export function buildTitle(sc, FG, o) {
-  const W = R.ot, Hh = R.xt;
+  const W = R.GAME_W, Hh = R.GAME_H;
   // ── 배경: 거점 마을 (카메라가 천천히 훑는다) ──
   const H2 = FG.buildHub(sc, o.ground);
   for (const c of sc.children.list.slice()) c.type === "Text" && Math.abs((c.depth ?? 0) - 9) < 0.01 && c.destroy();
@@ -65,8 +65,8 @@ export function buildTitle(sc, FG, o) {
   sc.tweens.add({ targets: cam, scrollX: 1860, duration: 140000, ease: "Sine.easeInOut", yoyo: !0, repeat: -1 });
   sc.frTitleHub = H2;
   // 달밤: 마을 전체를 푸른 보랏빛으로 물들이고, 위 하늘은 더 깊은 쪽빛
-  const ADD = R.zt.BlendModes.ADD;
-  sc.add.rectangle(0, 0, W, Hh, 0x7488f4, 1).setOrigin(0).setScrollFactor(0).setDepth(59).setBlendMode(R.zt.BlendModes.MULTIPLY);
+  const ADD = R.Phaser.BlendModes.ADD;
+  sc.add.rectangle(0, 0, W, Hh, 0x7488f4, 1).setOrigin(0).setScrollFactor(0).setDepth(59).setBlendMode(R.Phaser.BlendModes.MULTIPLY);
   const top = sc.add.graphics().setScrollFactor(0).setDepth(60);
   for (let i = 0; i < 70; i++) top.fillStyle(0x1a1450, 0.62 * (1 - i / 70)).fillRect(0, i * 3, W, 3);
   // 별
@@ -87,7 +87,7 @@ export function buildTitle(sc, FG, o) {
   const lb = sc.add.graphics().setScrollFactor(0).setDepth(70);
   lb.fillStyle(0x050406, 0.92).fillRect(0, 0, W, 14).fillStyle(0x7a86c8, 0.5).fillRect(0, 14, W, 1);
   for (let i = 0; i < 20; i++) lb.fillStyle(0x050406, 0.5 * (i / 20)).fillRect(0, BY - 40 + i * 2, W, 2);
-  const verT = R.ct(sc, W - 8, 3, o.version ?? "", "tiny", "#8a90c0").setOrigin(1, 0).setDepth(73).setScrollFactor(0);
+  const verT = R.mkText(sc, W - 8, 3, o.version ?? "", "tiny", "#8a90c0").setOrigin(1, 0).setDepth(73).setScrollFactor(0);
   // ── 로고 ──
   const L = sc.add.container(0, 0).setDepth(72).setScrollFactor(0);
   const X0 = Math.round(W / 2 - LW / 2), Y0 = 14, SY = Y0 + LH - 6;
@@ -118,7 +118,7 @@ export function buildTitle(sc, FG, o) {
   put(sc.add.graphics()).fillStyle(0x050406, 0.8).fillRect(0, BY - 2, W, 1).fillStyle(0x9ab4f0, 0.6).fillRect(0, BY - 1, W, 1);
   // 가운데 솟은 받침 + 쇠 방패
   const PW = 200, PX = Math.round(W / 2 - PW / 2), PY = BY - 24;
-  const pulse = put(sc.add.image(W / 2, PY + 29, "vx_glow").setTint(0x70c8ff).setBlendMode(R.zt.BlendModes.ADD).setScale(3.6, 1.2).setAlpha(0));
+  const pulse = put(sc.add.image(W / 2, PY + 29, "vx_glow").setTint(0x70c8ff).setBlendMode(R.Phaser.BlendModes.ADD).setScale(3.6, 1.2).setAlpha(0));
   put(sc.add.image(PX, PY, ALB.raisedKey(sc, PW, 36, 22)).setOrigin(0).setTint(0xa8a8f0));
   const cr = put(sc.add.graphics()), CY = PY - 1;
   // 방패 대신 초승달 (안쪽을 비운 은빛 원)
@@ -135,8 +135,8 @@ export function buildTitle(sc, FG, o) {
   box.fillStyle(0x3a3c6a).fillRect(RX + CW, RY + 3, 1, RH * 2 - 6).fillRect(RX + 3, RY + RH, CW * 2 - 6, 1);
   rec.forEach((row, r) => row.forEach(([a, b], c) => {
     const x = RX + c * CW, y = RY + r * RH + 3;
-    put(R.ct(sc, x + 5, y, a, "tiny", "#a0a8d8", ALB.darkStyle));
-    put(R.ct(sc, x + CW - 5, y, b, "tiny", "#e4e8ff", ALB.darkStyle).setOrigin(1, 0));
+    put(R.mkText(sc, x + 5, y, a, "tiny", "#a0a8d8", ALB.darkStyle));
+    put(R.mkText(sc, x + CW - 5, y, b, "tiny", "#e4e8ff", ALB.darkStyle).setOrigin(1, 0));
   }));
   // 단추
   const cy = BY + 18, menu = [];
@@ -152,7 +152,7 @@ export function buildTitle(sc, FG, o) {
   // 시작 단추를 고르고 있으면 받침 뒤 진홍 빛이 맥박친다
   sc.tweens.add({ targets: pulse, alpha: { from: 0.12, to: 0.32 }, duration: 1100, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
   menu[0] && (menu[0].onSel = (v) => pulse.setVisible(v));
-  const sub = R.ct(sc, -200, -200, "", "tiny", "#000000").setVisible(!1);
+  const sub = R.mkText(sc, -200, -200, "", "tiny", "#000000").setVisible(!1);
   // ── 시작 연출: 불꽃 → 어둠이 걷힘 → 로고 쾅 → 띠가 아래에서 솟아오름 ──
   const black = sc.add.rectangle(0, 0, W, Hh, 0x000000, 1).setOrigin(0).setDepth(90).setScrollFactor(0);
   L.setAlpha(0).setY(10);
@@ -166,7 +166,7 @@ export function buildTitle(sc, FG, o) {
     black.setAlpha(0), L.setAlpha(1).setY(0), bar.setY(0), verT.setAlpha(1);
   };
   sc.tweens.add({ targets: black, alpha: 0, delay: 250, duration: 1900 });
-  sc.time.delayedCall(900, () => !done && R.j.play("magic", 0.45));
+  sc.time.delayedCall(900, () => !done && R.sound.play("magic", 0.45));
   sc.tweens.add({ targets: L, alpha: 1, y: 0, delay: 800, duration: 2000, ease: "Sine.easeOut" });
   sc.tweens.add({ targets: bar, y: 0, delay: 2100, duration: 700, ease: "Cubic.easeOut", onComplete: () => (done = !0) });
   sc.tweens.add({ targets: verT, alpha: 1, delay: 2200, duration: 500 });
@@ -267,12 +267,12 @@ function plate(sc, o, put, x, y, w, h, label, st0, font, i) {
   let st = st0, sel = !1, hov = !1, down = !1;
   const P = {};
   const KB = (o.kbMode ??= { on: !1, all: [] });
-  const glow = put(sc.add.image(x + w / 2, y + h / 2, "vx_glow").setBlendMode(R.zt.BlendModes.ADD).setScale((w + 16) / 24, (h + 12) / 24).setAlpha(0));
+  const glow = put(sc.add.image(x + w / 2, y + h / 2, "vx_glow").setBlendMode(R.Phaser.BlendModes.ADD).setScale((w + 16) / 24, (h + 12) / 24).setAlpha(0));
   const bg = put(sc.add.image(x, y, tbtnKey(sc, w, h, st, 0)).setOrigin(0).setInteractive({ useHandCursor: !0 }));
-  const shine = put(sc.add.image(x, y, shineKey(sc, w, h, 0)).setOrigin(0).setBlendMode(R.zt.BlendModes.ADD).setVisible(!1));
+  const shine = put(sc.add.image(x, y, shineKey(sc, w, h, 0)).setOrigin(0).setBlendMode(R.Phaser.BlendModes.ADD).setVisible(!1));
   const dy = font === "big" ? 9 : font === "small" ? 6 : 4;
   const ty = y + Math.floor(h / 2) - dy;
-  const t = put(R.ct(sc, x + w / 2, ty, label, font, TB[st].ink[0], { ...ALB.darkStyle, stroke: "#140a06", strokeThickness: font === "big" ? 3 : 2 }).setOrigin(0.5, 0));
+  const t = put(R.mkText(sc, x + w / 2, ty, label, font, TB[st].ink[0], { ...ALB.darkStyle, stroke: "#140a06", strokeThickness: font === "big" ? 3 : 2 }).setOrigin(0.5, 0));
   let sweep = null;
   const runShine = () => {
     sweep?.remove();

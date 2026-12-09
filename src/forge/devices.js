@@ -48,7 +48,7 @@ export function devMove(pl, C, T, dt, spd, h) {
     pl.zip = { r, dir, v: Math.max(120, Math.abs(C.vx)) };
     pl.zipT = 0.3;
     pl.climb = 0;
-    R?.j.play("swing", 0.7);
+    R?.sound.play("swing", 0.7);
     return;
   }
   // 덩굴 그네: 잡은 자리 길이로 매달려 진자처럼 흔들린다 (좌우 키로 구른다), 점프로 놓으면 흔들리던 힘으로 날아간다
@@ -80,7 +80,7 @@ export function devMove(pl, C, T, dt, spd, h) {
     const a = Math.asin(Math.max(-0.95, Math.min(0.95, (d.zx - r.ax) / L)));
     pl.swing = { r, a, L, w: ((C.vx || 0) / L) * Math.cos(a), t: 0.25 };
     pl.climb = 0;
-    R?.j.play("swing", 0.7);
+    R?.sound.play("swing", 0.7);
     return;
   }
   // 매달리기
@@ -261,7 +261,7 @@ export function update(sc, dt, src) {
   for (const it of A.items) {
     const r = it.r, vis = r.x1 > vx0 && r.x0 < vx1 && r.y1 > vy0 && r.y0 < vy1;
     if (it.k === "crumble") {
-      if (it.st === "solid" && standing(r.x0, r.x1, r.y0)) ((it.st = "shake"), (it.t = 0.55), R.j.play("block", 0.5));
+      if (it.st === "solid" && standing(r.x0, r.x1, r.y0)) ((it.st = "shake"), (it.t = 0.55), R.sound.play("block", 0.5));
       else if (it.st === "shake" && (it.t -= dt) <= 0) ((it.st = "gone"), (it.t = 3.2));
       else if (it.st === "gone" && (it.t -= dt) <= 0) {
         const inside = px > r.x0 - 8 && px < r.x1 + 8 && py > r.y0 && py - 24 < r.y1;
@@ -283,13 +283,13 @@ export function update(sc, dt, src) {
           it.hp--, (it.cd = 0.3);
           sc.fx?.burst?.("chunk", ox + (f > 0 ? r.x0 : r.x1), py - 12, 5, 0x9a90a0);
           sc.fx?.shake?.(2);
-          R.j.play("block", 0.7);
+          R.sound.play("block", 0.7);
           if (it.hp <= 0) {
             it.gone = true;
             KEYGONE.add(src.key + ":" + r.x0 + ":" + r.y0);
             for (let y = r.y0; y < r.y1; y += 16) sc.fx?.burst?.("chunk", ox + (r.x0 + r.x1) / 2, y + 8, 6, 0x8a8094);
             sc.fx?.shake?.(5);
-            R.j.play("thud");
+            R.sound.play("thud");
             sc.fx?.text?.(ox + (r.x0 + r.x1) / 2, r.y0 - 8, "숨은 길!", "#ffe080");
             hide(it);
             continue;
@@ -346,7 +346,7 @@ export function update(sc, dt, src) {
       const t = it.t, a = t < 3.4 ? 0 : t < 4.1 ? (t - 3.4) / 0.7 : t < 6.3 ? 1 : 1 - (t - 6.3) / 0.7;
       const was = it.a ?? 0;
       it.a = a;
-      a > 0 && was === 0 && vis && R.j.play("block", 0.45);
+      a > 0 && was === 0 && vis && R.sound.play("block", 0.45);
       a < 0.12 && dyn.push({ on: 1, x0: GX + r.x0, x1: GX + r.x1, y0: r.y0, y1: r.y0 + 8 });
       if (!vis) { hide(it); continue; }
       const L = r.hinge === "R";
@@ -364,7 +364,7 @@ export function update(sc, dt, src) {
         if (Math.abs(px - cx) < 10 && py > it.y && py - 24 < it.y + 28) {
           pl.hurt({ dmg: Math.max(4, Math.round(pl.maxHp * 0.12)), element: "phys", dir: px < cx ? -1 : 1, knock: 1 });
           it.st = "regrow", (it.t = 4), sc.fx?.burst?.("chunk", ox + cx, it.y + 20, 6, 0xa8a0b0);
-        } else if (it.y + 28 >= r.y1) ((it.st = "regrow"), (it.t = 4), sc.fx?.burst?.("chunk", ox + cx, r.y1 - 2, 8, 0xa8a0b0), vis && R.j.play("thud", 0.5));
+        } else if (it.y + 28 >= r.y1) ((it.st = "regrow"), (it.t = 4), sc.fx?.burst?.("chunk", ox + cx, r.y1 - 2, 8, 0xa8a0b0), vis && R.sound.play("thud", 0.5));
       } else if (it.st === "regrow" && (it.t -= dt) <= 0) ((it.st = "hang"), (it.y = r.y0));
       if (!vis || it.st === "regrow") { hide(it); continue; }
       it.spr ??= sc.add.image(0, 0, "dv_stal").setOrigin(0.5, 0).setDepth(2.4);
@@ -372,7 +372,7 @@ export function update(sc, dt, src) {
     } else if (it.k === "geyser") {
       // 간헐천: 2.2초 쉬고 1.4초 뿜는다 (뿜을 때 칸 안이면 높이 띄운다)
       it.t -= dt;
-      if (it.t <= 0) ((it.on = !it.on), (it.t = it.on ? 1.4 : 2.2), it.on && vis && R.j.play("ice", 0.4));
+      if (it.t <= 0) ((it.on = !it.on), (it.t = it.on ? 1.4 : 2.2), it.on && vis && R.sound.play("ice", 0.4));
       if (it.on && px > r.x0 && px < r.x1 && py > r.y0 && py - 20 < r.y1) ((B.vy = Math.min(B.vy, -(r.pow ?? 560))), (pl.airJumps = Math.max(pl.airJumps, 1)));
       if (vis && it.on && Math.random() < dt * 40) {
         const x = ox + r.x0 + Math.random() * (r.x1 - r.x0);
@@ -385,7 +385,7 @@ export function update(sc, dt, src) {
       if (inside && pl.hp < pl.maxHp && !pl.dead) {
         pl.heal(pl.maxHp * 0.3 * dt, !1);
         (it.t -= dt) <= 0 && ((it.t = 0.25), sc.fx?.burst?.("glow", px + (Math.random() - 0.5) * 12, py - 8, 2, 0x9af4ff));
-        if (!HEALMSG) ((HEALMSG = 1), sc.fx?.text?.(px, py - 34, "회복 샘", "#9af4ff"), R.j.play("heal", 0.6));
+        if (!HEALMSG) ((HEALMSG = 1), sc.fx?.text?.(px, py - 34, "회복 샘", "#9af4ff"), R.sound.play("heal", 0.6));
       }
       vis && Math.random() < dt * 3 && sc.fx?.burst?.("glow", ox + r.x0 + Math.random() * (r.x1 - r.x0), r.y1 - 6, 1, 0xc8fff4);
     } else if (it.k === "lever") {
@@ -394,7 +394,7 @@ export function update(sc, dt, src) {
       if (!SWITCH.has(key) && atk && it.cd <= 0 && Math.abs(px - (r.x0 + r.x1) / 2) < 34 && Math.abs(py - r.y1) < 30) {
         SWITCH.add(key);
         it.cd = 1;
-        R.j.play("open");
+        R.sound.play("open");
         sc.fx?.shake?.(2);
         sc.fx?.text?.(ox + (r.x0 + r.x1) / 2, r.y0 - 12, "철컥! 승강기가 움직인다", "#c8f0a0");
       }

@@ -15,7 +15,7 @@ function boom(b, x, y, r, mult) {
 }
 
 export async function bossRun4(b, name, R) {
-  const host = b.host, fx = host.fx, Rb = b.body, p = b.pl(), P2 = b.phase === 2, j = R.j;
+  const host = b.host, fx = host.fx, Rb = b.body, p = b.pl(), P2 = b.phase === 2, j = R.sound;
   b.faceP();
   const map = { artillery: "glaiveCombo", lavaMoat: "bannerPlant", spearThrow: "flameDash" };
   !P2 && map[name] && (name = map[name]);

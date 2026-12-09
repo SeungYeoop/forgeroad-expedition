@@ -6,7 +6,7 @@ const ORE = 0x5af0d8, ROCKC = 0x8a7a6a;
 const F = (nm, k = 0) => frameOf("frb2", nm, k);
 
 export async function bossRun2(b, name, R) {
-  const host = b.host, fx = host.fx, Rb = b.body, p = b.pl(), P2 = b.phase === 2, j = R.j;
+  const host = b.host, fx = host.fx, Rb = b.body, p = b.pl(), P2 = b.phase === 2, j = R.sound;
   b.faceP();
   const map = { rockfall: "erupt", inhale: "spit", oreBurst: "sweep" };
   !P2 && map[name] && (name = map[name]);

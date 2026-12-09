@@ -94,7 +94,7 @@ function ensure(sc) {
   sc._na = A;
   return A;
 }
-const ADD = () => R.zt.BlendModes.ADD;
+const ADD = () => R.Phaser.BlendModes.ADD;
 const pool = (sc, arr, i, key, depth, add = true) => {
   let o = arr[i];
   if (!o) {

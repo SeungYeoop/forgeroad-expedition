@@ -100,11 +100,6 @@ export function onHit(sc, T, C, dealt) {
   }
   void dealt;
 }
-export function onSkill(sc, it) {
-  if (!sc.fr || !has(3, 2)) return;
-  const K = st(sc);
-  (K.spell = 3), (K.spellEl = it?.el ?? "fire");
-}
 export function onDash(sc) {
   if (!sc.fr || !list().length) return;
   const K = st(sc), p = sc.player;

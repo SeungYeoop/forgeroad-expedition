@@ -2,7 +2,7 @@
 //   아래 섬 줄: 늪 왜가리 · 갈대 인형 · 이탄 미라 · [정예] 늪 하마
 //   가운데 줄: 흡혈 모기 · 안개 아귀 · 늪 검은고니 · [정예] 늪 히드라
 //   위 줄: 안개 소금쟁이 · 안개 칠성장어 · 독 연꽃 · [정예] 닭발 오두막
-import { ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, gait4, gait2, flash, T2, L } from "./kit.js";
+import { ellR, capF, polyF, U, minus, pol, lerp, ramp, rampF, rampGlow, gait4, gait2, flash, T2, L } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
 const MUD = mat(ramp(0x5a4a34), { tex: "clay", amp: 1 }), MUDF = mat(rampF(0x463a2a), { tex: "clay", amp: 0.9 }), PEAT = mat(ramp(0x3a2e24), { tex: "clay", amp: 1.1 });

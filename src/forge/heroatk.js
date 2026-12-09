@@ -369,9 +369,5 @@ export const FAMILIES = Object.fromEntries(Object.entries({ one: ONE, quick: QUI
 // 무기마다 콤보 타 → 계열 타 (없으면 처음 타들은 0·1을 번갈아, 마지막 타는 2)
 //   by: "vn" 이면 콤보 타가 아니라 공격 횟수로 차례를 돈다 (한 타짜리 무기)
 export const HIT_PICK = { scythe: [1, 2], bow: { by: "vn", list: [0, 1, 2] }, crossbow: [3], staff: { by: "vn", list: [0, 1, 2] } };
-// 휘두름이 시작될 때 앞으로 내딛는 거리(px, 음수 = 뒤로) — 계열 기본값은 balance.js STEP, 여기는 타마다 덮어쓰기
-export const STEP_HIT = { bow: [0, -3, 0, -2] };
-// 두 손으로 쥐는 계열: 뒷손이 앞손에서 무기 방향으로 몇 칸에 있나 (검사 도구가 쓴다)
-export const GRIP2 = { two: G2, thrust: GT };
 // 무기 → 계열 (1-7에서 나머지를 채운다)
 export const FAM_OF = { sword: "one", dual: "quick", gauntlet: "quick", greatsword: "two", hammer: "two", scythe: "two", spear: "thrust", bow: "bow", crossbow: "bow", staff: "staff" };

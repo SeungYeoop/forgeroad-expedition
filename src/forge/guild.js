@@ -13,7 +13,6 @@ export const RANK_SLOTS = [2, 2, 3, 4, 4, 5, 6];
 export const RANK_OPEN = ["", "회수 의뢰, 조사 의뢰", "던전 입장, 먼 구역 의뢰", "현상수배, 무법자 수배, 별칭", "긴급 의뢰", "지명 의뢰", "가장 높은 명패"];
 export const PLATE = ["나무", "구리", "쇠", "강철", "은", "금", "흑철"];
 export const PLATE_COL = [0x9a6c44, 0xc87a48, 0x8a8880, 0xa8b4c0, 0xe0e4ec, 0xf0c850, 0x4a4454];
-export const KIND_KO = { deliver: "납품", hunt: "토벌", retrieve: "회수", survey: "조사", bounty: "현상수배", outlaw: "수배", urgent: "긴급", named: "지명" };
 export const BOARD_N = 10;
 
 // ── 의뢰인 · 사연 틀 ── {m} 몬스터 · {z} 구역 · {l} 전리품 · {n} 수 · {w} 사람/물건 이름

@@ -3,7 +3,7 @@
 //   구조: 큰 배(뒤) — 검붉은 바탕에 뼈빛 해골 무늬 · 털 · 실젖
 //         머리가슴(앞) — 반들한 등딱지 · 눈 여덟(앞 둘이 큼, 붉은빛) · 독니 둘(엄니처럼 굽음) · 더듬이다리 둘
 //         다리 여덟: 몸에서 위로 솟았다가(무릎) 아래로 꺾여 땅을 짚음 — 마디마다 띠 · 가시털
-import { sculpt, mat, ellR, capF, polyF, U, ik } from "./px3.js";
+import { sculpt, mat, ellR, capF, polyF, U } from "./px3.js";
 import { flash } from "./pgm2.js";
 
 const SHELL = mat([0x060406, 0x120a0e, 0x1e1018, 0x2c1622, 0x3c1e2e, 0x52283c, 0x7a4058], { tex: "metal", amp: 0.5, spec: 0.8 });

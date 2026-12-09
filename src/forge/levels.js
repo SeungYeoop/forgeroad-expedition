@@ -71,8 +71,6 @@ const rle = (r) => {
   for (const m of r.matchAll(/(\d+)(.)/g)) out += m[2].repeat(Number(m[1]));
   return (out + ".".repeat(32)).slice(0, 32);
 };
-export const _ART = ART;
-export const _rle = rle;
 
 // ── 지역 테마 전용 맵 조각 (사각형 배치) ─────────────
 // B: 바위 덩어리(x, 윗줄, 폭, 높이) · T: 아래가 좁아지는 섬 · P: 발판 · C: 부서지는 발판
@@ -134,7 +132,6 @@ const R = {
     r: [["P", 1, 46, 3], ["B", 4, 42, 3, 8], ["B", 10, 38, 3, 12], ["B", 16, 34, 3, 16], ["B", 22, 30, 3, 20], ["B", 28, 26, 3, 24], ["P", 23, 22, 4], ["T", 13, 18, 8, 3], ["T", 3, 14, 7, 3]],
     sp: [[5, 42], [11, 38], [17, 34], [23, 30], [29, 26], [16, 18], [6, 14]] },
 };
-export const _R = R;
 // 테마별 조각 목록 (전용 + 공통)
 const POOL = {
   plains: { village: 5, embers: 5, ascent: 2, ascent_m: 2, gardens: 2, gardens_m: 2, bastion: 1 },
@@ -146,7 +143,6 @@ const POOL = {
   kingdom: { colonnade: 5, bastion: 2, ascent: 2, ascent_m: 2, skyA: 3 },
   abyss: { spires: 5, cavern: 3, cavern_m: 2, bastion: 2 },
 };
-const GENTLE = ["meadow", "gardens", "gardens_m", "ascent", "ascent_m", "bastion", "overhangRun"];
 const ALL = { ascent: 4, ascent_m: 4, cavern: 3, cavern_m: 3, cliffs: 3, cliffs_m: 2, gardens: 4, gardens_m: 4, bastion: 3, bastion_m: 3, islandHop: 2, bridge: 1, canyon: 1, skyA: 3 };
 const HAZ = [["spikes", "spikes"], ["poison", "poison"], ["voidPool", "voidpool"], ["quicksand", "quicksand"], ["ice", "ice"], ["fireJet", "firetrap"], ["arcaneRune", "runes"]];
 

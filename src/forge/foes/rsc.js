@@ -2,7 +2,7 @@
 //   시간은 예고 / 판정 / 빈틈(초). ★ = 종 고유 기술
 import { register } from "./core.js";
 import * as X from "./px_sc.js";
-import { DT, POIS, STUN, CHILL, dirTo, groundY, used } from "./bkit.js";
+import { DT, POIS, STUN, CHILL, dirTo, groundY } from "./bkit.js";
 import { duel, allies } from "./roles.js";
 
 const SPORE = 0xb8f0d8, PINK = 0xf0a0e0, CAPC = 0x9a5a8a, STEMC = 0xd8ccb0;

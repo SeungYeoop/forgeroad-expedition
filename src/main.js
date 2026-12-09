@@ -1,4 +1,3 @@
-import { titleScene } from "./forge/title-scene.js";
 import Phaser from "phaser";
 import "./style.css";
 import * as FG from "./forge/glue.js";
@@ -11,7 +10,7 @@ import { TOUCH, initTouch } from "./forge/touch.js";
 import { FRBG, FRDECOR } from "./forge/bg.js";
 import * as PAINT from "./forge/bgpaint.js";
 import * as BGN from "./forge/bgnew.js";
-import { FR_REGIONS, FR_MONSTERS, FR_ELITES, FR_BOSSES, FR_ENDLESS, ENDLESS_START, ENDLESS_LEN } from "./forge/world.js";
+import { FR_MONSTERS, FR_ELITES, FR_BOSSES, FR_ENDLESS, ENDLESS_START, ENDLESS_LEN } from "./forge/world.js";
 import { FR_WORLD, SKY_EDGE } from "./forge/zones.js";
 import { installFinePhysics } from "./forge/finephys.js";
 
@@ -48,9 +47,7 @@ const zt = Phaser,
     orange: "#9a4606",
   },
   // 게임 화면 위에 바로 뜨는 글자(테두리 있음)는 밝은 원래 색을 쓴다
-  qLight = { "#2a1709": "#f2e6c4", "#5c3d22": "#a89d82", "#8a4c00": "#ffd84a", "#981c10": "#ff5a4a", "#1d6418": "#7be36a", "#183f88": "#6ab8ff", "#621a92": "#c58aff", "#9a4606": "#ffa040" },
-  Ei = { common: "#d8d0c0", uncommon: "#7be36a", rare: "#6ab8ff", epic: "#c58aff", legendary: "#ffa040" },
-  Ps = { common: "일반", uncommon: "고급", rare: "희귀", epic: "영웅", legendary: "전설" };
+  qLight = { "#2a1709": "#f2e6c4", "#5c3d22": "#a89d82", "#8a4c00": "#ffd84a", "#981c10": "#ff5a4a", "#1d6418": "#7be36a", "#183f88": "#6ab8ff", "#621a92": "#c58aff", "#9a4606": "#ffa040" };
 class ht {
   constructor(S, T) {
     Z(this, "w");
@@ -191,12 +188,7 @@ class ht {
         }
       }
   }
-  dither(S, T, C, E, R, h = 0.5, m = 1) {
-    let t = m;
-    for (let a = 0; a < E; a++)
-      for (let v = 0; v < C; v++)
-        ((t = (t * 1103515245 + 12345) & 2147483647), t / 2147483647 < h && this.px(S + v, T + a, R));
-  }
+
   flipX() {
     const S = new ht(this.w, this.h);
     for (let T = 0; T < this.h; T++)
@@ -517,18 +509,6 @@ const le = [
     },
   ],
   He = Object.fromEntries(le.map((A) => [A.id, A])),
-  pe = {
-    idle: [0, 1, 2, 3],
-    run: [4, 5, 6, 7, 8, 9],
-    jump: [10],
-    fall: [11],
-    dash: [12],
-    hurt: [16],
-    death: [17, 18, 19, 20],
-    cast: [21, 22],
-    interact: [23],
-  },
-  nn = 24,
   As = [
     { dy: 0, lean: 0, bl: [-1, 0], fl: [1, 0], arm: "down", barm: "down", cape: 0 },
     { dy: 0, lean: 0, bl: [-1, 0], fl: [1, 0], arm: "down", barm: "down", cape: 1 },
@@ -554,28 +534,7 @@ const le = [
     { dy: 0, lean: 0, bl: [-2, 0], fl: [2, 0], arm: "cast", barm: "up", cape: 2 },
     { dy: -1, lean: 1, bl: [-2, 0], fl: [3, 0], arm: "cast", barm: "up", cape: 3 },
     { dy: 0, lean: 1, bl: [-1, 0], fl: [1, 0], arm: "reach", barm: "down", cape: 1 },
-  ],
-  ns = As.map((A) => rn(A));
-function rn(A) {
-  const S = 18 + A.lean,
-    T = 18 + A.dy;
-  switch (A.arm) {
-    case "down":
-      return { x: S + 1, y: T + 6 };
-    case "low":
-      return { x: S + 3, y: T + 5 };
-    case "fwd":
-      return { x: S + 6, y: T + 1 };
-    case "up":
-      return { x: S + 1, y: T - 7 };
-    case "back":
-      return { x: S - 7, y: T + 3 };
-    case "cast":
-      return { x: S + 5, y: T - 4 };
-    case "reach":
-      return { x: S + 5, y: T + 3 };
-  }
-}
+  ];
 const wi = 1578e4,
   rs = 13146224,
   xi = 5913122,
@@ -4543,10 +4502,6 @@ const Se = [
   ],
   ve = Object.fromEntries(Se.map((A) => [A.id, A])),
   li = { power: 0.13, cooldown: 0.04, radius: 0.06, duration: 0.08 },
-  hs = (A, S) => {
-    const C = Math.max(120, A * 0.45) * Math.pow(1.5, S - 1);
-    return C < 1e3 ? Math.round(C / 10) * 10 : Math.round(C / 50) * 50;
-  },
   Qi = [
     {
       id: "pyro",
@@ -6769,9 +6724,6 @@ function Ge(A, S) {
     T >>> 0
   );
 }
-function wn(A, S, T) {
-  return Ge(Ge(A, S), T);
-}
 class Ze {
   constructor(S) {
     Z(this, "s");
@@ -6804,16 +6756,9 @@ class Ze {
     for (const R of S) if (((E -= Math.max(0, T(R))), E <= 0)) return R;
     return S[S.length - 1];
   }
-  shuffle(S) {
-    for (let T = S.length - 1; T > 0; T--) {
-      const C = Math.floor(this.next() * (T + 1));
-      [S[T], S[C]] = [S[C], S[T]];
-    }
-    return S;
-  }
+
 }
-const Mn = [0, 2, 3, 5, 7, 8, 10],
-  Ht = FR_WORLD,
+const Ht = FR_WORLD,
   Ii = FR_ENDLESS,
   si = ENDLESS_START,
   Pi = ENDLESS_LEN,
@@ -6888,7 +6833,7 @@ function bs(A) {
   return Ht.length - 1;
 }
 function je(A) {
-  return A < Ht.length ? Ht[Math.max(0, A)] : FG.zoned ? Ht[Ht.length - 1] : Ds(A - Ht.length);
+  return A < Ht.length ? Ht[Math.max(0, A)] : Ht[Ht.length - 1];
 }
 const Bs = (A) => A.theme ?? A.id,
   us = (A) => Object.values(A).reduce((S, T) => S + T, 0),
@@ -7174,25 +7119,13 @@ class Rn {
       this.data.activeRun.id !== S.id ||
       ((this.data.activeRun = { ...S, bossIds: [...S.bossIds] }), this.touch());
   }
-  claimMilestone(S, T, C, E = [], R) {
-    if (this.data.claimed.includes(T)) return !1;
-    this.data.claimed.push(T);
-    for (const h of E) this.data.unlocks.includes(h) || this.data.unlocks.push(h);
-    return (
-      R && !this.data.titles.includes(R) && (this.data.titles.push(R), (this.data.activeTitle = R)),
-      (S.milestoneGold += C),
-      (S.msDists = [...(S.msDists ?? []), T]),
-      (this.data.activeRun = { ...S, bossIds: [...S.bossIds] }),
-      this.write(),
-      !0
-    );
-  }
+
   settle(S, T = !1) {
     if (this.data.lastSettledRun === S.id) return this.data.pendingResult;
     const C = this.data,
       // 포지로드: 살아서 귀환해야 골드를 가져온다. 쓰러지면 이번 탐험의 골드·거리 보상 모두 잃음
       E = T ? Math.floor(S.gold + S.milestoneGold) : 0,
-      R = !FG.zoned && S.distance > S.prevBest;
+      R = !1;
     T || (C.claimed = C.claimed.filter((d) => !(S.msDists ?? []).includes(d)));
     ((C.gold += E),
       (C.totalGold += E),
@@ -7882,389 +7815,8 @@ function Ai(A, S) {
   for (const E of [0, 1, 2]) lt(A, `${T}_${E}`, On(S, E));
   return T;
 }
-class Dn {
-  constructor() {
-    Z(this, "ctx", null);
-    Z(this, "master");
-    Z(this, "sfxGain");
-    Z(this, "musicGain");
-    Z(this, "noiseBuf");
-    Z(this, "last", {});
-    Z(this, "sfxVol", 0.7);
-    Z(this, "musicVol", 0.5);
-    Z(this, "track", null);
-    Z(this, "fading", []);
-    Z(this, "timer", null);
-    Z(this, "currentKey", "");
-  }
-  init() {
-    if (!this.ctx)
-      try {
-        const S = window.AudioContext || window.webkitAudioContext;
-        ((this.ctx = new S()),
-          (this.master = this.ctx.createGain()),
-          (this.master.gain.value = 0.9),
-          this.master.connect(this.ctx.destination));
-        const T = this.ctx.createDynamicsCompressor();
-        ((T.threshold.value = -14),
-          (T.ratio.value = 4),
-          T.connect(this.master),
-          (this.sfxGain = this.ctx.createGain()),
-          (this.sfxGain.gain.value = this.sfxVol),
-          this.sfxGain.connect(T),
-          (this.musicGain = this.ctx.createGain()),
-          (this.musicGain.gain.value = this.musicVol * 0.45),
-          this.musicGain.connect(T));
-        const C = this.ctx.sampleRate * 1;
-        this.noiseBuf = this.ctx.createBuffer(1, C, this.ctx.sampleRate);
-        const E = this.noiseBuf.getChannelData(0);
-        for (let R = 0; R < C; R++) E[R] = Math.random() * 2 - 1;
-        this.timer = window.setInterval(() => this.schedule(), 25);
-      } catch {
-        this.ctx = null;
-      }
-  }
-  resume() {
-    (this.init(), this.ctx && this.ctx.state === "suspended" && this.ctx.resume());
-  }
-  setVolumes(S, T) {
-    ((this.musicVol = S),
-      (this.sfxVol = T),
-      this.ctx &&
-        (this.sfxGain.gain.setTargetAtTime(T, this.ctx.currentTime, 0.05),
-        this.musicGain.gain.setTargetAtTime(S * 0.45, this.ctx.currentTime, 0.05)));
-  }
-  osc(S, T, C, E, R, h = 0, m) {
-    const t = this.ctx,
-      a = t.currentTime + h,
-      v = t.createOscillator(),
-      o = t.createGain();
-    ((v.type = S),
-      v.frequency.setValueAtTime(T, a),
-      v.frequency.exponentialRampToValueAtTime(Math.max(20, C), a + E),
-      o.gain.setValueAtTime(1e-4, a),
-      o.gain.exponentialRampToValueAtTime(R, a + 0.006),
-      o.gain.exponentialRampToValueAtTime(1e-4, a + E),
-      v.connect(o),
-      o.connect(m ?? this.sfxGain),
-      v.start(a),
-      v.stop(a + E + 0.02));
-  }
-  noise(S, T, C, E, R = 1, h = 0, m = "bandpass") {
-    const t = this.ctx,
-      a = t.currentTime + h,
-      v = t.createBufferSource();
-    v.buffer = this.noiseBuf;
-    const o = t.createBiquadFilter();
-    ((o.type = m),
-      (o.Q.value = R),
-      o.frequency.setValueAtTime(C, a),
-      o.frequency.exponentialRampToValueAtTime(Math.max(30, E), a + S));
-    const n = t.createGain();
-    (n.gain.setValueAtTime(1e-4, a),
-      n.gain.exponentialRampToValueAtTime(T, a + 0.005),
-      n.gain.exponentialRampToValueAtTime(1e-4, a + S),
-      v.connect(o),
-      o.connect(n),
-      n.connect(this.sfxGain),
-      v.start(a, Math.random() * 0.5),
-      v.stop(a + S + 0.02));
-  }
-  play(S, T = 1) {
-    if (!this.ctx || this.sfxVol <= 0) return;
-    const C = this.ctx.currentTime,
-      E = S === "coin" ? 0.035 : S === "hit" ? 0.03 : 0.025;
-    if (this.last[S] && C - this.last[S] < E) return;
-    this.last[S] = C;
-    const R = Math.min(1.5, T),
-      h = 0.94 + Math.random() * 0.12;
-    switch (S) {
-      case "swing":
-        this.noise(0.09, 0.16 * R, 2400 * h, 900, 1.2);
-        break;
-      case "swingHeavy":
-        (this.noise(0.18, 0.22 * R, 1200 * h, 300, 1), this.osc("sine", 120, 60, 0.15, 0.08));
-        break;
-      case "punch":
-        (this.noise(0.05, 0.2, 1500 * h, 500, 1), this.osc("square", 180 * h, 90, 0.05, 0.06));
-        break;
-      case "hit":
-        (this.noise(0.07, 0.28 * R, 1800 * h, 400, 0.8), this.osc("square", 220 * h, 80, 0.07, 0.07 * R));
-        break;
-      case "crit":
-        (this.noise(0.1, 0.32, 3e3, 500, 0.7),
-          this.osc("square", 520, 180, 0.12, 0.1),
-          this.osc("sine", 1040, 800, 0.08, 0.06, 0.02));
-        break;
-      case "block":
-        (this.osc("square", 900 * h, 700, 0.06, 0.08), this.osc("triangle", 1400, 1200, 0.1, 0.06));
-        break;
-      case "thud":
-        (this.osc("sine", 110 * h, 40, 0.2, 0.25 * R), this.noise(0.15, 0.15 * R, 400, 100, 0.8, 0, "lowpass"));
-        break;
-      case "playerHurt":
-        (this.osc("square", 300, 90, 0.18, 0.12), this.noise(0.12, 0.2, 900, 200, 0.7));
-        break;
-      case "jump":
-        this.osc("square", 260 * h, 520, 0.08, 0.05);
-        break;
-      case "land":
-        this.noise(0.05, 0.08, 600, 200, 0.8, 0, "lowpass");
-        break;
-      case "dash":
-        this.noise(0.14, 0.18, 800, 3e3, 1.2);
-        break;
-      case "coin":
-        (this.osc("square", 1320 * h, 1320, 0.05, 0.05), this.osc("square", 1760 * h, 1760, 0.08, 0.05, 0.045));
-        break;
-      case "coinBig":
-        [0, 0.06, 0.12].forEach((m, t) =>
-          this.osc("square", [1046, 1318, 1568][t], [1046, 1318, 1568][t], 0.09, 0.06, m),
-        );
-        break;
-      case "enemyDie":
-        (this.noise(0.25, 0.2, 1200, 200, 0.6), this.osc("square", 400 * h, 60, 0.22, 0.06));
-        break;
-      case "bossRoar":
-        (this.osc("sawtooth", 90, 45, 1.1, 0.2),
-          this.osc("sawtooth", 135, 60, 1, 0.12),
-          this.noise(1, 0.18, 500, 120, 0.5, 0, "lowpass"));
-        break;
-      case "warn":
-        (this.osc("square", 880, 880, 0.08, 0.06), this.osc("square", 660, 660, 0.08, 0.06, 0.1));
-        break;
-      case "explosion":
-        (this.noise(0.45, 0.35 * R, 900, 60, 0.5, 0, "lowpass"), this.osc("sine", 90, 30, 0.35, 0.25 * R));
-        break;
-      case "shoot":
-        (this.osc("square", 700 * h, 300, 0.07, 0.05), this.noise(0.05, 0.08, 2e3, 1e3, 1));
-        break;
-      case "bow":
-        (this.osc("triangle", 300 * h, 900, 0.06, 0.08), this.noise(0.08, 0.1, 3e3, 1500, 2));
-        break;
-      case "magic":
-        (this.osc("sine", 600 * h, 1200, 0.15, 0.08), this.osc("triangle", 900 * h, 1800, 0.12, 0.05, 0.03));
-        break;
-      case "ice":
-        (this.osc("sine", 1800 * h, 2400, 0.2, 0.06), this.noise(0.3, 0.12, 5e3, 2e3, 2));
-        break;
-      case "lightning":
-        (this.noise(0.25, 0.3, 4e3, 600, 0.6), this.osc("sawtooth", 140, 60, 0.2, 0.08));
-        break;
-      case "heal":
-        [0, 0.07, 0.14, 0.21].forEach((m, t) =>
-          this.osc("sine", [523, 659, 784, 1046][t], [523, 659, 784, 1046][t] * 1.01, 0.2, 0.06, m),
-        );
-        break;
-      case "buff":
-        [0, 0.08].forEach((m, t) => this.osc("square", [440, 660][t], [440, 660][t], 0.12, 0.05, m));
-        break;
-      case "click":
-        this.osc("square", 900, 900, 0.03, 0.04);
-        break;
-      case "open":
-        this.osc("triangle", 400, 800, 0.08, 0.06);
-        break;
-      case "close":
-        this.osc("triangle", 700, 350, 0.08, 0.05);
-        break;
-      case "buy":
-        [0, 0.05, 0.1].forEach((m, t) => this.osc("square", [784, 988, 1318][t], [784, 988, 1318][t], 0.08, 0.06, m));
-        break;
-      case "error":
-        this.osc("square", 180, 150, 0.15, 0.07);
-        break;
-      case "levelup":
-        [0, 0.08, 0.16, 0.24].forEach((m, t) =>
-          this.osc("square", [523, 659, 784, 1046][t], [523, 659, 784, 1046][t], 0.12, 0.06, m),
-        );
-        break;
-      case "record":
-        [0, 0.1, 0.2, 0.3, 0.45].forEach((m, t) =>
-          this.osc(
-            "square",
-            [523, 659, 784, 1046, 1318][t],
-            [523, 659, 784, 1046, 1318][t],
-            t === 4 ? 0.4 : 0.12,
-            0.07,
-            m,
-          ),
-        );
-        break;
-      case "chest":
-        (this.osc("triangle", 300, 600, 0.1, 0.08),
-          [0.1, 0.18].forEach((m, t) => this.osc("square", [880, 1320][t], [880, 1320][t], 0.1, 0.05, m)));
-        break;
-      case "death":
-        (this.osc("square", 440, 110, 0.9, 0.1), this.osc("triangle", 330, 80, 1, 0.1, 0.1));
-        break;
-      case "portal":
-        (this.osc("sine", 200, 800, 0.5, 0.08), this.osc("sine", 300, 1200, 0.5, 0.05, 0.05));
-        break;
-    }
-  }
-  playMusic(S, T) {
-    if (!this.ctx || this.currentKey === S) return;
-    this.currentKey = S;
-    const C = this.ctx;
-    if (this.track) {
-      const R = this.track.gain;
-      (R.gain.setTargetAtTime(1e-4, C.currentTime, 0.4),
-        this.fading.push(R),
-        setTimeout(() => {
-          try {
-            R.disconnect();
-          } catch {}
-          this.fading = this.fading.filter((h) => h !== R);
-        }, 2500));
-    }
-    const E = C.createGain();
-    ((E.gain.value = 1e-4),
-      E.connect(this.musicGain),
-      E.gain.setTargetAtTime(1, C.currentTime + 0.2, 0.5),
-      (this.track = { spec: T, gain: E, step: 0, nextTime: C.currentTime + 0.3, pattern: bn(T) }));
-  }
-  stopMusic() {
-    !this.ctx ||
-      !this.track ||
-      (this.track.gain.gain.setTargetAtTime(1e-4, this.ctx.currentTime, 0.3),
-      (this.track = null),
-      (this.currentKey = ""));
-  }
-  schedule() {
-    if (!this.ctx || !this.track || this.ctx.state !== "running") return;
-    const S = this.ctx,
-      T = this.track,
-      C = 60 / T.spec.tempo / 4;
-    for (; T.nextTime < S.currentTime + 0.12;)
-      (this.playStep(T, T.step, T.nextTime, C), (T.step = (T.step + 1) % T.pattern.length), (T.nextTime += C));
-  }
-  note(S, T, C, E, R, h, m = 0) {
-    const t = this.ctx,
-      a = t.createOscillator(),
-      v = t.createGain();
-    a.type = T;
-    const o = 440 * Math.pow(2, (C - 69) / 12);
-    (a.frequency.setValueAtTime(o, E),
-      m && a.frequency.exponentialRampToValueAtTime(o * Math.pow(2, m / 12), E + R),
-      v.gain.setValueAtTime(1e-4, E),
-      v.gain.exponentialRampToValueAtTime(h, E + 0.01),
-      v.gain.exponentialRampToValueAtTime(1e-4, E + R),
-      a.connect(v),
-      v.connect(S),
-      a.start(E),
-      a.stop(E + R + 0.05));
-  }
-  drum(S, T, C) {
-    const E = this.ctx;
-    if (T === "k") {
-      const R = E.createOscillator(),
-        h = E.createGain();
-      (R.frequency.setValueAtTime(130, C),
-        R.frequency.exponentialRampToValueAtTime(40, C + 0.12),
-        h.gain.setValueAtTime(0.5, C),
-        h.gain.exponentialRampToValueAtTime(1e-4, C + 0.15),
-        R.connect(h),
-        h.connect(S),
-        R.start(C),
-        R.stop(C + 0.2));
-    } else {
-      const R = E.createBufferSource();
-      R.buffer = this.noiseBuf;
-      const h = E.createBiquadFilter();
-      ((h.type = T === "h" ? "highpass" : "bandpass"), (h.frequency.value = T === "h" ? 7e3 : 1800));
-      const m = E.createGain(),
-        t = T === "h" ? 0.04 : 0.12;
-      (m.gain.setValueAtTime(T === "h" ? 0.12 : 0.22, C),
-        m.gain.exponentialRampToValueAtTime(1e-4, C + t),
-        R.connect(h),
-        h.connect(m),
-        m.connect(S),
-        R.start(C, Math.random() * 0.5),
-        R.stop(C + t + 0.02));
-    }
-  }
-  playStep(S, T, C, E) {
-    const R = S.pattern[T],
-      h = S.gain;
-    if (
-      (R.bass !== null && this.note(h, "triangle", R.bass, C, E * 1.8, 0.32),
-      R.lead !== null &&
-        this.note(
-          h,
-          S.spec.wave,
-          R.lead,
-          C,
-          E * R.leadLen,
-          S.spec.wave === "sawtooth" ? 0.05 : S.spec.wave === "square" ? 0.055 : 0.11,
-        ),
-      R.arp !== null && this.note(h, "square", R.arp, C, E * 0.8, 0.025),
-      R.pad !== null)
-    )
-      for (const m of R.pad) this.note(h, "sine", m, C, E * 15, 0.035);
-    for (const m of R.drums) this.drum(h, m, C);
-  }
-}
-function bn(A) {
-  const S = new Ze(Ge(A.root * 31 + A.mood * 7 + (A.boss ? 999 : 0) + (A.hub ? 555 : 0), A.tempo + (A.seed ?? 0))),
-    T = A.scale,
-    C = (v, o = 0) => {
-      const n = T.length,
-        i = Math.floor(v / n),
-        e = ((v % n) + n) % n;
-      return A.root + T[e] + 12 * (i + o);
-    },
-    E = [
-      [0, 5, 3, 4],
-      [0, 3, 4, 0],
-      [0, 5, 1, 4],
-      [0, 2, 5, 4],
-      [0, 6, 5, 4],
-      [0, 3, 0, 4],
-    ],
-    R = S.pick(E).map((v) => Math.min(v, T.length - 1)),
-    h = [];
-  let m = S.int(2, 5);
-  for (let v = 0; v < 32; v++) {
-    const o = A.hub ? 0.55 : A.boss ? 0.25 : 0.4;
-    if (v % 2 === 1 && S.chance(0.6)) {
-      h.push(null);
-      continue;
-    }
-    if (S.chance(o)) {
-      h.push(null);
-      continue;
-    }
-    ((m += S.pick([-2, -1, -1, 0, 1, 1, 2, 3, -3])), (m = Math.max(-1, Math.min(9, m))), h.push(m));
-  }
-  const t = [],
-    a = A.hub ? 0 : A.boss ? 3 : A.mood === 2 || A.mood === 6 ? 1 : A.tempo > 105 ? 2 : 1;
-  for (let v = 0; v < 8; v++) {
-    const o = R[v % 4];
-    for (let n = 0; n < 16; n++) {
-      const i = v * 16 + n,
-        e = { bass: null, lead: null, leadLen: 1.6, arp: null, pad: null, drums: [] };
-      if (
-        ((A.boss ? [0, 2, 4, 6, 8, 10, 12, 14] : A.hub ? [0, 8] : [0, 6, 8, 12]).includes(n) &&
-          (e.bass = C(o, -2) + (n === 12 && !A.hub && S.chance(0.3) ? 7 : 0)),
-        n === 0 && (e.pad = [C(o, 0), C(o + 2, 0), C(o + 4, 0)]),
-        !A.hub && A.mood !== 2 && n % 2 === 0 && (e.arp = C(o + [0, 2, 4, 2, 7, 4, 2, 4][(n / 2) % 8], 1)),
-        A.hub && n % 4 === 2 && (e.arp = C(o + [0, 2, 4, 2][(n / 4) | 0], 1)),
-        v >= 2)
-      ) {
-        const l = h[(i - 32) % 32];
-        l != null && (e.lead = C(l + (v >= 6 ? 2 : 0) + (v % 2 === 1 && n >= 12 ? -1 : 0), 1));
-      }
-      (a >= 1 && ((n === 0 || (a >= 2 && n === 8)) && e.drums.push("k"), n % 4 === 2 && e.drums.push("h")),
-        a >= 2 && (n === 4 || n === 12) && e.drums.push("s"),
-        a >= 3 && (n % 2 === 0 && e.drums.push("h"), (n === 6 || n === 10) && e.drums.push("k")),
-        t.push(e));
-    }
-  }
-  return t;
-}
 // 소리: 새 합성 엔진 (주소에 ?audio=old 를 붙이면 옛 소리로 비교)
-const j = typeof location !== "undefined" && /[?&]audio=old/.test(location.search) ? new Dn() : new AudioEngine();
+const j = new AudioEngine();
 typeof window !== "undefined" && (window.__audio = j);
 // 글꼴 높이 기억 (2026-11-29): Phaser가 글자마다 캔버스 픽셀을 읽어 높이를 재서(getImageData) 글자가 많은 화면이 몇 초씩 멈췄다
 const CT_METRICS = {};
@@ -8654,14 +8206,7 @@ function _i(A, S, T) {
   const C = A * Math.pow(S, T);
   return C < 100 ? Math.round(C / 5) * 5 : C < 1e3 ? Math.round(C / 10) * 10 : Math.round(C / 50) * 50;
 }
-const Gi = 10,
-  Ni = 15,
-  ps = 10,
-  ms = 15,
-  gs = 5,
-  xs = 8,
-  In = [0, 0, 500, 2200],
-  ze = 0,
+const ze = 0,
   fe = 1,
   _e = 2,
   Ti = 3,
@@ -8782,9 +8327,7 @@ class Xn {
   trim(S, T = 12) {
     for (const C of this.cache.keys()) Math.abs(C - S) > T && this.cache.delete(C);
   }
-  cacheSize() {
-    return this.cache.size;
-  }
+
   generate(S, T, C) {
     const E = new Ze(Ge(this.seed, S)),
       R = Nn(S),
@@ -9081,22 +8624,7 @@ class Xn {
       flat,
     };
   }
-  fillPatterns(S, T, C, E) {
-    const R = S.rng,
-      m = C < 120,
-      h = [...Object.entries(T.patterns), ["islands", m ? 1 : 4], ["terrace", 3], ["overhang", 3], ["mesa", m ? 1 : 2], ["slopehill", 6], ["ramps", 4], ["skyclimb", m ? 1 : 3]];
-    let t = 0;
-    for (; S.room > 0 && t++ < 40;) {
-      if (S.room < 5) {
-        S.flat(S.room);
-        break;
-      }
-      const [a] = R.weighted(h, ([v, o]) =>
-        m && ["gap", "platforms", "crumble", "floating", "voidpool"].includes(v) ? o * 0.3 : o,
-      );
-      this.pattern(a, S, T, C, E);
-    }
-  }
+
   maxGap(S) {
     return S < 300 ? 2 : S < 1500 ? 3 : 4;
   }
@@ -9783,10 +9311,7 @@ class zn {
   solidAtPx(S, T) {
     return this.solid(this.gtx(S), Math.floor(T / gt));
   }
-  surfaceBelow(S, T) {
-    for (let C = Math.max(0, T); C < Ft; C++) if (this.standable(S, C)) return C;
-    return -1;
-  }
+
   groundRowAt(S) {
     const T = Math.floor(S / vt),
       E = this.gen.get(T).ground[S - T * vt];
@@ -10450,17 +9975,6 @@ function is(A, S, T) {
     E = S.weapons[T] ?? 0;
   let R = (A.atk + C.flat * (1 + 0.15 * E)) * (1 + C.upgrade.dmgPerLevel * E);
   return (C.kind === "magic" && (R *= 1 + 0.5 * (A.skillPower - 1)), R * A.dmgMult);
-}
-function Wi(A, S, T) {
-  const C = ae[T],
-    E = Li(T, S.weapons[T] ?? 0),
-    R = A.attackSpeed * (1 + E.attackSpeed);
-  let h = 0,
-    m = 0;
-  for (const v of C.combo) ((h += v.power), (m += v.interval / R));
-  const t = Math.min(de.critCap, A.critChance + C.critBonus + E.critChance),
-    a = A.critDamage + E.critDamage;
-  return (h / m) * is(A, S, T) * (1 + t * (a - 1));
 }
 function Fi(A, S, T) {
   const C = Math.max(1, S) - 1;
@@ -13742,15 +13256,6 @@ function Zi(A, S) {
   const T = De.find((C) => C.id === A);
   return _i(T.costBase, T.costGrowth, S);
 }
-const Ie = () => it.hasUnlock("adv_upgrade"),
-  $e = (A) => {
-    if (!A) return "";
-    const S = oi.find((T) => {
-      var C;
-      return (C = T.unlocks) == null ? void 0 : C.includes(A);
-    });
-    return S ? `${yt(S.dist)}m 최초 도달 시 해금` : "해금 필요";
-  };
 class Ne {
   constructor(S, T, C) {
     Z(this, "objs", []);
@@ -13849,981 +13354,6 @@ class Ne {
   }
   wrap(S, T) {
     return { wordWrap: { width: T, useAdvancedWrap: !0 } };
-  }
-}
-class ar extends Ne {
-  constructor(S, T) {
-    (super(S, "대장간", T),
-      (this.sel = Math.max(
-        0,
-        ce.findIndex((C) => C.id === it.data.equip.weapons[0]),
-      )),
-      this.render());
-  }
-  count() {
-    return ce.length;
-  }
-  primary() {
-    const S = ce[this.sel];
-    S.id in it.data.weapons ? this.upgrade(S.id) : this.buy(S.id);
-  }
-  secondary() {
-    const S = ce[this.sel];
-    S.id in it.data.weapons && it.data.equip.weapons[0] !== S.id && this.equip(S.id, 0);
-  }
-  buy(S) {
-    const T = ae[S];
-    if (!(!it.hasUnlock(T.unlock) || S in it.data.weapons)) {
-      if (!it.spend(T.price)) {
-        j.play("error");
-        return;
-      }
-      ((it.data.weapons[S] = 0), it.write(), j.play("buy"), this.render());
-    }
-  }
-  upgrade(S) {
-    const T = it.data.weapons[S] ?? 0,
-      C = Ie() ? Ni : Gi;
-    if (!(T >= C)) {
-      if (!it.spend($i(S, T))) {
-        j.play("error");
-        return;
-      }
-      ((it.data.weapons[S] = T + 1), it.write(), j.play("levelup"), this.render());
-    }
-  }
-  equip(S, T) {
-    const C = it.data.equip.weapons;
-    (T === 1 && C[0] === S && (C[0] = C[1] ?? "sword"),
-      T === 0 && C[1] === S && (C[1] = C[0]),
-      (C[T] = S),
-      C[0] === C[1] && (C[1] = null),
-      it.write(),
-      j.play("buy"),
-      this.render());
-  }
-  build() {
-    var g;
-    const S = it.data;
-    ce.forEach((y, x) => {
-      const w = y.id in S.weapons,
-        M = !w && !it.hasUnlock(y.unlock),
-        P = S.equip.weapons.includes(y.id),
-        L = M
-          ? $e(y.unlock)
-          : w
-            ? `강화 +${S.weapons[y.id]}${P ? (S.equip.weapons[0] === y.id ? " · 주무기" : " · 보조") : ""}`
-            : `${yt(y.price)} 골드`;
-      this.listItem(
-        x,
-        Wt + 30 + x * 27,
-        `w_${y.id}`,
-        y.name,
-        L,
-        Ei[y.rarity],
-        w ? q.textDim : M ? q.red : q.gold,
-        M ? "locked" : P ? "equipped" : w ? "owned" : "buy",
-        () => {},
-      );
-    });
-    const T = ce[this.sel],
-      C = Ot + 216,
-      E = Wt + 30,
-      R = ne - 226;
-    this.box(C, E, R, Qt - 40);
-    const h = S.weapons[T.id] ?? 0,
-      m = T.id in S.weapons,
-      t = this.img(C + 30, E + 26, `w_${T.id}`);
-    (bi(t, 44),
-      t.setRotation(-0.6),
-      this.t(C + 60, E + 6, T.name, "big", Ei[T.rarity]),
-      this.t(
-        C + 60,
-        E + 24,
-        `${Ps[T.rarity]} · ${T.kind === "melee" ? "근접" : T.kind === "ranged" ? "원거리" : "마법"}${m ? ` · 강화 +${h}` : ""}`,
-        "tiny",
-        q.textDim,
-      ),
-      this.t(C + 8, E + 52, T.desc, "small", q.text, this.wrap(T.desc, R - 16)));
-    const a = xe(S),
-      v = { ...S, weapons: { ...S.weapons, [T.id]: h } },
-      o = Wi(a, v, T.id),
-      n = S.equip.weapons[0],
-      i = Wi(a, S, n),
-      e = o - i,
-      r = is(a, v, T.id),
-      l = Li(T.id, h);
-    let s = E + 80;
-    const u = (y, x, w = q.text) => {
-      (this.t(C + 10, s, y, "small", q.textDim), this.t(C + 110, s, x, "small", w), (s += 13));
-    };
-    (u(
-      "예상 DPS",
-      `${o.toFixed(1)}${T.id !== n ? `  (${e >= 0 ? "+" : ""}${e.toFixed(1)} vs 주무기)` : "  (장착 중)"}`,
-      T.id === n ? q.text : e >= 0 ? q.green : q.red,
-    ),
-      u(
-        "기본 타격 피해",
-        `${Math.round(r * T.combo[0].power)} ~ ${Math.round(r * Math.max(...T.combo.map((y) => y.power)))}  (${T.combo.length}연격)`,
-      ));
-    const d = Math.min(...T.combo.map((y) => y.interval));
-    (u(
-      "공격 간격 / 사거리",
-      `${d.toFixed(2)}초 / ${T.combo[0].projectile ? "원거리" : `${Math.round(Math.max(...T.combo.map((y) => y.range)) * (1 + l.range))}px`}`,
-    ),
-      u(
-        "치명타 보너스",
-        `+${_t(T.critBonus + l.critChance)}${T.status ? ` · ${T.status.type === "burn" ? "화상" : T.status.type === "armorBreak" ? "방어 파괴" : T.status.type}` : ""}`,
-      ),
-      this.t(
-        C + 10,
-        s + 2,
-        `특수 공격 [우클릭] ${T.special.name} · 재사용 ${(T.special.cooldown * (1 - l.specialCdr)).toFixed(1)}초`,
-        "small",
-        q.orange,
-      ),
-      (s += 15),
-      this.t(C + 10, s, T.special.desc, "tiny", q.text),
-      (s += 13),
-      this.t(C + 10, s, `유리: ${T.strong}   불리: ${T.weak}`, "tiny", q.blue),
-      (s += 11));
-    const f = ke[T.id];
-    f &&
-      (this.t(
-        C + 10,
-        s,
-        `탐험 중 진화 「${f.name}」: ${((g = Ee[f.catalyst]) == null ? void 0 : g.name) ?? f.catalyst} 각성 ${f.need}회 + Lv6`,
-        "tiny",
-        q.gold,
-      ),
-      (s += 13));
-    for (const y of T.upgrade.perks) {
-      const x = h >= y.level,
-        w = y.level <= (Ie() ? Ni : Gi);
-      (this.t(
-        C + 10,
-        s,
-        `${x ? "✔" : "·"} +${y.level}  ${y.desc}${w ? "" : " (고급 강화 필요)"}`,
-        "tiny",
-        x ? q.green : q.textDim,
-      ),
-        (s += 11));
-    }
-    const c = E + Qt - 66,
-      p = Ie() ? Ni : Gi;
-    if (!m)
-      it.hasUnlock(T.unlock)
-        ? this.btn(C + 8, c, 170, 22, `구매 · ${yt(T.price)} 골드`, () => this.buy(T.id), {
-            style: "green",
-            enabled: S.gold >= T.price,
-          })
-        : this.btn(C + 8, c, 170, 22, `잠김 · ${$e(T.unlock)}`, () => {}, { enabled: !1 });
-    else {
-      const y = $i(T.id, h);
-      (h >= p
-        ? this.btn(C + 8, c, 130, 22, "최대 강화", () => {}, { enabled: !1 })
-        : this.btn(C + 8, c, 130, 22, `강화 +${h + 1} · ${yt(y)}G`, () => this.upgrade(T.id), {
-            style: "green",
-            enabled: S.gold >= y,
-          }),
-        this.btn(
-          C + 144,
-          c,
-          80,
-          22,
-          S.equip.weapons[0] === T.id ? "주무기 ✓" : "주무기 장착",
-          () => this.equip(T.id, 0),
-          { enabled: S.equip.weapons[0] !== T.id },
-        ),
-        this.btn(C + 230, c, 80, 22, S.equip.weapons[1] === T.id ? "보조 ✓" : "보조 장착", () => this.equip(T.id, 1), {
-          enabled: S.equip.weapons[1] !== T.id,
-        }));
-    }
-  }
-}
-class or extends Ne {
-  constructor(T, C) {
-    super(T, "방어구 제작소 · 갑옷", C);
-    Z(this, "preview");
-    ((this.sel = Math.max(
-      0,
-      le.findIndex((E) => E.id === it.data.equip.armor),
-    )),
-      this.render());
-  }
-  count() {
-    return le.length;
-  }
-  primary() {
-    const T = le[this.sel];
-    T.id in it.data.armors ? this.upgrade(T.id) : this.buy(T.id);
-  }
-  secondary() {
-    const T = le[this.sel];
-    T.id in it.data.armors &&
-      it.data.equip.armor !== T.id &&
-      ((it.data.equip.armor = T.id), it.write(), j.play("buy"), this.render());
-  }
-  buy(T) {
-    const C = He[T];
-    if (!(!it.hasUnlock(C.unlock) || T in it.data.armors)) {
-      if (!it.spend(C.price)) {
-        j.play("error");
-        return;
-      }
-      ((it.data.armors[T] = 0), it.write(), j.play("buy"), this.render());
-    }
-  }
-  upgrade(T) {
-    const C = it.data.armors[T] ?? 0,
-      E = Ie() ? ms : ps;
-    if (!(C >= E)) {
-      if (!it.spend(Ki(T, C))) {
-        j.play("error");
-        return;
-      }
-      ((it.data.armors[T] = C + 1), it.write(), j.play("levelup"), this.render());
-    }
-  }
-  render() {
-    var T;
-    ((T = this.preview) == null || T.destroy(), super.render());
-  }
-  close() {
-    var T;
-    ((T = this.preview) == null || T.destroy(), super.close());
-  }
-  build() {
-    const T = it.data;
-    le.forEach((u, d) => {
-      const f = u.id in T.armors,
-        c = !f && !it.hasUnlock(u.unlock),
-        p = T.equip.armor === u.id,
-        g = c ? $e(u.unlock) : f ? `강화 +${T.armors[u.id]}${p ? " · 장착 중" : ""}` : `${yt(u.price)} 골드`;
-      this.listItem(
-        d,
-        Wt + 30 + d * 27,
-        `icon_a_${u.id}`,
-        u.name,
-        g,
-        Ei[u.rarity],
-        f ? q.textDim : c ? q.red : q.gold,
-        c ? "locked" : p ? "equipped" : f ? "owned" : "buy",
-        () => {},
-      );
-    });
-    const C = le[this.sel],
-      E = Ot + 216,
-      R = Wt + 30,
-      h = ne - 226;
-    this.box(E, R, h, Qt - 40);
-    const m = T.armors[C.id] ?? 0,
-      t = C.id in T.armors;
-    (this.box(E + 6, R + 6, 54, 62, "ui_inner_sel"),
-      (this.preview = this.scene.add
-        .sprite(E + 33, R + 62, `player_${C.id}`, 0)
-        .setOrigin(0.5, 1)
-        .setScale(1.6)
-        .setScrollFactor(0)
-        .setDepth(204)
-        .play(`pl_${C.id}_idle`)),
-      this.t(E + 68, R + 6, C.name, "big", Ei[C.rarity]),
-      this.t(
-        E + 68,
-        R + 24,
-        `${Ps[C.rarity]} · ${C.weight === "light" ? "경갑" : C.weight === "medium" ? "중갑" : "중장갑"}${t ? ` · 강화 +${m}` : ""}`,
-        "tiny",
-        q.textDim,
-      ),
-      this.t(E + 68, R + 36, C.desc, "tiny", q.text, this.wrap(C.desc, h - 76)),
-      this.t(E + 68, R + 58, `단점: ${C.cons}`, "tiny", q.red, this.wrap(C.cons, h - 76)));
-    const a = { ...T.equip, armor: C.id },
-      v = { ...T, armors: { ...T.armors, [C.id]: m } },
-      o = xe(v, a),
-      n = xe(T);
-    let i = R + 78;
-    const e = (u, d, f, c) => {
-      (this.t(E + 10, i, u, "small", q.textDim),
-        this.t(E + 110, i, d, "small", q.text),
-        C.id !== T.equip.armor &&
-          f !== 0 &&
-          c !== null &&
-          this.t(
-            E + 200,
-            i,
-            `${f > 0 ? "▲" : "▼"} ${Math.abs(f) < 1 ? _t(Math.abs(f), 1) : yt(Math.abs(f))}`,
-            "small",
-            c ? q.green : q.red,
-          ),
-        (i += 13));
-    };
-    (e("최대 체력", yt(o.maxHp), o.maxHp - n.maxHp, o.maxHp >= n.maxHp),
-      e(
-        "물리 방어력",
-        `${Math.round(o.def)} (피해 -${_t(o.defReduction)})`,
-        o.defReduction - n.defReduction,
-        o.defReduction >= n.defReduction,
-      ),
-      e("속성 저항", _t(o.resist), o.resist - n.resist, o.resist >= n.resist),
-      e("이동 속도", `${Math.round(o.moveSpeed)}`, Math.round(o.moveSpeed - n.moveSpeed), o.moveSpeed >= n.moveSpeed),
-      e("공격 속도", `x${o.attackSpeed.toFixed(2)}`, o.attackSpeed - n.attackSpeed, o.attackSpeed >= n.attackSpeed),
-      e("대시 재사용", `${o.dashCd.toFixed(2)}초`, o.dashCd - n.dashCd, o.dashCd <= n.dashCd));
-    const r = C.passive.base + C.passive.perLevel * m;
-    (this.t(
-      E + 10,
-      i + 2,
-      `고유 효과: ${C.passiveDesc.replace("{v}", String(Math.round(r * 10) / 10))}`,
-      "small",
-      q.orange,
-      this.wrap("", h - 20),
-    ),
-      (i += 30));
-    for (const u of C.perks) {
-      const d = m >= u.level;
-      (this.t(E + 10, i, `${d ? "✔" : "·"} +${u.level}  ${u.desc}`, "tiny", d ? q.green : q.textDim), (i += 11));
-    }
-    const l = R + Qt - 66,
-      s = Ie() ? ms : ps;
-    if (!t)
-      it.hasUnlock(C.unlock)
-        ? this.btn(E + 8, l, 170, 22, `구매 · ${yt(C.price)} 골드`, () => this.buy(C.id), {
-            style: "green",
-            enabled: T.gold >= C.price,
-          })
-        : this.btn(E + 8, l, 190, 22, `잠김 · ${$e(C.unlock)}`, () => {}, { enabled: !1 });
-    else {
-      const u = Ki(C.id, m);
-      (m >= s
-        ? this.btn(E + 8, l, 130, 22, "최대 강화", () => {}, { enabled: !1 })
-        : this.btn(E + 8, l, 130, 22, `강화 +${m + 1} · ${yt(u)}G`, () => this.upgrade(C.id), {
-            style: "green",
-            enabled: T.gold >= u,
-          }),
-        this.btn(
-          E + 144,
-          l,
-          100,
-          22,
-          T.equip.armor === C.id ? "장착 중 ✓" : "장착",
-          () => {
-            ((T.equip.armor = C.id), it.write(), j.play("buy"), this.render());
-          },
-          { enabled: T.equip.armor !== C.id },
-        ));
-    }
-  }
-}
-class hr extends Ne {
-  constructor(S, T) {
-    (super(S, "훈련소 · 영구 능력치", T), this.render());
-  }
-  count() {
-    return De.length;
-  }
-  primary() {
-    this.train(De[this.sel].id);
-  }
-  train(S) {
-    const T = De.find((E) => E.id === S),
-      C = it.data.training[S] ?? 0;
-    if (!(C >= T.maxLevel)) {
-      if (!it.spend(Zi(S, C))) {
-        j.play("error");
-        return;
-      }
-      ((it.data.training[S] = C + 1), it.write(), j.play("levelup"), this.render());
-    }
-  }
-  build() {
-    const S = it.data,
-      T = (C, E) => (C.fmt === "pct" ? `+${_t(E, E < 0.1 ? 1 : 0)}` : `+${Math.round(E * 10) / 10}`);
-    (De.forEach((C, E) => {
-      const R = Wt + 32 + E * 27,
-        h = S.training[C.id] ?? 0,
-        m = Yi(C, h),
-        t = Yi(C, h + 1),
-        a = this.sel === E;
-      (this.box(Ot + 10, R, ne - 20, 25, a ? "ui_inner_sel" : "ui_inner")
-        .setInteractive()
-        .on("pointerdown", () => {
-          ((this.sel = E), this.render());
-        }),
-        this.img(Ot + 24, R + 12, `icon_st_${C.id}`),
-        this.t(Ot + 36, R + 2, C.name, "small", q.text),
-        this.t(Ot + 36, R + 13, C.desc, "tiny", q.textDim));
-      const o = Math.min(6, 150 / C.maxLevel);
-      for (let e = 0; e < C.maxLevel; e++) {
-        const r = this.scene.add
-          .rectangle(Ot + 150 + e * o, R + 9, o - 1, 7, e < h ? 14200912 : 3813440)
-          .setOrigin(0)
-          .setScrollFactor(0)
-          .setDepth(203);
-        this.objs.push(r);
-      }
-      this.t(Ot + 150, R + 16, `Lv ${h}/${C.maxLevel}`, "tiny", q.textDim);
-      const n = h >= C.maxLevel;
-      (this.t(Ot + 320, R + 7, n ? `${T(C, m)} (최대)` : `${T(C, m)}  →  `, "small", q.text),
-        n || this.t(Ot + 320 + 72, R + 7, T(C, t), "small", q.green));
-      const i = Zi(C.id, h);
-      this.btn(
-        Ot + ne - 110,
-        R + 2,
-        96,
-        21,
-        n ? "최대" : `${yt(i)}G`,
-        () => {
-          ((this.sel = E), this.train(C.id));
-        },
-        { style: "green", enabled: !n && S.gold >= i },
-      );
-    }),
-      this.t(
-        Ot + 12,
-        Wt + Qt - 14,
-        "강화 단계가 올라갈수록 효율이 감소합니다. 방어력은 갑옷과 합산되며 피해 감소는 최대 75%입니다.",
-        "tiny",
-        q.textDim,
-      ));
-  }
-}
-class lr extends Ne {
-  constructor(S, T) {
-    (super(S, "마법 연구소 · 스킬", T), this.render());
-  }
-  count() {
-    return Se.length;
-  }
-  primary() {
-    const S = Se[this.sel];
-    S.id in it.data.skills ? this.upgrade(S.id) : this.buy(S.id);
-  }
-  secondary() {
-    const S = Se[this.sel],
-      T = it.data;
-    if (!(S.id in T.skills) || T.equip.skills.slice(0, T.skillSlots).includes(S.id)) return;
-    let C = T.equip.skills.findIndex((E, R) => !E && R < T.skillSlots);
-    (C < 0 && (C = 0), this.equip(S.id, C));
-  }
-  buy(S) {
-    const T = ve[S];
-    if (!(!it.hasUnlock(T.unlock) || S in it.data.skills)) {
-      if (!it.spend(T.price)) {
-        j.play("error");
-        return;
-      }
-      ((it.data.skills[S] = 1), it.write(), j.play("buy"), this.render());
-    }
-  }
-  upgrade(S) {
-    const T = it.data.skills[S] ?? 1,
-      C = Ie() ? xs : gs;
-    if (!(T >= C)) {
-      if (!it.spend(hs(ve[S].price, T))) {
-        j.play("error");
-        return;
-      }
-      ((it.data.skills[S] = T + 1), it.write(), j.play("levelup"), this.render());
-    }
-  }
-  equip(S, T) {
-    const C = it.data.equip.skills,
-      E = C.indexOf(S);
-    (E >= 0 && (C[E] = C[T]), (C[T] = S), it.write(), j.play("buy"), this.render());
-  }
-  build() {
-    const S = it.data;
-    Se.forEach((d, f) => {
-      const c = d.id in S.skills,
-        p = !c && !it.hasUnlock(d.unlock),
-        g = S.equip.skills.indexOf(d.id),
-        y = p
-          ? $e(d.unlock)
-          : c
-            ? `Lv ${S.skills[d.id]}${g >= 0 && g < S.skillSlots ? ` · [${"QERF"[g]}]` : ""}`
-            : `${yt(d.price)} 골드`;
-      this.listItem(
-        f,
-        Wt + 30 + f * 27,
-        `icon_s_${d.id}`,
-        d.name,
-        y,
-        q.text,
-        c ? q.textDim : p ? q.red : q.gold,
-        p ? "locked" : g >= 0 && g < S.skillSlots ? "equipped" : c ? "owned" : "buy",
-        () => {},
-      );
-    });
-    const T = Se[this.sel],
-      C = Ot + 216,
-      E = Wt + 30,
-      R = ne - 226;
-    this.box(C, E, R, Qt - 40);
-    const h = S.skills[T.id] ?? 1,
-      m = T.id in S.skills;
-    (this.img(C + 24, E + 24, `icon_s_${T.id}`).setScale(2),
-      this.t(C + 50, E + 8, T.name, "big", q.text),
-      this.t(C + 50, E + 26, m ? `레벨 ${h}` : "미습득", "tiny", q.textDim),
-      this.t(C + 10, E + 50, T.desc, "small", q.text, this.wrap(T.desc, R - 20)));
-    const a = xe(S),
-      v = Fi(T, h, a),
-      o = Fi(T, h + 1, a);
-    let n = E + 78;
-    const i = (d, f, c) => {
-      (this.t(C + 10, n, d, "small", q.textDim),
-        this.t(C + 110, n, f, "small", q.text),
-        c && m && this.t(C + 200, n, `→ ${c}`, "small", q.green),
-        (n += 13));
-    };
-    (T.id === "heal"
-      ? i("회복량", `최대 체력의 ${_t(v.power * a.healEff)}`, _t(o.power * a.healEff))
-      : T.id === "berserk"
-        ? i("공격력 증가", `+${_t(v.power)}`, `+${_t(o.power)}`)
-        : i(
-            "위력",
-            `공격력의 ${_t(v.power * a.skillPower)} (${Math.round(a.atk * v.power * a.skillPower)})`,
-            _t(o.power * a.skillPower),
-          ),
-      i("재사용 대기", `${v.cooldown.toFixed(1)}초`, `${o.cooldown.toFixed(1)}초`),
-      T.radius > 0 && i("범위", `${Math.round(v.radius)}`, `${Math.round(o.radius)}`),
-      T.duration > 0 && i("지속시간", `${v.duration.toFixed(1)}초`, `${o.duration.toFixed(1)}초`),
-      this.t(C + 10, n + 2, `Lv5 고유 효과: ${T.lvl5}`, "small", h >= 5 ? q.green : q.orange),
-      (n += 18));
-    const e = ss[T.id];
-    e && (this.t(C + 10, n, `탐험 중 강화 「${e.name}」: ${e.desc}`, "tiny", q.gold), (n += 11));
-    const r = Qi.filter((d) => {
-      var f;
-      return (f = d.skill) == null ? void 0 : f.includes(T.id);
-    });
-    for (const d of r) (this.t(C + 10, n, `시너지 「${d.name}」 ${d.desc}`, "tiny", q.purple), (n += 11));
-    const l = E + Qt - 92;
-    this.t(C + 10, l - 2, "스킬 슬롯", "tiny", q.textDim);
-    for (let d = 0; d < 4; d++) {
-      const f = d < S.skillSlots,
-        c = S.equip.skills[d],
-        p = C + 10 + d * 60;
-      if (f) {
-        const g = this.btn(
-          p,
-          l + 10,
-          54,
-          22,
-          `${"QERF"[d]}: ${c ? ve[c].name.slice(0, 3) : "-"}`,
-          () => {
-            m && this.equip(T.id, d);
-          },
-          { enabled: m },
-        );
-        c === T.id && g.setSelected(!0);
-      } else {
-        const g = In[d],
-          y = d === 3 && !it.hasUnlock("slot4"),
-          x = d === S.skillSlots && !y;
-        this.btn(
-          p,
-          l + 10,
-          54,
-          22,
-          y ? "2000m" : `🔓${yt(g)}`,
-          () => {
-            if (x) {
-              if (!it.spend(g)) {
-                j.play("error");
-                return;
-              }
-              ((S.skillSlots = d + 1), it.write(), j.play("buy"), this.render());
-            }
-          },
-          { enabled: x && S.gold >= g },
-        );
-      }
-    }
-    const s = Ie() ? xs : gs,
-      u = E + Qt - 66 + 14;
-    if (!m)
-      it.hasUnlock(T.unlock)
-        ? this.btn(C + 8, u, 170, 22, `습득 · ${yt(T.price)} 골드`, () => this.buy(T.id), {
-            style: "green",
-            enabled: S.gold >= T.price,
-          })
-        : this.btn(C + 8, u, 190, 22, `잠김 · ${$e(T.unlock)}`, () => {}, { enabled: !1 });
-    else {
-      const d = hs(T.price, h);
-      h >= s
-        ? this.btn(C + 8, u, 130, 22, "최대 레벨", () => {}, { enabled: !1 })
-        : this.btn(C + 8, u, 150, 22, `강화 Lv${h + 1} · ${yt(d)}G`, () => this.upgrade(T.id), {
-            style: "green",
-            enabled: S.gold >= d,
-          });
-    }
-  }
-}
-class ur extends Ne {
-  constructor(S, T) {
-    (super(S, "장비 관리소 · 빌드", T), this.render());
-  }
-  cycle(S, T, C) {
-    const E = S.indexOf(T);
-    return S[(E + C + S.length) % S.length];
-  }
-  build() {
-    var u, d;
-    const S = it.data,
-      T = S.equip,
-      C = xe(S),
-      E = Ot + 10,
-      R = Wt + 32;
-    (this.box(E, R, 290, Qt - 42), this.t(E + 8, R + 4, "현재 조합", "small", q.gold));
-    const h = ce.filter((f) => f.id in S.weapons).map((f) => f.id),
-      m = le.filter((f) => f.id in S.armors).map((f) => f.id),
-      t = Se.filter((f) => f.id in S.skills).map((f) => f.id);
-    let a = R + 20;
-    const v = (f, c, p, g, y, x = 0) => {
-      if ((this.t(E + 8, a + 5, f, "tiny", q.textDim), this.box(E + 52, a, 24, 22, "ui_inner_sel"), c)) {
-        const w = this.img(E + 64, a + 11, c);
-        (bi(w, 18), w.setRotation(x));
-      }
-      (this.t(E + 82, a + 5, p, "small", q.text),
-        this.btn(E + 226, a + 1, 24, 20, "◀", () => {
-          (g(), it.write(), this.render());
-        }),
-        this.btn(E + 254, a + 1, 24, 20, "▶", () => {
-          (y(), it.write(), this.render());
-        }),
-        (a += 25));
-    };
-    v(
-      "주무기 [1]",
-      `w_${T.weapons[0]}`,
-      ae[T.weapons[0]].name,
-      () => {
-        T.weapons[0] = this.cycle(
-          h.filter((f) => f !== T.weapons[1]),
-          T.weapons[0],
-          -1,
-        );
-      },
-      () => {
-        T.weapons[0] = this.cycle(
-          h.filter((f) => f !== T.weapons[1]),
-          T.weapons[0],
-          1,
-        );
-      },
-      -0.6,
-    );
-    const o = [null, ...h.filter((f) => f !== T.weapons[0])];
-    (v(
-      "보조 [2]",
-      T.weapons[1] ? `w_${T.weapons[1]}` : "",
-      T.weapons[1] ? ae[T.weapons[1]].name : "(없음)",
-      () => {
-        T.weapons[1] = this.cycle(o, T.weapons[1], -1);
-      },
-      () => {
-        T.weapons[1] = this.cycle(o, T.weapons[1], 1);
-      },
-      -0.6,
-    ),
-      v(
-        "갑옷",
-        `icon_a_${T.armor}`,
-        He[T.armor].name,
-        () => {
-          T.armor = this.cycle(m, T.armor, -1);
-        },
-        () => {
-          T.armor = this.cycle(m, T.armor, 1);
-        },
-      ));
-    for (let f = 0; f < 4; f++) {
-      if (f >= S.skillSlots) {
-        (this.t(E + 8, a + 5, `스킬 [${"QERF"[f]}]`, "tiny", q.textDim),
-          this.t(E + 82, a + 5, "잠긴 슬롯 (마법 연구소)", "small", q.textDim),
-          (a += 25));
-        continue;
-      }
-      const c = [null, ...t.filter((g) => !T.skills.includes(g) || T.skills[f] === g)],
-        p = T.skills[f];
-      v(
-        `스킬 [${"QERF"[f]}]`,
-        p ? `icon_s_${p}` : "",
-        p ? `${ve[p].name} Lv${S.skills[p]}` : "(없음)",
-        () => {
-          T.skills[f] = this.cycle(c, p, -1);
-        },
-        () => {
-          T.skills[f] = this.cycle(c, p, 1);
-        },
-      );
-    }
-    ((a += 4), this.t(E + 8, a, "장착 프리셋", "small", q.gold), (a += 15));
-    for (let f = 0; f < 3; f++) {
-      const c = S.presets[f];
-      (this.t(
-        E + 8,
-        a + 5,
-        c
-          ? `${f + 1}. ${((u = ae[c.weapons[0]]) == null ? void 0 : u.name) ?? "?"} · ${((d = He[c.armor]) == null ? void 0 : d.name) ?? "?"}`
-          : `${f + 1}. (비어 있음)`,
-        "tiny",
-        c ? q.text : q.textDim,
-      ),
-        this.btn(E + 180, a + 1, 44, 19, "저장", () => {
-          ((S.presets[f] = { name: `프리셋 ${f + 1}`, weapons: [...T.weapons], armor: T.armor, skills: [...T.skills] }),
-            it.write(),
-            j.play("buy"),
-            this.render());
-        }),
-        this.btn(
-          E + 230,
-          a + 1,
-          48,
-          19,
-          "불러오기",
-          () => {
-            if (!c) return;
-            const p = (g, y) => !g || g in y;
-            if (!p(c.weapons[0], S.weapons) || !p(c.weapons[1], S.weapons) || !p(c.armor, S.armors)) {
-              j.play("error");
-              return;
-            }
-            ((T.weapons = [...c.weapons]),
-              (T.armor = c.armor),
-              (T.skills = c.skills.map((g) => (g && g in S.skills ? g : null))),
-              it.write(),
-              j.play("buy"),
-              this.render());
-          },
-          { enabled: !!c },
-        ),
-        (a += 22));
-    }
-    const n = Ot + 308,
-      i = ne - 318;
-    (this.box(n, R, i, Qt - 42), this.t(n + 8, R + 4, "빌드 능력치", "small", q.gold));
-    let e = R + 20;
-    const r = (f, c, p = q.text) => {
-      (this.t(n + 10, e, f, "tiny", q.textDim), this.t(n + 110, e, c, "tiny", p), (e += 11));
-    };
-    (r("최대 체력", yt(C.maxHp)),
-      r("공격력", `${C.atk.toFixed(1)}${C.dmgMult !== 1 ? ` (피해 x${C.dmgMult.toFixed(2)})` : ""}`),
-      r("방어력", `${Math.round(C.def)} (물리 피해 -${_t(C.defReduction)})`),
-      r("속성 저항", _t(C.resist)),
-      r("이동 속도", `${Math.round(C.moveSpeed)} (${_t(C.moveSpeed / 150)})`),
-      r("공격 속도", `x${C.attackSpeed.toFixed(2)}`),
-      r("치명타", `${_t(C.critChance)} · 피해 x${C.critDamage.toFixed(2)}`),
-      r("스킬 위력 / 쿨감", `x${C.skillPower.toFixed(2)} / -${_t(1 - C.skillCdMult)}`),
-      r("대시 재사용", `${C.dashCd.toFixed(2)}초 (무적 ${C.dashIframes.toFixed(2)}초)`),
-      r("회복 효율 / 골드", `x${(C.healEff * C.healRecvMult).toFixed(2)} / x${C.goldGain.toFixed(2)}`),
-      (e += 3));
-    for (const f of T.weapons) f && r(`${ae[f].name} DPS`, Wi(C, S, f).toFixed(1), q.orange);
-    const l = T.skills
-      .filter(Boolean)
-      .slice(0, S.skillSlots)
-      .reduce((f, c) => {
-        const p = Fi(ve[c], S.skills[c] ?? 1, C);
-        return f + (ve[c].id === "heal" || ve[c].id === "berserk" ? 0 : (C.atk * p.power * C.skillPower) / p.cooldown);
-      }, 0);
-    (r("스킬 초당 피해", l.toFixed(1), q.purple),
-      (e += 4),
-      this.t(n + 8, e, "활성 시너지", "small", q.gold),
-      (e += 14));
-    const s = Qi.filter((f) => C.synergies.has(f.id));
-    s.length || (this.t(n + 10, e, "없음 - 무기·갑옷·스킬 조합으로 시너지를 발동하세요", "tiny", q.textDim), (e += 11));
-    for (const f of s)
-      (this.t(n + 10, e, `「${f.name}」 ${f.desc}`, "tiny", q.purple, this.wrap("", i - 20)), (e += 11));
-  }
-}
-class fr extends Ne {
-  constructor(T, C) {
-    super(T, "기록 게시판", C);
-    Z(this, "tab", 0);
-    this.render();
-  }
-  primary() {
-    ((this.tab = (this.tab + 1) % 3), this.render());
-  }
-  build() {
-    const T = it.data,
-      C = We.filter((i) => T.achievements.includes(i.id)).length;
-    if (
-      (this.btn(
-        Ot + 120,
-        Wt + 6,
-        60,
-        18,
-        "기록",
-        () => {
-          ((this.tab = 0), this.render());
-        },
-        { style: this.tab === 0 ? "green" : "normal" },
-      ),
-      this.btn(
-        Ot + 184,
-        Wt + 6,
-        96,
-        18,
-        `업적 ${C}/${We.length}`,
-        () => {
-          ((this.tab = 1), this.render());
-        },
-        { style: this.tab === 1 ? "green" : "normal" },
-      ),
-      this.btn(
-        Ot + 284,
-        Wt + 6,
-        96,
-        18,
-        "전투 도감",
-        () => {
-          ((this.tab = 2), this.render());
-        },
-        { style: this.tab === 2 ? "green" : "normal" },
-      ),
-      this.tab === 1)
-    ) {
-      this.buildAchievements();
-      return;
-    }
-    if (this.tab === 2) {
-      this.buildCodex();
-      return;
-    }
-    const E = Ot + 10,
-      R = Wt + 32;
-    this.box(E, R, 280, Qt - 42);
-    let h = R + 6;
-    const m = (i, e, r = q.text) => {
-      (this.t(E + 10, h, i, "small", q.textDim), this.t(E + 140, h, e, "small", r), (h += 14));
-    };
-    (this.t(E + 10, h, "최고 도달 거리", "small", q.gold),
-      (h += 14),
-      this.t(E + 10, h, `${yt(T.best)}m`, "title", q.gold),
-      (h += 38),
-      m("총 탐험 횟수", `${T.runs}회`),
-      m("누적 획득 골드", yt(T.totalGold), q.gold),
-      m("몬스터 처치", yt(T.kills)),
-      m("엘리트 처치", yt(T.eliteKills)),
-      m("누적 플레이 시간", Ns(T.playTime)),
-      T.activeTitle && m("칭호", `「${T.activeTitle}」`, q.orange),
-      (h += 4),
-      this.t(E + 10, h, "보스 처치 기록", "small", q.gold),
-      (h += 14),
-      Mi.forEach((i, e) => {
-        var l;
-        const r = T.bossKills[i.id] ?? 0;
-        ((l = Ht[e]) == null || l.name,
-          this.t(
-            E + 10 + (e % 2) * 135,
-            h + Math.floor(e / 2) * 11,
-            `${r > 0 ? i.name : "???"} ${r > 0 ? `x${r}` : ""}`,
-            "tiny",
-            r > 0 ? q.text : q.textDim,
-          ));
-      }),
-      (h += Math.ceil(Mi.length / 2) * 11 + 6),
-      this.t(E + 10, h, "최근 탐험", "small", q.gold),
-      (h += 13));
-    for (const i of T.recentRuns.slice(0, 4))
-      (this.t(E + 10, h, `${yt(i.dist)}m  ·  +${yt(i.gold)}G`, "tiny", q.text), (h += 10));
-    const t = Ot + 298,
-      a = ne - 308;
-    (this.box(t, R, a, Qt - 42), this.t(t + 8, R + 4, "거리별 최초 도달 보상", "small", q.gold));
-    let v = R + 20;
-    const o = [...oi, ...Wn(Math.max(16e3, T.best), 2)];
-    for (const i of o) {
-      const e = T.claimed.includes(i.dist);
-      this.t(t + 10, v, `${e ? "✔" : "·"} ${yt(i.dist)}m`, "tiny", e ? q.green : q.text);
-      const r = (i.unlocks ?? []).map((l) => Ys[l]).join(", ");
-      (this.t(
-        t + 70,
-        v,
-        `+${yt(i.gold)}G${r ? ` · ${r}` : ""}${i.title ? ` · 「${i.title}」` : ""}`,
-        "tiny",
-        e ? q.textDim : q.gold,
-      ),
-        (v += 11));
-    }
-    ((v += 5),
-      this.t(t + 8, v, "지역", "small", q.gold),
-      (v += 13),
-      [...Ht.map((i) => ({ name: i.name, start: i.start })), { name: "재련의 회랑", start: 1e4 }].forEach((i, e) => {
-        const r = T.best >= i.start;
-        this.t(
-          t + 10 + (e % 2) * 140,
-          v + Math.floor(e / 2) * 10,
-          `${r ? i.name : "???"} ${yt(i.start)}m~`,
-          "tiny",
-          r ? q.text : q.textDim,
-        );
-      }));
-  }
-  buildCodex() {
-    var t, a;
-    const T = Wt + 32,
-      C = (ne - 30) / 2,
-      E = Ot + 10,
-      R = E + C + 10;
-    (this.box(E, T, C, Qt - 42), this.box(R, T, C, Qt - 42));
-    let h = T + 6;
-    (this.t(E + 8, h, "원소 반응", "small", q.gold),
-      (h += 14),
-      this.t(E + 8, h, "상태 이상이 걸린 적에게 다른 원소로 공격하면 발동합니다.", "tiny", q.textDim),
-      (h += 13));
-    for (const v of Object.values(Zs))
-      (this.t(E + 8, h, v.name, "small", v.text),
-        this.t(E + 70, h + 1, v.desc, "tiny", q.text, this.wrap("", C - 80)),
-        (h += 22));
-    ((h += 2),
-      this.t(
-        E + 8,
-        h,
-        "원소는 원소 부여 각성, 지팡이, 스킬, 발동 효과로 얻습니다.",
-        "tiny",
-        q.textDim,
-        this.wrap("", C - 16),
-      ));
-    let m = T + 6;
-    (this.t(R + 8, m, "무기 진화 (탐험 중, Lv6 이상)", "small", q.gold), (m += 15));
-    for (const v of Object.values(ke)) {
-      const o = v.weapon in it.data.weapons;
-      (this.t(R + 8, m, `${o ? ae[v.weapon].name : "???"} → ${v.name}`, "tiny", o ? q.text : q.textDim),
-        this.t(
-          R + C - 8,
-          m,
-          `${((t = Ee[v.catalyst]) == null ? void 0 : t.name) ?? "?"} x${v.need}`,
-          "tiny",
-          q.orange,
-        ).setOrigin(1, 0),
-        (m += 11));
-    }
-    ((m += 6), this.t(R + 8, m, "스킬 강화 (장착 스킬, Lv3 이상)", "small", q.gold), (m += 15));
-    for (const [v, o] of Object.entries(ss))
-      (this.t(
-        R + 8,
-        m,
-        `${((a = ve[v]) == null ? void 0 : a.name) ?? v} → ${o.name}`,
-        "tiny",
-        it.data.skills[v] ? q.text : q.textDim,
-      ),
-        (m += 11));
-  }
-  buildAchievements() {
-    const T = it.data,
-      C = Wt + 32,
-      E = (ne - 30) / 2,
-      R = 28,
-      h = Math.ceil(We.length / 2);
-    We.forEach((m, t) => {
-      const a = T.achievements.includes(m.id),
-        v = Ot + 10 + Math.floor(t / h) * (E + 10),
-        o = C + (t % h) * R;
-      (this.box(v, o, E, R - 3, a ? "ui_inner_sel" : "ui_inner"),
-        a ? this.img(v + 10, o + 12, "icon_check") : this.img(v + 10, o + 12, "icon_lock").setAlpha(0.6),
-        this.t(v + 22, o + 2, m.name, "small", a ? q.gold : q.text),
-        this.t(v + 22, o + 14, m.desc, "tiny", q.textDim),
-        this.t(v + E - 6, o + 3, `+${yt(m.gold)}G`, "tiny", a ? q.textDim : q.gold).setOrigin(1, 0));
-    });
   }
 }
 class dr extends Ne {
@@ -15067,34 +13597,7 @@ class pr extends zt.Scene {
       FG.hubQuest(this),
       (window.__hub = this));
   }
-  tutorial() {
-    // 안내판: 글자에 맞춘 크기 · 시설 이름표 아래 (2026-11-28 · 글자가 판 밖으로 넘치던 문제)
-    const T = [
-        "네 갈래 출구 중 하나로 탐험을 떠나라.",
-        "살아 돌아오면 전리품은 내 것, 쓰러지면 들고 간 것을 모두 잃는다.",
-        "[Tab] 가방   [M] 지도   [V] 운명 보드   [B] 귀환",
-      ],
-      E = ct(this, ot / 2, 92, T.join(`
-`), "small", q.text, { align: "center", lineSpacing: 2 })
-        .setOrigin(0.5, 0)
-        .setScrollFactor(0)
-        .setDepth(151),
-      C = Ce(this, Math.round(ot / 2 - E.width / 2 - 14), 86, Math.round(E.width + 28), Math.round(E.height + 12))
-        .setScrollFactor(0)
-        .setDepth(150);
-    (this.time.delayedCall(9e3, () => {
-      this.tweens.add({
-        targets: [C, E],
-        alpha: 0,
-        duration: 600,
-        onComplete: () => {
-          (C.destroy(), E.destroy());
-        },
-      });
-    }),
-      (it.data.tutorialDone = !0),
-      it.write());
-  }
+
   targets() {
     return [this.dummy];
   }
@@ -15116,9 +13619,7 @@ class pr extends zt.Scene {
     );
   }
   hurtPlayer(T) {}
-  enemyDamageScale() {
-    return 1;
-  }
+
   openSettings() {
     (j.play("click"),
       (this.player.body.vx = 0),
@@ -15268,7 +13769,7 @@ class pr extends zt.Scene {
           .setPosition(this.near.x, bt - 64)
           .setVisible(!0));
     } else (this.prompt.setVisible(!1), this.promptBg.setVisible(!1));
-    (this.goldText.setText(yt(it.data.gold)), this.bestText.setText(FG.zoned ? `밟아 본 구역 ${FG.seenCount()} / 48` : `최고 기록 ${yt(it.data.best)}m`));
+    (this.goldText.setText(yt(it.data.gold)), this.bestText.setText(`밟아 본 구역 ${FG.seenCount()} / 48`));
     const e = this.dummy.dps(this.time.now);
     this.dpsText.setText(e > 0 ? `초당 피해 ${e.toFixed(1)}` : "");
     FG.hubParallax(this, this.h2);
@@ -15381,26 +13882,9 @@ class mr {
   shift(S) {
     for (const T of this.coins) T.active && ((T.body.x -= S), (T.s.x -= S));
   }
-  collectAllNear(S, T) {
-    for (const C of this.coins) C.active && Math.abs(C.body.x - S) < T && (C.magnet = !0);
-  }
+
   clear() {
     for (const S of this.coins) ((S.active = !1), S.s.setVisible(!1));
-  }
-}
-class gr {
-  constructor(S, T, C, E, R, h, m) {
-    Z(this, "kind", "object");
-    Z(this, "dead", !1);
-    Z(this, "statuses", new ai());
-    Z(this, "body");
-    ((this.hp = R), (this.maxHp = h), (this.onHit = m), (this.body = Je(S, T, C, E)));
-  }
-  defense() {
-    return 0;
-  }
-  receive(S, T, C) {
-    return this.dead ? 0 : (this.onHit(S), S);
   }
 }
 class xr {
@@ -15659,27 +14143,7 @@ class xr {
     const v = FG.chestObj(this.s, this, this.st(S), T, C, E, R, o);
     return ((v.chunk = S), v);
   }
-  randomBlessing(S, T, C = !1) {
-    var t;
-    const E = this.s,
-      R = E.player,
-      h = C
-        ? [
-            () => (R.buff("atk", 45, 0.15, "atk", "보물의 힘"), "공격력 +15% (45초)"),
-            () => (R.buff("speed", 45, 0.2, "speed", "보물의 바람"), "이동 속도 +20% (45초)"),
-            () => (R.heal(R.maxHp * 0.2), "체력 회복"),
-          ]
-        : [
-            () => ((R.run.atkPct += 0.15), "분노의 축복: 공격력 +15% (탐험 동안)"),
-            () => (R.buff("crit", 60, 0.15, "crit", "정밀의 축복"), "정밀의 축복: 치명타 +15% (60초)"),
-            () => (R.heal(R.maxHp * 0.35), "생명의 축복: 체력 35% 회복"),
-            () => (R.buff("speed", 60, 0.25, "speed", "바람의 축복"), "바람의 축복: 이동 속도 +25% (60초)"),
-            () => ((R.run.goldMult += 0.12), "황금의 축복: 골드 획득 +12% (탐험 동안)"),
-            () => (R.buff("regen", 40, 0.015, "regen", "재생의 축복"), "재생의 축복: 40초간 체력 재생"),
-          ],
-      m = h[Math.floor(Math.random() * h.length)]();
-    (j.play("buff"), E.fx.text(S, T, m, "#ffd84a"), (t = E.hud()) == null || t.toast(m, "#ffd84a"));
-  }
+
   // 예전 이벤트(보물 수레·매복·습격·정예 사냥터·제단·거래·균열·방랑 상인·황금 고블린·회복의 샘·무기고·유물·광맥·얼어붙은 모험가·룬 금고·상자 함정)는
   // 모두 지웠다 (2026-11-28 사용자 요청). 상자는 chests 목록으로 따로 놓인다
   update(S) {
@@ -18067,8 +16531,7 @@ class Er extends zt.Scene {
       FG.zoneBegin(this),
       this.world.update(this.player.x),
       this.updateRegion(!0),
-      this.computeNextMilestone(),
-      !FG.zoned && this.run.prevBest > 0 && this.placeRecordFlag());
+      this.computeNextMilestone());
     const t = this.cameras.main;
     ((this.camX = Math.max(this.world.lx(0), this.player.x - ot / 2 + 60)),
       (this.camY = Ut(this.player.body.y - xt * 0.62, 0, Oe - xt)),
@@ -18103,9 +16566,7 @@ class Er extends zt.Scene {
   diffAtPlayer() {
     return this.diffCache;
   }
-  enemyDamageScale() {
-    return this.diffCache.atkMult;
-  }
+
   onChunkLoad(T) {
     const C = this.world.lx(T.index * vt),
       E = T.index * vt - me;
@@ -18276,7 +16737,7 @@ class Er extends zt.Scene {
     )
       this.time.delayedCall(300, () => {
         var e;
-        return FG.zoned || (e = this.hud()) == null ? void 0 : e.regionBanner(h.name, h.sub);
+        return;
       });
     else {
       if ((this.tweens.add({ targets: [t, ...v], alpha: 1, duration: 1500 }), this.oldBg)) {
@@ -18290,7 +16751,7 @@ class Er extends zt.Scene {
           },
         });
       }
-      (FG.zoned || (n = this.hud()) == null || n.regionBanner(h.name, h.sub), FG.zoned || this.cameras.main.flash(400, 255, 255, 255, !1));
+      
     }
     (this.boss || j.playMusic(`region_${h.id}`, { ...h.music, region: h.look ?? h.src ?? h.id }),
       (i = this.ambient) == null || i.destroy(),
@@ -18904,39 +17365,8 @@ class Er extends zt.Scene {
   nextMilestone() {
     return this.nextMs;
   }
-  checkRecords() {
-    if (FG.zoned) return;
-    var C, E;
-    const T = this.maxDist;
-    for (; this.nextMs && T >= this.nextMs.dist;) {
-      const R = this.nextMs;
-      if (it.claimMilestone(this.run, R.dist, R.gold, R.unlocks ?? [], R.title)) {
-        const h = (R.unlocks ?? []).map((m) => Ys[m] ?? m).join(", ");
-        ((C = this.hud()) == null ||
-          C.banner(
-            `${yt(R.dist)}m 최초 도달!`,
-            `기록 보상 +${yt(R.gold)} 골드 (귀환 시 정산)${h ? ` · 해금: ${h}` : ""}${R.title ? ` · 칭호 「${R.title}」` : ""}`,
-            "#7be36a",
-          ),
-          j.play("levelup"));
-      }
-      this.computeNextMilestone();
-    }
-    !this.recordShown &&
-      this.run.prevBest > 0 &&
-      T > this.run.prevBest &&
-      ((this.recordShown = !0),
-      (E = this.hud()) == null || E.newRecord(),
-      j.play("record"),
-      this.cameras.main.flash(250, 255, 230, 120),
-      this.fx.burst("glow", this.player.cx, this.player.cy, 30, 16764992));
-  }
-  placeRecordFlag() {
-    const T = me + Math.floor(this.run.prevBest),
-      C = this.world.lx(T) + 8,
-      E = this.world.groundRowAt(T);
-    (this.recordFlag.setPosition(C, E > 0 ? E * gt : Oe).setVisible(!0), this.recordFlag.setData("gx", T));
-  }
+  checkRecords() {}
+
   readInput() {
     const T = this.keys,
       C = this.input.activePointer,
@@ -19192,9 +17622,7 @@ class Er extends zt.Scene {
           }));
       }));
   }
-  abandon() {
-    this.dying || ((this.abandoned = !0), (this.player.hp = 0), this.player.die());
-  }
+
   // 살아서 거점으로 돌아간다: 들고 있는 것 전부 창고로
   extract() {
     // 귀환 (2026-11-29): 죽음 연출(느려짐·확대·"거점으로 귀환한다..." 글) 대신 귀환 전용 빛기둥 연출
@@ -19267,9 +17695,7 @@ class Er extends zt.Scene {
       this.world.update(C.x),
       (this.maxDist = Math.max(this.maxDist, T - 1)));
   }
-  debugArenaStart(T) {
-    return ts(T) * vt + gi + 3 - me;
-  }
+
 }
 class wr extends zt.Scene {
   constructor() {
@@ -19476,32 +17902,7 @@ class wr extends zt.Scene {
   goldPulse() {
     this.goldScale = 1.35;
   }
-  regionBanner(T, C) {
-    const E = ct(this, ot / 2, 92, T, "title", q.text, { stroke: "#140e18", strokeThickness: 6 })
-        .setOrigin(0.5)
-        .setAlpha(0)
-        .setDepth(40),
-      R = ct(this, ot / 2, 118, C, "small", q.textDim, { stroke: "#140e18", strokeThickness: 3 })
-        .setOrigin(0.5)
-        .setAlpha(0)
-        .setDepth(40),
-      h = this.add
-        .rectangle(ot / 2, 106, 220, 1, 15260072)
-        .setOrigin(0.5)
-        .setDepth(40)
-        .setScale(0, 1);
-    (this.tweens.add({
-      targets: [E, R],
-      alpha: 1,
-      duration: 600,
-      hold: 2200,
-      yoyo: !0,
-      onComplete: () => {
-        (E.destroy(), R.destroy());
-      },
-    }),
-      this.tweens.add({ targets: h, scaleX: 1, duration: 800, hold: 2e3, yoyo: !0, onComplete: () => h.destroy() }));
-  }
+
   banner(T, C, E) {
     (this.bannerQueue.push({ title: T, sub: C, color: E }), this.bannerBusy || this.nextBanner());
   }
@@ -19885,38 +18286,7 @@ class wr extends zt.Scene {
     for (const C of this.modal) C.destroy();
     ((this.modal = []), (this.modalBtns = []), (this.modalSel = -1));
   }
-  buildListPanel() {
-    const T = this.run.build,
-      B = this.pauseBox;
-    if (!T || !B) return;
-    const C = B.x,
-      E = B.y,
-      R = B.w,
-      t = B.h,
-      a = this.add.nineslice(C, E, "ui_inner", void 0, R, t, 4, 4, 4, 4).setOrigin(0).setDepth(91),
-      v = ct(this, C + 10, E + 6, `이번 탐험  ·  Lv ${T.level}`, "small", q.text).setDepth(92),
-      o = ct(this, C + R - 10, E + 7, `최고 연속 ${T.bestStreak}`, "tiny", q.textDim).setOrigin(1, 0).setDepth(92),
-      h = T.order,
-      cols = 2,
-      cw = (R - 20) / cols,
-      rows = Math.floor((t - 34) / 15),
-      m = Math.min(h.length, rows * cols);
-    (this.modal.push(a, v, o, this.add.rectangle(C + 8, E + 22, R - 16, 1, 0x9a7448).setOrigin(0).setDepth(92)),
-      h.length || this.modal.push(ct(this, C + 10, E + 30, "아직 각성이 없습니다", "tiny", q.textDim).setDepth(92)),
-      h.slice(0, m).forEach((n, i) => {
-        const e = Ee[n];
-        if (!e) return;
-        const x = C + 10 + Math.floor(i / rows) * cw,
-          r = E + 28 + (i % rows) * 15,
-          s = T.stacks(n);
-        this.modal.push(
-          this.add.image(x + 6, r + 5, `perkbadge_${e.rarity}`).setScale(0.8).setDepth(92),
-          this.add.image(x + 6, r + 5, `perk_${e.icon}`).setTint(e.color).setScale(0.75).setDepth(93),
-          ct(this, x + 16, r, `${e.name}${s > 1 ? ` x${s}` : ""}`, "tiny", q.text).setDepth(92),
-        );
-      }),
-      h.length > m && this.modal.push(ct(this, C + R - 10, E + t - 14, `외 ${h.length - m}개`, "tiny", q.textDim).setOrigin(1, 0).setDepth(92)));
-  }
+
   updateBuildWidgets(T) {
     const C = this.run.build;
     if (!C) return;
@@ -19994,8 +18364,7 @@ class wr extends zt.Scene {
     FG.zoneHudText(this, R) || this.distText.setText(`${yt(m)}m`);
     const t = Math.max(R.run.prevBest, Math.floor(R.maxDist)),
       a = R.nextMilestone();
-    (FG.zoned || this.bestText.setText(`최고 ${yt(t)}m${a ? `   ·   다음 기록 ${yt(a.dist)}m (+${yt(a.gold)}G)` : ""}`),
-      ((t) => this.bestText.style.color !== t && this.bestText.setColor(t))(R.maxDist > R.run.prevBest && R.run.prevBest > 0 ? q.gold : q.textDim),
+    (((t) => this.bestText.style.color !== t && this.bestText.setColor(t))(R.maxDist > R.run.prevBest && R.run.prevBest > 0 ? q.gold : q.textDim),
       this.goldText.setText(yt(R.run.gold + R.run.milestoneGold + (it.data.gold ?? 0))),
       (this.goldScale = Math.max(1, this.goldScale - E * 2)),
       this.goldText.setScale(this.goldScale),
@@ -20139,23 +18508,9 @@ class Pr extends zt.Scene {
     (ct(this, lc, LY + 10, T.frZoneName ?? reg.name, "body", q.text).setOrigin(0.5, 0),
       ct(this, lc, LY + 26, T.abandoned ? "에서 무사히 귀환했다" : "에서 쓰러졌다", "tiny", q.textDim).setOrigin(0.5, 0));
     const dist = ct(this, lc, LY + 44, "0m", "title", q.text).setOrigin(0.5, 0);
-    FG.zoned ? dist.setText(`구역 ${T.frZones ?? 1}곳`) : this.tweens.addCounter({ from: 0, to: T.distance, duration: 1200, ease: "Cubic.easeOut", onUpdate: (l) => dist.setText(`${yt(l.getValue())}m`) });
+    dist.setText(`구역 ${T.frZones ?? 1}곳`);
     // 지역 진행 막대
     // 격자 지도에서는 거리 막대·거리 기록을 보이지 않는다
-    if (!FG.zoned) {
-    const regs = Ht.map((r) => r.start).concat([1e4]),
-      ri0 = Math.max(0, regs.filter((x) => x <= T.distance).length - 1),
-      bx = LX + 16, by = LY + 92, bw = LW - 32;
-    this.add.rectangle(bx, by, bw, 6, 0x4a2e18).setOrigin(0);
-    const fill = this.add.rectangle(bx, by, 1, 6, 0xd8a020).setOrigin(0);
-    const nextStart = regs[ri0 + 1] ?? T.distance,
-      pct = Math.min(1, (T.distance - regs[ri0]) / Math.max(1, nextStart - regs[ri0]));
-    this.tweens.add({ targets: fill, width: Math.max(1, bw * pct), duration: 1200, ease: "Cubic.easeOut" });
-    (ct(this, bx, by + 9, `${yt(regs[ri0])}m`, "tiny", q.textDim),
-      ct(this, bx + bw, by + 9, Ht[ri0 + 1] ? `${Ht[ri0 + 1].name} ${yt(nextStart)}m` : "끝없는 길", "tiny", q.textDim).setOrigin(1, 0));
-    (ct(this, lc, LY + 122, `최고 기록  ${yt(Math.max(it.data.best, T.distance))}m`, "small", T.newRecord ? q.gold : q.text).setOrigin(0.5, 0),
-      T.newRecord && ct(this, lc, LY + 136, `이전 ${yt(T.prevBest)}m`, "tiny", q.textDim).setOrigin(0.5, 0));
-    }
     if (T.newRecord) {
       const st = this.add.container(LX + LW - 34, LY + 70).setRotation(-0.25).setScale(3).setAlpha(0);
       (st.add(this.add.circle(0, 0, 22, 0xa8261a, 0.9)), st.add(this.add.circle(0, 0, 18).setStrokeStyle(1, 0xffd0a0)), st.add(ct(this, 0, 0, "신기록", "small", "#fff0d0").setOrigin(0.5)));
@@ -20188,7 +18543,7 @@ class Pr extends zt.Scene {
       row("엘리트 처치", `${T.elites}`, q.orange),
       row("보스 처치", T.bosses > 0 ? `${T.bosses}  (${T.bossIds.map((l) => (ji[l] ? ji[l].name : "")).join(", ")})` : "0", q.red),
       row("준 피해 / 최대 일격", `${yt(T.dmgDealt ?? 0)} / ${yt(T.maxHit ?? 0)}`, q.orange),
-      FG.zoned ? row("받은 피해", `${yt(T.dmgTaken ?? 0)}`) : row("받은 피해 / 무피격 거리", `${yt(T.dmgTaken ?? 0)} / ${yt(Is(T))}m`),
+      row("받은 피해", `${yt(T.dmgTaken ?? 0)}`),
       row("원소 반응 · 무기 진화", `${T.reactions ?? 0}회 · ${Mr((T.evolved ?? []).map((l) => (ke[l.slice(4)] ? ke[l.slice(4)].name : null)).filter((l) => !!l))}`, q.purple),
       (v += 4));
     sec("탐험");
@@ -20198,8 +18553,8 @@ class Pr extends zt.Scene {
     this.add.nineslice(RX, gy, "ui_inner", void 0, RW, 72, 4, 4, 4, 4).setOrigin(0);
     const g1 = ct(this, RX + 10, gy + 6, "획득 골드", "small", q.textDim),
       g1v = ct(this, RX + 170, gy + 6, yt(T.gold), "small", q.gold).setOrigin(1, 0),
-      g2 = ct(this, RX + 10, gy + 20, FG.zoned ? "가져온 재료" : "기록 경신 보상", "small", q.textDim),
-      g2v = ct(this, RX + 170, gy + 20, FG.zoned ? `${T.frLoot?.safe ? Object.values(T.frLoot.mats ?? {}).reduce((a, b) => a + b, 0) : 0}개` : `+${yt(T.milestoneGold)}`, "small", q.green).setOrigin(1, 0);
+      g2 = ct(this, RX + 10, gy + 20, "가져온 재료", "small", q.textDim),
+      g2v = ct(this, RX + 170, gy + 20, `${T.frLoot?.safe ? Object.values(T.frLoot.mats ?? {}).reduce((a, b) => a + b, 0) : 0}개`, "small", q.green).setOrigin(1, 0);
     this.add.rectangle(RX + 10, gy + 36, 160, 1, 0x9a7448).setOrigin(0);
     const tl = ct(this, RX + 10, gy + 42, "총 정산", "body", q.text),
       tv = ct(this, RX + 170, gy + 38, "0", "big", q.gold).setOrigin(1, 0);

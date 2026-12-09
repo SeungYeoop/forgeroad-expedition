@@ -10,7 +10,6 @@ const shatter = (A, t, x, y, m = 2.4) => {
   return !0;
 };
 const zap = (A, x, y, r, n, m, el = "lightning", o = {}) => A.T(n, r, x, y).forEach((t) => (A.bolt(x, y, ...A.tp(t), el, 2, 150), A.hit(t, m, { kb: 20, noCrit: 1, ...o })));
-const tailwind = (A) => (x, y) => A.pool(x, 22, 5, { y, m: 0, fx: "leaf", fxEl: "wind", frame: (z) => Math.abs(A.p.cx - z.x) < z.r && Math.abs(A.p.body.y - z.y) < 30 && !A.p._frTw && ((A.p._frTw = 1), A.haste(1.2, 0.4), A.later(1000, () => (A.p._frTw = 0))) });
 
 export const BOOK2 = {
   // ── 냉기 파동 ──
@@ -226,4 +225,3 @@ export const BOOK2 = {
   "M12+M31": (A) => { const a = A.aim(80); const cursed = new Set(); A.turret(a.x, A.py - 40, { spr: "orb", el: "blackbolt", scale: 1.8, dur: 6, every: 0.5, fn: (x, y) => { A.K.tin(x, y, 110).forEach((t) => cursed.has(t) || (cursed.add(t), A.st(t, { curse: 0.4 }))); cursed.forEach((t) => !t.dead && Math.hypot(t.body.x - x, t.body.y - y) < 260 && (A.bolt(x, y, ...A.tp(t), "blackbolt", 2, 150), A.hit(t, 0.4, { kb: 0, true: 1 }))); } }); },
   "M12+M32": (A) => { const a = A.aim(100); A.turret(a.x, a.y, { spr: "orb", el: "lightning", scale: 2, dur: 1, every: 0.2, fn: (x, y) => A.bolt(x, y, x + (Math.random() - 0.5) * 60, y + (Math.random() - 0.5) * 60, "lightning", 2, 120), end: (x, y) => A.vortex(x, y, { dur: 2.5, r: 150, m: 0.3, force: 1500, el: "blackbolt", fn: (vx, vy, ts) => ts.forEach((t) => A.bolt(vx, vy, ...A.tp(t), "blackbolt", 2, 140)), end: (vx, vy) => { A.boom(vx, vy, 80, 2.4, { el: "blackbolt", true: 1, cam: 1 }); for (let i = 0; i < 10; i++) { const g = (i * PI) / 5; A.bolt(vx, vy, vx + Math.cos(g) * 110, vy + Math.sin(g) * 80, "blackbolt", 3, 300); } } }) }); },
 };
-export const _tw = tailwind;

@@ -4,7 +4,6 @@
 
 // 동굴 방 한 줄: [id, x0, x1, 바닥 y, 높이, 종류, 바닥, 역할, 덧붙임(peak·deep·entry)]
 function cvR(rows) { return rows.map(([id, x0, x1, fy, h, kind, floor, role, ex]) => ({ id, x0, x1, fy, h, kind, floor, role, ...(ex ?? {}) })); }
-const _cvR0 = (rows) => rows.map(([id, x0, x1, fy, h, kind, floor, role, ex]) => ({ id, x0, x1, fy, h, kind, floor, role, ...(ex ?? {}) }));
 
 
 // 탑 속 계단 굴: 탑 [x0, x1] 바닥 문(Fb, 들어오는 쪽 inSide)에서 꼭대기(top)까지 좌우 방을 번갈아 비탈 굴로 잇는다 (한 칸 가로 450 · 높이 ≤ 380)
@@ -226,44 +225,6 @@ export const BLUEPRINTS = {
   },
 };
 
-// ── 설계도 변형 도구: 높이 옮기기 · 좌우 뒤집기 (그래스메어 하늘 설계를 하늘 구역으로 옮길 때) ──
-const WZ = 8192;
-const mapInner = (I, fx, fy) => I && {
-  ...I,
-  halls: (I.halls ?? []).map((h) => ({ ...h, ...xs(fx, h.x0, h.x1), F: fy(h.F), trap: h.trap ? sortX(fx(h.trap[0]), fx(h.trap[1])) : undefined })),
-  pass: (I.pass ?? []).map(([xa, fa, xb, fb, w]) => [fx(xa), fy(fa), fx(xb), fy(fb), w].filter((v) => v !== undefined)),
-  drops: (I.drops ?? []).map(([x0, x1, y0, y1]) => [...sortX(fx(x0), fx(x1)), fy(y0), fy(y1)]),
-  mouths: (I.mouths ?? []).map((m) => ({ ...m, x: fx(m.x), F: fy(m.F), edge: m.edge != null ? fx(m.edge) : undefined, side: fx(0) > fx(1) ? (m.side === "W" ? "E" : "W") : m.side })),
-};
-const sortX = (a, b) => (a < b ? [a, b] : [b, a]);
-const xs = (fx, x0, x1) => { const [a, b] = sortX(fx(x0), fx(x1)); return { x0: a, x1: b }; };
-// 하늘 설계도 S를 (dx 뒤집기 여부 flip, 높이 dy)로 옮긴다
-export function moveSky(S, { flip = false, dy = 0, W = WZ } = {}) {
-  const fx = flip ? (x) => W - x : (x) => x, fy = (y) => y + dy;
-  const swapId = (k) => {
-    if (k.startsWith("g:")) return "g:" + fx(Number(k.slice(2)));
-    if (k.startsWith("G:")) return "G:" + fx(Number(k.slice(2)));
-    if (!flip) return k;
-    return k.endsWith(">") ? k.slice(0, -1) + "<" : k.endsWith("<") ? k.slice(0, -1) + ">" : k;
-  };
-  return {
-    ...S,
-    peakY: fy(S.peakY),
-    gate: S.gate && { ...S.gate, cx: fx(S.gate.cx), inner: mapInner(S.gate.inner, fx, fy) },
-    isles: S.isles.map((q) => ({
-      ...q, cx: fx(q.cx), top: fy(q.top),
-      step: q.step && flip ? { ...q.step, at: 1 - q.step.at, hi: q.step.hi === "L" ? "R" : "L" } : q.step,
-      inner: mapInner(q.inner, fx, fy),
-    })),
-    links: S.links.map(([a, b, n]) => [swapId(a), swapId(b), n].filter((v) => v !== undefined)),
-  };
-}
-// 섬 몇 개만 바꾸기 (id → 덮어쓸 값, null이면 지움)
-export function editSky(S, patch = {}, links = null) {
-  const isles = S.isles.filter((q) => patch[q.id] !== null).map((q) => (patch[q.id] ? { ...q, ...patch[q.id] } : q));
-  for (const [id, q] of Object.entries(patch)) q && !S.isles.some((p) => p.id === id) && isles.push({ id, ...q });
-  return { ...S, isles, links: links ?? S.links };
-}
 
 // ── g1_m1 「스톤브리지 · 공중 도시」 손 설계: 하늘에 걸린 벽돌 도시 ──
 //   벽돌 대로 셋(길이 3600~4900)이 층층이 걸리고, 대로 끝마다 벽돌 탑 — 탑 속 계단 굴(좌우 방을 번갈아)을 올라 꼭대기에서 다음 대로로

@@ -1,4 +1,4 @@
-// 종합 점검: node --import ./tools/json-hook.mjs tools/_audit.mjs <폴더> [단계,...]   (5173 · 9333)
+// 종합 점검: node --import ./tools/json-hook.mjs tools/audit.mjs <폴더> [단계,...]   (5173 · 9333)
 //   boot 새 저장 부팅 · hub 거점 걷기 · run 탐험 화면들 · fight 싸움·쓰러짐·결과 · zones 48구역 · sizes 화면 크기
 import fs from "node:fs";
 import { ZONES } from "../src/forge/zones.js";

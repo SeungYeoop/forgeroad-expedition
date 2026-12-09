@@ -35,11 +35,6 @@ export function gait(ph, stride = 0.5, lift = 0.9) {
   const leg = (p) => [PI / 2 - Math.sin(p) * stride, Math.max(0, Math.sin(p + PI / 2)) * lift * -1 + 0.05];
   return [leg(ph), leg(ph + PI)];
 }
-// 두 발 짐승용 (무릎이 뒤로)
-export function gaitBack(ph, stride = 0.5, lift = 0.9) {
-  const leg = (p) => [PI / 2 - Math.sin(p) * stride, Math.max(0, Math.sin(p + PI / 2)) * lift + 0.05];
-  return [leg(ph), leg(ph + PI)];
-}
 // 다리 하나 그리기
 export function leg(M, hip, a1, l1, a2, l2, w1, w2, m, footM, foot = 4) {
   const [kn, ft] = chain(hip, a1, l1, a2, l2);
@@ -48,13 +43,3 @@ export function leg(M, hip, a1, l1, a2, l2, w1, w2, m, footM, foot = 4) {
   footM && M.ell([ft[0] + foot * 0.5, ft[1], ft[2]], [foot, w2 * 0.6, w2 * 0.9], footM, 0);
   return [kn, ft];
 }
-// 팔 하나
-export function arm(M, sh, a1, l1, a2, l2, w1, w2, m) {
-  const [el, hd] = chain(sh, a1, l1, a2, l2);
-  M.cap(sh, el, w1, w2, m);
-  M.cap(el, hd, w2, w2 * 0.85, m);
-  return [el, hd];
-}
-// 동작 곡선 도우미: 예고(뒤로 당김) → 순간 타격 → 여운
-export const windT = (k, n) => ease((k + 1) / n);
-export const atkT = (k, n) => [0.0, 0.75, 1.0, 1.0, 1.0, 1.0][Math.min(5, Math.round((k / Math.max(1, n - 1)) * 3))];

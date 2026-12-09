@@ -50,7 +50,6 @@ const ANIM_KO = {
   inject: "주사", pile: "더미", rise2: "일어섬", tele: "순간이동", lower: "뿔 숙임", charge: "돌진", combo: "연격", plunge: "내리꽂기", spit2: "뱉기",
 };
 const KIND_KO = { weapon: "무기", armor: "방어구", skill: "스킬", magic: "마법" };
-const RAR_CSS = { common: "#4a3a2a", rare: "#1d4f9a", epic: "#6a2a9a", legendary: "#9a5a00" };
 
 // ── 지형 표본 격자 (32칸 × 10줄) ──
 const ROWS = 10;

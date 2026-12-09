@@ -1,7 +1,7 @@
 // 큰 세트 소품 (2026-12-03, 거점 화풍 2D) — 구역마다 다른 "자리 잡는 물건": 무너진 아치·벽, 선돌 탑, 거대 버섯, 유리 나무,
 //   맹그로브, 거대 갈비뼈·해골, 토템, 천막, 모닥불, 무기 무덤, 고치, 모래시계, 거울, 우물, 주상절리 기둥, 이정 깃대
 // 빛은 왼쪽 위 · 재질마다 5단 · 테두리는 공용(selOut). 짝: proppaint.js (같은 틀), natprops.js (등록)
-import { mix, sh, hash, vn } from "./bgart.js";
+import { mix, hash, vn } from "./bgart.js";
 import { R5 } from "./proppaint.js";
 const mute = (c, k = 0.25) => mix(c, 0x6e5e48, k);
 const T5 = (p, v) => p[v > 0.55 ? 0 : v > 0.18 ? 1 : v > -0.22 ? 2 : v > -0.58 ? 3 : 4];

@@ -35,14 +35,6 @@ export const rot = (o, a) => (q) => {
   const c = Math.cos(a), s = Math.sin(a), dx = q[0] - o[0], dy = q[1] - o[1];
   return [o[0] + dx * c - dy * s, o[1] + dx * s + dy * c];
 };
-// 눈: 어두운 테 + 눈동자 색 + 빛 한 점 (glow면 빛나는 눈)
-export function eye(C, x, y, col = 0xffd040, o = {}) {
-  if (o.closed) return void strokes(C, [[x - 1, y, x + 1, y]], o.lid ?? 0x140c10);
-  o.big && C.over(x - 1, y, o.rim ?? 0x140c10).over(x + 1, y, o.rim ?? 0x140c10);
-  C.over(x, y, col);
-  o.big && C.over(x, y - 1, col);
-  C.over(x + (o.dir ?? 1) * (o.big ? 1 : 0.6), y - (o.big ? 1 : 0), o.glint ?? 0xffffff);
-}
 // 반투명 날개 (곤충·요정): f(x, y) 안쪽. dark 0~1 · back = 뒤 날개(몸 뒤에만)
 export function glass(C, f, dark = 0, back = !1, tint = 0xd8e8f2) {
   for (let y = 0; y < C.H; y++)
@@ -71,13 +63,9 @@ export function gait2(f, n, A = 3, lift = 2) {
   const ph = (f / n) * T2, s = Math.sin(ph), c = Math.cos(ph);
   return { n: [A * s, lift * Math.max(0, c)], f: [-A * s, lift * Math.max(0, -c)], bob: -Math.abs(s) * 0.8 + 0.4, sw: s };
 }
-// 날갯짓 위상 (-1 내림 ~ 1 올림)
-export const flapOf = (f, n) => Math.cos((f / n) * T2);
 // 스펙 만들기: fw·fh = 그림 크기 · w·h = 몸 판정 · anims {이름: [장수, fps, 반복]} · pose(이름, k, n) → 자세 · frame(자세) → 그림판
 export function spec(fw, fh, w, h, anims, pose, frame, o = {}) {
   return { fw, fh, w, h, anims, ...o, px(nm, f, n) { return frame(pose(nm, f, n, f / Math.max(1, n - 1))); } };
 }
 // 맞음 번쩍 + 외곽선 마무리
 export const done = (C, p) => (C.selout(), p.hurt ? flash(C) : C);
-// 흔한 색
-export const INK = 0x140c10, WHITE = 0xf4f0e4, BLACKEYE = 0x100c10;

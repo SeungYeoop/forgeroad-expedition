@@ -1,6 +1,6 @@
 // 길드 창 그림 2 (2026-11-30): 술집 계산대 · 지도 말뚝 · 승급장 · 명패 벽 — guildart.js와 같은 화법
 import { cvs, mixN as mix, hs, vn, WOOD, box } from "./shopart.js";
-import { lamp, plankV, plankH, IRON, BRASS } from "./guildart.js";
+import { lamp, plankV, IRON, BRASS } from "./guildart.js";
 
 const STONE = [0xb4ac9c, 0x948c7c, 0x746c5e, 0x544e44, 0x342f29];
 const stoneW = (x, y, seed, bw = 22, bh = 12) => { const r = Math.floor(y / bh), off = (r % 2) * bw / 2 + Math.floor(hs(r, seed) * 6), id = Math.floor((x + off) / bw), e = y % bh === 0 || Math.floor(x + off) % bw === 0; return e ? STONE[4] : mix(STONE[1 + Math.floor(hs(id, r, seed) * 2)], y % bh === 1 ? 0xffffff : 0x2a2420, y % bh === 1 ? 0.14 : y % bh === bh - 1 ? 0.28 : (vn(x * 0.3, y * 0.3, seed) - 0.3) * 0.3); };

@@ -2,7 +2,7 @@
 //   아래 섬 줄: 이끼 수도승 · 바위 야크 · 종 껍질 딱정벌레 · [정예] 석상 수도원장
 //   가운데 줄: 산 학 · 기도 깃발 정령 · 이끼 꼬마 · [정예] 종지기 거인
 //   위 줄: 산수리 · 연 정령 · 경전 두루마리 · [정예] 구름 현자
-import { ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, mixc, glass, gait4, gait2, flash, T2, L } from "./kit.js";
+import { ellR, capF, polyF, U, minus, pol, lerp, ramp, rampF, rampGlow, gait4, gait2, flash, T2 } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
 const ROBE = mat(ramp(0x8a5a3a), { tex: "cloth", amp: 0.9 }), ROBEF = mat(rampF(0x744a30), { tex: "cloth", amp: 0.8 }), SASH = mat(ramp(0xa8843e), { tex: "cloth", amp: 0.7 });
@@ -14,7 +14,7 @@ const YAK = mat(ramp(0x6e5e4e), { tex: "fur", amp: 1.2, dir: 1.4 }), YAKF = mat(
 const FEW = mat(ramp(0xe8e4dc), { tex: "feather", amp: 0.8, dir: 0.3 }), FEWF = mat(rampF(0xc8c4bc), { tex: "feather", amp: 0.7, dir: 0.3 }), FEB = mat(ramp(0x3a3634), { tex: "feather", amp: 0.9, dir: 0.3 });
 const EAG = mat(ramp(0x7a5a3a), { tex: "feather", amp: 1, dir: 0.4 }), EAGF = mat(rampF(0x644a30), { tex: "feather", amp: 0.9, dir: 0.4 }), BEAK = mat(ramp(0xd8b048), { spec: 0.5 });
 const SHELL = mat(ramp(0x6a7a5a), { tex: "metal", amp: 0.9, spec: 0.4 }), CHIT = mat(ramp(0x3a3430), { tex: "skin", amp: 0.6, spec: 0.3 });
-const PAPER = mat(ramp(0xe8dcc0), { tex: "cloth", amp: 0.5 }), PAPERF = mat(rampF(0xc8bc9e), { tex: "cloth", amp: 0.5 }), INK = 0x2a2018;
+const PAPER = mat(ramp(0xe8dcc0), { tex: "cloth", amp: 0.5 }), PAPERF = mat(rampF(0xc8bc9e), { tex: "cloth", amp: 0.5 });
 const CLOUD = mat(ramp(0xece8f0, { hi: 0.5 }), { tex: "skin", amp: 0.6 }), CLOUDF = mat(rampF(0xc8c4d4), { tex: "skin", amp: 0.5 });
 const FLAGS = [0xa8443e, 0xd8b048, 0x4a6aa0, 0x5a8a4a, 0xe8e0d0].map((c) => mat(ramp(c), { tex: "cloth", amp: 0.8 }));
 const GLW = mat(rampGlow(0xfff0b0)), GLB = mat(rampGlow(0xa8d8ff)), BEAD = mat(ramp(0x6a3a2a), { spec: 0.5 });

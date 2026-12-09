@@ -1,7 +1,6 @@
 // 로딩 화면: 구역 이름 · 층 · 위험도, 그 구역 색으로 칠한 시차 실루엣(지상=산과 언덕, 하늘=떠 있는 섬, 지하=동굴),
 // 떠오르는 빛 알갱이, 진행 막대. 게임 장면(Run) 위에 화면 고정으로 덮는다 (HUD는 그동안 숨긴다)
 const W = 640, H = 360, LW = 320; // 실루엣은 320폭으로 그려 2배로 (픽셀 느낌)
-import * as UK from "./uikit.js";
 import * as ALB from "./albkit.js";
 import { nightArt } from "./moon.js";
 import { HOOKS } from "./codex.js";

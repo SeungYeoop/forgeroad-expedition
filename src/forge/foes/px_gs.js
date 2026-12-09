@@ -2,15 +2,10 @@
 //   아래 섬 줄: 솜털 구름양 · 풀섬 토끼 · 새싹 정령 · [정예] 숫양 대장
 //   가운데 줄: 참새 떼 · 꽃 해파리 · 민들레 기사 · [정예] 거대 무당벌레
 //   위 줄: 하늘 매 · 비구름 정령 · 바람개비 요정 · [정예] 구름 고래 새끼
-import { board, ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, mixc, dots, strokes, rot, eye, glass, limb, gait4, gait2, flapOf, spec, done, flash, T2, L } from "./kit.js";
+import { ellR, capF, polyF, U, minus, pol, lerp, ramp, rampF, rampGlow, rot, gait4, gait2, spec, flash, T2, L } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
 const FLUFF = ramp(0xf0ecf4, { cool: 0x5a6a9a, hi: 0.2 }), FLUFFD = ramp(0xc8c4d8, { cool: 0x4a5a8a }), GRASS = ramp(0x78c850), GRASSD = ramp(0x5aa83e);
-const puff = (C, cx, cy, rx, ry, R, n = 7, seed = 0) => {
-  const fs = [];
-  for (let k = 0; k < n; k++) { const a = (k / n) * T2 + seed, r = 0.62 + ((k * 37) % 7) / 20; fs.push(ellR(cx + Math.cos(a) * rx * 0.62, cy + Math.sin(a) * ry * 0.6, rx * 0.5 * r + 1, ry * 0.5 * r + 1)); }
-  C.part(U(ellR(cx, cy, rx * 0.8, ry * 0.8), ...fs), R, { shine: 1 });
-};
 
 // ════ 솜털 구름양 ════ 구름 같은 솜털 덩어리에 까만 얼굴과 짧은 다리. 솜털을 부풀렸다 들이받아 민다
 //   p: legs · bob · fluff 부풀림 · head 숙임 · hurt

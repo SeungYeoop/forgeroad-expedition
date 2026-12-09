@@ -2,7 +2,7 @@
 //   위 줄: 깡충거미 · 고치 망자 · 매달린 번데기 · [정예] 드라이더 기사
 //   가운데 줄: 실 채집꾼 · 통거미 · 거미알 주머니 · [정예] 실에 감긴 거인
 //   아래 줄: 은빛 좀벌레 · 문짝거미 · 거미 무녀 · [정예] 알 품은 타란툴라
-import { ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, gait4, gait2, flash, T2, L } from "./kit.js";
+import { ellR, capF, polyF, U, pol, lerp, ik, ramp, rampF, rampGlow, gait2, flash, T2, L } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 import { soldier, arm } from "./px_ah.js";
 

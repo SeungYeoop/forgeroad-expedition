@@ -1,7 +1,7 @@
 // 사람형 적 (2026-11-30): 승급 시험관 6명 · 무법자 4명 — 내 무기와 회피를 쓰는 1대1 상대
 //   그림: 게임 속 사람(char.js)의 몸을 그대로 쓰고 자세와 무기만 새로 (64×48, 발 = 맨 아래 줄)
 //   행동: bkit 틀 (읽기 → 고르기 → 예고 → 타격 → 빈틈). 방패 막기 · 창 간격 · 쌍검 구르기 · 도끼 내려찍기 · 마법 검
-import { register, SPECS } from "./core.js";
+import { register } from "./core.js";
 import { read, choose, armor, delay, ready, cool } from "./bkit.js";
 import { charFrame, charOutline } from "../char.js";
 
@@ -303,4 +303,3 @@ for (const [id, , sty, look] of PEOPLE) {
   });
 }
 export const isHuman = (id) => /^hm_/.test(id);
-export const specOf = (id) => SPECS[id];

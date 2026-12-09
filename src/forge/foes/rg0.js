@@ -11,7 +11,6 @@ import { pxOgre, pxCentaur } from "./pgl.js";
 
 const DT = 1 / 60;
 const POIS = (p = 0.15, d = 3) => ({ type: "poison", chance: 1, dur: d, power: p });
-const SLIME = 0x7ae060;
 // 땅 위에서 통 튀어 오르기 (방향, 가로 속도, 세로 속도)
 const hop = (e, dir, vx, vy) => ((e.body.vy = -vy), (e.body.vx = dir * vx), (e.facing = dir));
 const near = (e, A, w, h) => Math.abs(A.dx) < w && Math.abs(A.dy) < h;
@@ -1933,4 +1932,3 @@ register("gm_centaur", {
   },
 });
 
-export const GM_IDS = ["gm_slime", "gm_slime_mini", "gm_goblin", "gm_wolf", "gm_boar", "gm_wasp", "gm_mandrake", "gm_ogre", "gm_centaur"];

@@ -3,7 +3,7 @@ import * as UK from "./uikit.js";
 import * as PAPER from "./paper.js";
 import * as ALB from "./albkit.js";
 import * as ZN from "./zones.js";
-import { FR_BOSSES } from "./world.js";
+import "./world.js";
 import { ZONE_BOSSES } from "./bestiary.js";
 import { drawCodex, drawZoneCodex, stopCodex } from "./codex.js";
 

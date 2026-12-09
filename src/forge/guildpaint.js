@@ -3,7 +3,7 @@
 import * as G3 from "./bg3d.js";
 import { mix, sh, hash, vn } from "./bgart.js";
 import { art, PAL, T5, tx, TT, barrelB, crateB } from "./hubpaint.js";
-import { fieldstone, glowWin, lanternB, log, CLOTH } from "./hubpaint2.js";
+import { fieldstone, log, CLOTH } from "./hubpaint2.js";
 
 const DARK = PAL.bark.map((c) => sh(c, -0.22));
 const OAK = [0xb88a58, 0x946a40, 0x724e2e, 0x50351f, 0x302012];

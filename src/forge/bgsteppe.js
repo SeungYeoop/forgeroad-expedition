@@ -11,13 +11,6 @@ const mix = (a, b, t) => {
   const g = (s) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t);
   return (g(16) << 16) | (g(8) << 8) | g(0);
 };
-const sh = (c, f) => {
-  const g = (s) => {
-    const v = (c >> s) & 255;
-    return Math.max(0, Math.min(255, Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f))));
-  };
-  return (g(16) << 16) | (g(8) << 8) | g(0);
-};
 const hash = (a, b, c = 0) => {
   let x = (a * 374761393 + b * 668265263 + c * 1274126177) | 0;
   x = Math.imul(x ^ (x >>> 13), 1274126177);
@@ -29,7 +22,6 @@ const pn = (x, sc, seed) => {
   const a = hash(((i % n) + n) % n, seed), b = hash((((i + 1) % n) + n) % n, seed);
   return a + (b - a) * u;
 };
-const BANDS = [0, 0.08, -0.05, 0.05, -0.1, 0.03, -0.03];
 
 // 탁상 고원 하나: 평평한 윗면(풀), 거의 곧은 절벽(아래로 조금 벌어짐), 가로 지층·세로 골, 왼쪽 밝고 오른쪽 그늘
 function tepui(B, cx, base, w, h, o) {

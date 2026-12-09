@@ -80,26 +80,6 @@ function deadTree(B, x, g, h, w, seed) {
   limb(B, px, py, px + (hash(9, seed) - 0.5) * 8, py - h * 0.16, w * 0.7, 1, DEADB, seed + 40);
   for (const d of [-1, 1]) limb(B, x, g - 2, x + d * w * 2.4, g, w * 0.9, w * 0.4, DEADB, seed + 50 + d);
 }
-// 고사리 잎 한 줄기: 밑동에서 a 방향으로 솟아 끝이 바깥·아래로 휜다. 작은 잎은 양쪽으로 비스듬히, 위쪽 잎이 밝다
-function frond(B, x, g, a, L, P, sd) {
-  const side = Math.sign(a) || 1;
-  let px = x, py = g, ang = a;
-  for (let s = 0; s < L; s++) {
-    const t = s / L;
-    ang = a + side * t * t * 1.5;
-    const nx = px + Math.sin(ang) * 0.9, ny = py - Math.cos(ang) * 0.9;
-    B.put(nx, ny, T5(P, -0.35 + t * 0.2));
-    if (s > 1 && s % 2 === 0) {
-      const lw = Math.max(1, Math.round((1 - t) * 4));
-      for (let q = 1; q <= lw; q++) {
-        const ox = Math.cos(ang) * q, oy = Math.sin(ang) * q;
-        B.put(nx - ox * side - q * 0.2 * side, ny - oy * side - q * 0.45, T5(P, 0.5 - q * 0.12 + tx(Math.round(nx), Math.round(ny), 0.3, sd)));
-        B.put(nx + ox * side + q * 0.1 * side, ny + oy * side - q * 0.35, T5(P, -0.05 - q * 0.12));
-      }
-    }
-    (px = nx), (py = ny);
-  }
-}
 // 바위 무더기: 덩어리 둘·셋, 넓은 면 + 붓 질감, 꼭대기 이끼, 아래 오른쪽 짙은 테, 금
 function boulder(B, cx, g, w, h, rock, moss, seed) {
   const RP = R5(sh(mute(rock, 0.22), -0.36)), MP = R5(sh(mix(mute(moss, 0.25), rock, 0.35), -0.34));

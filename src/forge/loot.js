@@ -5,9 +5,7 @@
 import { BESTIARY } from "./bestiary.js";
 import * as BAL from "./balance.js";
 
-export const RAR = ["common", "uncommon", "rare", "epic"];
 export const RAR_KO = { common: "흔함", uncommon: "고급", rare: "희귀", epic: "영웅" };
-export const RAR_CSS = { common: "#c8c0b0", uncommon: "#7ad860", rare: "#6ab8ff", epic: "#c58aff" };
 export const RAR_COL = { common: 0xc8c0b0, uncommon: 0x7ad860, rare: 0x6ab8ff, epic: 0xc58aff };
 const RAR_MULT = { common: 1, uncommon: 2.5, rare: 6, epic: 15 };
 // 처치 한 번에 떨어질 확률 (전리품 한 종마다) — 정예는 3배

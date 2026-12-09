@@ -11,7 +11,7 @@
 //   무릎: 일정 피해마다 무릎 꿇고 2.5초 (bossroom.js) · 박힘·무릎 중에는 공격하지 않는다
 import { register } from "./core.js";
 import { pxHarr } from "./pharr.js";
-import { DT, ready, cool, BURN, hop } from "./bkit.js";
+import { DT, ready, cool, hop } from "./bkit.js";
 import { BOSS_OF } from "../bossroom.js";
 
 const ID = "gb_harr";

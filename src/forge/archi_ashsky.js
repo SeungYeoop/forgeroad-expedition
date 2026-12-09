@@ -8,7 +8,7 @@
 //     동쪽: 뒤집힌 탑 (섬 밑에 거꾸로 매달린 탑, 아래로 내려가며 방) · 불씨 화로 섬 · 잿빛 나무 섬
 //   장치: 사슬(밧줄) · 짚라인 · 승강기(닻바위 사슬 승강기) · 뜨거운 바람(화로 위로 부는 바람) · 무너지는 판 · 출렁다리
 // ══════════════════════════════════════════════════════════════
-import { PL, jag, nat, room, climb, dropTo, rope_bridge, P_, mark, skyHole, skyBegin, skyEnd } from "./archi_sky.js";
+import { PL, jag, nat, room, climb, dropTo, rope_bridge, P_, mark, skyBegin, skyEnd } from "./archi_sky.js";
 
 const F = 1000;
 const belly = (x0, x1, t, d, s, pts) => jag(PL(pts ?? [[x0, t + 4], [x0 + (x1 - x0) * 0.25, t + d * 0.7], [x0 + (x1 - x0) * 0.55, t + d], [x0 + (x1 - x0) * 0.85, t + d * 0.5], [x1, t + 4]]), 2.2, s);

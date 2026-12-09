@@ -2,9 +2,9 @@
 //   위 줄: 거울 도마뱀붙이 · 거울 방패병 · 프리즘 투구게 · [정예] 거울 마녀
 //   가운데 줄: 수정뿔 엘크 · 반딧불 하늘오징어 · 렌즈 술사 · [정예] 수정 갈기 사자
 //   아래 줄: 은거울 코브라 · 프리즘 점액 · 눈가린 수도사 · [정예] 수정 용거북
-import { ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, gait4, gait2, flash, T2, L } from "./kit.js";
+import { ellR, capF, polyF, U, minus, pol, lerp, ramp, rampF, rampGlow, gait4, gait2, flash, T2, L } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
-import { soldier, arm, leg } from "./px_ah.js";
+import { soldier, arm } from "./px_ah.js";
 
 const MIR = mat(ramp(0xc0d0e8, { hi: 0.7 }), { tex: "glass", amp: 1.2, spec: 1 }), MIRF = mat(rampF(0x8a9ab8), { tex: "glass", amp: 1 });
 const CRY = mat(ramp(0x9ab8e8, { hi: 0.6 }), { tex: "crystal", amp: 0.8, spec: 0.9 }), CRYF = mat(rampF(0x6a88b8), { tex: "crystal", amp: 0.7 });

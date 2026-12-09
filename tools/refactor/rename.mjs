@@ -32,7 +32,22 @@ const newNames = Object.values(MAP);
 if (new Set(newNames).size !== newNames.length) errs.push("새 이름 중복: " + newNames.filter((n, i) => newNames.indexOf(n) !== i).join(","));
 for (const [from, to] of Object.entries(MAP)) {
   const v = mod.variables.find((x) => x.name === from);
-  if (!v) { errs.push(`없는 이름: ${from}`); continue; }
+  if (!v) { console.log(`  (없는 이름 건너뜀: ${from})`); continue; }
+  // 별칭 지우기: const zt = Phaser 처럼 import 이름을 그대로 가리키는 선언이면 선언을 지우고 쓰임을 원래 이름으로
+  const d0 = v.defs[0];
+  const alias = modNames.has(to) && d0?.type === "Variable" && d0.node.init?.type === "Identifier" && d0.node.init.name === to && mod.variables.find((x) => x.name === to)?.defs[0]?.type === "ImportBinding";
+  if (alias) {
+    const decl = d0.parent, i = decl.declarations.indexOf(d0.node);
+    if (decl.declarations.length === 1) edits.push([decl.range[0], decl.range[1], ""]);
+    else if (i < decl.declarations.length - 1) edits.push([d0.node.range[0], decl.declarations[i + 1].range[0], ""]);
+    else edits.push([decl.declarations[i - 1].range[1], d0.node.range[1], ""]);
+    for (const r of v.references) if (r.identifier !== d0.node.id) {
+      const p = parent.get(r.identifier);
+      if (p && p.type === "Property" && p.shorthand && p.value === r.identifier) edits.push([r.identifier.range[0], r.identifier.range[1], isBindArg(parent.get(p)) ? to : `${from}: ${to}`]);
+      else edits.push([r.identifier.range[0], r.identifier.range[1], to]);
+    }
+    continue;
+  }
   if (modNames.has(to) && !MAP[to]) errs.push(`${from}→${to}: 이미 있는 최상위 이름`);
   if (globalsUsed.has(to)) errs.push(`${from}→${to}: 전역(${to})을 이미 씀`);
   // 가림 검사: 쓰임 자리부터 모듈까지 사이 범위에 같은 이름

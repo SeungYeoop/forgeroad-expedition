@@ -2,7 +2,7 @@
 //   아래 섬 줄: 잿불 꼬마 · 사슬 사냥개 · 걸어다니는 화로 · [정예] 잿빛 간수
 //   가운데 줄: 잿까마귀 · 불씨 정령 · 그을린 망령 · [정예] 잿빛 드레이크
 //   위 줄: 향로 정령 · 불박쥐 · 족쇄 망령 · [정예] 잿빛 불새
-import { ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, mixc, glass, gait4, gait2, flash, T2, L } from "./kit.js";
+import { ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, gait4, gait2, flash, T2 } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
 const ASH = mat(ramp(0x5e5650), { tex: "stone", amp: 0.9 }), ASHF = mat(rampF(0x4c4640), { tex: "stone", amp: 0.8 }), ASHL = mat(ramp(0x8a8078), { tex: "skin", amp: 0.8 });

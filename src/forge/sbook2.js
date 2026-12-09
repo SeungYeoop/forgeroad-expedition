@@ -2,7 +2,6 @@
 const PI = Math.PI;
 const fwd = (S) => (S.p.facing > 0 ? 0 : PI);
 const low = (S, r = 360) => S.T(8, r).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
-const air = (S, r = 320) => S.T(8, r).find((t) => !t.body.onGround || t.def?.flying) ?? S.T(1, r)[0];
 const dirTo = (S, t) => (t ? Math.sign(t.body.x - S.p.cx) || S.p.facing : S.p.facing);
 const angTo = (S, t, x = S.p.cx, y = S.p.cy) => (t ? Math.atan2(t.body.y - t.body.h / 2 - y, t.body.x - x) : fwd(S));
 

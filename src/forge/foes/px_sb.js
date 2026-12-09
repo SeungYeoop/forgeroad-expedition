@@ -2,12 +2,11 @@
 //   아래 섬 줄: 돌 도마뱀 · 이끼 석상 · 다리 장인 인형 · [정예] 석조 수문장
 //   가운데 줄: 바위 원숭이 · 항아리 미믹 · 칼날 제비 · [정예] 그리폰
 //   위 줄: 룬 부유석 · 가고일 · 옛 병사 망령 · [정예] 번개 와이번
-import { board, ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, mixc, dots, strokes, rot, eye, glass, limb, gait4, gait2, flapOf, spec, done, flash, T2, L } from "./kit.js";
+import { ellR, capF, polyF, U, pol, lerp, ik, ramp, rampF, rampGlow, rot, gait4, gait2, spec, flash, T2, L } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
 const STONE = ramp(0xb0a690), STONEF = rampF(0x9a907a), STONED = ramp(0x857c6c), MOSS = ramp(0x6a9a44), MOSSD = ramp(0x4e7a36);
 const RUNE = rampGlow(0x6ae0ff), BRONZE = ramp(0xb08446), BRONZEF = rampF(0x9a7038), WOODP = ramp(0x9a6a40), CLOTH = ramp(0x8a5040);
-const mossy = (C, pts, r = 1.4) => pts.forEach(([x, y, s = 1]) => C.part(ellR(x, y, r * s * 1.4, r * s), MOSS, { sep: !1, shine: 1 }));
 // 바닥 쪽을 점점 비우기 (망령 꼬리)
 const fade = (C, y0, y1) => { for (let y = 0; y < C.H; y++) { const t = (y - y0) / Math.max(1, y1 - y0); if (t <= 0) continue; for (let x = 0; x < C.W; x++) { const i = y * C.W + x; if (C.d[i] < 0) continue; const k = ((x * 7 + y * 13) % 8) / 8; if (k < t) C.d[i] = -1; } } };
 

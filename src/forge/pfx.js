@@ -69,7 +69,6 @@ function noise(x, y, s = 0) {
   const a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
-const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const eo = (u) => 1 - (1 - u) * (1 - u);
 // 디더 투명: (x+y)로 체크무늬 — 도트 느낌을 지키며 옅어짐
 const dither = (x, y, a) => (a >= 1 ? 1 : a <= 0 ? 0 : hash(x, y, 99) < a ? 1 : 0);

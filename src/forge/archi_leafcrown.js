@@ -6,7 +6,7 @@
 //   잎은 바위가 아니다: 어두운 잎 뒷벽 + 3D 잎 덩어리 소품. 밟는 것은 흙섬·가지·통나무 다리·출렁다리
 //   길: 아래 섬에서 늘어진 덩굴로 위 섬 굴에 들어가 윗면으로 · 이웃 섬은 통나무·출렁다리 · 덩굴 그네 · 튕김 버섯
 // ══════════════════════════════════════════════════════════════
-import { PL, jag, H2, fbm, nat, hollow, room, surf, climb, hang, dropTo, rope_bridge, P_, mark, skyBegin, skyEnd } from "./archi_sky.js";
+import { PL, jag, H2, fbm, nat, hollow, room, surf, climb, hang, rope_bridge, P_, mark, skyBegin, skyEnd } from "./archi_sky.js";
 
 const wood = (K, x0, y0, x1, y1, m = "wood") => (K.rock(x0, y0, x1, y1), K.mat(x0, y0, x1, y1, m));
 const rnd = (i, s) => H2(i, s, 777);
@@ -81,9 +81,6 @@ function cave(K, x0, y0, x1, y1, s) {
   return { x0, y0, x1, y1 };
 }
 
-// ══ 섬 표 ══ [x0, x1, 윗면, 깊이, 속 짜임, 나무, 나무 자리(0~1)] — 이웃 섬과 짜임·나무가 겹치지 않게
-const L = ["twin", "stack", "hall", "pool", "burrow", "cellar", "ring", "nest", "gallery"];
-const TREES = ["oak", "birch", "pine", "willow", "dead", "shroom", "bush", "twin", "stump"];
 const ISLES = [
   // 라1 (≈900)
   [36, 150, 904, 38, "pool", "oak", 0.4], [196, 324, 892, 44, "ring", "pine", 0.7], [372, 468, 910, 36, "burrow", "shroom", 0.5], [512, 654, 896, 44, "hall", "willow", 0.45], [700, 806, 906, 38, "twin", "stump", 0.55], [846, 990, 892, 42, "cellar", "oak", 0.3],

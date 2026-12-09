@@ -160,4 +160,3 @@ export function update(sc, dt, src) {
   // 3초 넘게 1ms 아래면 다시 4개로 (들어올 때 지도 굽는 순간만 느렸던 경우)
   T.nmax < 4 && (T.calm = T.ms < 1 ? (T.calm ?? 0) + dt : 0) > 3 && ((T.nmax = 4), (T.calm = 0));
 }
-export const shadowStats = (sc) => (sc._shd ? { ms: +sc._shd.ms.toFixed(2), nmax: sc._shd.nmax, maps: sc._shd.maps.size } : null);

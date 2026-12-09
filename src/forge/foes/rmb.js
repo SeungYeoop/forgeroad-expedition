@@ -3,7 +3,7 @@
 import { register } from "./core.js";
 import * as X from "./px_mb.js";
 import { DT, POIS, CHILL, STUN, BLEED, hop, dirTo, groundY, used, live, land } from "./bkit.js";
-import { duel, allies } from "./roles.js";
+import { duel } from "./roles.js";
 
 // 붙잡아 내던지기 (사슴벌레 · 두꺼비 왕 삼키기에 씀): 판정에 걸리면 hold초 붙잡았다가 뒤(back) 또는 앞으로 날린다
 function* grab(K, o) {

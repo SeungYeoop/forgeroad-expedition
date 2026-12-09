@@ -1,8 +1,3 @@
-// 고품질 배경 화법 — 모든 형체를 "높이장"으로 보고 법선으로 빛을 받게 칠한다
-//   · 형체 마스크 → 거리장(가장자리에서 얼마나 안쪽인지) → 둥근 높이 + 잡음 요철 → 법선 → 빛(왼쪽 위) → 6단 명암 램프 + 베이어 디더링
-//   · 빛 받는 가장자리엔 밝은 테, 그늘 가장자리엔 짙은 외곽선, 멀수록 하늘색에 묻힘(대기 원근)
-//   · 명암 램프는 밝은 쪽이 따뜻하게, 어두운 쪽이 차갑게 색이 돈다
-import * as G3 from "./bg3d.js";
 const W = 640;
 export const mix = (a, b, t) => {
   t = Math.max(0, Math.min(1, t));
@@ -34,8 +29,6 @@ export const fbm = (x, y, sc, seed, oct = 4) => {
   for (let k = 0; k < oct; k++) (s += vn(x, y, sc / 2 ** k, seed + k * 17) * a), (t += a), (a *= 0.5);
   return s / t;
 };
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
-export const dith = (x, y) => BAYER[(((y & 3) << 2) | (x & 3)) >>> 0];
 // 6단 램프: 0 = 가장 밝음(따뜻한 빛) … 5 = 가장 어두움(차가운 그늘)
 export function ramp(c, warm = 0xfff0d0, cool = 0x1c1430) {
   return [mix(sh(c, 0.5), warm, 0.25), mix(sh(c, 0.25), warm, 0.1), c, mix(sh(c, -0.25), cool, 0.12), mix(sh(c, -0.45), cool, 0.25), mix(sh(c, -0.65), cool, 0.4)];
@@ -329,16 +322,4 @@ export function water(B, y0, y1, col, a = 200) {
     B.put(x, y, c, a);
   }
 }
-export const each = (x, fn) => [-W, 0, W].forEach((dx) => fn(x + dx));
 
-// ── 동굴 겹: 위에서 내려온 천장 바위(산맥을 뒤집어)와 아래 바닥 바위를 먼 겹부터 — 먼 겹은 어둠에 묻힌다 ──
-export function caveRanges(B, o) {
-  const { n = 3, col, dark, seed = 1, ceil = 120, floor = 360, amp = 90 } = o;
-  for (let k = 0; k < n; k++) {
-    const t = k / Math.max(1, n - 1), hz = 0.72 - t * 0.5, c = mix(col, o.col1 ?? col, t);
-    const T = G3.buffer(W, B.h);
-    G3.mountains(T, { base: B.h - ceil - k * 22, amp: amp * (1.1 - t * 0.3), col: c, skyC: dark, haze: hz, seed: seed + k * 13 + 5, sc: 70 + k * 20 });
-    for (let y = 0; y < B.h; y++) for (let x = 0; x < W; x++) { const i = (B.h - 1 - y) * W + x; T.al[i] && B.put(x, y, T.col[i]); }
-    G3.mountains(B, { base: floor + k * 16, amp: amp * (0.9 - t * 0.3), col: c, skyC: dark, haze: hz, seed: seed + k * 17, sc: 90 + k * 25 });
-  }
-}

@@ -52,7 +52,6 @@ const CSS = `
 
 // 버튼 배치 (vmin 기준, 오른쪽 아래에서 잰 위치)
 const SAFE_R = "env(safe-area-inset-right,0px)";
-const SAFE_L = "env(safe-area-inset-left,0px)";
 const BTN = [
   { id: "atk", label: "공격", r: 5, b: 7, s: 23, pad: 10, cls: "atk play", attack: !0 },
   { id: "jump", label: "점프", r: 31, b: 4, s: 17, pad: 0, cls: "play" },

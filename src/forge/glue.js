@@ -76,7 +76,6 @@ import * as UI from "./ui.js";
 import * as SCR from "./screens.js";
 import { HOOKS } from "./codex.js";
 export { HOOKS };
-import * as HUB2 from "./hub2.js";
 import * as HUB4 from "./hub4.js";
 import * as PAPER from "./paper.js";
 import * as INV from "./invart.js";
@@ -1097,9 +1096,6 @@ function nearest(sc, x, y, r, n = 1, exclude) {
   return arr.slice(0, n).map((a) => a[0]);
 }
 const tc = (t) => [t.body.x, t.body.y - t.body.h / 2];
-function hit(sc, t, it, dmg, extra) {
-  return sc.hitTarget(t, params(sc, it, dmg, { dir: t.body.x < sc.player.cx ? -1 : 1, ...extra }));
-}
 function groundY(sc, x, y) {
   const c = sc.collider;
   let yy = y;
@@ -2803,23 +2799,6 @@ const CHEST_LOOT = [
   { items: [1, 0.4], up: 0.3, stones: 1, mats: [4, 6], gold: 480 },
   { items: [1, 1, 0.4], up: 0.5, stones: 2, mats: [7, 10], gold: 1000 },
 ];
-export function chestLoot(sc, x, y, tier) {
-  if (!sc.fr) return;
-  const L = CHEST_LOOT[Math.max(0, Math.min(3, tier))];
-  const jobs = [];
-  L.items.forEach((p, i) => {
-    if (Math.random() >= p) return;
-    // 전설 상자 첫 아이템은 반드시 한 등급 위 (25%는 두 등급 위)
-    const up = tier === 3 && i === 0 ? (Math.random() < 0.25 ? 2 : 1) : Math.random() < L.up ? 1 : 0;
-    jobs.push(() => dropItem(sc, x, y, randomItem(sc, void 0, up, tier >= 3 ? 1.5 : tier === 2 ? 0.5 : 0)));
-  });
-  const st = Math.floor(L.stones) + (Math.random() < L.stones % 1 ? 1 : 0);
-  for (let i = 0; i < st; i++) jobs.push(() => gainStoneDrop(sc, x, y));
-  const mn = L.mats[0] + Math.floor(Math.random() * (L.mats[1] - L.mats[0] + 1));
-  jobs.push(() => dropMat(sc, x, y, mn));
-  // 하나씩 튀어나온다
-  jobs.forEach((f, i) => sc.time.delayedCall(i * 120, () => sc.fr && f()));
-}
 // 상자 물체 (2026-11-29 알비온식): F를 누르고 있으면 열린다 (나무 1.5 · 철 3 · 황금 5 · 전설 8초).
 //   움직이거나 맞거나 F를 놓으면 끊긴다. 열리면 상자 창에서 골라 가져간다 — 남은 건 상자에 그대로 (다시 F로 연다)
 //   o.camp: 지키는 무리 — 그 무리가 살아 있는 동안 사슬로 잠겨 있다
@@ -3063,13 +3042,6 @@ export function dropPouches(sc, x, y, gold) {
 function dropMat(sc, x, y, n = 1) {
   return; // 재료는 뺐다 (상점은 골드만)
 }
-function gainMat(sc, id) {
-  const fr = sc.fr, m = IT.MATS[id];
-  fr.mats = fr.mats ?? {};
-  fr.mats[id] = (fr.mats[id] ?? 0) + 1;
-  sc.fx.text(sc.player.cx, sc.player.body.y - 30, `${m.name} +1`, m.css);
-  R.j.play("coin");
-}
 function updatePickups(sc, dt) {
   const fr = sc.fr, p = sc.player, C = sc.collider;
   let near = null, nd = PICK_R;
@@ -3198,11 +3170,6 @@ export function gain(sc, item) {
   }
 }
 const rarCss = (it) => IT.RARITY_CSS[IT.RARITY_OF(it)];
-function autoSlot(fr, it) {
-  if (it.kind === "skill") return !fr.equip.s1 ? "s1" : !fr.equip.s2 ? "s2" : !fr.equip.magic ? "magic" : null;
-  if (it.kind === "magic") return !fr.equip.magic ? "magic" : !fr.equip.s2 ? "s2" : !fr.equip.s1 ? "s1" : null;
-  return null;
-}
 
 // ── 레벨업·유물·상점 카드 ───────────────────────────
 let OFF = 0;
@@ -3617,11 +3584,6 @@ function waitClose(sc, cb) {
   }
   cb();
 }
-// 엔진이 장면을 멈춰도 동작하는 대기
-const waitHud = (h, cb) => {
-  if (h.modalOpen) return void setTimeout(() => waitHud(h, cb), 100);
-  cb();
-};
 
 // ── HUD ──────────────────────────────────────────────
 export function hudCreate(hud) {
@@ -4182,10 +4144,6 @@ function guildKill(sc, T) {
 export const floodSpawn = (sc, e) => GF2.floodSpawn(sc, e);
 export const duelDeath = (sc) => !!sc.frDuel && (GF2.duelDone(sc, !1), !0);
 export const goDuel = (sc) => { GF2.setDuel(GU.state(sd()).rank); sc.startRun(); };
-export const _GF2 = GF2;
-export const _PK = PK;
-export const _guild = () => GU.state(sd());
-export const _GU = GU;
 export function toggleBagHub(sc) {
   const cur = sc.scene.get("FrBagUI");
   if (cur?.frBag) return void closeBag(cur);
@@ -4232,10 +4190,6 @@ const bagGold = (sc, g) => (sc.run ? (sc.run.gold += g) : ((R.it.data.gold = (R.
 const bagGoldNow = (sc) => goldHave(sc); // 모아 둔 돈 + 이번 탐험에서 번 돈 (2026-12-02: 탐험 중 0으로 보이던 버그)
 // 가방은 게임을 멈추지 않는다 (알비온식, 2026-11-28): 걸어 다닐 수 있고, 공격·스킬만 막힌다 (Run.readInput → bagBlocks)
 export const bagBlocks = (sc) => !!sc?.hud?.()?.frBag;
-export function closeBagOf(sc) {
-  const h = sc?.hud?.();
-  h?.frBag && closeBag(h);
-}
 // 열린 창(가방 · 지도 · 운명 보드)을 닫는다. 닫은 것이 있으면 true
 export function closeOverlays(sc) {
   const h = sc?.hud?.();
@@ -4314,12 +4268,6 @@ function closeBag(h) {
   // 거점 가방: 저장하고 거점 능력치로 (가방이 가득이라 못 돌린 것은 창고로)
   B.opts.hub && (hubSync(B.sc), spill.length && (spill.forEach((it) => sd().owned.push(bagKeyOf(sd(), it))), R.it.write()), (B.sc.fr = null));
   B.opts.onClose && B.sc.time.delayedCall(50, B.opts.onClose);
-}
-function allEntries(fr) {
-  const out = [];
-  SLOT_KEYS.forEach((k) => out.push({ where: "eq", key: k, item: fr.equip[k] }));
-  fr.bag.forEach((it, i) => out.push({ where: "bag", key: i, item: it }));
-  return out;
 }
 // 가방 칸 배치 (fr.bag은 내용물, fr.bagPos는 칸 위치)
 function bagSlots(fr) {
@@ -5991,9 +5939,7 @@ function renderDetail(h, PX, PY, PW, PH) {
   for (const o of B.det) o.y += dy;
 }
 const ink2 = (css) => SCR.ink(css);
-function renderInfo() {}
 function hideTip() {}
-function showTip() {}
 function moveTip() {}
 function takeOut(fr, s) {
   // 융합로 결과 자리 (2026-11-29): 다 된 물건은 꺼내 갈 때까지 불 앞에 놓여 있다
@@ -6073,42 +6019,6 @@ function fusionFx(h, it) {
   }
   R.j.play("levelup");
 }
-function equip(h, s, slot) {
-  const B = h.frBag;
-  const fr = B.sc.fr;
-  const it = takeOut(fr, s);
-  const old = fr.equip[slot];
-  fr.equip[slot] = it;
-  old && fr.bag.push(old);
-  applyLoadout(B.sc);
-  B.sel = [];
-  B.msg = `장착: ${it.name}`;
-  R.j.play("buy");
-  renderBag(h);
-}
-function unequip(h, s) {
-  const B = h.frBag;
-  const fr = B.sc.fr;
-  if (fr.bag.length >= fr.bagMax) return;
-  const it = takeOut(fr, s);
-  it && fr.bag.push(it);
-  applyLoadout(B.sc);
-  B.sel = [];
-  renderBag(h);
-}
-function sell(h, s) {
-  const B = h.frBag;
-  const sc = B.sc, fr = sc.fr;
-  const it = takeOut(fr, s);
-  const g = sellPrice(sc, it);
-  bagGold(sc, g);
-  B.sel = [];
-  B.msg = `${it.name} 판매 +${g}G`;
-  R.j.play("coin");
-  renderBag(h);
-}
-// 시험용: 가방 상태를 바꾸고 다시 그린다 (tools 스크린샷)
-export const bagDebug = (h, f) => h?.frBag && (f(h.frBag, { quickAction: (e, toForge) => quickAction(h, e, !!toForge), res: () => forgeResult(h.frBag), ent: (e) => entItem(h.frBag.sc.fr, e), fuse: (r, st) => doFuse(h, r, st) }), renderBag(h));
 export function bagOpen(h) {
   return !!h.frBag;
 }
@@ -6272,7 +6182,6 @@ function makeHubPanelsOld() {
   return { FrShop, FrLoadout };
 }
 
-export const compEl = (a, b) => (a === b ? a : IT.compOf(a, b));
 
 export const regionFx = (sc, reg) => (ATMO.regionFx(sc, reg), LOOK.region(sc, reg));
 export const parallax = (sc, C) => (ATMO.parallax(sc, C, Math.max(0, R.OREF - R.xt - sc.cameras.main.scrollY)), DEPTH.update(sc));
@@ -6285,15 +6194,12 @@ export function packSize(def, rng) {
   if (t === "원거리") return rng.chance(0.25) ? 2 : 1;
   return 1;
 }
-export const hubFx = (sc, gy, w) => ATMO.hubFx(sc, gy, w);
 export const buildHub = (sc, gy) => HUB4.buildHub(sc, { ...R, HUBW: HUB4.HUB_W }, gy);
 export const hubParallax = (sc, h2) => HUB4.hubParallax(sc, h2);
 // 타이틀 (거점 마을 배경 · 단조 로고 · 철판 메뉴)
 export const buildTitle = (sc, o) => T2.buildTitle(sc, { buildHub, hubParallax, HUB_W: HUB4.HUB_W }, o);
 export const titleUpdate = (sc) => T2.titleUpdate(sc, { hubParallax });
 
-export const _IT = IT;
-export const _interp = interp;
 
 export function bootLate(scene) {
   PAPER.installPaper(R.zt);
@@ -6323,9 +6229,6 @@ export function bootLate(scene) {
     npc_trader: { body: 0x6a2a3a, trim: 0xd8b040, dark: 0x3a1a22, helm: "none", cape: 0x4a2a1a, hair: "grey", beard: 2, shoulder: "fur" },
   };
   for (const [k, look] of Object.entries({ ...NPC, ...GH.LOOKS })) makeNpc(scene, R.ht, R.Et, R.As, k, look);
-}
-export function titleFx(scene) {
-  HUBART.titleFx(scene, R);
 }
 export function tiles(scene, reg, key) {
   const theme = reg.theme ?? reg.id;
@@ -6984,12 +6887,6 @@ export function leashTick(e, dt) {
   }
   e.hp > 0 && e.hp < e.maxHp && (e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.15 * dt));
 }
-// 집에서 너무 멀리 떨어져(낭떠러지에서 떨어지는 등) 돌아갈 수 없으면 지금 자리를 새 집으로
-export function rehome(e) {
-  e.homeX = e.cx;
-  e._hy = e.body.y;
-  e._terr = null;
-}
 export const foeAnim = (e) => FOES.anim(e);
 export const foeBlocks = (e, S) => FOES.blocks(e, S);
 export const foeDamage = (e, dmg, C) => FOES.damage(e, dmg, C);
@@ -7109,8 +7006,6 @@ export function fixTraps(r, { vt, Ft, fe, ze, plat }) {
     }
 }
 
-// ══ 격자 구역 지도 (알비온식 탐험) ══════════════════════
-export const zoned = !0;
 // 세계 시드: 모든 저장에서 1로 고정 (언제 해도 같은 지도). 예전 저장의 무작위 시드도 1로 바꾼다
 export const WORLD_SEED = 1;
 export function worldSeed() {
@@ -7175,16 +7070,6 @@ function flatTile(world, t) {
 // ▲ 문 = 하늘 루트의 가장 높은 섬(지하 구역은 동굴 맨 위층), ▼ 문 = 지하 본길의 가장 깊은 바닥
 // (예전 하늘 루트용 표시 — 이제 ▲ 문 길은 zonegen이 직접 만든다)
 export const peakChunk = () => !1;
-// 지상 구역: 땅 모양을 새로 (평평한 칸까지의 거리에 따라 언덕 높이를 줄인다)
-export function groundShape(i, S) {
-  const z = ZN.zoneAtChunk(S);
-  if (!z || z.y !== 0) return;
-  const flats = [z.c0, z.c1 - 1];
-  z.kind === "zone" && flats.push(ZN.upChunk(z));
-  z.kind === "zone" && z.boss && flats.push(z.c1 - 2);
-  const flatDist = (gx) => Math.min(...flats.map((c) => (gx < c * 32 ? c * 32 - gx : gx > c * 32 + 31 ? gx - (c * 32 + 31) : 0)));
-  ZG.groundShape(i, S, { vt: 32, Ft: R.Ft, seed: sd().worldSeed ?? 1, flatDist });
-}
 // 지상 구역 보정: 떠 있는 바위 덩어리가 아래 땅·발판과 3줄 안으로 붙어 있으면(사이에 설 수 없으면) 지운다
 // (지형 조각 그림끼리, 혹은 하늘 섬이 기둥 꼭대기를 덮어 길이 막히는 것을 막는다)
 export function groundRepair(S, r, vt, Ft) {
@@ -7321,9 +7206,6 @@ function setInputLock(sc, on) {
   sc.frInputLocked = on;
   sc.pauseReq = !1;
 }
-// 확인용: 로딩 화면만 띄워 둔다 (설계 단계에 멈춰 닫히지 않음)
-export const _loadDbg = (sc, zid, p = 0.4) => { const L = startLoad(sc, ZN.BY_ID[zid], null, { instant: 1 }); L.t = 9; L.p = L.shownP = p; return !!L; };
-export const inputLocked = (sc) => !!sc?.frInputLocked;
 // 게임 장면 update 맨 앞에서 부른다. 로딩 중이면 true (나머지 진행을 건너뛴다)
 // 속성 이펙트 미리 굽기 (② 2-6): 구역을 불러오는 동안 장착한 무기 · 기술 · 마법의 속성 묶음(pfx.js)을 한 장에 둘씩 굽는다
 //   남은 것은 처음 쓸 때 굽는다. 속성 하나 = 터짐 3 · 발사체 3 · 장판 1
@@ -7519,13 +7401,6 @@ function toggleMap(hud) {
   R.j.play("open");
 }
 
-export const _ZN = ZN;
-export const _ZG = ZG;
-export const _exitPos = (world, z, at) => exitPos(world, z, at);
-// 시험 도구용: 지금 쓰는 설계 캐시 (페이지에서 natgen을 따로 import하면 다른 모듈이 된다)
-export const _plans = () => ZG.planCache;
-export const _save = () => sd();
-export const _giveGold = (n) => ((R.it.data.gold = (R.it.data.gold ?? 0) + n), R.it.write());
 // 카메라가 지금 구역 밖(옆 구역)을 비추지 않게: 구역 왼쪽 끝 ~ 오른쪽 끝 - 화면 폭
 // 자연 지형 나무·폐허 그림: 처음 쓸 때 한 번 그려 텍스처로 둔다
 // 움직이는 장식 층에 넘길 지금 구역의 설계 (설계가 준비된 자연 지형 구역만)
@@ -7648,22 +7523,6 @@ function prefetchNeighbors(sc, z) {
     const t = ZN.BY_ID[e.to];
     t && (ensurePlan(sc, t), pre(t));
   }
-}
-// "지형을 만드는 중" 표시 (화면이 어두워진 동안)
-function loadingNote(sc, on) {
-  const hud = sc.hud?.();
-  if (!hud) return;
-  if (on && !hud.frLoading) hud.frLoading = R.ct(hud, R.ot / 2, R.xt / 2, "지형을 만드는 중…", "body", "#f2e6c4").setOrigin(0.5).setDepth(900).setScrollFactor(0);
-  else if (!on && hud.frLoading) (hud.frLoading.destroy(), (hud.frLoading = null));
-}
-// 설계가 준비된 뒤 f() (준비 안 됐으면 안내 글을 띄우고 기다린다)
-function whenPlanned(sc, z, f) {
-  if (planReady(sc, z)) return f();
-  loadingNote(sc, !0);
-  ensurePlan(sc, z).then(() => {
-    loadingNote(sc, !1);
-    sc.sys?.isActive?.() !== !1 && sc.world && f();
-  });
 }
 
 
@@ -7911,8 +7770,6 @@ function buildDestiny(scene) {
 // 일시정지 메뉴에서 쓰는 것 (2026-11-28)
 export const toggleMapHud = (hud) => toggleMap(hud);
 export const zoneNameOf = (sc) => zoneOfPlayer(sc)?.name ?? null;
-// 도구용 (tools/baltest.mjs)
-export const _rollChest = rollChest, _lootValue = LT.lootValue;
 
 // ── 원소 반응 연출 (② 2-7) ── 옛 explode · iceburst 덧칠 애니 대신 도트 묶음. 반응마다 다른 그림:
 //   증기 폭발 = 증기 전용 터짐(큰) + 흙먼지 · 과부하 = 플라스마 터짐 + 땅 충격 · 초전도 = 결정 터짐 · 부식 = 독 터짐 + 끓는 방울

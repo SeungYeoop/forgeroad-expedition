@@ -203,8 +203,6 @@ export class Sampler {
       this.used.delete(g);
     }
   }
-  stopLoops() {
-    for (const [k] of this.loops) this.loop(k, 0);
-  }
+
 }
 export const SND_MAN = MAN;

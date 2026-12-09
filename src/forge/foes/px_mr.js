@@ -2,7 +2,7 @@
 //   위 줄: 뿌리 나무늘보 · 꼽등이 · 덩굴뱀 · [정예] 실빛 거대 유충
 //   가운데 줄: 잠자리 유충 · 큰수달 · 물장군 · [정예] 아나콘다
 //   아래 줄: 장님 물고기 떼 · 갑주어 · 놋쇠 잠수 인형 · [정예] 동굴 문어
-import { ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, gait4, gait2, flash, T2, L } from "./kit.js";
+import { ellR, capF, polyF, U, pol, lerp, ramp, rampF, rampGlow, gait4, gait2, flash, T2, L } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
 const ROOT = mat(ramp(0x5a4a3a), { tex: "wood", amp: 1.1 }), ROOTF = mat(rampF(0x463a2e), { tex: "wood", amp: 1 }), MOSS = mat(ramp(0x4a7a4a), { tex: "leaf", amp: 1 }), MOSSF = mat(rampF(0x3a5e3a), { tex: "leaf", amp: 0.9 });

@@ -2,7 +2,7 @@
 // 화로를 지키던 기사단의 단장. 불타는 갑옷 안에서 지금도 맹세를 지키고 있다.
 // 1단계(100~50%): 3연 베기 · 돌진 찌르기 · 검 꽂기(불기둥)   2단계(50~0%): 화염 회전베기 · 낙하 강타 · 잔불 기사 소환
 import { register, frameOf } from "./core.js";
-import { mat, veins, plates, cloth, cape, EYE, gait, leg, arm, PI, TAU, add, rot2, ease, lerp, noise3 } from "./rig.js";
+import { mat, veins, plates, cloth, cape, EYE, gait, leg, PI, TAU, add, rot2 } from "./rig.js";
 
 const EMBER = 0xff8a30;
 const ARM = mat(0x403a4a, { spec: 0.3, shin: 44, tex: veins(0.16, 0xff6a18, 0xffd060, 0.4), rim: 0.6, rimCol: 0xff9a50 });

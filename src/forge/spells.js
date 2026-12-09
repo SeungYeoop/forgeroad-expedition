@@ -33,7 +33,6 @@ export function run(K, spell) {
     console.warn("spell error", e);
   }
 }
-export const COUNT = () => Object.keys(BOOK).length;
 
 // ── 엔진 고리 ────────────────────────────────────────
 export function hurtHook(sc, player, S, C) {

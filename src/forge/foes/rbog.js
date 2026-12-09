@@ -33,7 +33,6 @@ function moundTex(sc) {
   sc.textures.addCanvas(key, c);
   return key;
 }
-const hags = (S) => (S?.bog?.hag && !S.bog.hag.dead ? S.bog.hag : null);
 function setup(sc, S) {
   if (S.bog) return S.bog;
   const b = S.rm.b, W = b.x1 - b.x0, ox = S.ox ?? 0;

@@ -2,7 +2,7 @@
 //   윗층(옛 갱도): 광석 쥐 떼 · 곡괭이 코볼트 · 램프 나방 · [정예] 코볼트 십장
 //   가운데(광맥 굴): 쇠껍질 공벌레 · 녹 먹는 벌레 · 꼬마 광석 골렘 · [정예] 증기 굴착 기계
 //   아랫층(깊은 광맥): 폭발 가스 버섯 · 유령 광부 · 수정 전갈 · [정예] 광산 웜
-import { board, ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, mixc, dots, strokes, rot, eye, glass, limb, gait4, gait2, flapOf, spec, done, flash, T2, L } from "./kit.js";
+import { ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, gait2, spec, flash, T2, L } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
 const IRON = ramp(0x7a8088), IRONF = rampF(0x6a7078), RUST = ramp(0xb8642e), BRASS = ramp(0xc89a40), BRASSF = rampF(0xb08834);
@@ -13,7 +13,6 @@ const fade = (C, y0, y1) => { for (let y = 0; y < C.H; y++) { const t = (y - y0)
 //   p: run 위상 · spread · bite · hurt
 const RAT = ramp(0x6a5a5a), RATF = rampF(0x5a4c4c), RATP = ramp(0xd88a8a);
 const done3 = (C, p) => (p.hurt ? flash(C) : C);
-function glint3(C, P, x, y, r = 2, c = 0xffffff) { const q = P(x, y); C.px(q[0], q[1], c); for (let k = 1; k <= r; k++) { C.px(q[0] + k, q[1], k < r ? c : 0xb8e0ff); C.px(q[0] - k, q[1], k < r ? c : 0xb8e0ff); C.px(q[0], q[1] + k, 0xb8e0ff); C.px(q[0], q[1] - k, 0xb8e0ff); } }
 const I_IRON = mat(ramp(0x7a8088), { tex: "metal", amp: 1, spec: 0.6 }), I_IRONF = mat(rampF(0x6a7078), { tex: "metal", amp: 0.9 }), I_RUST = mat(ramp(0xb8642e), { tex: "metal", amp: 1.3 });
 const I_BRASS = mat(ramp(0xc89a40), { tex: "metal", amp: 0.8, spec: 0.8 }), I_ORE = mat(ramp(0x6a6460), { tex: "stone", amp: 1.3 }), I_LAMP = mat(rampGlow(0xffc850)), I_CRYS = mat(rampGlow(0xb07aff), { tex: "crystal" }), I_CRYC = mat(rampGlow(0x6ae0f0));
 const I_CU = mat(ramp(0xc87a40), { tex: "metal", spec: 0.7 }), I_VD = mat(ramp(0x100c0c));

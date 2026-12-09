@@ -2,7 +2,7 @@
 //   역할 틀(roles.js duel)로 다시 씀 (품질 계획 ③, 2026-12-05). 시간은 예고 / 판정 / 빈틈(초)
 import { register } from "./core.js";
 import { pxGoat, pxQueen, pxShaman, pxMole } from "./pgm3.js";
-import { DT, POIS, BURN, dirTo, groundY, used, live } from "./bkit.js";
+import { DT, POIS, BURN, groundY, used, live } from "./bkit.js";
 import { duel, allies } from "./roles.js";
 
 // ════ 하늘 염소 ════ 돌격 — 섬 가장자리에서 밀어내기

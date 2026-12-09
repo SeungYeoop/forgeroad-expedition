@@ -2,7 +2,7 @@
 //   아래 섬 줄: 수정껍질 달팽이 · 정원 자동인형 · 가시 화분 · [정예] 온실 유리 골렘
 //   가운데 줄: 수정 날개 나방 · 유리 벌 · 유리 덩굴 · [정예] 거대 파리지옥
 //   위 줄: 프리즘 정령 · 벌새 떼 · 파편 정령 · [정예] 수정 공작
-import { ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, mixc, glass, gait4, gait2, flash, T2, L } from "./kit.js";
+import { ellR, capF, polyF, U, pol, lerp, ik, ramp, rampF, rampGlow, mixc, glass, gait2, flash, T2, L } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
 // ── 재질 ──

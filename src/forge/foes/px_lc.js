@@ -3,7 +3,7 @@
 //   가운데(둥지 섬): 까치 도둑 · 최면 나비 · 아기새 떼 · [정예] 거대 어미새
 //   위(나무 꼭대기): 호박 정령 · 나뭇잎 요정 궁수 · 딱따구리 기사 · [정예] 고목 수호 정령
 //   작은 몬스터 = 부위 명암 손그림(kit board), 정예(큰 몬스터) = 높이 지도 조각(px3 sculpt)
-import { board, ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, mixc, dots, strokes, rot, eye, glass, limb, gait4, gait2, flapOf, spec, done, flash, T2, L } from "./kit.js";
+import { ellR, capF, polyF, U, minus, pol, lerp, ramp, rampF, rampGlow, mixc, rot, gait4, gait2, spec, flash, T2, L } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
 const LEAF = ramp(0x58b038), LEAFD = ramp(0x3e8a2a), BARK = ramp(0x7a5434), BARKF = rampF(0x6a4a2e), SILK = ramp(0xe8eef0);
@@ -344,9 +344,6 @@ export const pxWoodpecker = spec(48, 48, 14, 26,
     return { bob: Math.sin(ph) * 0.4 };
   }, woodpeckerFrame);
 
-// ════════════ 정예 (큰 몬스터 조각 도구) ════════════
-// 재질: 7단 색 묶음 + 질감
-const TEXM = (c, o = {}) => mat(ramp(c, o), o);
 
 // ════ [정예] 수관 거미 ════ 잎 무늬 배를 가진 커다란 숲 거미. 여덟 다리 · 독 송곳니 · 눈 여덟(둘은 크게).
 //   가지 사이에 거미줄 덫을 놓고, 실을 타고 내려와 문다

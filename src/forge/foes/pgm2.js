@@ -1,7 +1,7 @@
 // 그래스메어 몬스터 (완성본, 관절로 움직이는 2D 픽셀 그림): 늑대 · 멧돼지 · 말벌 · 맨드레이크
 //   그리는 법은 고블린과 같음 (pgob.js board: 부위별 6단 입체 명암 + 겹침 선 + 부위 색 외곽선). 모두 오른쪽을 본다
 //   발바닥 = 그림 맨 아래 줄 (뜨지 않게). 각 스펙의 동작 이름은 rg0.js 행동 AI가 쓰는 이름 그대로
-import { board, ellR, capF, polyF, U, minus, pol, lerp, ik } from "./pgob.js";
+import { board, ellR, capF, polyF, U, pol, ik } from "./pgob.js";
 
 const GRAY = [0x0e1014, 0x1e2228, 0x30363e, 0x4a515a, 0x6a727a, 0x8e969c, 0xbac0c4];
 const GRAYF = [0x0a0c10, 0x14181c, 0x1e2228, 0x282e34, 0x343a42, 0x40474e, 0x40474e];

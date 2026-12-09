@@ -536,22 +536,6 @@ function volumize(b, strong) {
       b.buf[y * w + x] = mul(p, f);
     }
 }
-// 어둡고 거친 색감: 밝게 빛나는 부분(눈·마력)은 그대로 둔다
-function grit(b, dark = 0.2, desat = 0.25) {
-  const n = b.buf.length;
-  for (let i = 0; i < n; i++) {
-    const p = b.buf[i];
-    if (p >>> 24 < 10) continue;
-    const r = p & 255, g = (p >> 8) & 255, bl = (p >> 16) & 255;
-    const lum = (r * 0.3 + g * 0.59 + bl * 0.11) / 255;
-    const sat = Math.max(r, g, bl) - Math.min(r, g, bl);
-    if (lum > 0.82 || (sat > 150 && lum > 0.55)) continue;
-    const gray = lum * 255;
-    const k = 1 - dark * (1 - lum * 0.4);
-    const f = (v) => Math.max(0, Math.min(255, Math.round((v + (gray - v) * desat) * k)));
-    b.buf[i] = ((p & 0xff000000) | (f(bl) << 16) | (f(g) << 8) | f(r)) >>> 0;
-  }
-}
 // ── 생성 ──
 export function makeMobs(scene, ht, Et, Os, Mi, sizeOf, tint) {
   for (const d of Os) {

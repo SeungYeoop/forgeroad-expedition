@@ -333,7 +333,6 @@ export function floodSpawn(sc, e0) {
 // ── 승급 결투 ──
 let DUEL = null;
 export const setDuel = (rank) => (DUEL = rank == null ? null : { rank });
-export const duelPending = () => DUEL;
 export function duelStart(sc) {
   if (!DUEL) return !1;
   sc.frDuel = { ...DUEL, t: 0, over: 0 };
@@ -423,7 +422,6 @@ export function duelLeave(sc) {
 ["", "", "D급 마석", "C급 마석", "B급 마석", "A급 마석", "S급 마석"].forEach((name, r) => {
   if (name) LT.LOOT[`mana.${r}`] = { lid: `mana.${r}`, mid: null, zid: null, zname: "던전", monster: "던전 주인", elite: !0, rar: r >= 5 ? "epic" : r >= 3 ? "rare" : "uncommon", name, shape: "crystal", w: 0.8, value: GU.DG_STONE[r], hue: [0, 0, 0x6ac8a0, 0x5a9ae0, 0xa070e0, 0xe07050, 0xf0c050][r], mana: r };
 });
-export const isMana = (it) => it?.kind === "loot" && LT.LOOT[it.lid]?.mana != null;
 // 보고 보상 물건 → 저장 열쇠들
 export function rewardKeys(q) {
   if (q.item === "stone") return [`STONE*${q.stone ?? 1}`];

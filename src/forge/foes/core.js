@@ -3,7 +3,6 @@
 // - 생성기(function*) 스크립트로 쓰는 AI: 생각 → 예고 → 공격 → 빈틈. 맞아서 경직되면 생각부터 다시
 // - 예고 연출(느낌표·붉은 번쩍임·바닥 경고·무기 빛), 적 쪽 위험 지대(불길 등)
 import { prims, ramp5 } from "../props3d.js";
-import { model, render } from "./r3d.js";
 import { renderSheet } from "./sheet.js";
 
 let R = null;

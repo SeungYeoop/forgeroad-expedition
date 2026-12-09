@@ -1,11 +1,6 @@
 // 시드 고정 잡음 (지형 생성용). 같은 시드 → 항상 같은 값.
 // 브라우저마다 결과가 달라지지 않도록 sin·cos·pow·exp 같은 근사 함수는 쓰지 않는다 (사칙연산·floor·sqrt만).
 
-export const hash2 = (a, b) => {
-  let x = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
-  x = Math.imul(x ^ (x >>> 13), 1274126177);
-  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
-};
 export const strHash = (s) => {
   let h = 2166136261 >>> 0;
   for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
@@ -128,4 +123,3 @@ export function makeNoise(seed) {
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-export const sstep = (a, b, x) => smooth((x - a) / (b - a));

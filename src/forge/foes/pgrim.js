@@ -5,7 +5,7 @@
 //         입 = 쇠 이빨 (녹슨 철판을 박아 넣은 듯한 이빨 줄)
 //   등: 광석 껍질 — 철광석 · 구리 녹 · 석탄이 엉겨 붙은 딱지 판 여럿 (광차에 부딪히면 깨짐: shell 0~2)
 //   표지: 흙 묻은 검은 털 · 발톱 끝 닳아 반짝 · 껍질 틈에 박힌 곡괭이 날 하나
-import { sculpt, mat, ellR, capF, polyF, U, lerp } from "./px3.js";
+import { sculpt, mat, ellR, capF, polyF, U } from "./px3.js";
 import { flash } from "./pgm2.js";
 
 const FUR = mat([0x060506, 0x0e0c0e, 0x18151a, 0x242028, 0x322c36, 0x423a46, 0x584e5c], { tex: "fur", amp: 0.7, dir: 0.1 });

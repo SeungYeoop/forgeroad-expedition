@@ -4,7 +4,7 @@
 //   땅속: 모래 벌레 굴 — 굵고 둥근 벌레 굴이 고리처럼 감기고, 굴 사이 알 방 · 묻힌 유리 신전(3칸 방) · 개미귀신 구덩이 · 맨 아래 모래 샘(▼)
 //   보스 방(지표 동쪽 끝 x 896~)은 지표 설계가 평평하게 비운다
 // ══════════════════════════════════════════════════════════════
-import { PL, jag, nat, dropTo, skyBegin, skyEnd } from "./archi_sky.js";
+import { skyBegin, skyEnd } from "./archi_sky.js";
 
 const P = (K, x, f, k, o) => K.prop(x, f, k, o);
 function shaft(K, x, fu, fd, k = "ladder", m = null) {

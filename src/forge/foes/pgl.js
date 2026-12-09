@@ -17,7 +17,7 @@ const smooth = (P, n = 6) => { const out = []; for (let i = 0; i < P.length; i++
 const L2 = (a, c, t) => a + (c - a) * t;
 export const OK = 0.66, CK = 0.7; // 오우거·켄타우로스 크기 (설계 그림 → 실제 픽셀)
 const ROCK = mat([0x141210, 0x2a2622, 0x423c34, 0x5c544a, 0x786e62, 0x968a7c, 0xb8ac9a], { tex: "stone", amp: 0.8 });
-const EYEW = 0xe8d878, PUP = 0x140808, MOUTH = 0x160808;
+const MOUTH = 0x160808;
 
 // ════ [정예] 들판 오우거 ════ 회녹색 거구 (키 ≈ 78px). 앞 3/4 각도: 가슴·배가 보는 사람 쪽, 얼굴은 오른쪽을 본다
 //   구조: 어깨선 위 머리 → 넓은 어깨·가슴(근육 둘) → 둥근 배 → 허리띠 → 모피 앞자락 → 양옆으로 벌린 두 다리
@@ -166,7 +166,6 @@ const HOOF = mat([0x08080a, 0x141418, 0x202026, 0x2e2e36, 0x3e3e48, 0x52525e, 0x
 const FEATH = mat([0x1a0806, 0x4a140e, 0x7a2416, 0xa63a22, 0xc85a34, 0xe68a56, 0xffb888]);
 const BOW = mat([0x120a06, 0x26160c, 0x3e2814, 0x583a1e, 0x765028, 0x946a38, 0xb8904e], { tex: "wood", amp: 0.5, dir: 1.5 });
 const SOCK = mat([0x2a241c, 0x5a5040, 0x847a66, 0xa89e88, 0xc8c0aa, 0xe2dcc8, 0xf6f2e4], { tex: "fur", amp: 0.4, dir: 1.5 });
-const PAINT = 0xb02a1e;
 export function centaurFrame(p = {}) {
   const W = 98, H = 88, G = H - 1, S = sculpt(W, H, { k: p.k ?? CK, ax: 41 }), b = p.bob ?? 0;
   // 말 다리: 위 → 무릎(앞다리)/뒷무릎(뒷다리) → 발목 마디 → 발굽. sock: 흰 양말 무늬, up: 발굽 높이(든 다리)

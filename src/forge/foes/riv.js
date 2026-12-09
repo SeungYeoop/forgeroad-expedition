@@ -2,7 +2,7 @@
 //   지하 입문 지역이라 예고를 넉넉히. 시간은 예고 / 판정 / 빈틈(초). ★ = 종 고유 기술
 import { register } from "./core.js";
 import * as X from "./px_iv.js";
-import { DT, POIS, BURN, BLEED, STUN, hop, dirTo, groundY, used, land } from "./bkit.js";
+import { DT, POIS, BURN, BLEED, STUN, dirTo, groundY, used } from "./bkit.js";
 import { duel, allies } from "./roles.js";
 
 // 한 번 맞히는 판정 창 (기본 0.12초)

@@ -23,7 +23,6 @@ export function runSkill(K, fn) {
     console.warn("skill error", e);
   }
 }
-export const SCOUNT = () => Object.keys(BOOK).length;
 
 function mkS(K) {
   const S = mkA(K);

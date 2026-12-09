@@ -231,5 +231,3 @@ export function shift(sc, T) {
   for (const m of S.marks) m.g.x -= T;
   for (const f of S.frozen) f.x -= T;
 }
-// 검사용: 최근 파편 방향들
-export const _state = (sc) => sc.__hf;

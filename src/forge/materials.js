@@ -21,7 +21,6 @@ export const MAT_OF = Object.fromEntries([
     af_wraith af_censer af_shackle af_phoenix ms_flag ms_kite ms_scroll ms_sage sc_spore sc_wisp ah_herald dm_mirage dm_glass
     dm_djinn gl_orb sw_watcher sw_puppet sw_double sw_singular sw_reaper`),
 ]);
-export const MATS = ["flesh", "armor", "stone", "bone", "slime", "plant", "shell", "spirit"];
 // 적 하나의 재질: 몬스터 id → 표, 보스 · 옛 원형은 원형 이름으로 어림
 const TPL = { sentinel: "stone", sentry: "armor", gargoyle: "stone", wisp: "spirit", phantom: "spirit", djinn: "spirit", voideye: "spirit",
   scarab: "shell", wasp: "shell", scorpion: "shell", crawler: "shell", tortoise: "shell", sporecap: "plant", mummy: "bone", tentacle: "flesh" };

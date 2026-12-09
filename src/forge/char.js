@@ -417,20 +417,6 @@ function selOut(b) {
   }
 }
 
-export function makePlayer(scene, ht, Et, As, le) {
-  for (const A of le) {
-    const L = { hair: "brown", beard: 1, ...A.look };
-    const frames = [];
-    for (let i = 0; i < As.length; i++) {
-      const b = new ht(32, 32);
-      frame(b, As[i], L, A.id);
-      selOut(b);
-      b.rimLight(0xffe8c8, 0.2);
-      frames.push(b);
-    }
-    Et(scene, `player_${A.id}`, frames, 32, 32);
-  }
-}
 
 export function makeNpc(scene, ht, Et, As, key, look) {
   const L = { dark: 0x3a3428, ...look };

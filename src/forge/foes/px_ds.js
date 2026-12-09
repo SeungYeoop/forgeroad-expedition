@@ -2,7 +2,7 @@
 //   윗층: 종유석 박쥐 · 석순 미믹 · 물방울 정령 · [정예] 석회 거인
 //   가운데: 동굴 도롱뇽 · 호수 거머리 · 빛 이끼 덩이 · [정예] 전기 뱀장어
 //   아랫층: 바위 갑충 · 메아리 정령 · 굴뚝 지네 · [정예] 협곡 바실리스크
-import { board, ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, mixc, dots, strokes, rot, eye, glass, limb, gait4, gait2, flapOf, spec, done, flash, T2, L } from "./kit.js";
+import { ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, mixc, rot, gait4, spec, flash, T2, L } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
 const LIME = ramp(0xc4c8bc), LIMEF = rampF(0xaab0a6), LIMED = ramp(0x8a948e), SLATE = ramp(0x4e5a66), SLATEF = rampF(0x44505c);

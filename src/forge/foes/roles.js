@@ -316,7 +316,6 @@ export function* channel(e, A, o = {}) {
 }
 // 가까운 동료 (나 빼고)
 export const allies = (e, r = 220) => e.host.enemies.filter((o) => o !== e && live(o) && o.def.foe && Math.abs(o.cx - e.cx) < r && Math.abs(o.body.y - e.body.y) < 120);
-export const summon = bSummon;
 
 // ══ 결투 고리 ══
 export function* duel(e, A, C) {

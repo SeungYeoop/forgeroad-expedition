@@ -177,4 +177,3 @@ export function update(W, sc, dt, on) {
     }
   }
 }
-export const weatherOf = (zid) => WX[zid] ?? null;

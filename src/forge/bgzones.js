@@ -2,7 +2,7 @@
 //   하늘(pal.sky)은 paintSky3d가 칠하고, 여기서는 그 위 세 층. 버퍼 640 × 600, 화면에 보이는 땅 띠는 대략 y 300~400
 //   하늘 구역: 먼 산·섬 → 중간 섬과 구름 바다 → 가까운 구름 둑 / 지상 구역: 산 → 언덕 → 땅 / 지하: 암벽 → 기둥·종유석 → 바닥
 import * as G from "./bg3d.js";
-import { mix, sh, hash, vn, fbm, ramp, tone, mass, land, ranges, fog, rays, glint, crystal, tree, isle, water, caveRanges, crystals } from "./bgart.js";
+import { mix, sh, hash, vn, fbm, ramp, tone, mass, land, ranges, fog, rays, glint, crystal, tree, isle, water, crystals } from "./bgart.js";
 const W = 640;
 
 // ══ 공용 소품 ══

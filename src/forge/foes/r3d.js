@@ -9,7 +9,6 @@ export const mix = (a, b, t) => {
   const g = (s) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t);
   return (g(16) << 16) | (g(8) << 8) | g(0);
 };
-const lum = (c) => (((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11) / 255;
 export const hash = (a, b, c = 0) => {
   let x = (a * 374761393 + b * 668265263 + c * 1274126177) | 0;
   x = Math.imul(x ^ (x >>> 13), 1274126177);

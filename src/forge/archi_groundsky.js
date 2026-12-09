@@ -1,7 +1,7 @@
 // 지상 구역 3곳의 땅 위 (지표 + 하늘) — skyisles 지상 모드 + 맵마다 땅 위 큰 지형물과 상징 구조물
 //   모스바크 「이끼 거목 숲」 · 글리머샌즈 「유리 사구」 · 블랙펜 「가라앉은 마을」 (땅속은 archi_under.js 그대로)
 import { skyisles } from "./skyisles.js";
-import { nat, PL, jag } from "./archi_sky.js";
+import { nat } from "./archi_sky.js";
 import { hold, pillar } from "./archi_skymaps.js";
 
 const d = (n, m, t, props, top) => ({ n, m, t: t.split(" "), props, top: top.split(" ") });

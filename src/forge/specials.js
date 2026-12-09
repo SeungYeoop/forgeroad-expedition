@@ -10,7 +10,6 @@ import { SPECIAL as SB } from "./balance.js";
 import { artOf } from "./weaponart.js";
 
 const rnd = (a, b) => a + Math.random() * (b - a);
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ── 공용: 문맥 · 피해 ──
 //   ctx = { W(무기), p(주인공), h(전장), fx, sc(Phaser 장면), snd(이름, 높이), scale() }
@@ -166,7 +165,6 @@ export function shift(T) {
 const S = {};
 // 몸 장 고르기 도우미
 const hitF = (F, k, i) => F.hits[Math.min(k, F.hits.length - 1)][i];
-const spF = (F, i, k = 0, j = 3) => (F.special.length ? F.special[i] : hitF(F, k, j));
 
 // W01 장검 · 하늘 가르기: 앞으로 뛰어올라(공중이면 바로) 비스듬히 내려 베며 떨어지고, 땅에 닿을 때 크게 벤다
 S.W01 = {
@@ -883,4 +881,3 @@ S.W16 = {
 
 // 이 무기의 특수 (없으면 null → 옛 특수)
 export const get = (def) => S[artOf(def)] ?? null;
-export const SPECS = S;

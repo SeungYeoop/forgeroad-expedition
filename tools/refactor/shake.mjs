@@ -154,12 +154,32 @@ function markM(file) {
   for (const u of M.units) if (u.root) markU(u);
   for (const d of M.deps) markM(d);
   for (const f of M.wholesale) markExport(f, "*");
+  // export { a, b } · export { a } from "./x" 문장은 살아 있는 모듈에선 지우지 않으므로, 가리키는 것도 산 것으로 (지우면 import가 깨짐)
+  for (const u of M.units) if (u.reexport) RE_ROOTS.push([file, u]);
+}
+const RE_ROOTS = [];
+function markReexports() {
+  while (RE_ROOTS.length) {
+    const [file, u] = RE_ROOTS.pop();
+    const M = MODS.get(file);
+    for (const s of u.node.specifiers) {
+      const e = M.exports.get(s.exported.name);
+      if (e?.fwd) markExport(e.fwd[0], e.fwd[1]);
+      else if (e?.local) {
+        if (M.ns.has(e.local)) markExport(M.ns.get(e.local), "*");
+        else if (M.imports.has(e.local)) { const [f, n] = M.imports.get(e.local); f && markExport(f, n); }
+        else markU(M.byName.get(e.local));
+      }
+    }
+  }
 }
 const entries = ["src/main.js", "src/forge/terrlab.js", "src/forge/soundlab.js"].map((p) => path.join(ROOT, p)).concat(TOOLS);
 for (const e of entries) markM(e);
 for (const n of strUses) markExport(glue, n);
-while (queue.length) {
+while (queue.length || RE_ROOTS.length) {
+  markReexports();
   const u = queue.pop();
+  if (!u) continue;
   for (const [kind, p] of byUnit.get(u) ?? []) {
     if (kind === "local") markU(p);
     else if (kind === "import" && p[0]) markExport(p[0], p[1]);

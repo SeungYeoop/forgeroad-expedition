@@ -12,7 +12,7 @@
 //   장치: 나룻 바구니(새) · 폭포(헤엄쳐 오른다) · 바람 굴뚝 · 아치 바람 · 짚라인 · 사다리·밧줄·덩굴 · 무너지는 판 · 금 간 벽
 // ══════════════════════════════════════════════════════════════
 
-import { PL, jag, H2, vn, fbm, nat, hollow, room, surf, climb, hang, dropTo, rope_bridge, P_, mark, skyHole, skyBegin, skyEnd } from "./archi_sky.js";
+import { PL, jag, nat, hollow, room, climb, dropTo, rope_bridge, P_, mark, skyHole, skyBegin, skyEnd } from "./archi_sky.js";
 
 export function greenstep(K, o) {
   skyBegin(K);

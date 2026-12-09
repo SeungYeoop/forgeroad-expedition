@@ -1,5 +1,5 @@
 // 그래스메어 몬스터 추가 4종 (2D 픽셀 손그림, 오른쪽을 본다): 하늘 염소 · [정예] 말벌 여왕 · 고블린 주술사 · 굴파기 두더지
-import { board, ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, mixc, dots, strokes, rot, eye, glass, limb, gait4, gait2, flapOf, spec, done, flash, T2, L } from "./kit.js";
+import { board, ellR, capF, polyF, U, minus, pol, lerp, ramp, rampF, rampGlow, mixc, dots, strokes, rot, glass, limb, gait4, spec, done, flash, T2 } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
 // ════ 하늘 염소 ════ 하늘섬 턱을 뛰어다니는 산양. 크림색 북슬 털 · 말린 뿔 · 턱수염 · 가로 눈동자

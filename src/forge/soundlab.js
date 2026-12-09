@@ -1,6 +1,6 @@
 // 사운드 실험실: 배경 음악·효과음·환경음을 눌러서 들어 보는 페이지 (+ 측정 도구가 쓰는 오프라인 렌더)
 import { AudioEngine, renderOffline } from "./audio.js";
-import { STYLES, styleKey } from "./audmusic.js";
+import { styleKey } from "./audmusic.js";
 import { SFX_NAMES } from "./audsfx.js";
 import { AMB_NAMES } from "./audamb.js";
 import { FR_REGIONS } from "./world.js";

@@ -54,7 +54,6 @@ export function palOf(el) {
   return a.map((c, i) => mixc(c, b[i], 0.5));
 }
 const rnd = (a, b) => a + Math.random() * (b - a);
-const rint = (a, b) => Math.floor(rnd(a, b + 1));
 
 // ── 텍스처 ───────────────────────────────────────────
 export function bootVfx(sc, ht, lt) {
@@ -497,12 +496,6 @@ export function shiftVfx(sc, T) {
   for (const P of V.ps) P.x -= T;
   for (const it of V.items) it.o.active && it.o.x !== void 0 && (it.o.x -= T);
   for (const e of V.ems.values()) e.forEachAlive?.((p) => (p.x -= T));
-}
-export function clearVfx(sc) {
-  const V = sc.frv;
-  if (!V) return;
-  for (const P of V.ps) for (const o of [P.s, P.core, P.glow]) o.destroy();
-  sc.frv = null;
 }
 
 // ── 착탄 효과 (융합 재료) ───────────────────────────

@@ -6,7 +6,6 @@ import * as SND from "./sndgame.js";
 const OUT = 0x140c08;
 const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const sh = (c, f) => { const g = (s) => { const v = (c >> s) & 255; return Math.max(0, Math.min(255, Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f)))); }; return (g(16) << 16) | (g(8) << 8) | g(0); };
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ── 픽셀 붓 ──
 function canvas(w, h) {
@@ -215,7 +214,6 @@ export function texOf(sc, id) {
   }
   return keys;
 }
-export const SPECIES = SP;
 
 // ── 행동 ──
 export function build(sc, z) {

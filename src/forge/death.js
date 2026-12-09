@@ -229,4 +229,3 @@ const EL = {
     at(C, 0.05, () => bitsBody(sc, C, { cols: [0xfff4d0, 0xffe080], sp: [30, 80], g: -120, drag: 1, life: [0.4, 0.8], wh: [[1, 1], [1, 2]], glow: 1 }, 12, -Math.PI / 2, 0.4));
   },
 };
-export const _MAT = MAT, _EL = EL;

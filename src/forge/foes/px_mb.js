@@ -2,11 +2,10 @@
 //   땅: 이끼 거북 · 가시덩굴 · 사슴벌레 기사 · [정예] 이끼 트롤
 //   수관(하늘섬): 숲 올빼미 · 도토리 다람쥐 · 잎사귀 나방 · [정예] 거대 사마귀
 //   땅속(이끼 굴): 독두꺼비 · 반딧불 무리 · 개울 가재 · [정예] 늪 두꺼비 왕
-import { board, ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, mixc, dots, strokes, rot, eye, glass, limb, gait4, gait2, flapOf, spec, done, flash, T2, L } from "./kit.js";
+import { ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, rot, gait4, gait2, spec, flash, T2, L } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
 const MOSS = ramp(0x5a9a3a), MOSSD = ramp(0x3e7a2e), BARK = ramp(0x6a4a30), BARKF = rampF(0x5a3e28), FERN = ramp(0x7ab848);
-const mossy = (C, pts, r = 1.4) => pts.forEach(([x, y, s = 1]) => C.part(ellR(x, y, r * s * 1.4, r * s), MOSS, { sep: !1, shine: 1 }));
 
 // ════ 이끼 거북 ════ 이끼와 고사리가 자란 둥근 등껍질. 껍질에 숨어 막고, 껍질째 굴러 들이받는다. 뒤집히면 버둥버둥
 //   p: legs · hide 숨기(0~1) · roll 구르기 각 · flip 뒤집힘 · head · hurt

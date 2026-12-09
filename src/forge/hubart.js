@@ -256,23 +256,3 @@ export function makeEmblem(scene, ht, lt) {
   b.outline(OUT);
   lt(scene, "fr_emblem", b);
 }
-export function titleFx(sc, R) {
-  const W = R.ot, Hh = R.xt;
-  for (const o of sc.children.list.slice()) if (o.type === "Text" && o.text === "ENDLESS FRONTIER") o.setText("THE  FORGE  ROAD").setColor("#ffcf80");
-  for (const o of sc.children.list.slice()) if (o.type === "Text" && o.text === "리포지") (o.setY(118), o.setDepth(12));
-  for (const o of sc.children.list.slice()) if (o.type === "Text" && o.text === "THE  FORGE  ROAD") (o.setY(150), o.setDepth(12));
-  for (const o of sc.children.list.slice()) if (o.type === "Text" && String(o.text).startsWith("최고 기록")) o.setY(170).setDepth(12);
-  for (const o of sc.children.list.slice()) if (o.type === "Text" && String(o.text).startsWith("클릭")) o.setY(222).setDepth(12);
-  const em = sc.add.image(W / 2, 62, "fr_emblem").setDepth(11).setScale(1.2);
-  sc.tweens.add({ targets: em, y: 58, duration: 1800, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
-  const glow = sc.add.image(W / 2, 62, "vx_glow").setDepth(10).setTint(0xff8a30).setBlendMode(R.zt.BlendModes.ADD).setScale(3.4).setAlpha(0.5);
-  sc.tweens.add({ targets: glow, alpha: 0.25, duration: 1400, yoyo: !0, repeat: -1 });
-  for (let i = 0; i < 5; i++) {
-    const r = sc.add.image(W / 2 + (i - 2) * 80, -10, "at_ray").setOrigin(0.5, 0).setDepth(5).setTint(0xffb060).setBlendMode(R.zt.BlendModes.ADD).setAlpha(0.12).setAngle((i - 2) * 8).setScale(1.6, 1.3);
-    sc.tweens.add({ targets: r, alpha: 0.04, duration: 2000 + i * 300, yoyo: !0, repeat: -1 });
-  }
-  sc.add.particles(0, 0, "vx_soft", { x: { min: 0, max: W }, y: Hh + 6, speedY: { min: -60, max: -20 }, speedX: { min: -12, max: 12 }, lifespan: 6000, frequency: 60, scale: { start: 0.35, end: 0 }, alpha: { start: 1, end: 0 }, tint: [0xffc060, 0xff7a30, 0xffe0a0], blendMode: R.zt.BlendModes.ADD }).setDepth(9);
-  sc.add.particles(0, 0, "vx_px", { x: { min: 0, max: W }, y: -6, speedY: { min: 14, max: 30 }, speedX: { min: 4, max: 16 }, lifespan: 14000, frequency: 120, alpha: { start: 0.7, end: 0.2 }, tint: 0xb8aca4 }).setDepth(9);
-  const v = sc.add.graphics().setDepth(8);
-  for (let i = 0; i < 30; i++) v.fillStyle(0x000000, 0.025 * i).fillRect(0, Hh - 60 + i * 2, W, 2);
-}

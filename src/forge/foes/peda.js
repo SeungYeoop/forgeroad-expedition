@@ -7,7 +7,6 @@
 import { sculpt, mat, ellR, capF, polyF, U } from "./px3.js";
 import { flash } from "./pgm2.js";
 
-const lerp = (a, c, t) => a + (c - a) * t;
 const BARK = mat([0x0c0806, 0x1a120c, 0x2a1e14, 0x3c2c1e, 0x50402c, 0x66543c, 0x806c50], { tex: "fur", amp: 0.9, dir: 1.5 });
 const BARKF = mat([0x080604, 0x100c08, 0x18120c, 0x201810, 0x2a2016, 0x32281c, 0x32281c], { tex: "fur", amp: 0.8, dir: 1.5 });
 const SKIN = mat([0x1a1410, 0x2e241a, 0x463828, 0x5e4c36, 0x786448, 0x947e5e, 0xb09a78], { tex: "skin", amp: 0.5 });

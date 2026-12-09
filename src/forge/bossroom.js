@@ -135,8 +135,6 @@ export function unlock(sc) {
   for (const d of S.doors) sc.tweens.add({ targets: d, open: 1, duration: 1400, ease: "Sine.easeInOut" });
   R?.j.play("block");
 }
-export const room = (sc) => sc._br?.rm ?? null;
-export const inRoom = (sc) => !!sc._br?.inside;
 
 // s = { key, P, ox(구역 왼쪽 끝 화면 x), gx0(구역 왼쪽 끝 전역 px), z }
 export function update(sc, dt, s) {

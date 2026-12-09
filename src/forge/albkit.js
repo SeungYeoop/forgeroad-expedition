@@ -93,7 +93,6 @@ export const C = {
   gold: "#e2b95f", silver: "#c8ccd8", light: "#d4b297",
 };
 const RAR_RING = { common: 0xe8e8e8, uncommon: 0x5ac84a, rare: 0x4a90e0, epic: 0xa060e0, legendary: 0xf0b030 };
-export const rarRing = (rar) => RAR_RING[rar] ?? RAR_RING.common;
 
 // ── 종이 창 ── (그림자 3px 포함: 텍스처 크기 w+3 × h+3)
 export function parchKey(scene, w, h, o = {}) {
@@ -601,4 +600,3 @@ export function groove(scene, x, y, w, depth) {
 // 종이 위 글자 (외곽선 없이, 아래 1px 밝은 각인 그림자)
 export const inkStyle = { shadow: { offsetX: 0, offsetY: 1, color: "rgba(255,236,200,0.45)", blur: 0, fill: !0 } };
 export const darkStyle = { shadow: { offsetX: 0, offsetY: 1, color: "rgba(0,0,0,0.85)", blur: 0, fill: !0 } };
-export const ROMAN = ["", "Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ", "Ⅴ", "Ⅵ"];

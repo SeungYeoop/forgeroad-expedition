@@ -4,7 +4,7 @@
 //         두 엄니(가까운 쪽은 길게 휘어 올라감, 먼 쪽은 반쯤 부러짐) · 작고 깊은 눈 · 찢어진 귀
 //   표지: 등줄기 갈기(거친 검은 털) · 어깨와 등에 앉은 이끼 덩이와 늘어진 이끼 · 부러진 창 세 자루(하나엔 붉은 천 조각)
 //         옆구리 흉터 셋 · 회색으로 센 주둥이 털
-import { sculpt, mat, ellR, capF, polyF, U, minus, lerp } from "./px3.js";
+import { sculpt, mat, ellR, capF, polyF, U, lerp } from "./px3.js";
 import { flash } from "./pgm2.js";
 
 //                 0 외곽     1 그늘    2 어둠    3 중간    4 기본    5 밝음    6 반짝

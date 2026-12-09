@@ -5,7 +5,7 @@
 //         거대한 갓(폭 ≈200px): 둥근 등 · 사마귀 같은 흰 비늘 점 · 갓 끝이 아래로 말림 · 갓 밑 주름(빽빽한 줄)
 //         섬유를 꼬아 만든 긴 팔 둘 · 실뿌리 같은 손가락
 //   빛깔: 갓 = 녹슨 적갈색 → 가장자리 노란 갈색 · 대 = 상아빛 섬유 · 주름 = 분홍 잿빛 · 포자 빛 = 흐린 연두
-import { sculpt, mat, ellR, capF, polyF, U, minus } from "./px3.js";
+import { sculpt, mat, ellR, capF, polyF, U } from "./px3.js";
 import { flash } from "./pgm2.js";
 
 const lerp = (a, b, t) => a + (b - a) * t;

@@ -2,7 +2,7 @@
 //   시간은 예고 / 판정 / 빈틈(초). ★ = 종 고유 기술
 import { register } from "./core.js";
 import * as X from "./px_sb.js";
-import { DT, BLEED, STUN, hop, dirTo, groundY, used, live, land } from "./bkit.js";
+import { DT, BLEED, STUN, hop, dirTo, groundY, used, land } from "./bkit.js";
 import { duel, allies } from "./roles.js";
 
 // ════ 돌 도마뱀 ════ 사냥꾼 — 물고 빠짐

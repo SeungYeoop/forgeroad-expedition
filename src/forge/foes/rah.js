@@ -15,11 +15,6 @@ const resin = (e, A, x, w = 44, dur = 3) => {
 const rally = (e, r, k, ms = 0) => {
   for (const o of allies(e, r)) (o.hp = Math.min(o.maxHp, o.hp + o.maxHp * k)), (o.aggro = !0), glowOn(o, GOLDC, 3), ms && (o._rallyT = e.host.time.now + ms);
 };
-function* window(e, rect, fn, w = 0.12) {
-  let hit = !1;
-  for (let t = 0; t < w; t += DT) (!hit && e.playerInRect(...rect()) && ((hit = !0), fn())), yield 0;
-  return hit;
-}
 // 앞으로 미는 소리 물결 / 바람 (구르면 안전)
 function* push(e, A, o = {}) {
   A.face(), A.tele(o.tele ?? 0.5), A.play(o.anim ?? "wind");

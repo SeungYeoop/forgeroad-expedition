@@ -20,7 +20,7 @@ const HAIR = mat([0x18161a, 0x2a2828, 0x3e3c3a, 0x54524e, 0x6c6a64, 0x86847c, 0x
 const LEATH = mat([0x0c0806, 0x1a110a, 0x281a10, 0x382416, 0x48301c, 0x5a3c24, 0x6c4a2c], { tex: "leather", amp: 0.5 });
 
 export const AK = 0.8;
-const DW = 260, DH = 210, G = DH - 1, AX = 118, OY = 30;
+const DW = 260, DH = 210, AX = 118, OY = 30;
 const rotp = (o, a) => (q) => { const c = Math.cos(a), s = Math.sin(a), dx = q[0] - o[0], dy = q[1] - o[1]; return [o[0] + dx * c - dy * s, o[1] + dx * s + dy * c]; };
 
 // p: bob · lean · crouch · step(발 벌림) · sA [어깨, 팔꿈치] 칼 팔 · oA 빈 손 팔 · blade 칼 각 · open 빈 손 펼침

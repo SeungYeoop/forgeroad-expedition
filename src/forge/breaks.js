@@ -27,7 +27,6 @@ const KINDS = {
 };
 const GAP = 230, CELL = 8;
 const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-const mixC = (a, b, t) => { const g = (s) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t); return (g(16) << 16) | (g(8) << 8) | g(0); };
 
 // 통: 직접 그림 (나무 판 · 쇠테 2줄 · 밝은 왼쪽 · 외곽선)
 function barrelRGBA(v) {

@@ -243,7 +243,6 @@ export function ensure(sc, id) {
   sc.anims.exists(key) || sc.anims.create({ key, frames: sc.anims.generateFrameNumbers(key, { start: 0, end: N - 1 }), frameRate: 20, repeat: 0 });
   return key;
 }
-export const has = (id) => !!EMB[id];
 export const IDS = Object.keys(EMB);
 
 // 시전: 화면 0.2초 어둡게(먹빛 막 위에 문양 · 터짐만 밝게 남음) · 머리 위 문양 · 발밑 속성 터짐. 같은 전설은 0.6초 안에 한 번만

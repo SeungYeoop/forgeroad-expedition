@@ -7,7 +7,7 @@ import * as GA from "./guildart.js";
 import * as ALB from "./albkit.js";
 import * as GF from "./guildface.js";
 import * as GS from "./guildsheet.js";
-import * as LT from "./loot.js";
+import "./loot.js";
 import { preloadRegion, isBuilt, ensure } from "./foes/core.js";
 
 let R_ = null, K_ = null;
@@ -15,12 +15,11 @@ export const R = () => R_, K = () => K_;
 export function bindGuild(r, k) {
   (R_ = r), (K_ = k);
 }
-export const INK = "#4a2b16", INK2 = "#6a4a2c", RED = "#8a1a0e", INKN = 0x4a2b16;
+export const INK = "#4a2b16", INK2 = "#6a4a2c", RED = "#8a1a0e";
 const ADD = () => R_.zt.BlendModes.ADD;
 export const yt = (n) => Math.round(n).toLocaleString();
 export const st = () => GU.state(K_.sd());
 export const save = () => R_.it.write();
-const hsh = (a, b = 0) => { let x = (a * 374761393 + b * 668265263) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 
 // ── 창 틀: 가방 UI 장면 위에 그린다. 뒤는 어둡게 덮어 클릭을 막는다 ──
 class Win {
@@ -100,8 +99,6 @@ const frame = (W, x, y, w, h) => {
   W.img(x - GA.FRM, y - GA.FRM, GA.ornateKey(W.h, w, h), 95.8);
   W.add(W.h.add.particles(0, 0, "vx_soft", { x: { min: x + 20, max: x + w - 20 }, y: { min: y + 20, max: y + h * 0.7 }, speedX: { min: -4, max: 4 }, speedY: { min: -4, max: 3 }, lifespan: 4200, frequency: 260, alpha: { start: 0, end: 0.22 }, scale: { min: 0.12, max: 0.3 }, tint: [0xffe8b8], blendMode: ADD() }).setDepth(95.5));
 };
-// 작은 그림 (실제 게임 그림 그대로): 접수대 위 의뢰서
-const smallPic = (W, q, x, y, w, hh, d) => W.add(W.h.add.image(x, y, GS.picKey(W.h, q, 0, w, hh)).setDepth(d));
 function wantFoes(W, ids) {
   for (const id of ids) id && /^hm_/.test(id) && ensure(W.h, id);
   const need = [...new Set(ids)].filter((id) => id && !/^hm_/.test(id) && !isBuilt(W.h, id));
@@ -116,7 +113,6 @@ function wantFoes(W, ids) {
     left.length || clearInterval(W.poll);
   }, 350);
 }
-const lootIcon = (W, lid) => LT.lootIcon(W.h, lid);
 const due = (q) => (q.due == null ? "없음" : `출정 ${q.due}번`);
 
 // ══ 의뢰 게시판 ══
@@ -156,11 +152,6 @@ function drawBoard(W) {
   }
   if (W.sel) bigSheet(W, OX, OY);
 }
-const fit = (t, w) => {
-  let s = t.text;
-  while (t.width > w && s.length > 2) (s = s.slice(0, -1)), t.setText(s + "…");
-  return t;
-};
 const WC = new Map();
 function wrapCount(h, str, width, font) {
   const k = `${font}|${Math.round(width)}|${str}`;

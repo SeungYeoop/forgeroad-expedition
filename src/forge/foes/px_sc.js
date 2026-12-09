@@ -2,7 +2,7 @@
 //   아래 섬 줄: 퍼프볼 · 포자 민달팽이 · 갓 꼬마병사 · [정예] 거대 버섯 어미
 //   가운데 줄: 갓 딱정벌레 · 포자 정령 · 독버섯 개구리 · [정예] 버섯 마녀
 //   위 줄: 하늘 가오리 · 포자 해파리 · 균사 도깨비불 · [정예] 균사 거미 여왕
-import { ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, mixc, glass, gait4, gait2, flash, T2, L } from "./kit.js";
+import { ellR, capF, polyF, U, minus, pol, lerp, ramp, rampF, rampGlow, gait2, flash, T2 } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
 const CAP = mat(ramp(0x9a5a8a), { tex: "skin", amp: 0.9, spec: 0.3 }), CAPF = mat(rampF(0x824a74), { tex: "skin", amp: 0.8 }), CAPR = mat(ramp(0xb04a4a), { tex: "skin", amp: 0.8, spec: 0.3 });

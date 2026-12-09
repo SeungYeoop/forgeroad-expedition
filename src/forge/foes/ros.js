@@ -12,7 +12,7 @@ import { pxOs, osWall, osArm } from "./pos.js";
 import { DT, ready, cool } from "./bkit.js";
 import { BOSS_OF } from "../bossroom.js";
 
-const ID = "gb_os", WALL_W = 170, WALL_H = 300, BODY_X = 120; // 벽 오른쪽 끝에서 BODY_X 안쪽까지가 바위
+const ID = "gb_os", WALL_H = 300, BODY_X = 120; // 벽 오른쪽 끝에서 BODY_X 안쪽까지가 바위
 const room = (e) => e.host._br;
 const phase = (e) => room(e)?.phase ?? 0;
 function cvTex(sc, key, mk) {

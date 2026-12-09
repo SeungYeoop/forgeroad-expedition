@@ -3,7 +3,6 @@
 import * as GU from "./guild.js";
 import * as LT from "./loot.js";
 import * as ZN from "./zones.js";
-import * as ALB from "./albkit.js";
 import * as QA from "./questart.js";
 import { preloadRegion, ensure } from "./foes/core.js";
 
@@ -94,11 +93,6 @@ function inZone(sc, z, row) {
   }
   return best;
 }
-const lives = (row, zid) => {
-  const { q, k } = row;
-  if (k === "deliver" || k === "hunt") return GU.monster(q.mid)?.zid === zid;
-  return q.zid === zid;
-};
 const homeOf = (row) => (row.k === "deliver" || row.k === "hunt" ? GU.monster(row.q.mid)?.zid ?? row.q.zid : row.q.zid);
 // 탐험 중 목표: 같은 구역의 가장 가까운 것 → 가장 적은 구역을 지나는 것 → 다 했으면 거점
 export function trackRun(sc, list) {

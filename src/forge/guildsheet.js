@@ -218,7 +218,6 @@ export const nm = (q) => {
   return ws.join(" ");
 };
 const unit = (q) => { const k = GU.kindOf(q); return k === "deliver" ? `${q.n}개` : k === "hunt" || k === "urgent" ? `${q.n}마리` : { retrieve: "회수", survey: "탁본", bounty: "수배", outlaw: "수배" }[k]; };
-const ROMAN = ["", "Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ", "Ⅴ", "Ⅵ", "Ⅶ", "Ⅷ", "Ⅸ", "Ⅹ", "Ⅺ", "Ⅻ"];
 export function tallyKey(h, n, col) {
   const key = `gs_tally_${n}_${col}`;
   if (h.textures.exists(key)) return key;

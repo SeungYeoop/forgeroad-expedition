@@ -3,7 +3,7 @@
 //   가운데(균사 숲): 발광 버섯 꼬마 · 포자 풍선 · 균사 사슴 · [정예] 버섯 왕
 //   아랫층(심장 뿌리): 흙덩이 정령 · 썩은 뿌리 망령 · 돌껍질 달팽이 · [정예] 고대 뿌리 심장
 //   작은 몬스터 = 부위 명암 손그림(kit board), 정예(큰 몬스터) = 높이 지도 조각(px3 sculpt)
-import { board, ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, mixc, dots, strokes, rot, eye, glass, limb, gait4, gait2, flapOf, spec, done, flash, T2, L } from "./kit.js";
+import { ellR, capF, polyF, U, minus, pol, lerp, ramp, rampF, rampGlow, rot, gait4, gait2, spec, flash, T2, L } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
 const ROOT = ramp(0x6a4a30), ROOTF = rampF(0x5a3e28), SOIL = ramp(0x5a4030), GLOWG = rampGlow(0x7af0a0), SPORE = ramp(0x9a7ab0);
@@ -12,7 +12,6 @@ const fadeY = (C, y0, y1) => { for (let y = 0; y < C.H; y++) { const t = (y - y0
 // ════ 뿌리 손 ════ 땅에서 손처럼 솟는 뿌리 다발. 붙잡아 끌어당긴다 (움직이지 않음)
 //   p: rise(0~1) · grab 손가락 오므림 · reach 앞으로 뻗기 · hurt
 const done3 = (C, p) => (p.hurt ? flash(C) : C);
-function glint3(C, P, x, y, r = 2, c = 0xffffff) { const q = P(x, y); C.px(q[0], q[1], c); for (let k = 1; k <= r; k++) { C.px(q[0] + k, q[1], k < r ? c : 0xb8e0ff); C.px(q[0] - k, q[1], k < r ? c : 0xb8e0ff); C.px(q[0], q[1] + k, 0xb8e0ff); C.px(q[0], q[1] - k, 0xb8e0ff); } }
 const R_ROOT = mat(ramp(0x6a4a30), { tex: "wood", amp: 1.2, dir: 1.57 }), R_ROOTF = mat(rampF(0x4e3624), { tex: "wood", amp: 1.1, dir: 1.57 }), R_SOIL = mat(ramp(0x5a4434), { tex: "clay", amp: 1.3 });
 const R_MYC = mat(rampGlow(0x7ae8d0)), R_VD = mat(ramp(0x0c0a08));
 const R_toPx = (W, H, K, AX = W / 2) => (x, y) => [Math.round(W * K) / 2 + (x - AX) * K, H * K + (y - H) * K];

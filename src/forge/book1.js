@@ -1,6 +1,5 @@
 // 융합 마법 주문서 1 — 화염구·불꽃 고리·화염 방사·유성·얼음 창 계열
 const PI = Math.PI;
-const tgt = (A, t) => (t ? [t.body.x, t.body.y - t.body.h / 2] : [A.px + A.d * 100, A.py]);
 const stuckBoom = (A, t, ms, fn) => {
   const s = A.img("orb", ...A.tp(t), { scale: 1, el: "fire" });
   A.K.ent({ dur: ms / 1000, upd: () => t.dead || s.setPosition(t.body.x, t.body.y - t.body.h / 2), end: () => { const x = s.x, y = s.y; s.destroy(); fn(x, y); } });
@@ -338,4 +337,3 @@ export const BOOK1 = {
   "M05+M31": (A) => A.TX(3, 320, 50).forEach(({ t }, i) => { if (!t) return; A.st(t, { curse: 0.4, curseDur: 4 }); A.shot({ spr: "needle", el: "abyssice", delay: 200 + i * 80, ang: Math.atan2(t.body.y - t.body.h / 2 - A.py, t.body.x - A.px), speed: 640, scale: 1.6, homing: 6, m: 0.6, hit: (u) => (u === t ? A.encase(u, 4) : A.st(u, { chill: 2 })) }); }),
   "M05+M32": (A) => { const a = A.aim(110); A.vortex(a.x, a.y, { dur: 1.6, r: 140, m: 0.3, force: 1500, end: (x, y) => { const ts = A.K.tin(x, y, 60); A.boom(x, y, 50, 1.2, { el: "abyssice", kb: 0, up: 0 }); ts.forEach((t) => (A.encase(t, 3.5), A.st(t, { chill: 3 }))); A.fade(A.img("wall", x, y + 30, { el: "ice", alpha: 0.6, origin: [0.5, 1], depth: 31 }).setScale(2.4, 1.2), 3500, 2500); } }); },
 };
-export const _tgt = tgt;

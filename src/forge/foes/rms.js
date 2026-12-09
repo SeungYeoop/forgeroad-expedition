@@ -2,7 +2,7 @@
 //   시간은 예고 / 판정 / 빈틈(초). ★ = 종 고유 기술
 import { register } from "./core.js";
 import * as X from "./px_ms.js";
-import { DT, STUN, BLEED, POIS, hop, dirTo, groundY, used, land } from "./bkit.js";
+import { DT, STUN, BLEED, POIS, dirTo, groundY, used } from "./bkit.js";
 import { duel, allies } from "./roles.js";
 
 const GOLD = 0xffe090, MOSSC = 0x6a9a4a, STONEC = 0x9a9284;

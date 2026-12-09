@@ -356,35 +356,3 @@ function updateUnderground(sc, dt) {
   return true;
 }
 
-// 허브: 화로 마을 분위기
-export function hubFx(sc, gy, width) {
-  // 재와 불씨
-  sc.add.particles(0, 0, "vx_px", { x: { min: 0, max: W }, y: -6, speedY: { min: 14, max: 34 }, speedX: { min: 4, max: 20 }, lifespan: 12000, frequency: 90, alpha: { start: 0.8, end: 0.3 }, tint: 0xb8aca4 }).setScrollFactor(0).setDepth(50);
-  sc.add.particles(0, 0, "vx_soft", { x: { min: 0, max: width }, y: gy + 4, speedY: { min: -40, max: -14 }, speedX: { min: -10, max: 10 }, lifespan: 4000, frequency: 110, scale: { start: 0.3, end: 0 }, alpha: { start: 1, end: 0 }, tint: [0xffc060, 0xff7a30], blendMode: ADD }).setDepth(5);
-  // 아래쪽 따뜻한 빛
-  const g = sc.add.graphics().setScrollFactor(0).setDepth(-95).setBlendMode(ADD);
-  for (let i = 0; i < 20; i++) g.fillStyle(0xff7a30, 0.01 * i).fillRect(0, H - 140 + i * 7, W, 7);
-  sc.tweens.add({ targets: g, alpha: 0.6, duration: 1600, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
-  // 등불 줄
-  const posts = [80, 262, 460, 660, 860, 1060, 1300];
-  const lg = sc.add.graphics().setDepth(1.5);
-  for (let i = 0; i + 1 < posts.length; i++) {
-    const x0 = posts[i], x1 = posts[i + 1], y0 = gy - 92;
-    lg.lineStyle(1, 0x2a1e1a, 1).beginPath().moveTo(x0, y0);
-    for (let k = 1; k <= 20; k++) {
-      const u = k / 20;
-      lg.lineTo(x0 + (x1 - x0) * u, y0 + Math.sin(u * Math.PI) * 22);
-    }
-    lg.strokePath();
-    for (let k = 1; k < 6; k++) {
-      const u = k / 6, x = x0 + (x1 - x0) * u, y = y0 + Math.sin(u * Math.PI) * 22 + 4;
-      const col = [0xffc060, 0xff8a3a, 0xffe090][k % 3];
-      sc.add.rectangle(x, y, 3, 4, col).setDepth(1.6);
-      const gl = sc.add.image(x, y, "vx_glow").setTint(col).setBlendMode(ADD).setScale(0.4).setAlpha(0.6).setDepth(1.6);
-      sc.tweens.add({ targets: gl, alpha: 0.3, duration: 600 + Math.random() * 900, yoyo: !0, repeat: -1 });
-    }
-  }
-  // 생물 (박쥐)
-  const A = (sc.frAtmo = { objs: [], t: 0, c: { critter: ["at_bat", 0x140c10, 0.5] }, critT: 1, flashT: 99 });
-  sc.events.on("update", (_, d) => sc.frAtmo === A && update(sc, d / 1000));
-}

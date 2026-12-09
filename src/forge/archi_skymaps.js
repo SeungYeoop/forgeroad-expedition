@@ -1,6 +1,6 @@
 // 노랑 하늘 구역 7곳 — skyisles 생성기 + 맵마다 지구(색·재료·방 짜임·소품) · 섬 모양 · 상징 구조물
 import { skyisles } from "./skyisles.js";
-import { nat, PL, jag, mark, fbm } from "./archi_sky.js";
+import { mark, fbm } from "./archi_sky.js";
 import { room, TN } from "./angular.js";
 
 const d = (n, m, t, props, top) => ({ n, m, t: t.split(" "), props, top: top.split(" ") });

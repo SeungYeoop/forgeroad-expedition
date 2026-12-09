@@ -275,3 +275,18 @@ for _n, _R in SOUNDS.items():
     elif _n in SPOTS:
         _R["group"] = "spots"
 SOUNDS["whisper"].update({"max": 4, "maxlen": 3})
+
+# ── 4단계: 보스 24 — 목소리 집안 10가지 × 큰 울부짖음 (깊고 긴 녹음) ──
+BX = {"ref": 600, "far": 2200, "verb": 0.35, "prio": 4, "duck": 0.45, "max": 8, "pj": 0.04, "group": "boss", "tail": -50}
+SOUNDS.update({
+    "bx_beast": {"src": [S("big-scary-troll-sounds", "troll-roars_0.ogg", split=1, gap=0.25, thr=-30), S("cc0-deep-monster-roar", "monster_roar.wav", t=(0, 3.4)), S(MB, "Beast Growl [34].wav"), S("wolf-monster-sound", "wolf_monster_6.mp3"), S("monster-snarls", "monster-snarl-attack.ogg", split=1, gap=0.25, thr=-30)], "lufs": -13, "maxlen": 2.6, **BX},
+    "bx_dragon": {"src": [S(FX, "Dragon_Growl_0*.wav"), S(VOX + "/Dinosaur", "Dinosaur_0[0-9].wav"), S("80-cc0-rpg-sfx", "creature_roar_0*.ogg")], "lufs": -13, "maxlen": 2.8, **BX},
+    "bx_demon": {"src": [S(MB, "Demon Growl.wav", t=(0, 2.6)), S(VOX + "/Demon", "Demon_0[0-6].wav"), S("osare-minotaur-sounds", "mino1.wav", split=1, gap=0.25, thr=-30)], "lufs": -13, "maxlen": 2.6, **BX},
+    "bx_insect": {"src": [S("insect-or-alien-scream", "*.flac"), S("space-creature-sfx-pack", "space_creature_alert0*.wav"), S("space-creature-sfx-pack", "space_creature_attack0[01].wav")], "lufs": -14, "maxlen": 2.4, **BX},
+    "bx_ghost": {"src": [S("ghostmonster-sounds", "Ghostmonster sounds_0.mp3", split=1, gap=0.25, thr=-30), S("ghost-monster-voice-moaning-growling/qubodup-GhostMoans/wav", "qubodup-GhostMoan0[1-4].wav"), S(HOR, "Laugh_Evil_0*.wav")], "lufs": -15, "maxlen": 2.8, **BX, "verb": 0.5},
+    "bx_bird": {"src": [S("evil-screech-1", "*.ogg"), S("high-pitch-scream-sounds2", "high_pitch_scream.mp3"), S("bat-screeches/flac", "*.flac")], "lufs": -15, "maxlen": 2.2, "rate": 0.8, **BX},
+    "bx_hag": {"src": [S(HOR, "Laugh_Evil_0*.wav"), S(VOX + "/Human", "Human_Evil_0*.wav")], "lufs": -15, "maxlen": 2.6, **BX},
+    "bx_knight": {"src": [S(VOX + "/Human", "Human_Evil_1*.wav"), S(MY, "3yell1[0-6].wav"), S(MY, "3yell[2-7].wav")], "lufs": -14, "maxlen": 2.2, "rate": 0.88, **BX},
+    "bx_stone": {"src": [S("rockbreaking", "rock_breaking.flac", t=(0, 3)), S(RN + "/giant", "giant*.wav"), S("moving-boulder", "move_boulder_0.ogg"), S("cave-in", "*.ogg", t=(0, 3))], "lufs": -13, "maxlen": 2.6, "rate": 0.85, **BX},
+    "bx_plant": {"src": [S(HOR, "Monster_0[0-4].wav"), S("monster-snarls", "monster-snarls_0.ogg", split=1, gap=0.25, thr=-30), S(KEN, "creak*.ogg")], "lufs": -14, "maxlen": 2.6, **BX},
+})

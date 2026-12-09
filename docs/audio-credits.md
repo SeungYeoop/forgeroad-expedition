@@ -44,6 +44,7 @@ CC-BY · OGA-BY 자료는 아래처럼 작가 · 제목 · 라이선스를 밝�
 - **Battle Sound Effects** — Ogrebane · CC0 · https://opengameart.org/content/battle-sound-effects
 - **Bear Growls** — AntumDeluge · CC0 · https://opengameart.org/content/bear-growls
 - **Bell dings/chimes** — PWL · CC0 · https://opengameart.org/content/bell-dingschimes
+- **Big scary troll sounds** — Darsycho · CC0 · https://opengameart.org/content/big-scary-troll-sounds
 - **Bird chirping sounds ** — syncopika · CC0 · https://opengameart.org/content/bird-chirping-sounds
 - **Bird,cricket,frog and mosquito sounds** — Aj_ · CC0 · https://opengameart.org/content/birdcricketfrog-and-mosquito-sounds
 - **Black Smith Sounds** — ItsEddie · CC-BY 3.0 · https://opengameart.org/content/black-smith-sounds
@@ -55,6 +56,7 @@ CC-BY · OGA-BY 자료는 아래처럼 작가 · 제목 · 라이선스를 밝�
 - **Breaking Rock** — themightyglider · CC0 · https://opengameart.org/content/breaking-rock
 - **Bubble Sound Effects** — BMacZero · CC0 · https://opengameart.org/content/bubble-sound-effects
 - **Cave In** — StarNinjas · CC0 · https://opengameart.org/content/cave-in
+- **CC0 Deep Monster Roar** — trazzz123 · CC0 · https://opengameart.org/content/cc0-deep-monster-roar
 - **Chitter** — dklon · CC-BY 3.0 · https://opengameart.org/content/chitter
 - **Coins Sound Effects Library** — Little Robot Sound Factory · CC-BY 3.0 · https://opengameart.org/content/coins-sound-effects-library
 - **Creepy Incoherent Chanting** — OwlishMedia · CC0 · https://opengameart.org/content/creepy-incoherent-chanting
@@ -95,6 +97,7 @@ CC-BY · OGA-BY 자료는 아래처럼 작가 · 제목 · 라이선스를 밝�
 - **growl** —  · CC0 · https://opengameart.org/content/growl
 - **GUI Sound Effects** — LokiF · CC0 · https://opengameart.org/content/gui-sound-effects
 - **Guttural Vocals** — Ogrebane · CC-BY 3.0 · https://opengameart.org/content/guttural-vocals
+- **High pitch scream sounds(2)** — pauliuw · CC0 · https://opengameart.org/content/high-pitch-scream-sounds2
 - **Hit sounds** — pauliuw · CC0 · https://opengameart.org/content/hit-sounds
 - **Horror Sound Effects Library** — Little Robot Sound Factory · CC-BY 3.0 · https://opengameart.org/content/horror-sound-effects-library
 - **Ice breaking/shattering** — IgnasD · CC0 · https://opengameart.org/content/ice-breakingshattering
@@ -119,9 +122,11 @@ CC-BY · OGA-BY 자료는 아래처럼 작가 · 제목 · 라이선스를 밝�
 - **MetalSteam** — MidFag · CC-BY 3.0 · https://opengameart.org/content/metalsteam
 - **Mining Pick** — spookymodem · CC-BY 3.0 · https://opengameart.org/content/mining-pick
 - **Monster or beast sounds** — pauliuw · CC0 · https://opengameart.org/content/monster-or-beast-sounds
+- **Monster snarls** — Darsycho · CC0 · https://opengameart.org/content/monster-snarls
 - **Moving Boulder** — themightyglider · CC0 · https://opengameart.org/content/moving-boulder
 - **Mutant Frog** — AntumDeluge · CC0 · https://opengameart.org/content/mutant-frog
 - **Nature Sounds Pack ** — Antoinemax · CC-BY 4.0 · https://opengameart.org/content/nature-sounds-pack
+- **Osare Minotaur Sounds** — HaelDB · CC0 · https://opengameart.org/content/osare-minotaur-sounds
 - **Park ambiences** — Thimras · CC0 · https://opengameart.org/content/park-ambiences
 - **Portal sound** — IgnasD · CC0 · https://opengameart.org/content/portal-sound
 - **Rain (loopable)** — Ylmir · CC0 · https://opengameart.org/content/rain-loopable
@@ -154,4 +159,5 @@ CC-BY · OGA-BY 자료는 아래처럼 작가 · 제목 · 라이선스를 밝�
 - **Water splashes** — qubodup · CC-BY 3.0 · https://opengameart.org/content/water-splashes
 - **Wind, hit, time morph** — qubodup · CC0 · https://opengameart.org/content/wind-hit-time-morph
 - **wind1** — Luke.RUSTLTD · CC0 · https://opengameart.org/content/wind1
+- **Wolf Monster Sound** — CaveboyTup · CC0 · https://opengameart.org/content/wolf-monster-sound
 - **Zombie / Skeleton / Monster Voice Effects** — ArcadeParty · CC0 · https://opengameart.org/content/zombie-skeleton-monster-voice-effects

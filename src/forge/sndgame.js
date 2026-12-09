@@ -241,7 +241,7 @@ const VOICE = Object.fromEntries([
   ...VL("mech", `gb_gardener ah_clock ah_helm mr_diver sb_mason iv_drill af_brazier`),
 ]);
 const MATV = { flesh: "beast", armor: "human", stone: "stone", bone: "bone", slime: "slime", plant: "plant", shell: "insect", spirit: "ghost" };
-const voiceOf = (e) => (e._vx ??= VOICE[e.def?.id] ?? MATV[matOf(e)] ?? "beast");
+const voiceOf = (e) => (e._vx ??= BOSSV[e.def?.id]?.[1] ?? VOICE[e.def?.id] ?? MATV[matOf(e)] ?? "beast");
 // 몸 크기 → 음높이 (키 30px = 1)
 function pitchOf(e) {
   if (e._vr) return e._vr;
@@ -249,20 +249,35 @@ function pitchOf(e) {
   return (e._vr = Math.max(0.68, Math.min(1.4, Math.pow(30 / Math.max(8, s), 0.38))));
 }
 const posOf = (e, r) => ({ x: e.cx ?? e.body?.x, y: (e.body?.y ?? 0) - (e.body?.h ?? 20) / 2, r });
+// ── 4단계: 보스 24 — 목소리 집안 (큰 울부짖음 bx_*) + 갈래 목소리는 낮게 ──
+const BOSSV = {
+  gb_harr: ["beast", "beast"], gb_eik: ["beast", "beast"], gb_grim: ["demon", "beast"], gb_maw: ["demon", "beast"], gb_os: ["dragon", "bone"],
+  gb_miko: ["plant", "plant"], gb_eda: ["plant", "plant"], gb_queen: ["insect", "insect"], gb_lumen: ["insect", "insect"], gb_aran: ["insect", "insect"],
+  gb_siana: ["insect", "insect"], gb_irsa: ["dragon", "reptile"], gb_nok: ["dragon", "reptile"], gb_mord: ["bird", "bird"], gb_sair: ["bird", "bird"],
+  gb_fen: ["ghost", "ghost"], gb_zahar: ["ghost", "ghost"], gb_bog: ["hag", "frog"], gb_balta: ["knight", "human"], gb_ire: ["knight", "human"],
+  gb_rod: ["knight", "mech"], gb_amor: ["stone", "stone"], gb_orn: ["stone", "stone"], gb_volg: ["stone", "stone"],
+};
+const isBoss = (e) => !!(e?.isBoss || e?.def?.boss || BOSSV[e?.def?.id]);
+function roar(e, amt = 1) {
+  const B = BOSSV[e.def?.id], n = pick(B ? "bx_" + B[0] : "", "bossRoar");
+  J?.play(n, amt, posOf(e, 1));
+}
 // 옛 이름 → 때
 const VCAT = { growl: "alert", gobYell: "alert", gobCackle: "alert", howl: "alert", shriek: "alert", snort: "attack", gobGrunt: "attack", hurt: "hurt" };
 function voice(e, cat, amt = 1) {
   const v = voiceOf(e), n = pick("vx_" + v + "_" + cat, ...(cat === "die" ? ["vx_" + v + "_hurt"] : []), "vx_" + v + "_alert", "");
   if (!n) return !1;
-  J?.play(n, amt, posOf(e, pitchOf(e) * (e.isBoss || e.def?.boss ? 0.8 : 1)));
+  J?.play(n, amt, posOf(e, pitchOf(e) * (isBoss(e) ? 0.78 : 1)));
   return !0;
 }
 // 몬스터 행동이 낸 소리 (foes/core.js A.sound)
 export function foe(e, k, v = 0.6) {
   const r = pitchOf(e), pos = posOf(e, 1);
   const cat = VCAT[k];
+  // 보스: 울부짖음은 그 보스 집안 소리, 알아챔도 울부짖음으로
+  if (isBoss(e) && (k === "bossRoar" || cat === "alert")) return roar(e, Math.max(0.7, v * 1.2));
   if (cat) return voice(e, cat, 0.6 + v * 0.7) || J?.play(k, v, pos);
-  if (k === "bossRoar" && !(e.isBoss || e.def?.boss)) return voice(e, "alert", 1.1) || J?.play(k, v, pos);
+  if (k === "bossRoar") return voice(e, "alert", 1.1) || J?.play(k, v, pos);
   if (k === "swing") {
     // 몸집 따라 휘두름 무게 · 가끔 힘쓰는 목소리
     const n = r > 1.12 ? pick("swing_quick", "swing") : r < 0.85 ? pick("swing_two", "swingHeavy") : pick("swing_one", "swing");
@@ -290,8 +305,11 @@ export function foeHurt(e) {
 }
 export function foeDie(e) {
   play("enemyDie", 0.5, e.cx, e.body?.y);
+  if (isBoss(e)) return roar(e, 1.3), voice(e, "die", 1.2);
   voice(e, "die", 1);
 }
 
 // ── 7단계: 창 · 거점 — 녹음이 있으면 새 이름, 없으면 옛 이름 ──
 export const ui = (n, fb, amt = 1) => J?.play(pick(n, fb), amt);
+// 보스 단계가 바뀔 때: 그 보스의 울부짖음 (크게 · 음악 줄임은 표의 duck)
+export const bossPhase = (e) => e && roar(e, 1.4);

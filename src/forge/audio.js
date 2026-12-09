@@ -141,7 +141,7 @@ export class AudioEngine {
     this.ambBus.connect(this.master);
     // 녹음 음원 재생층 (소리 계획 1단계) — 공통 묶음은 바로 불러옴
     this.samp = new Sampler(this);
-    this.samp.load("core").then(() => this.samp.load("fx"));
+    this.samp.load("core").then(() => this.samp.load("fx")).then(() => this.samp.load("boss"));
   }
   noiseSrc(t, end, buf = this.noiseM) {
     const s = this.ctx.createBufferSource();

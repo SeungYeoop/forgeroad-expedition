@@ -8,6 +8,7 @@
 //   → 단계 전환 1.2초(보스·주인공 무적, 방이 바뀜) → 마지막 타 0.5초 느려짐 · 음악 끊김 → 고유 죽음 → 죽은 자리에 보스 상자(글 없음)
 //   버팀: 막대는 안 보이고, 일정 피해마다 무릎 꿇고 2.5초 빈틈. 숫자는 balance.js BOSS_FLOW
 //   저장: 탐험 기록 run.bossIds → 탐험이 끝날 때 보스별 처치 수(bossKills)에만 더한다. 한 탐험에 한 번(fr.bossDone)
+import * as SND from "./sndgame.js";
 let R = null, K = {};
 export const bindBossRoom = (r, k = {}) => ((R = r), (K = k));
 // 구역 id → { id(몬스터 id), name, phases:[남은 체력 몫…], hp(보통 몬스터의 몇 배), atk, intro?(sc,e,S), phase?(sc,e,n,S), death?(sc,e,S), tick?(sc,S,dt), teardown?(sc,S), music? }
@@ -230,7 +231,7 @@ function flow(sc, S, dt) {
       if (e.fz) { for (const t of e.fz.temp) t.active && t.destroy(); (e.fz.temp = []), (e.fz.gen = null), (e.fz.wait = 0), (e.fz.teleT = 0); }
       p && (p.iframes = Math.max(p.iframes ?? 0, S.t + 0.2));
       sc.cameras.main.shake(260, 0.006);
-      R?.j.play("bossRoar");
+      SND.bossPhase(e);
       S.def.phase?.(sc, e, S.phase, S);
       music(sc, S);
     } else {

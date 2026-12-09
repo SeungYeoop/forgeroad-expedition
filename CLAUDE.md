@@ -16,6 +16,8 @@ Phaser 3.80 · Vite 5 · 순수 JS(ES 모듈). 화면 640×360 도트. 게임 �
   - 일부러 바꾼 뒤에는 `npm run guard:save` (부분만: `node --import ./tools/json-hook.mjs tools/guard/guard.mjs save data`)
   - 코드를 안 바꿨는데 다르다고 나오면(무작위 값): `npm run guard:learn`
 - 배포 뒤 확인: `node tools/guard/live.mjs` — 라이브 사이트에서 새 저장 → 타이틀 → 거점 → 탐험, 오류 0인지
+- `npm run fonts` — 화면 글자를 새로 넣었는데 guard가 "글꼴에 없는 글자"라고 하면 글꼴 다시 자르기 (python + fonttools · brotli)
+- `node tools/guard/memwalk.mjs` — 구역을 오가며 메모리 재기
 - `npm run codemap` — 파일을 만들거나 나눈 뒤 코드 지도 다시 만들기
 - `npm run build`
 

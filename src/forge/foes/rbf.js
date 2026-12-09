@@ -428,7 +428,7 @@ register("bf_hut", {
   *brain(e, A) {
     const M = e.fz.mem;
     const hop = function* (K, o = {}) {
-      const h = yield* K.pounce({ tele: 0.6, vy: 380, r: 44, mult: 1.5, recT: 0.05, ...o, recT: 0.05 });
+      const h = yield* K.pounce({ tele: 0.6, vy: 380, r: 44, mult: 1.5, ...o, recT: 0.05 });
       K.A.shake(3), M.fire && K.A.zone(e.cx, groundY(e, e.cx), 60, 2.5, 0.05, { el: "fire", st: BURN(0.06, 2) });
       yield (o.recT ?? 1) - 0.05;
       return h;

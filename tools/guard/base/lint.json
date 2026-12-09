@@ -1,9 +1,4 @@
 {
- "errors": 4,
- "list": [
-  "src/forge/archi_stonebridge.js:167 no-self-assign 'k' is assigned to itself.",
-  "src/forge/foes/rbf.js:431 no-dupe-keys Duplicate key 'recT'.",
-  "src/forge/screens.js:563 no-undef 'M' is not defined.",
-  "src/forge/screens.js:563 no-undef 'M' is not defined."
- ]
+ "errors": 0,
+ "list": []
 }

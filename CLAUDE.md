@@ -10,7 +10,7 @@ Phaser 3.80 · Vite 5 · 순수 JS(ES 모듈). 화면 640×360 도트. 게임 �
 
 ## 실행 · 검사
 - `npm run dev` → http://localhost:5173 · 디버그 손잡이: `window.__game` `__run`(탐험 장면) `__hub` `__save` `__FG`(glue) `__audio` `__computeStats` `__perks` `__econ`
-- `npm run lint` — 정의 안 된 이름 · 중복 키 등. 원래 있던 오류 4개(맨 아래)는 그대로
+- `npm run lint` — 정의 안 된 이름 · 중복 키 등. 오류 0개가 기준 (늘면 guard가 실패)
 - `npm run guard` — 기준과 비교: 검사기 · 빌드 · 모듈 데이터 export 2,400여 개 · 지형 9곳 · 실게임 한 바퀴(타이틀 → 거점 시설 9곳 → 탐험 → 싸움 → 쓰러짐 → 결과). dev 서버(5173)와 디버깅 크롬(9333)이 켜져 있어야 함. 3~4분
   - 동작이 바뀌면 안 되는 작업(정리 · 이름 바꾸기 · 나누기) 뒤에 돌린다
   - 일부러 바꾼 뒤에는 `npm run guard:save` (부분만: `node --import ./tools/json-hook.mjs tools/guard/guard.mjs save data`)
@@ -63,4 +63,4 @@ src/forge/foes/      몬스터: core.js(시스템) · r*.js(지역별) · boss*.
 - phaser를 불러오는 모듈은 Node에서 못 연다. forge 모듈 대부분과 engine/data는 열린다 (`node --import ./tools/json-hook.mjs …`)
 - 97개 구역 지형을 전부 만들면 4~5분. 실게임 검사와 무거운 계산을 같이 돌리면 로딩 시간 초과가 난다
 - guard의 힙(MB)은 같은 코드에서도 400~630 사이로 흔들린다. 비교 신호가 아니다
-- 원래 있던 ESLint 오류 4개(고치지 않은 버그): archi_stonebridge.js:167 자기 대입 · foes/rbf.js:431 `recT` 키 중복 · screens.js:563 `M` 정의 안 됨(2곳). 나머지 결함 목록: docs/plan/audit-2026-12-09.md
+- 결함 목록: docs/plan/audit-2026-12-09.md

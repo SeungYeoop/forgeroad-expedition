@@ -164,7 +164,7 @@ function houseBridge(K) {
     });
     // 지붕
     const w = x1 - x0, cx = (x0 + x1) / 2;
-    if (roof === "peak") for (let k = 0; k < w / 2; k++) brick(K, x0 + k, f - Math.min(k, w - k) / 1.6, x1 - k, f), (k = k);
+    if (roof === "peak") for (let k = 0; k < w / 2; k++) brick(K, x0 + k, f - Math.min(k, w - k) / 1.6, x1 - k, f);
     else if (roof === "dome") for (let x = x0; x < x1; x++) brick(K, x, f - Math.round(Math.sqrt(Math.max(0, 1 - ((x + 0.5 - cx) / (w / 2)) ** 2)) * 8), x + 1, f);
     else if (roof === "crenel") merlons(K, x0, x1, f, 5, 3);
     // 2층 발코니 (판자 + 난간): 바깥쪽 문

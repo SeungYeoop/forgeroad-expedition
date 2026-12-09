@@ -556,12 +556,6 @@ export function makeScreens(R, D) {
         const sp = hubSellPrice(cur);
         sp > 0 && this.btn(kx + kw - 172, Y1 - 28, 80, 20, `판매 ${fmtNum(sp)}G`, () => this.sell(cur));
       } else this.t(kx + 14, wy + 170, "이 칸을 비워 둔다.", "small", INK.textDim).setDepth(206);
-      // 재료는 뺐다
-      [].forEach((m, i) => {
-        const mx = wx + 46 + i * 50;
-        this.img(mx, Y1 - 12, `fr_mat_${m.id}`).setDepth(206);
-        this.t(mx + 8, Y1 - 18, `${M[m.id] ?? 0}`, "tiny", M[m.id] ? m.css : "#8a7a6a", { stroke: "#1a0e06", strokeThickness: 2 }).setDepth(206);
-      });
       this.hintText?.setText("");
     }
   }

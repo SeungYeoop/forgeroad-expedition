@@ -422,7 +422,7 @@ export function zoneHudText(hud, run) {
   if (!z) return !1;
   const D = ZN.dangerOf(z);
   hud.distText.text !== z.name && hud.distText.setText(z.name);
-  const b = `${ZN.LAYER_NAME(z.y)} · ${D.name} ${D.label}   ·   [M] 구역 지도`;
+  const b = `${ZN.LAYER_NAME(z.y)} · ${D.name} ${D.label}`;
   hud.bestText.text !== b && hud.bestText.setText(b);
   return !0;
 }

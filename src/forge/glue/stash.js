@@ -5,7 +5,7 @@ import * as UK from "../uikit.js";
 import * as SCR from "../screens.js";
 import * as PAPER from "../paper.js";
 import * as ALB from "../albkit.js";
-import { R, elColor, elCss, rnd } from "./base.js";
+import { R, elColor, elCss, rnd, sd } from "./base.js";
 import { armorDefense, itemCooldown, itemMana } from "./items.js";
 import { isStone, itemIcon, rarityColor } from "./icons.js";
 import { applyLoadout } from "./runstate.js";
@@ -291,6 +291,7 @@ export function doFuse(h, result, st) {
   fr.bag = fr.bag.filter((x) => x !== fr.equip.weapon && x !== fr.equip.armor);
   firstSlot >= 0 && fr.bag.includes(result) && !P.includes(result) && (P[firstSlot] = result);
   fr.fused++;
+  sd().fusedTotal = (sd().fusedTotal ?? 0) + 1; // 업적 "명장의 손길"
   noteFound(fr, result);
   applyLoadout(sc);
   B.sel = [];

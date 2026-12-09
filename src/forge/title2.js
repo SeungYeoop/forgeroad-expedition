@@ -128,7 +128,7 @@ export function buildTitle(sc, FG, o) {
   }
   // 왼쪽: 내 기록 2×2
   const S = o.stats ?? {};
-  const rec = [[["탐험", `${short(S.runs ?? 0)}회`], ["골드", short(S.gold ?? 0)]], [["구역", `${S.zones ?? 0}/${S.zonesMax ?? 48}`], ["보스", `${S.bosses ?? 0}/${S.bossesMax ?? 12}`]]];
+  const rec = [[["탐험", `${short(S.runs ?? 0)}회`], ["골드", short(S.gold ?? 0)]], [["구역", `${S.zones ?? 0}/${S.zonesMax ?? 48}`], ["보스", `${S.bosses ?? 0}/${S.bossesMax ?? 24}`]]];
   const RX = 12, RY = BY + 10, CW = 50, RH = 15;
   const box = put(sc.add.graphics());
   box.fillStyle(0x060607, 0.6).fillRect(RX, RY, CW * 2, RH * 2).lineStyle(1, 0x3a3c6a).strokeRect(RX + 0.5, RY + 0.5, CW * 2 - 1, RH * 2 - 1);

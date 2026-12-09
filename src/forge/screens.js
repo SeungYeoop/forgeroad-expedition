@@ -661,7 +661,7 @@ export function makeScreens(R, D) {
       else if (this.tab === 1) this.achieve(T);
       else if (this.tab === 2) drawCodex(this, { A, note, pin, R, q: INK, j: sound, SAVE, describe, itemIcon, mkItem, X0, Y0, X1, Y1 });
       else this.codex();
-      this.hintText?.setText(this.tab === 2 ? "책갈피로 지역 · 쪽지로 분류 · 움직임 단추로 동작을 골라 보세요" : "");
+      this.hintText?.setText("");
     }
     records(T) {
       const { X0, Y0, X1 } = this.bd ?? BD0;
@@ -996,7 +996,7 @@ export function makeScreens(R, D) {
     const by = dy + dh - 46;
     // 정보 표 (이름표 회갈색 · 값 짙게)
     const total = bag.reduce((s2, b) => s2 + b.price, 0);
-    const rows = [["가방 전체 값", `${fmtNum(total)}G`], ["확인", ["rare", "epic", "legendary"].includes(IT.RARITY_OF(r.it)) ? "두 번 눌러 판매" : "한 번에 판매"]];
+    const rows = [["가방 전체 값", `${fmtNum(total)}G`]];
     const t0 = Math.max(descEnd + 4, by - 4 - rows.length * 12);
     rows.forEach(([a, b], k) => {
       const y = t0 + k * 12;
@@ -1010,7 +1010,7 @@ export function makeScreens(R, D) {
     A(this, sc.add.image(dx + 46, by + 11, "icon_gold"), 206);
     bold(this, dx + 53, by + 4, `+${fmtNum(r.price)}`, "body", ALB.C.ink);
     const arm = this.sellArm === r.k;
-    abtn(this, dx + 6, dy + dh - 20, dw - 12, arm ? "한 번 더 눌러 판매" : "판매하기", () => this.sellNow(r), { style: "red", h: 15, enabled: r.price > 0 });
+    abtn(this, dx + 6, dy + dh - 20, dw - 12, arm ? "정말 판매" : "판매하기", () => this.sellNow(r), { style: "red", h: 15, enabled: r.price > 0 });
     this.hintText?.setText("");
   };
 
@@ -1063,9 +1063,9 @@ export function makeScreens(R, D) {
   };
   const RING = [null, ["파랑", 0x4a90ff, "위험 낮음"], ["노랑", 0xffc83a, "위험"], ["빨강", 0xff4a3a, "매우 위험 · 봉인"]];
   const bossList = () => ZONE_BOSSES.map((b) => ({ b, z: ZN.BY_ID[b.zone] })).filter((o) => o.b && o.z).sort((a, b) => a.z.ring - b.z.ring || a.z.lvl - b.z.lvl) // ④ 새 구역 보스 24 (봉인된 빨강의 옛 보스는 뺌).sort((a, b) => a.z.ring - b.z.ring || a.z.lvl - b.z.lvl);
-  const ACH_DEAD = new Set(["boss_all", "clean_500", "arsenal", "wardrobe5", "smith10", "skill5"]);
   const sumObj = (o) => Object.values(o ?? {}).reduce((s, v) => s + (+v || 0), 0);
   const ACH_PROG = { first_run: ["runs", 1], runs_10: ["runs", 10], runs_50: ["runs", 50], kills_100: ["kills", 100], kills_1000: ["kills", 1e3], kills_5000: ["kills", 5e3], elite_50: ["eliteKills", 50], boss_first: [(T) => sumObj(T.bossKills), 1], gold_10k: ["totalGold", 1e4], gold_100k: ["totalGold", 1e5], train100: [(T) => sumObj(T.training), 100] };
+  const achProg = (a) => ACH_PROG[a.id] ?? (a.progress ? [a.progress, a.goal] : null);
   // 반응 효과 (glue.js reaction() 실제 동작에서 옮김)
   const FX_KO = {
     blast: "주변 폭발 · 피해 ×1.5", blastPoison: "폭발 + 화상·독을 함께 건다", beam: "바라보는 쪽으로 긴 광선 · ×1.4", spreadBurn: "주변 적에게 화상 확산 (흑염은 8초)",
@@ -1079,7 +1079,7 @@ export function makeScreens(R, D) {
   Board.prototype.alb = 1;
   Board.prototype.albBuild = function () {
     const sc = this.scene, T = SAVE.data;
-    const live = R.ACHIEVEMENTS.filter((a) => !ACH_DEAD.has(a.id)), done = live.filter((a) => T.achievements.includes(a.id)).length;
+    const live = R.ACHIEVEMENTS, done = live.filter((a) => T.achievements.includes(a.id)).length;
     const B = win(this, { x: 16, y: 8, w: 608, h: 344, title: "기록 게시판", medal: ALB.iconMedalKey(sc, 34, "icon_flag") });
     const tabs = ["기록", "도감", `업적 ${done}/${live.length}`, "융합 속성"], tw = [40, 40, 62, 58];
     this.tab = Math.max(0, Math.min(3, this.tab ?? 0));
@@ -1100,7 +1100,7 @@ export function makeScreens(R, D) {
     const sc = this.scene, x0 = B.bx, y0 = B.by, LW = 184;
     const bosses = bossList(), slain = bosses.filter((o) => (T.bossKills?.[o.b.id] ?? 0) > 0).length;
     const seen = sd().seen ?? {}, zones = ZN.ZONES.filter((z) => z.kind === "zone"), nSeen = zones.filter((z) => seen[z.id]).length;
-    const live = R.ACHIEVEMENTS.filter((a) => !ACH_DEAD.has(a.id));
+    const live = R.ACHIEVEMENTS;
     secHead(this, x0, y0, LW, "탐험 통계");
     const rows = [["총 탐험", `${fmtNum(T.runs ?? 0)}회`], ["누적 골드", `${fmtNum(T.totalGold ?? 0)}G`], ["몬스터 처치", fmtNum(T.kills ?? 0)], ["엘리트 처치", fmtNum(T.eliteKills ?? 0)], ["보스 토벌", `${slain} / ${bosses.length}`], ["밟은 구역", `${nSeen} / ${zones.length}`], ["업적", `${live.filter((a) => T.achievements.includes(a.id)).length} / ${live.length}`], ["훈련 합계", `Lv ${sumObj(T.training)}`], ["플레이 시간", R.fmtTime(T.playTime ?? 0)]];
     rows.forEach(([a, b], k) => {
@@ -1124,8 +1124,8 @@ export function makeScreens(R, D) {
     rr.length || at(this, x0 + 6, ry + 20, "아직 마친 탐험이 없다. 거점 문으로 나가 보자.", "tiny", ALB.C.label, { wordWrap: { width: LW - 12 } });
     // 다음 목표: 진행이 가장 많이 된 미달성 업적 셋
     const ny = ry + 16 + Math.max(2, rr.length) * 13 + 8;
-    const goals = live.filter((a) => !T.achievements.includes(a.id) && ACH_PROG[a.id]).map((a) => {
-      const pg = ACH_PROG[a.id], cur = Math.min(pg[1], typeof pg[0] === "function" ? pg[0](T) : T[pg[0]] ?? 0);
+    const goals = live.filter((a) => !T.achievements.includes(a.id) && achProg(a)).map((a) => {
+      const pg = achProg(a), cur = Math.min(pg[1], typeof pg[0] === "function" ? pg[0](T) : T[pg[0]] ?? 0);
       return { a, cur, max: pg[1], f: cur / pg[1] };
     }).sort((p1, p2) => p2.f - p1.f);
     const fit = Math.floor((B.by + B.bh - ny - 16) / 22);
@@ -1192,7 +1192,7 @@ export function makeScreens(R, D) {
       at(this, x + 32, y + 14, a.desc, "tiny", ALB.C.label);
       const gw = A(this, sc.add.image(x + CW - 6, y + 4, "icon_gold").setOrigin(1, 0), 206);
       bold(this, x + CW - 8 - gw.width, y + 3, `+${fmtNum(a.gold)}`, "tiny", ok ? ALB.C.label : "#8a5200").setOrigin(1, 0);
-      const pg = ACH_PROG[a.id];
+      const pg = achProg(a);
       if (pg) {
         const cur = Math.min(pg[1], typeof pg[0] === "function" ? pg[0](T) : T[pg[0]] ?? 0);
         A(this, sc.add.image(x + 32, y + 26, ALB.gaugeKey(sc, 110, ok ? 1 : cur / pg[1])).setOrigin(0), 206);

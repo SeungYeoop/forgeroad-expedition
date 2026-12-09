@@ -1,6 +1,7 @@
 // Title 장면
 import Phaser from "phaser";
 import * as FG from "../../forge/glue.js";
+import { ZONE_BOSSES } from "../../forge/bestiary.js";
 import { GAME_H, GAME_W, defField } from "../consts.js";
 import { save } from "../save.js";
 import { sound } from "../sound.js";
@@ -50,7 +51,7 @@ export class TitleScene extends Phaser.Scene {
       ground: HUB_FLOOR_Y,
       items,
       version: "v0.2",
-      stats: { runs: save.data.runs ?? 0, gold: save.data.gold ?? 0, zones: FG.seenCount?.() ?? 0, zonesMax: 48, bosses: Object.keys(save.data.bossKills ?? {}).filter((k) => k.startsWith("frb") && save.data.bossKills[k] > 0).length, bossesMax: 12 },
+      stats: { runs: save.data.runs ?? 0, gold: save.data.gold ?? 0, zones: FG.seenCount?.() ?? 0, zonesMax: 48, bosses: ZONE_BOSSES.filter((b) => (save.data.bossKills?.[b.id] ?? 0) > 0).length, bossesMax: ZONE_BOSSES.length },
       onPick: (i, act) => { if (this.panelOpen || this.started) return; this.pick(i); act && this.activate(); },
     });
     this.t2 = T2;

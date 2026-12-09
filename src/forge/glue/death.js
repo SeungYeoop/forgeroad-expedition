@@ -101,7 +101,6 @@ export function deathScreen(scene, T) {
   const go = () => scene.leaving || scene.leave();
   const b = mkButton(scene, W - 196, 300, 170, 30, "거점에서 다시 일어나기", go, { style: "green" });
   void b;
-  mkText(scene, W - 111, 334, "Enter · Space", "tiny", "#8a7a6a").setOrigin(0.5, 0);
   scene.input.keyboard.once("keydown-ENTER", go);
   scene.input.keyboard.once("keydown-SPACE", go);
   return !0;

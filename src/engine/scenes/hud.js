@@ -432,7 +432,7 @@ export class HudScene extends Phaser.Scene {
       }),
       T.reroll)
     ) {
-      const v = mkButton(this, GAME_W / 2 - 70, t + 206, 140, 20, "다시 뽑기 [R]", () => this.rerollCards(), {
+      const v = mkButton(this, GAME_W / 2 - 70, t + 206, 140, 20, "다시 뽑기", () => this.rerollCards(), {
         depth: 93,
         small: !0,
       });
@@ -571,7 +571,7 @@ export class HudScene extends Phaser.Scene {
       card.on("pointerdown", fire);
       (this.modal.push(...objs), this.addModalBtn(btn, fire));
     });
-    const cb = mkButton(this, GAME_W / 2 - 70, py + PH - 32, 140, 20, cancel.label + "  [Esc]", () => this.choiceCancel(), { depth: 92, small: !0 });
+    const cb = mkButton(this, GAME_W / 2 - 70, py + PH - 32, 140, 20, cancel.label, () => this.choiceCancel(), { depth: 92, small: !0 });
     (this.modal.push(...cb.container), this.addModalBtn(cb, () => this.choiceCancel()));
     this.modalSel = 0;
     this.modalBtns[0] && this.modalBtns[0].b.setSelected(!0);
@@ -589,8 +589,8 @@ export class HudScene extends Phaser.Scene {
       ? [...settingsRows(this).map((e) => ({ label: e.label, fn: (P) => (e.apply(), P.set(e.label())) })), { label: () => "◀  돌아가기", back: !0, fn: () => this.openPause("main") }]
       : [
           { label: () => "계속하기", primary: !0, fn: () => this.closeModal(!0) },
-          { label: () => "지도  [M]", fn: () => (this.closeModal(!0), FG.toggleMapHud?.(this)) },
-          { label: () => "운명 보드  [V]", fn: () => (this.closeModal(!0), FG.toggleDestiny(this)) },
+          { label: () => "지도", fn: () => (this.closeModal(!0), FG.toggleMapHud?.(this)) },
+          { label: () => "운명 보드", fn: () => (this.closeModal(!0), FG.toggleDestiny(this)) },
           { label: () => "설정", fn: () => this.openPause("settings") },
         ];
     FG.pauseUI(this, view, L);

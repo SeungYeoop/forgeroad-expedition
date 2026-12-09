@@ -1,8 +1,8 @@
 // 지역 줄(REGIONS) · 업적 표
 import { FR_ENDLESS, ENDLESS_START, ENDLESS_LEN } from "../../forge/world.js";
 import { FR_WORLD } from "../../forge/zones.js";
-import { ARMORS } from "./armors.js";
-import { WEAPONS } from "./weapons.js";
+import { ZONE_BOSSES } from "../../forge/bestiary.js";
+import { BASE } from "../../forge/items.js";
 import { Rng, hash2 } from "../rng.js";
 
 export const REGIONS = FR_WORLD,
@@ -90,7 +90,17 @@ export function regionByIndex(A) {
 
 export const themeOf = (A) => A.theme ?? A.id,
   sumValues = (A) => Object.values(A).reduce((S, T) => S + T, 0),
-  worldBossIds = () => [...new Set(REGIONS.map((A) => A.boss).filter(Boolean))],
+  // 지금 구조 업적 도우미: 구역 보스 24 · 가진 장비 종류(가방 + 창고 + 장착) · 융합 횟수 · 길드 등급
+  zoneBossesSlain = (A) => ZONE_BOSSES.filter((b) => (A.bossKills?.[b.id] ?? 0) > 0).length,
+  ownedKinds = (A, kind) => {
+    const fr = A.fr ?? {}, ids = new Set();
+    for (const k of [...(fr.owned ?? []), ...(fr.bag ?? []), ...Object.values(fr.equip ?? {})]) {
+      if (!k || /^(STONE|LT:)/.test(k)) continue;
+      const b = BASE[String(k).split("@")[0]];
+      (b ? b.kind : fr.items?.[k]?.kind) === kind && ids.add(b ? b.id ?? String(k).split("@")[0] : fr.items[k].name ?? k);
+    }
+    return ids.size;
+  },
   ACHIEVEMENTS = [
     { id: "first_run", name: "첫 탐험", desc: "탐험을 1회 마친다", gold: 50, check: (A) => A.runs >= 1 },
     { id: "runs_10", name: "단골 방랑자", desc: "탐험을 10회 마친다", gold: 400, check: (A) => A.runs >= 10 },
@@ -133,9 +143,11 @@ export const themeOf = (A) => A.theme ?? A.id,
     {
       id: "boss_all",
       name: "모든 경계의 정복자",
-      desc: "9개 지역의 보스를 모두 한 번 이상 처치한다",
+      desc: "구역 보스 24마리를 모두 한 번 이상 처치한다",
       gold: 12e3,
-      check: (A) => worldBossIds().every((S) => (A.bossKills[S] ?? 0) > 0),
+      check: (A) => zoneBossesSlain(A) >= ZONE_BOSSES.length,
+      progress: zoneBossesSlain,
+      goal: ZONE_BOSSES.length,
     },
     {
       id: "run_kills_100",
@@ -154,9 +166,9 @@ export const themeOf = (A) => A.theme ?? A.id,
     {
       id: "clean_500",
       name: "스치지도 못했다",
-      desc: "피해를 한 번도 입지 않고 500m에 도달한다",
+      desc: "한 번의 탐험에서 피해를 한 번도 입지 않고 30마리를 처치한다",
       gold: 600,
-      check: (A, S) => !!S && cleanDistOf(S) >= 500,
+      check: (A, S) => !!S && (S.dmgTaken ?? 0) === 0 && S.kills >= 30,
     },
     {
       id: "big_hit",
@@ -182,36 +194,40 @@ export const themeOf = (A) => A.theme ?? A.id,
     {
       id: "arsenal",
       name: "무기 수집가",
-      desc: "무기 10종을 모두 보유한다",
+      desc: "서로 다른 무기 10종을 가진다 (가방 · 창고 · 장착)",
       gold: 3e3,
-      check: (A) => WEAPONS.every((S) => S.id in A.weapons),
+      check: (A) => ownedKinds(A, "weapon") >= 10,
+      progress: (A) => ownedKinds(A, "weapon"),
+      goal: 10,
     },
     {
       id: "wardrobe5",
       name: "옷장 정리",
-      desc: "갑옷을 5종 이상 보유한다",
+      desc: "서로 다른 갑옷 5종을 가진다 (가방 · 창고 · 장착)",
       gold: 800,
-      check: (A) => ARMORS.filter((S) => S.id in A.armors).length >= 5,
+      check: (A) => ownedKinds(A, "armor") >= 5,
+      progress: (A) => ownedKinds(A, "armor"),
+      goal: 5,
     },
     {
       id: "smith10",
       name: "명장의 손길",
-      desc: "무기 하나를 +10까지 강화한다",
+      desc: "융합로에서 누적 10번 융합한다",
       gold: 2e3,
-      check: (A) => Object.values(A.weapons).some((S) => S >= 10),
+      check: (A) => (A.fr?.fusedTotal ?? 0) >= 10,
+      progress: (A) => A.fr?.fusedTotal ?? 0,
+      goal: 10,
     },
     {
       id: "skill5",
-      name: "마법의 깨달음",
-      desc: "스킬 하나를 Lv5까지 강화한다",
+      name: "이름난 모험가",
+      desc: "모험가 길드 등급 C에 오른다",
       gold: 800,
-      check: (A) => Object.values(A.skills).some((S) => S >= 5),
+      check: (A) => (A.fr?.guild?.rank ?? 0) >= 3,
+      progress: (A) => A.fr?.guild?.rank ?? 0,
+      goal: 3,
     },
     // 훈련소는 없앴다 (2026-11-29) — "단련의 끝" 업적도 뺐다
   ],
   ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((A) => [A.id, A]));
 
-function cleanDistOf(A) {
-  const S = A.cleanDist ?? -1;
-  return S >= 0 ? S : A.distance;
-}

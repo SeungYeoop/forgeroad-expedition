@@ -377,7 +377,7 @@ export class HubScene extends Phaser.Scene {
       this.fx.hitstop > 0 && (this.fx.hitstop -= E),
       this.near && !a)
     ) {
-      const l = this.near.id === "exit" ? "[F] 탐험 시작 (0m부터)" : this.near.exit ? `[F] ${this.near.name} 으로 출발` : `[F] ${this.near.name}`;
+      const l = this.near.exit ? `${this.near.name} 으로 출발` : this.near.name;
       (this.prompt
         .setText(l)
         .setPosition(this.near.x, HUB_FLOOR_Y - 64)

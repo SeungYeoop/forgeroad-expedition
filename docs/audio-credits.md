@@ -161,3 +161,48 @@ CC-BY · OGA-BY 자료는 아래처럼 작가 · 제목 · 라이선스를 밝�
 - **wind1** — Luke.RUSTLTD · CC0 · https://opengameart.org/content/wind1
 - **Wolf Monster Sound** — CaveboyTup · CC0 · https://opengameart.org/content/wolf-monster-sound
 - **Zombie / Skeleton / Monster Voice Effects** — ArcadeParty · CC0 · https://opengameart.org/content/zombie-skeleton-monster-voice-effects
+
+## 음악
+
+- ** Fantasy Armies** — Alexandr Zhelanov · CC-BY 3.0 · https://opengameart.org/content/fantasy-armies
+- **"Prepare your swords"** — bojidar-bg · CC0 · https://opengameart.org/content/prepare-your-swords
+- **A Darkness Opus** — Alexandr Zhelanov · OGA-BY 3.0 · https://opengameart.org/content/a-darkness-opus
+- **Beyond The Clouds (Orchestral Theme)** — Matthew Pablo · CC-BY 3.0 · https://opengameart.org/content/beyond-the-clouds-orchestral-theme
+- **Boss Battle #2 [Symphonic Metal]** — nene · CC0 · https://opengameart.org/content/boss-battle-2-symphonic-metal
+- **Brave Soldiers** — Alexandr Zhelanov · CC-BY 3.0 · https://opengameart.org/content/brave-soldiers
+- **Cave Theme** — HaelDB · CC0 · https://opengameart.org/content/cave-theme
+- **Caves of Sorrow** — Alexandr Zhelanov · CC-BY 3.0 · https://opengameart.org/content/caves-of-sorrow
+- **Colossal Boss Battle Theme** — Matthew Pablo · CC-BY 3.0 · https://opengameart.org/content/colossal-boss-battle-theme
+- **Creepy Forest (F)** — HaelDB · CC0 · https://opengameart.org/content/creepy-forest-f
+- **Crystal Cave (song18)** — cynicmusic · CC0 · https://opengameart.org/content/crystal-cave-song18
+- **Dark Descent** — Matthew Pablo · CC-BY 3.0 · https://opengameart.org/content/dark-descent
+- **Dark Forest Theme** — cynicmusic · CC0 · https://opengameart.org/content/dark-forest-theme
+- **Dark Shrine Loop** — qubodup · CC0 · https://opengameart.org/content/dark-shrine-loop
+- **Desert theme** — yd · CC0 · https://opengameart.org/content/desert-theme
+- **Determined Pursuit (epic orchestra loop)** — Emma_MA · CC0 · https://opengameart.org/content/determined-pursuit-epic-orchestra-loop
+- **Epic Orchestral Fantasy Theme** — linxiaoma · CC-BY 4.0 · https://opengameart.org/content/epic-orchestral-fantasy-theme
+- **Eye of the Storm** — Joth · CC0 · https://opengameart.org/content/eye-of-the-storm
+- **Fantasy Choir-3 orchestral pieces** — cesisco · CC0 · https://opengameart.org/content/fantasy-choir-3-orchestral-pieces
+- **Fantasy: Lament for a Warrior's Soul** — RandomMind · CC0 · https://opengameart.org/content/fantasy-lament-for-a-warriors-soul
+- **Fantasy: Rising Moon** — RandomMind · CC0 · https://opengameart.org/content/fantasy-rising-moon
+- **Heavenly Loop** — isaiah658 · CC0 · https://opengameart.org/content/heavenly-loop
+- **Icy Realm - (Seven and Eight)** — cynicmusic · CC0 · https://opengameart.org/content/icy-realm-seven-and-eight
+- **Loop: Lonely Witch** — HorrorPen · CC-BY 3.0 · https://opengameart.org/content/loop-lonely-witch
+- **Lost in the meadows** — HaelDB · CC0 · https://opengameart.org/content/lost-in-the-meadows
+- **Medieval: King's Feast** — RandomMind · CC0 · https://opengameart.org/content/medieval-kings-feast
+- **Medieval: Minstrel Dance** — RandomMind · CC0 · https://opengameart.org/content/medieval-minstrel-dance
+- **Medieval: The Bard's Tale** — RandomMind · CC0 · https://opengameart.org/content/medieval-the-bards-tale
+- **Medieval: The Old Tower Inn** — RandomMind · CC0 · https://opengameart.org/content/medieval-the-old-tower-inn
+- **Mysterious Ambience (song21)** — cynicmusic · CC0 · https://opengameart.org/content/mysterious-ambience-song21
+- **Mystery Forest** — Alexandr Zhelanov · CC-BY 3.0 · https://opengameart.org/content/mystery-forest
+- **Mythica** — congusbongus · CC0 · https://opengameart.org/content/mythica
+- **November Snow** — cynicmusic · CC0 · https://opengameart.org/content/november-snow
+- **Pleasant Creek** — Matthew Pablo · CC-BY 3.0 · https://opengameart.org/content/pleasant-creek
+- **RPG - The Enchanted Forest of Min** — Hitctrl · CC-BY 3.0 · https://opengameart.org/content/rpg-the-enchanted-forest-of-min
+- **Snowfall** — Kistol · CC0 · https://opengameart.org/content/snowfall
+- **Soliloquy** — Matthew Pablo · CC-BY 3.0 · https://opengameart.org/content/soliloquy
+- **The Desert of Dreams** — Insydnis · CC-BY 3.0 · https://opengameart.org/content/the-desert-of-dreams
+- **The Fall of Arcana (Epic Game Theme Music)** — Matthew Pablo · CC-BY 3.0 · https://opengameart.org/content/the-fall-of-arcana-epic-game-theme-music
+- **Tragic ambient main menu** — HaelDB · CC0 · https://opengameart.org/content/tragic-ambient-main-menu
+- **Up in the Sky** — You're Perfect Studio · CC0 · https://opengameart.org/content/up-in-the-sky
+- **Woodland Fantasy** — Matthew Pablo · CC-BY 3.0 · https://opengameart.org/content/woodland-fantasy

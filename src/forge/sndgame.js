@@ -116,7 +116,7 @@ export function critter(cls, x, y) {
 const AMBR = {
   meadow: { bed: [["amb_meadow", 1]], spot: [["bird", 9, 0.45]] },
   village: { bed: [["amb_meadow", 0.6], ["amb_town", 0.4]], spot: [["bird", 14, 0.3], ["smith", 9, 0.35]] },
-  forest: { bed: [["amb_forest", 1]], spot: [["bird", 8, 0.4], ["owl", 40, 0.35]] },
+  forest: { bed: [["amb_night", 0.9], ["amb_forest", 0.3]], spot: [["owl", 30, 0.35], ["bird", 14, 0.3]] },
   cave: { bed: [["loop_cave", 0.9], ["loop_drip", 0.5]], spot: [["drip", 2.5, 0.5], ["rockfall", 50, 0.35]] },
   swamp: { bed: [["amb_swamp2", 0.8], ["loop_swamp", 0.5]], spot: [["frog", 7, 0.45], ["bubble", 6, 0.35]] },
   fire: { bed: [["amb_embers", 0.7], ["amb_lava", 0.5]], spot: [["lava_pop", 4, 0.45], ["rockfall", 45, 0.3]] },
@@ -133,8 +133,8 @@ const AMBR = {
 // 구역마다: bed가 있으면 갈래 바탕 대신 이것 (24구역이 저마다 다른 숲 · 물 · 바람), add는 덧붙임
 //   y<0 하늘 섬 · y=0 땅 · y>0 땅속 — 땅속 구역은 굴 바탕 위에 그 구역 결을 얹는다
 const ZAMB = {
-  g1_0: { bed: [["amb_meadow", 1], ["amb_stream", 0.3]], spot: [["bird", 7, 0.45]] }, // 그래스메어
-  gm1_0: { bed: [["amb_forest", 0.9]], spot: [["bird", 8, 0.4], ["owl", 35, 0.3]] }, // 모스바크
+  g1_0: { bed: [["amb_meadow", 0.8], ["loop_crickets", 0.35], ["amb_stream", 0.3]], spot: [["bird", 8, 0.4]] }, // 그래스메어 (달밤 풀벌레)
+  gm1_0: { bed: [["amb_night", 0.9], ["amb_forest", 0.25]], spot: [["owl", 28, 0.35], ["bird", 12, 0.3]] }, // 모스바크 (밤숲)
   g0_m1: { bed: [["amb_peak", 0.9]], spot: [["bird", 18, 0.3]] }, // 그린스텝
   g1_m1: { bed: [["amb_peak", 0.7], ["amb_stream", 0.5]], spot: [["bird", 20, 0.3]] }, // 스톤브리지
   gm1_m1: { bed: [["amb_canopy", 0.9]], spot: [["bird", 7, 0.4]] }, // 리프크라운

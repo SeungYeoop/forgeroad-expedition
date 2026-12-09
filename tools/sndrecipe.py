@@ -64,11 +64,11 @@ SOUNDS = {
     "door_open": {"src": [S("door-open-door-close-set/qubodup-DoorSet/flac", "qubodup-DoorOpen0*.flac")], "lufs": -19, "max": 5},
     "door_close": {"src": [S("door-open-door-close-set/qubodup-DoorSet/flac", "qubodup-DoorClose0*.flac")], "lufs": -18, "max": 5},
     # ── 이어지는 소리 (6단계 환경음에서 구역 묶음으로 옮김) ──
-    "loop_wind": {"src": [S("wind1", "wind2.wav")], "loop": 1, "lufs": -30, "bus": "amb", "group": "amb_wind", "fade": 1.2},
-    "loop_cave": {"src": [S("loopable-dungeon-ambience", "dungeon_ambient_1_0.ogg")], "loop": 1, "stereo": 1, "lufs": -32, "bus": "amb", "group": "amb_cave", "fade": 1.5},
+    "loop_wind": {"src": [S("wind1", "wind2.wav", t=(0, 36))], "loop": 1, "lufs": -30, "bus": "amb", "group": "amb_wind", "fade": 1.2},
+    "loop_cave": {"src": [S("loopable-dungeon-ambience", "dungeon_ambient_1_0.ogg", t=(0, 44))], "loop": 1, "stereo": 1, "lufs": -32, "bus": "amb", "group": "amb_cave", "fade": 1.5},
     "loop_drip": {"src": [S("dripping-water-loop", "atmosbasement.mp3_.flac")], "loop": 1, "stereo": 1, "lufs": -32, "bus": "amb", "group": "amb_cave", "fade": 1.5},
-    "loop_swamp": {"src": [S("swamp-environment-audio", "swamp.ogg", t=(0, 75))], "loop": 1, "stereo": 1, "lufs": -30, "bus": "amb", "group": "amb_swamp", "fade": 1.5},
-    "loop_crickets": {"src": [S(OWL + "/Ambience", "night-crickets-ambience-on-rural-property.wav", t=(0, 60))], "loop": 1, "lufs": -33, "bus": "amb", "group": "amb_night", "fade": 1.5},
+    "loop_swamp": {"src": [S("swamp-environment-audio", "swamp.ogg", t=(0, 40))], "loop": 1, "stereo": 1, "lufs": -30, "bus": "amb", "group": "amb_swamp", "fade": 1.5},
+    "loop_crickets": {"src": [S(OWL + "/Ambience", "night-crickets-ambience-on-rural-property.wav", t=(0, 36))], "loop": 1, "lufs": -33, "bus": "amb", "group": "amb_night", "fade": 1.5},
     "thunder": {"src": [S("100-cc0-sfx-2", "sfx100v2_thunder_01.ogg")], "lufs": -16, "bus": "amb", "group": "amb_storm", "tail": -50, "verb": 0.2},
 }
 
@@ -255,7 +255,7 @@ SOUNDS.update({
     "coinBig": {"src": [S(COIN + "/Coins_Few", "*.wav"), S(COIN + "/Coins_Several", "*.wav")], "lufs": -19, "bus": "ui", "max": 8, "maxlen": 1.2},
     "buy": {"src": [S(COIN + "/Coins_Pouring", "*.wav"), S("inventory-sound-effects/inventory_sound_effects", "sell_buy_item.wav")], "lufs": -19, "bus": "ui", "max": 6, "maxlen": 1.2},
     "equip": {"src": [S(FW, "seax-sheathe-0*.wav"), S(FW, "knife-sheathe-0*.wav")], "lufs": -21, "bus": "ui", "verb": 0, "maxlen": 0.7},
-    "page": {"src": [S("book-pages", "Flipping Through Book.wav", split=1, thr=-30)], "lufs": -25, "bus": "ui", "verb": 0, "maxlen": 0.5},
+    "page": {"src": [S("book-pages", "Flipping Through Book.wav", split=1, thr=-30)], "lufs": -24, "bus": "ui", "verb": 0, "maxlen": 0.5, "group": "core"},
     "anvil": {"src": [S("smithing-sound", "hjm-smithing.wav", split=1, thr=-30), S("blacksmiths-hammer", "blacksmithhammer.wav", split=1, thr=-30), S("33-metal-clang-sounds-cast-iron-pans", "cast iron clangs - Marker #[1-6].wav")], "lufs": -17, "max": 8, "maxlen": 1.4, "verb": 0.3},
     "door_stone": {"src": [S("stone-door", "stone_door.ogg")], "lufs": -18, "verb": 0.4},
 })

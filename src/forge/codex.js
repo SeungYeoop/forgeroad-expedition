@@ -103,7 +103,7 @@ export function drawCodex(P, K) {
   const kills = (id) => (id.startsWith("frb") ? T.bossKills?.[id] : T.codex?.[id]) ?? 0;
   const tx = (x, y, s, st = "small", col = q.text, o = {}) => P.t(x, y, s, st, col, o).setDepth(206);
   const wrapW = (w) => ({ wordWrap: { width: w, useAdvancedWrap: !0 } });
-  const click = (o, fn) => (o.setInteractive({ useHandCursor: !0 }).on("pointerdown", () => (j.play("click"), fn(), P.render())), o);
+  const click = (o, fn) => (o.setInteractive({ useHandCursor: !0 }).on("pointerdown", () => (j.play("page"), fn(), P.render())), o);
   const rect = (x, y, w, h, col, a = 1, d = 204) => A(P, sc.add.rectangle(x, y, w, h, col, a).setOrigin(0), d);
   const frameBox = (x, y, w, h, d = 205) => (A(P, sc.add.rectangle(x - 1, y - 1, w + 2, h + 2).setStrokeStyle(2, 0x3a2414).setOrigin(0), d), A(P, sc.add.rectangle(x - 3, y - 3, w + 6, h + 6).setStrokeStyle(1, 0x8a6a40, 0.8).setOrigin(0), d));
   const stamp = (x, y, txt = "미조사", col = 0xa02818, css = "#a02818") => {
@@ -255,7 +255,7 @@ export function drawCodex(P, K) {
         const bg = A(P, sc.add.rectangle(cx, cy, bw, 11, on ? 0x5a3418 : 0xe8d4a8, 1).setOrigin(0).setStrokeStyle(1, 0x5a3418, 0.8), 207);
         t.setPosition(cx + 4, cy + 1);
         bg.setInteractive({ useHandCursor: !0 }).on("pointerdown", () => {
-          j.play("click");
+          j.play("page");
           S.anim = nm === "전체" ? null : nm;
           st.mode = S.anim;
           play(st, S.anim ?? st.names[0]);
@@ -532,7 +532,7 @@ export function drawZoneCodex(P, K) {
   const bestZones = zones.filter((z) => BESTIARY[z.id]);
   const S = (P.cz = P.cz ?? { zid: (bestZones.find((z) => seen[z.id]) ?? bestZones[0]).id, sel: null, anim: null });
   const Z = ZN.BY_ID[S.zid], B = BESTIARY[S.zid], reg = Z.reg;
-  const click = (o, fn) => (o.setInteractive({ useHandCursor: !0 }).on("pointerdown", () => (j.play("click"), fn(), P.render())), o);
+  const click = (o, fn) => (o.setInteractive({ useHandCursor: !0 }).on("pointerdown", () => (j.play("page"), fn(), P.render())), o);
   const rect = (x, y, w, h, col, a = 1, d = 204) => A(P, sc.add.rectangle(x, y, w, h, col, a).setOrigin(0), d);
   P._anims = [];
   P._pend = [];
@@ -746,7 +746,7 @@ export function drawZoneCodex(P, K) {
           const bg = A(P, sc.add.rectangle(cx, cy, bw, 11, on ? 0x3a302a : 0xe0c49c, 1).setOrigin(0).setStrokeStyle(1, 0x3a302a, 0.8), 207);
           t.setPosition(cx + 4, cy + 1);
           bg.setInteractive({ useHandCursor: !0 }).on("pointerdown", () => {
-            j.play("click");
+            j.play("page");
             S.anim = nm === "전체" ? null : nm;
             s0.mode = S.anim;
             play(s0, S.anim ?? s0.names[0]);

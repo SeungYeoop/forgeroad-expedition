@@ -8,6 +8,7 @@ import { mulberry, makeWaves, makeNoise, makeIR, driveCurve, gainN, filt } from 
 import { Track, styleKey, STYLES } from "./audmusic.js";
 import { SFX, GAP, LVL } from "./audsfx.js";
 import { Ambience } from "./audamb.js";
+import { MusicRec } from "./audmusrec.js";
 // 녹음 환경음이 있는 갈래는 합성 대신 빈 자리표 (소리는 sndgame.ambience가 녹음 음원으로 냄)
 const stubAmb = (type) => ({ type, rec: !0, dead: !1, stop() { this.dead = !0; }, setLevel() {}, scheduleUntil() {} });
 import { Sampler } from "./audsamp.js";
@@ -141,6 +142,8 @@ export class AudioEngine {
     this.ambBus.connect(this.master);
     // 녹음 음원 재생층 (소리 계획 1단계) — 공통 묶음은 바로 불러옴
     this.samp = new Sampler(this);
+    // 녹음 음악 (소리 계획 8단계) — 갈래에 곡이 있으면 합성 음악 대신
+    this.mrec = new MusicRec(this);
     this.samp.load("core").then(() => this.samp.load("fx")).then(() => this.samp.load("boss"));
   }
   noiseSrc(t, end, buf = this.noiseM) {
@@ -203,6 +206,14 @@ export class AudioEngine {
     this.currentKey = key;
     const now = this.ctx.currentTime, sk = styleKey(key, spec || {});
     for (const tr of this.tracks) tr.fadeOut(now, sk === "boss" ? 0.5 : 1.8);
+    if (this.mrec?.has(sk)) {
+      this.track = null;
+      this.mrec.play(sk, sk === "boss");
+      const amb = STYLES[sk].amb;
+      amb !== "keep" && this.setAmbience(amb ?? null);
+      return void this.tick();
+    }
+    this.mrec?.on && this.mrec.stop(1.2);
     const tr = new Track(this, key, spec || {}, now + (sk === "boss" ? 0.02 : 0.25));
     this.tracks.push(tr);
     this.track = tr;
@@ -215,6 +226,7 @@ export class AudioEngine {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
     for (const tr of this.tracks) tr.fadeOut(now, 0.5);
+    this.mrec?.stop(0.5);
     this.track = null;
     this.currentKey = "";
   }
@@ -250,6 +262,7 @@ export class AudioEngine {
       return true;
     });
     this.samp && this.samp.tick(now);
+    this.mrec && this.mrec.tick(now);
     this.amb && this.amb.scheduleUntil(t1, now);
     this.cave && this.cave.scheduleUntil(t1, now);
     if (this.cave && this.space < 0.05 && !this.cave.dead) {

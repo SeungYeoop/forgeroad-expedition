@@ -87,7 +87,8 @@ export function update(sc, dt, R) {
   if (!E?.ctx) return;
   const ac = E.ctx.currentTime;
   // 전투 북: 곡 박자에 맞춰 두 박에 한 번 낮게, 넷째 박에 높게
-  if (T.fight > 0.05) {
+  // 녹음 음악일 때는 박자를 모르니 전투 북을 치지 않는다 (곡과 어긋남)
+  if (T.fight > 0.05 && !E.mrec?.on) {
     const bpm = E.track?.tempo ?? 90, sp = 60 / bpm;
     if (T.drumAt < ac) T.drumAt = ac + 0.05;
     while (T.drumAt < ac + 0.12) {

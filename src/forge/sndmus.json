@@ -1,0 +1,256 @@
+{
+ "styles": {
+  "meadow": [
+   "mus/meadow_0.ogg",
+   "mus/meadow_1.ogg",
+   "mus/meadow_2.ogg"
+  ],
+  "folk": [
+   "mus/folk_0.ogg",
+   "mus/folk_1.ogg",
+   "mus/folk_2.ogg"
+  ],
+  "forest": [
+   "mus/forest_0.ogg",
+   "mus/forest_1.ogg",
+   "mus/forest_2.ogg"
+  ],
+  "cave": [
+   "mus/cave_0.ogg",
+   "mus/cave_1.ogg",
+   "mus/cave_2.ogg"
+  ],
+  "swamp": [
+   "mus/swamp_0.ogg",
+   "mus/swamp_1.ogg"
+  ],
+  "march": [
+   "mus/march_0.ogg",
+   "mus/march_1.ogg",
+   "mus/march_2.ogg"
+  ],
+  "snow": [
+   "mus/snow_0.ogg",
+   "mus/snow_1.ogg",
+   "mus/snow_2.ogg"
+  ],
+  "desert": [
+   "mus/desert_0.ogg",
+   "mus/desert_1.ogg"
+  ],
+  "storm": [
+   "mus/storm_0.ogg",
+   "mus/march_2.ogg"
+  ],
+  "sacred": [
+   "mus/sacred_0.ogg",
+   "mus/sacred_1.ogg",
+   "mus/sacred_2.ogg"
+  ],
+  "sky": [
+   "mus/sky_0.ogg",
+   "mus/sky_1.ogg"
+  ],
+  "abyss": [
+   "mus/abyss_0.ogg",
+   "mus/abyss_1.ogg",
+   "mus/abyss_2.ogg"
+  ],
+  "epic": [
+   "mus/epic_0.ogg",
+   "mus/epic_1.ogg"
+  ],
+  "boss": [
+   "mus/boss_0.ogg",
+   "mus/boss_1.ogg",
+   "mus/boss_2.ogg"
+  ],
+  "hub": [
+   "mus/hub_0.ogg",
+   "mus/hub_1.ogg",
+   "mus/hub_2.ogg"
+  ],
+  "result": [
+   "mus/result_0.ogg"
+  ],
+  "rift": [
+   "mus/rift_0.ogg",
+   "mus/rift_1.ogg",
+   "mus/rift_2.ogg"
+  ]
+ },
+ "tracks": {
+  "mus/meadow_0.ogg": {
+   "dur": 105.35,
+   "src": "lost-in-the-meadows"
+  },
+  "mus/meadow_1.ogg": {
+   "dur": 115.09,
+   "src": "pleasant-creek"
+  },
+  "mus/meadow_2.ogg": {
+   "dur": 143.17,
+   "src": "woodland-fantasy"
+  },
+  "mus/folk_0.ogg": {
+   "dur": 98.23,
+   "src": "medieval-the-old-tower-inn"
+  },
+  "mus/folk_1.ogg": {
+   "dur": 151.97,
+   "src": "medieval-the-bards-tale"
+  },
+  "mus/folk_2.ogg": {
+   "dur": 137.46,
+   "src": "medieval-minstrel-dance"
+  },
+  "mus/forest_0.ogg": {
+   "dur": 199.63,
+   "src": "mystery-forest"
+  },
+  "mus/forest_1.ogg": {
+   "dur": 160.92,
+   "src": "rpg-the-enchanted-forest-of-min"
+  },
+  "mus/forest_2.ogg": {
+   "dur": 93.06,
+   "src": "dark-forest-theme"
+  },
+  "mus/cave_0.ogg": {
+   "dur": 199.63,
+   "src": "cave-theme"
+  },
+  "mus/cave_1.ogg": {
+   "dur": 199.98,
+   "src": "caves-of-sorrow"
+  },
+  "mus/cave_2.ogg": {
+   "dur": 49.54,
+   "src": "crystal-cave-song18"
+  },
+  "mus/swamp_0.ogg": {
+   "dur": 55.38,
+   "src": "loop-lonely-witch"
+  },
+  "mus/swamp_1.ogg": {
+   "dur": 200.0,
+   "src": "creepy-forest-f"
+  },
+  "mus/march_0.ogg": {
+   "dur": 104.63,
+   "src": "brave-soldiers"
+  },
+  "mus/march_1.ogg": {
+   "dur": 87.07,
+   "src": "prepare-your-swords"
+  },
+  "mus/march_2.ogg": {
+   "dur": 67.94,
+   "src": "fantasy-armies"
+  },
+  "mus/snow_0.ogg": {
+   "dur": 60.75,
+   "src": "snowfall"
+  },
+  "mus/snow_1.ogg": {
+   "dur": 199.98,
+   "src": "november-snow"
+  },
+  "mus/snow_2.ogg": {
+   "dur": 81.79,
+   "src": "icy-realm-seven-and-eight"
+  },
+  "mus/desert_0.ogg": {
+   "dur": 96.0,
+   "src": "desert-theme"
+  },
+  "mus/desert_1.ogg": {
+   "dur": 122.12,
+   "src": "the-desert-of-dreams"
+  },
+  "mus/storm_0.ogg": {
+   "dur": 46.12,
+   "src": "eye-of-the-storm"
+  },
+  "mus/sacred_0.ogg": {
+   "dur": 124.71,
+   "src": "fantasy-choir-3-orchestral-pieces"
+  },
+  "mus/sacred_1.ogg": {
+   "dur": 33.65,
+   "src": "heavenly-loop"
+  },
+  "mus/sacred_2.ogg": {
+   "dur": 88.91,
+   "src": "fantasy-choir-3-orchestral-pieces"
+  },
+  "mus/sky_0.ogg": {
+   "dur": 138.01,
+   "src": "beyond-the-clouds-orchestral-theme"
+  },
+  "mus/sky_1.ogg": {
+   "dur": 197.65,
+   "src": "up-in-the-sky"
+  },
+  "mus/abyss_0.ogg": {
+   "dur": 78.44,
+   "src": "dark-descent"
+  },
+  "mus/abyss_1.ogg": {
+   "dur": 200.0,
+   "src": "a-darkness-opus"
+  },
+  "mus/abyss_2.ogg": {
+   "dur": 55.45,
+   "src": "dark-shrine-loop"
+  },
+  "mus/epic_0.ogg": {
+   "dur": 147.26,
+   "src": "the-fall-of-arcana-epic-game-theme-music"
+  },
+  "mus/epic_1.ogg": {
+   "dur": 101.23,
+   "src": "epic-orchestral-fantasy-theme"
+  },
+  "mus/boss_0.ogg": {
+   "dur": 117.65,
+   "src": "colossal-boss-battle-theme"
+  },
+  "mus/boss_1.ogg": {
+   "dur": 108.0,
+   "src": "determined-pursuit-epic-orchestra-loop"
+  },
+  "mus/boss_2.ogg": {
+   "dur": 39.72,
+   "src": "boss-battle-2-symphonic-metal"
+  },
+  "mus/hub_0.ogg": {
+   "dur": 199.86,
+   "src": "fantasy-rising-moon"
+  },
+  "mus/hub_1.ogg": {
+   "dur": 129.01,
+   "src": "medieval-kings-feast"
+  },
+  "mus/hub_2.ogg": {
+   "dur": 199.85,
+   "src": "soliloquy"
+  },
+  "mus/result_0.ogg": {
+   "dur": 155.0,
+   "src": "fantasy-lament-for-a-warriors-soul"
+  },
+  "mus/rift_0.ogg": {
+   "dur": 199.98,
+   "src": "mythica"
+  },
+  "mus/rift_1.ogg": {
+   "dur": 42.91,
+   "src": "mysterious-ambience-song21"
+  },
+  "mus/rift_2.ogg": {
+   "dur": 96.93,
+   "src": "tragic-ambient-main-menu"
+  }
+ }
+}

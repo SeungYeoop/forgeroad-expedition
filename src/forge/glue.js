@@ -5874,7 +5874,7 @@ function fusionFx(h, it) {
   const c = it.el ? elColor(it.el) : rarityColor(it);
   const cx = h.frBag?.altar?.x ?? R.ot / 2, cy = h.frBag?.altar?.y ?? R.xt / 2;
   h.cameras.main.shake(160, 0.006);
-  R.j.play("hit");
+  SND.ui("anvil", "hit", 1.2), R.j.play("magic", 0.5);
   const fl = h.add.rectangle(0, 0, R.ot, R.xt, c, 0.5).setOrigin(0).setDepth(99).setBlendMode(R.zt.BlendModes.ADD);
   h.tweens.add({ targets: fl, alpha: 0, duration: 500, onComplete: () => fl.destroy() });
   for (let i = 0; i < 24; i++) {

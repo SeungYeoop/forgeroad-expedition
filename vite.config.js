@@ -1,6 +1,19 @@
+import { rmSync } from "node:fs";
+import { resolve } from "node:path";
+
+// 맵 갤러리(public/maps 91MB · map-gallery.html)는 개발용(dev 서버 타이틀 메뉴에서만 열림) → 배포판에서 뺀다
+const dropDevGallery = {
+  name: "drop-dev-gallery",
+  apply: "build",
+  closeBundle() {
+    for (const p of ["maps", "map-gallery.html"]) rmSync(resolve("dist", p), { recursive: true, force: true });
+  },
+};
+
 export default {
   base: "./",
   server: { port: 5173 },
+  plugins: [dropDevGallery],
   // 게임 + 지형 실험실(여러 시드 비교 디버그 페이지) + 사운드 실험실(음악·효과음 듣기)
   build: { rollupOptions: { input: { main: "index.html", lab: "terrain-lab.html", sound: "sound-lab.html" } } },
 };

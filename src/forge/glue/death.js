@@ -32,7 +32,9 @@ export function deathSummary(sc) {
   }
   const rows = [...by.values()].sort((a, b) => b.dmg - a.dmg);
   const last = sc.frDeathCause ? { name: sc.frDeathCause.name, tex: null } : recent[recent.length - 1] ?? null;
-  return { rows: rows.slice(0, 6), total: rows.reduce((s, r) => s + r.dmg, 0), killer: last ? { name: last.name, tex: last.tex, elite: !!last.elite } : null };
+  const top = rows.slice(0, 6).map((r) => r.name);
+  const hits = recent.map((e) => ({ t: Math.max(-DMG_WIN, e.t - now), dmg: e.dmg, src: Math.max(0, top.indexOf(e.name)) }));
+  return { rows: rows.slice(0, 6), hits, total: rows.reduce((s, r) => s + r.dmg, 0), killer: last ? { name: last.name, tex: last.tex, elite: !!last.elite } : null };
 }
 
 export function deathScreen(scene, T) {
@@ -50,7 +52,7 @@ export function deathScreen(scene, T) {
   }
   for (let i = 0; i < 40; i++) scene.add.rectangle(Math.random() * W, Math.random() * H, 1, 1, 0xb0a090, 0.15 + Math.random() * 0.2);
   // 제목 "쓰러졌다"는 띄우지 않는다 (2026-11-29) — 어디서 · 누구에게만
-  mkText(scene, W / 2, 58, `${T.frZoneName ?? "어딘가"}  ·  ${D.killer ? `${D.killer.name}에게` : "알 수 없는 이유로"}`, "small", "#c8b8a8", { stroke: "#0a0606", strokeThickness: 3 }).setOrigin(0.5, 0);
+  mkText(scene, W / 2, 22, `${T.frZoneName ?? "어딘가"}  ·  ${D.killer ? `${D.killer.name}에게` : "알 수 없는 이유로"}`, "small", "#c8b8a8", { stroke: "#0a0606", strokeThickness: 3 }).setOrigin(0.5, 0);
   // 패널 틀
   const panel = (x, y, w, h, title) => {
     const g = scene.add.graphics();
@@ -61,36 +63,53 @@ export function deathScreen(scene, T) {
     mkText(scene, x + 10, y + 6, title, "tiny", "#e8c890", { stroke: "#0a0604", strokeThickness: 2 });
   };
   // 왼쪽: 쓰러뜨린 상대
-  const KX = 36, KY = 82, KW = 196, KH = 196;
+  const KX = 36, KY = 46, KW = 196, KH = 226;
   panel(KX, KY, KW, KH, "쓰러뜨린 상대");
   const k = D.killer;
   if (k?.tex && scene.textures.exists(k.tex)) {
-    const glow = scene.add.image(KX + KW / 2, KY + 104, "vx_glow").setTint(0xa02020).setBlendMode(R.Phaser.BlendModes.ADD).setScale(2.6).setAlpha(0.45);
+    const glow = scene.add.image(KX + KW / 2, KY + 116, "vx_glow").setTint(0xa02020).setBlendMode(R.Phaser.BlendModes.ADD).setScale(2.6).setAlpha(0.45);
     void glow;
-    const im = scene.add.image(KX + KW / 2, KY + 150, k.tex, 0).setOrigin(0.5, 1);
+    const im = scene.add.image(KX + KW / 2, KY + 168, k.tex, 0).setOrigin(0.5, 1);
     im.setScale(Math.min(3, 110 / Math.max(im.height, 1), 150 / Math.max(im.width, 1)));
-  } else mkText(scene, KX + KW / 2, KY + 90, k?.name === "익사" ? "물속에서 숨이 막혔다" : "…", "body", "#8a7a6a").setOrigin(0.5);
-  mkText(scene, KX + KW / 2, KY + 160, k?.name ?? "알 수 없음", "big", k?.elite ? "#ffb060" : "#f0e0c8", { stroke: "#0a0604", strokeThickness: 4 }).setOrigin(0.5, 0);
-  k?.elite && mkText(scene, KX + KW / 2, KY + 180, "정예", "tiny", "#ffb060").setOrigin(0.5, 0);
+  } else mkText(scene, KX + KW / 2, KY + 104, k?.name === "익사" ? "물속에서 숨이 막혔다" : "…", "body", "#8a7a6a").setOrigin(0.5);
+  mkText(scene, KX + KW / 2, KY + 178, k?.name ?? "알 수 없음", "big", k?.elite ? "#ffb060" : "#f0e0c8", { stroke: "#0a0604", strokeThickness: 4 }).setOrigin(0.5, 0);
+  k?.elite && mkText(scene, KX + KW / 2, KY + 200, "정예", "tiny", "#ffb060").setOrigin(0.5, 0);
   // 오른쪽: 받은 피해 (마지막 15초)
-  const PX = 248, PY = 82, PW = 356, PH = 196;
+  const PX = 248, PY = 46, PW = 356, PH = 226;
+  const SRC_COL = [0xc83a2a, 0x9a5a3a, 0xc8903a, 0x8a6aa8, 0x5a8a6a, 0x8a8478];
   panel(PX, PY, PW, PH, `받은 피해 · 마지막 15초 · 합계 ${Math.round(D.total).toLocaleString()}`);
   const max = Math.max(1, ...D.rows.map((r) => r.dmg));
   D.rows.forEach((r, i) => {
-    const y = PY + 32 + i * 26;
+    const y = PY + 30 + i * 24;
     const pct = D.total ? Math.round((r.dmg / D.total) * 100) : 0;
     mkText(scene, PX + 12, y, r.name, "small", r.elite ? "#ffb060" : "#e8dcc8");
     mkText(scene, PX + PW - 12, y, `${Math.round(r.dmg).toLocaleString()}  ·  ${pct}%`, "tiny", "#c8b8a8").setOrigin(1, 0);
     scene.add.rectangle(PX + 12, y + 15, PW - 24, 5, 0x2a1a14).setOrigin(0);
-    const bar = scene.add.rectangle(PX + 12, y + 15, 1, 5, i === 0 ? 0xc83a2a : 0x9a5a3a).setOrigin(0);
+    const bar = scene.add.rectangle(PX + 12, y + 15, 1, 5, SRC_COL[i]).setOrigin(0);
     scene.tweens.add({ targets: bar, width: Math.max(2, ((PW - 24) * r.dmg) / max), duration: 500, delay: 200 + i * 80 });
   });
   D.rows.length || mkText(scene, PX + PW / 2, PY + 90, "기록된 피해가 없다", "small", "#8a7a6a").setOrigin(0.5);
+  // 타임라인: 마지막 15초 동안 언제 · 얼마나 맞았나 (막대 색 = 위 줄의 상대)
+  const hits = D.hits ?? [];
+  if (hits.length) {
+    const cx0 = PX + 12, cw = PW - 24, cy1 = PY + PH - 22, cy0 = PY + 30 + Math.max(1, D.rows.length) * 24 + 14, ch = cy1 - cy0;
+    scene.add.rectangle(PX + 10, cy0 - 8, PW - 20, 1, 0x6a4a28).setOrigin(0);
+    for (let s = 0; s <= 15; s += 5) scene.add.rectangle(cx0 + (cw * s) / 15, cy0, 1, ch, 0x2a1a14).setOrigin(0);
+    scene.add.rectangle(cx0, cy1, cw, 1, 0x5a3a20).setOrigin(0);
+    mkText(scene, cx0, cy1 + 4, "15초 전", "tiny", "#8a7a6a");
+    mkText(scene, cx0 + cw, cy1 + 4, "쓰러짐", "tiny", "#c8a888").setOrigin(1, 0);
+    const hmax = Math.max(1, ...hits.map((h) => h.dmg));
+    hits.forEach((h, i) => {
+      const x = Math.round(cx0 + cw * (1 + h.t / 15000)) - 1, hh = Math.max(3, Math.round(((ch - 6) * h.dmg) / hmax));
+      const b = scene.add.rectangle(x, cy1, 3, hh, SRC_COL[h.src] ?? SRC_COL[5]).setOrigin(0, 1).setScale(1, 0);
+      scene.tweens.add({ targets: b, scaleY: 1, duration: 260, delay: 500 + i * 25 });
+    });
+  }
   // 아래: 잃은 것
   const lost = (T.frLoot?.items ?? []).slice(0, 14);
-  mkText(scene, 36, 292, lost.length ? `잃은 것 ${T.frLoot.items.length}개` : "잃은 것 없음", "small", "#e8c890");
+  mkText(scene, 36, 284, lost.length ? `잃은 것 ${T.frLoot.items.length}개` : "잃은 것 없음", "small", "#e8c890");
   lost.forEach((o, i) => {
-    const x = 52 + i * 30, y = 326;
+    const x = 52 + i * 30, y = 318;
     scene.add.rectangle(x, y, 26, 26, 0x1a1210).setStrokeStyle(1, 0x5a3a20);
     try {
       const it = mkItem(o.key) ?? o.item;
@@ -99,7 +118,7 @@ export function deathScreen(scene, T) {
     } catch {}
   });
   const go = () => scene.leaving || scene.leave();
-  const b = mkButton(scene, W - 196, 300, 170, 30, "거점에서 다시 일어나기", go, { style: "green" });
+  const b = mkButton(scene, W - 196, 292, 170, 30, "거점에서 다시 일어나기", go, { style: "green" });
   void b;
   scene.input.keyboard.once("keydown-ENTER", go);
   scene.input.keyboard.once("keydown-SPACE", go);

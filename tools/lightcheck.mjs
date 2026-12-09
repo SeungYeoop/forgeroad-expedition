@@ -30,7 +30,7 @@ const WALL = `(o) => /^frterrW/.test(o.texture?.key ?? "")`;
 const hide = (f, v) => ev(`(() => { const s = window.__run, f = ${f}; for (const o of s.children.list) if (f(o)) o.setVisible(${v}); })()`);
 for (const zid of ids) {
   const z = ZONES.find((q) => q.id === zid), t = Date.now();
-  await ev(`(() => { const s = window.__run; s.player.hurt = () => {}; s.player.hp = s.player.maxHp; s.travelTo(${z.c0} * 32 + 90, 1, null, null); })()`);
+  await ev(`(() => { const s = window.__run; s.player.hurt = () => {}; s.player.hp = s.player.maxHp; s.fr && (s.fr.afx = { ...(s.fr.afx ?? {}), oxy: 1e9 }, s.fr.oxy = 1); /* 물속에서 익사하지 않게 */ s.travelTo(${z.c0} * 32 + 90, 1, null, null); })()`);
   await sleep(2500);
   for (let i = 0; i < 130 && !(await ev("!window.__run.frLoad && !!window.__run.world")); i++) await sleep(1000);
   for (let i = 0; i < 25; i++) { await sleep(1000); if (i > 3 && (await ev("(() => { let p = 0; for (const ch of window.__run.world.loaded.values()) for (const B of ch.bands?.values() ?? []) B.rt && B.rt._frJob && p++; return p; })()")) === 0) break; }

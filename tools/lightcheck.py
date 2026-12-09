@@ -34,8 +34,11 @@ for fa in sorted(glob.glob(os.path.join(d, "*_A.png"))):
             cols.append(LB[y:y + 3, x].mean() - LC[y:y + 3, x].mean()); cols_L.append(LB[y:y + 3, x].mean()); cols_W.append(WM[y:y + 3, x].any())
     # 게임이 준 발 디디는 윗면이 있으면 그것만 (보이는 윤곽은 충돌보다 ±3px — 그 근처에서 지형이 시작하는 곳부터 3px)
     ft = os.path.join(d, f"{z}_tops.json")
-    if os.path.exists(ft):
-        J = json.load(open(ft)); k = J["k"]; cols, cols_L, cols_W = [], [], []
+    J = None
+    try: J = json.load(open(ft)) if os.path.exists(ft) else None
+    except ValueError: J = None  # 발판을 못 받은 구역("ERR …")은 그림에서 찾은 윗면으로
+    if J:
+        k = J["k"]; cols, cols_L, cols_W = [], [], []
         for x, y in J["tops"]:
             if x >= W or ((x - W / 2) / (W * 0.36)) ** 2 + ((y - H * 0.55) / (H * 0.4)) ** 2 > 1: continue
             y0 = None

@@ -11,7 +11,8 @@
     "guard:save": "node --import ./tools/json-hook.mjs tools/guard/guard.mjs save",
     "guard": "node --import ./tools/json-hook.mjs tools/guard/guard.mjs check",
     "guard:learn": "node --import ./tools/json-hook.mjs tools/guard/guard.mjs learn game",
-    "codemap": "node tools/codemap.mjs"
+    "codemap": "node tools/codemap.mjs",
+    "fonts": "python tools/fonts/subset.py"
   },
   "dependencies": {
     "phaser": "3.80.1"

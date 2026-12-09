@@ -93,6 +93,15 @@ function compare(part, base, now) {
     if (!now) return;
     if (base && now.errors > base.errors) fail(part, `ESLint 오류 ${base.errors} → ${now.errors}\n    ` + now.list.join("\n    "));
     else say(`  ✓ ESLint 오류 ${now.errors}${base ? " (기준 " + base.errors + ")" : ""}`);
+    // 줄인 글꼴(tools/fonts/chars.txt)에 없는 글자가 src에 생겼나 → 화면에서 깨져 보임
+    const cf = path.join(ROOT, "tools/fonts/chars.txt");
+    if (fs.existsSync(cf)) {
+      const have = new Set(fs.readFileSync(cf, "utf8")), miss = new Map();
+      const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(js|json|css|html)$/.test(e.name)) for (const ch of fs.readFileSync(p, "utf8")) ch.codePointAt(0) >= 0x20 && !have.has(ch) && !miss.has(ch) && miss.set(ch, path.relative(ROOT, p).replace(/\\/g, "/")); } };
+      walk(path.join(ROOT, "src"));
+      if (miss.size) fail(part, `글꼴에 없는 글자 ${miss.size}개 → npm run fonts: ` + [...miss].slice(0, 12).map(([c, f]) => `${c}(${f})`).join(" "));
+      else say("  ✓ 글꼴에 모든 글자 있음");
+    }
   } else if (part === "build") {
     if (!now.ok) return fail(part, "빌드 실패\n" + now.err);
     const tb = Object.values(base?.sizes ?? {}).reduce((a, b) => a + b, 0), tn = Object.values(now.sizes).reduce((a, b) => a + b, 0);

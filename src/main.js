@@ -16802,10 +16802,14 @@ class yr {
   }
   // 공격 범위 빨간 표시는 쓰지 않는다 (2026-11-28 사용자 요청) — 몬스터의 준비 동작으로 읽는다
   warnBar(S, T, C, E = this.groundY) {
-    j.play("warn");
+    FG.SND.tele(this, C);
   }
-  warnCircle(S, T, C, E) {}
-  warnLine(S, T, C, E, R, h = 16724e3) {}
+  warnCircle(S, T, C, E) {
+    FG.SND.tele(this, E);
+  }
+  warnLine(S, T, C, E, R, h = 16724e3) {
+    FG.SND.tele(this, R);
+  }
   shoot(S, T, C, E, R, h, m, t = {}) {
     this.host.projectiles.spawn(
       S,

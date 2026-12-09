@@ -398,7 +398,7 @@ function actions(e) {
         host.tweens.add({ targets: g, scale: 0.7, alpha: 0.5, duration: dur * 1000, onComplete: () => g.destroy() });
         e.fz.temp.push(g);
       }
-      R.j.play("warn", 0.5);
+      SND.tele(e, dur);
     },
     // 근접 판정: 몸 앞 사각형
     melee(fw, h, mult, o = {}) {

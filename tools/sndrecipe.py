@@ -115,7 +115,7 @@ SOUNDS.update({
     "block": {"lp": 15000, "src": [S(MEDI, "Dagger Norse Sword Blade on Blade.wav", split=1, thr=-30), S(MEDI, "Seax Katana Blade on Blade.wav", split=1, thr=-30), S(MEDI, "Mace Norse Sword Blade.wav", split=1, thr=-30), S("100-cc0-sfx-2", "sfx100v2_metal_hit_0*.ogg"), S("80-cc0-rpg-sfx", "blade_0*.ogg")], "lufs": -16, "prio": 2, "verb": 0.2, "maxlen": 0.9, "max": 10, "tail": -45},
     # ── 2단계: 주인공 목소리 ──
     "hero_hurt": {"src": [S("15-vocal-male-strainhurtpainjump-sounds", "slightscream-*.flac")], "lufs": -18, "max": 12, "maxlen": 0.75, "prio": 4, "verb": 0.08},
-    "hero_die": {"src": [S("11-male-human-paindeath-sounds/player", "die1.wav"), S("11-male-human-paindeath-sounds/player", "die2.wav"), S("11-male-human-paindeath-sounds/player", "deathh.wav")], "lufs": -15, "prio": 5, "verb": 0.15},
+    "hero_die": {"src": [S("11-male-human-paindeath-sounds/player", "die1.wav"), S("11-male-human-paindeath-sounds/player", "die2.wav"), S("11-male-human-paindeath-sounds/player", "deathh.wav")], "duck": 0.6, "lufs": -15, "prio": 5, "verb": 0.15},
     "hero_effort": {"src": [S("generic-hero-effort-noises", "Valiant Genericus (Effort Noises).wav", split=1, thr=-35)], "lufs": -21, "max": 12, "maxlen": 0.6, "verb": 0.06},
     # ── 5단계: 땅 재질 발소리 · 착지 · 물 ──
     "step_grass": {"hp": 110, "src": [S(FOD + "/grass", "*.ogg"), S(OWL + "/Footsteps", "grassy-footstep*.wav"), S("nature-sounds-pack/Nature Sounds Pack/Footstep", "FootstepGrass0[1-3].wav"), S("grass-foot-step-sounds-yo-frankie", "sfx_step_grass_*.flac")], "lufs": -27, "gap": 0.07, "verb": 0.03, "max": 12, "maxlen": 0.4},
@@ -149,8 +149,8 @@ SOUNDS.update({
     "loop_rain": BED("rain-loopable", "1.ogg", t=(0, 26), lufs=-28, group="amb_rain", fade=1.5),
     "loop_rain_heavy": BED(JC + "/Weather", "AMB_Nature Pack Vol 1_Weather_Heavy Thunderstorm.mp3", t=(4, 40), lufs=-27, group="amb_storm", fade=1.5),
     "amb_desert": BED(JC + "/Weather", "AMB_Nature Pack Vol 1_Weather_Desert Wind.mp3", lufs=-29, group="amb_desert"),
-    "loop_fire": BED(JC + "/Fire & Elemental", "AMB_Nature Pack Vol 1_ Fire & Elemental_Campfire Crackling.mp3", t=(2, 26), lufs=-26, group="amb_fire", fade=0.5),
-    "thunder": {"src": [S("100-cc0-sfx-2", "sfx100v2_thunder_01.ogg"), S("thunder-very-close-rain-01", "Thunder, Very Close, Rain, 01.wav"), S("8-magic-attacks", "18_Thunder_02.wav")], "lufs": -16, "bus": "amb", "group": "amb_storm", "tail": -50, "verb": 0.2, "maxlen": 9},
+    "loop_fire": BED(JC + "/Fire & Elemental", "AMB_Nature Pack Vol 1_ Fire & Elemental_Campfire Crackling.mp3", t=(2, 26), lufs=-26, group="amb_fire", fade=0.5, db=-2),
+    "thunder": {"src": [S("100-cc0-sfx-2", "sfx100v2_thunder_01.ogg"), S("thunder-very-close-rain-01", "Thunder, Very Close, Rain, 01.wav"), S("8-magic-attacks", "18_Thunder_02.wav")], "duck": 0.3, "lufs": -16, "bus": "amb", "group": "amb_storm", "tail": -50, "verb": 0.2, "maxlen": 9},
     # ── 6단계: 구역 바탕 환경음 ──
     "amb_meadow": BED("park-ambiences", "park_ambience_birds.wav", t=(40, 72), group="amb_meadow"),
     "amb_forest": BED(JC + "/Forest Enviroments", "AMB_Nature Pack Vol 1_Forest Enviroments_Forest Day.mp3", group="amb_forest"),
@@ -238,7 +238,7 @@ SOUNDS.update({
 COIN = "coins-sound-effects-library/Wav"
 FW = "fantasy-weapons-and-apparel-sfx-library/sfx"
 SOUNDS.update({
-    "lightning": {"src": [S("ice-electricity-magic/qubodupIceAndElectricitySpells", "qubodupElectricityDamage0*.flac"), S("electricity-sound-effects-0", "spark.wav"), S("8-magic-attacks", "18_Thunder_02.wav"), S("electricity-game-sound-pack", "hit.wav")], "lufs": -16, "maxlen": 1.4, "verb": 0.25, "prio": 2},
+    "lightning": {"src": [S("ice-electricity-magic/qubodupIceAndElectricitySpells", "qubodupElectricityDamage0*.flac"), S("electricity-sound-effects-0", "spark.wav"), S("8-magic-attacks", "18_Thunder_02.wav"), S("electricity-game-sound-pack", "hit.wav")], "duck": 0.2, "lufs": -16, "maxlen": 1.4, "verb": 0.25, "prio": 2},
     "portal": {"src": [S("teleport", "172206__fins__teleport.wav"), S("portal-sound/PortalSFX", "porta.ogg"), S("teleport-spell", "teleport.wav"), S("4-space-portal-sounds", "[12].mp3")], "lufs": -18, "maxlen": 2.6, "verb": 0.35, "prio": 3},
     "buff": {"src": [S("8-heals-and-buffs-sfx", "16_Atk_buff_04.wav"), S("8-heals-and-buffs-sfx", "17_Def_buff_01.wav"), S("magic-shield", "Magic Shield.wav")], "lufs": -18, "maxlen": 1.8, "verb": 0.3},
     "heal": {"src": [S("8-heals-and-buffs-sfx", "02_Heal_02.wav"), S("3-heal-spells", "healspell*.aif"), S("cure-magic", "Cure[1-4].wav")], "lufs": -18, "maxlen": 2.0, "verb": 0.3},
@@ -247,7 +247,7 @@ SOUNDS.update({
     "perfectDodge": {"src": [S("wind-hit-time-morph", "qubodup-slomo1.wav"), S("wind-hit-time-morph", "qubodup-megaswosh2.wav")], "lufs": -16, "prio": 4, "verb": 0.3},
     "charge": {"src": [S("8-magic-attacks", "45_Charge_05.wav"), S("electricity-game-sound-pack", "charge.wav")], "lufs": -19, "maxlen": 1.6, "verb": 0.25},
     "warn": {"src": [S("4-metal-dingsrings", "ding.4.ogg"), S("metal-impact-sounds", "bing1.wav")], "lufs": -20, "db": -5, "gap": 0.25, "maxlen": 0.8, "verb": 0.3, "prio": 3, "ref": 320, "far": 1100},
-    "bigTell": {"src": [S("4-metal-dingsrings", "ding.[12].ogg")], "lufs": -17, "rate": 0.85, "maxlen": 1.6, "verb": 0.4, "prio": 4},
+    "bigTell": {"src": [S("4-metal-dingsrings", "ding.[12].ogg")], "duck": 0.15, "lufs": -17, "rate": 0.85, "maxlen": 1.6, "verb": 0.4, "prio": 4},
     # 창 · 가방 · 돈 (가죽 · 쇠 · 동전 실제 녹음)
     "open": {"src": [S(FW, "quiver-leather-squeeze-0[1-5].wav"), S(KEN, "bookOpen.ogg")], "lufs": -23, "bus": "ui", "verb": 0, "maxlen": 0.6},
     "close": {"src": [S(FW, "belt-buckle-0[2-5].wav"), S(KEN, "bookClose.ogg")], "lufs": -24, "bus": "ui", "verb": 0, "maxlen": 0.6},
@@ -255,7 +255,7 @@ SOUNDS.update({
     "coinBig": {"src": [S(COIN + "/Coins_Few", "*.wav"), S(COIN + "/Coins_Several", "*.wav")], "lufs": -19, "bus": "ui", "max": 8, "maxlen": 1.2},
     "buy": {"src": [S(COIN + "/Coins_Pouring", "*.wav"), S("inventory-sound-effects/inventory_sound_effects", "sell_buy_item.wav")], "lufs": -19, "bus": "ui", "max": 6, "maxlen": 1.2},
     "equip": {"src": [S(FW, "seax-sheathe-0*.wav"), S(FW, "knife-sheathe-0*.wav")], "lufs": -21, "bus": "ui", "verb": 0, "maxlen": 0.7},
-    "page": {"src": [S("book-pages", "Flipping Through Book.wav", split=1, thr=-30)], "lufs": -24, "bus": "ui", "verb": 0, "maxlen": 0.5, "group": "core"},
+    "page": {"src": [S("book-pages", "Flipping Through Book.wav", split=1, thr=-30)], "db": -3, "lufs": -24, "bus": "ui", "verb": 0, "maxlen": 0.5, "group": "core"},
     "anvil": {"src": [S("smithing-sound", "hjm-smithing.wav", split=1, thr=-30), S("blacksmiths-hammer", "blacksmithhammer.wav", split=1, thr=-30), S("33-metal-clang-sounds-cast-iron-pans", "cast iron clangs - Marker #[1-6].wav")], "lufs": -17, "max": 8, "maxlen": 1.4, "verb": 0.3},
     "door_stone": {"src": [S("stone-door", "stone_door.ogg")], "lufs": -18, "verb": 0.4},
 })

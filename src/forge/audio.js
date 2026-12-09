@@ -139,12 +139,14 @@ export class AudioEngine {
     dg.connect(this.sfxIn);
     // 환경음 버스 (설정 "환경음" 크기)
     this.ambBus = g(this.ambVol * AMB_K);
-    this.ambBus.connect(this.master);
+    this.duckA = g(1);
+    this.ambBus.connect(this.duckA);
+    this.duckA.connect(this.master);
     // 녹음 음원 재생층 (소리 계획 1단계) — 공통 묶음은 바로 불러옴
     this.samp = new Sampler(this);
     // 녹음 음악 (소리 계획 8단계) — 갈래에 곡이 있으면 합성 음악 대신
     this.mrec = new MusicRec(this);
-    this.samp.load("core").then(() => this.samp.load("fx")).then(() => this.samp.load("boss"));
+    this.samp.load("core").then(() => this.samp.load("fx")).then(() => this.samp.load("boss")).then(() => this.samp.load("spots"));
   }
   noiseSrc(t, end, buf = this.noiseM) {
     const s = this.ctx.createBufferSource();
@@ -175,11 +177,11 @@ export class AudioEngine {
     this.verbSV.gain.setTargetAtTime(s * SFX_K, t, 0.05);
     this.ambBus.gain.setTargetAtTime(this.ambVol * AMB_K, t, 0.05);
   }
-  // 큰 효과음 때 음악을 잠깐 줄인다
+  // 큰 효과음 때 음악을 잠깐 줄인다 (환경음은 그 절반만큼)
   duck(amt, t, len) {
-    for (const p of [this.duckG.gain, this.duckV.gain]) {
+    for (const [p, k] of [[this.duckG.gain, 1], [this.duckV.gain, 1], [this.duckA.gain, 0.5]]) {
       p.cancelScheduledValues(t);
-      p.setTargetAtTime(1 - amt, t, 0.02);
+      p.setTargetAtTime(1 - amt * k, t, 0.02);
       p.setTargetAtTime(1, t + len, 0.35);
     }
   }

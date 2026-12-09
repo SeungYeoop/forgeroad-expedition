@@ -21,6 +21,7 @@ export class Sampler {
     this.voices = []; // { src, g, name, prio, end }
     this.L = { x: 0, y: 0, hw: 320 }; // 듣는 자리 (glue가 매 장 맞춤)
     this.loops = new Map();
+    this.used = new Map(); // 묶음 → 마지막으로 쓴 시각 (환경 바탕 묶음 놓아주기)
     // 파일 → 묶음 (이어지는 소리는 처음 부를 때 그 묶음을 불러옴)
     this.fgrp = new Map();
     for (const [g, fs] of Object.entries(MAN.groups)) for (const f of fs) this.fgrp.has(f) || this.fgrp.set(f, g);
@@ -38,6 +39,7 @@ export class Sampler {
     let p = this.groups.get(group);
     if (p) return p;
     const files = MAN.groups[group] ?? [];
+    this.used.set(group, this.E.ctx.currentTime);
     p = Promise.all(
       files.map((f) =>
         this.buf.has(f)
@@ -80,10 +82,11 @@ export class Sampler {
   play(name, amt = 1, at, pos) {
     const E = this.E, ctx = E.ctx, S = MAN.sounds[name];
     if (!ctx || !S) return false;
-    const bufs = S.f.map((f) => this.buf.get(f)).filter(Boolean);
+    const ix = S.f.map((f, i) => (this.buf.has(f) ? i : -1)).filter((i) => i >= 0), bufs = ix.map((i) => this.buf.get(S.f[i]));
     // 아직 안 불러온 묶음이면 지금 부르기 시작 (이번 한 번은 합성음 · 무음)
     if (!bufs.length) return void (this.fgrp.has(S.f[0]) && this.load(this.fgrp.get(S.f[0]))), false;
     const now = ctx.currentTime;
+    this.used.set(this.fgrp.get(S.f[0]), now);
     if (at == null) {
       const gap = S.gap ?? 0.03;
       if (this.lastT[name] && now - this.lastT[name] < gap) return true;
@@ -110,7 +113,8 @@ export class Sampler {
     const pj = S.pj ?? 0.04;
     src.playbackRate.value = (S.rate ?? 1) * (pos?.r ?? 1) * (1 + (E.rnd() * 2 - 1) * pj) * (amt > 1.15 ? 0.97 : 1);
     const g = ctx.createGain();
-    const vol = ONE_K * dbg(S.db ?? 0) * dbg((E.rnd() * 2 - 1) * (S.vj ?? 1.5)) * Math.min(1.6, amt) * dg;
+    // vg: 리미터 때문에 목표 크기에 못 미친 변주를 틀 때 채움 (tools/sndbuild.py)
+    const vol = ONE_K * dbg((S.db ?? 0) + (S.vg?.[ix[vi]] ?? 0)) * dbg((E.rnd() * 2 - 1) * (S.vj ?? 1.5)) * Math.min(1.6, amt) * dg;
     g.gain.value = vol;
     let tail = g;
     src.connect(g);
@@ -159,7 +163,8 @@ export class Sampler {
     const E = this.E, ctx = E.ctx, S = MAN.sounds[name];
     if (!ctx || !S) return;
     let L = this.loops.get(name);
-    const target = vol <= 0 ? 0 : dbg(S.db ?? 0) * vol * (pos ? this.space(pos, S)[0] : 1);
+    vol > 0 && this.used.set(this.fgrp.get(S.f[0]), ctx.currentTime);
+    const target = vol <= 0 ? 0 : dbg((S.db ?? 0) + (S.vg?.[0] ?? 0)) * vol * (pos ? this.space(pos, S)[0] : 1);
     if (!L) {
       if (target <= 0.001) return;
       const b = this.buf.get(S.f[0]);
@@ -186,6 +191,16 @@ export class Sampler {
     for (const [k, L] of this.loops) if (L.dying && now > L.dying) {
       try { L.src.stop(); } catch (e) {}
       this.loops.delete(k);
+    }
+    // 환경 바탕은 32초 스테레오라 풀면 하나에 12MB쯤 → 25초 동안 안 쓴 묶음은 놓아줌 (다시 들어가면 다시 불러옴)
+    if (now - (this.gcT ?? 0) < 5) return;
+    this.gcT = now;
+    const live = new Set([...this.loops.keys()].map((k) => this.fgrp.get(MAN.sounds[k]?.f[0])));
+    for (const g of [...this.groups.keys()]) {
+      if (!/^amb_/.test(g) || live.has(g) || now - (this.used.get(g) ?? now) < 25) continue;
+      for (const f of MAN.groups[g] ?? []) this.fgrp.get(f) === g && this.buf.delete(f);
+      this.groups.delete(g);
+      this.used.delete(g);
     }
   }
   stopLoops() {

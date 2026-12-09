@@ -313,3 +313,14 @@ export function foeDie(e) {
 export const ui = (n, fb, amt = 1) => J?.play(pick(n, fb), amt);
 // 보스 단계가 바뀔 때: 그 보스의 울부짖음 (크게 · 음악 줄임은 표의 duck)
 export const bossPhase = (e) => e && roar(e, 1.4);
+// 예고음: 준비 동작이 시작되는 그 순간(지연 3ms) · 보스 · 정예는 무거운 예고(bigTell), 보통 몬스터는 그 자리에서 작게
+//   한 몬스터가 한 번에 여러 줄을 예고해도(바닥 줄 여러 개) 0.2초에 한 번만
+export const tele = (e, dur = 0.5) => {
+  if (!e) return J?.play("warn", 0.5);
+  const now = performance.now();
+  if (e.__sndTele && now - e.__sndTele < 200) return;
+  e.__sndTele = now;
+  const boss = isBoss(e);
+  if ((boss || e.isElite) && dur >= 0.4) return J?.play(pick("bigTell", "warn"), boss ? 0.9 : 0.7, posOf(e, 1));
+  J?.play("warn", 0.5, posOf(e, 1));
+};

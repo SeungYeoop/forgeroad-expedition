@@ -26,7 +26,7 @@ try {
   const st = await ev(`(async () => { const E = window.__audio, M = (await import("/src/forge/audsamp.js")).SND_MAN; const all = Object.values(M.groups).flat(); return { state: E.ctx.state, files: all.length, loaded: all.filter((f) => E.samp.buf.has(f)).length, miss: all.filter((f) => !E.samp.buf.has(f)).slice(0, 8) }; })()`);
   console.log(JSON.stringify(st));
   // 마스터 뒤에 분석기
-  await ev(`(() => { const E = window.__audio; E.__an = E.ctx.createAnalyser(); E.__an.fftSize = 2048; E.limiter.connect(E.__an); E.setVolumes(0, 1, 1); E.stopMusic(); E.setAmbience(null); E.cave && E.cave.stop(E.ctx.currentTime); return 1; })()`);
+  await ev(`(() => { const E = window.__audio; E.__an = E.ctx.createAnalyser(); E.__an.fftSize = 2048; E.limiter.connect(E.__an); E.samp.gcT = Infinity; E.setVolumes(0, 1, 1); E.stopMusic(); E.setAmbience(null); E.cave && E.cave.stop(E.ctx.currentTime); return 1; })()`);
   const names = only ?? (await ev(`(async () => Object.keys((await import("/src/forge/audsamp.js")).SND_MAN.sounds))()`));
   const rows = [];
   for (const n of names) {

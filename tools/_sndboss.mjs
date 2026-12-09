@@ -22,7 +22,7 @@ try {
     const ids = "gb_harr gb_eik gb_grim gb_maw gb_os gb_miko gb_eda gb_queen gb_lumen gb_aran gb_siana gb_irsa gb_nok gb_mord gb_sair gb_fen gb_zahar gb_bog gb_balta gb_ire gb_rod gb_amor gb_orn gb_volg".split(" ");
     const out = [];
     for (const id of ids) { log.length = 0; const e = { def: { id }, isBoss: !0, cx: 0, body: { x: 0, y: 0, w: 80, h: 60 } };
-      S.foe(e, "bossRoar", 1); S.foe(e, "gobGrunt", 0.6); e._vxT = 0; S.foeHurt(e); S.bossPhase(e); S.foeDie(e); E.samp.voices.forEach((v) => E.samp.kill(v, E.ctx.currentTime));
+      S.foe(e, "bossRoar", 1); S.tele(e, 0.8); S.foe(e, "gobGrunt", 0.6); e._vxT = 0; S.foeHurt(e); S.bossPhase(e); S.foeDie(e); E.samp.voices.forEach((v) => E.samp.kill(v, E.ctx.currentTime));
       out.push(id + ': ' + log.join(' ')); await new Promise((r) => setTimeout(r, 30)); }
     return out.join(' | '); })()`));
 } catch (err) { console.log("FAIL", String(err?.stack ?? err).slice(0, 500)); }

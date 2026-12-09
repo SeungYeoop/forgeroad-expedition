@@ -1,0 +1,101 @@
+{
+ "g1_0": {
+  "F": "1ot30v3",
+  "gy": "92tm3u",
+  "walls": "8f3vow",
+  "spec": "1r91qnu",
+  "props": "10ewvyn",
+  "rooms": "kuu8he",
+  "trees": "w7k42t",
+  "boss": "afte1n",
+  "W": 512
+ },
+ "gm1_m1": {
+  "F": "17vrsin",
+  "gy": "4cjevw",
+  "walls": "kzf3p",
+  "spec": "18a2y93",
+  "props": "1kwo6xx",
+  "rooms": "w7k42t",
+  "trees": "w7k42t",
+  "boss": "17gptxt",
+  "W": 512
+ },
+ "d_g0_m1": {
+  "F": "ntc4db",
+  "gy": "3b5rb9",
+  "walls": "1rouahn",
+  "spec": "9xma3b",
+  "props": "18o3dvb",
+  "rooms": "w7k42t",
+  "trees": "w7k42t",
+  "boss": "17429mr",
+  "W": 160
+ },
+ "gm3_0": {
+  "F": "1xypmhr",
+  "gy": "1aqy0lt",
+  "walls": "1swgvbn",
+  "spec": "1ut3hpp",
+  "props": "17429mr",
+  "rooms": "cu8c87",
+  "trees": "1x1cjc6",
+  "boss": "17429mr",
+  "W": 512
+ },
+ "g1_1": {
+  "F": "5bc8bj",
+  "gy": "1vwcvyj",
+  "walls": "1ijhjr5",
+  "spec": "1qouxt0",
+  "props": "18ybymn",
+  "rooms": "w7k42t",
+  "trees": "w7k42t",
+  "boss": "xue2qq",
+  "W": 512
+ },
+ "gm2_m2": {
+  "F": "171t0db",
+  "gy": "1rqc2nc",
+  "walls": "u0a9y5",
+  "spec": "16o4yrz",
+  "props": "1q0cke3",
+  "rooms": "w7k42t",
+  "trees": "w7k42t",
+  "boss": "1o3htn6",
+  "W": 512
+ },
+ "g2_2": {
+  "F": "kaqazj",
+  "gy": "1wavlqz",
+  "walls": "czly7h",
+  "spec": "1833u0z",
+  "props": "1851mvs",
+  "rooms": "w7k42t",
+  "trees": "w7k42t",
+  "boss": "4de9jd",
+  "W": 512
+ },
+ "gm3_m3": {
+  "F": "ab4x7j",
+  "gy": "13cq0b1",
+  "walls": "w7k42t",
+  "spec": "b6bxfo",
+  "props": "17429mr",
+  "rooms": "w7k42t",
+  "trees": "yu1zis",
+  "boss": "17429mr",
+  "W": 512
+ },
+ "g3_3": {
+  "F": "q4hs0v",
+  "gy": "s127s0",
+  "walls": "12u3ovr",
+  "spec": "1n2lu3m",
+  "props": "17429mr",
+  "rooms": "1x2e0mc",
+  "trees": "w7k42t",
+  "boss": "17429mr",
+  "W": 512
+ }
+}

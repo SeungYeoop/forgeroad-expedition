@@ -1,5 +1,13 @@
 # 테스트 도구 (헤드리스 크롬 원격 제어)
 
+## 안전망 (동작이 바뀌면 안 되는 정리 작업 전후 비교) — `tools/guard/`
+- 기준 저장: `npm run guard:save` (검사기 · 빌드 · 모듈 데이터 export 2천여 개 · 지형 9곳 · 실게임 한 바퀴×2). 기준은 `tools/guard/base/*.json`(커밋됨)
+- 비교: `npm run guard` → 다르면 종료 코드 1. 부분만: `node --import ./tools/json-hook.mjs tools/guard/guard.mjs check lint,build,data`
+- 실게임 한 바퀴 = 새 저장 → 타이틀 → 거점 시설 창 9개 → 탐험(가방·지도·운명·일시정지·걷기·싸움) → 쓰러짐 → 결과 → 거점. 화면 글자 · 저장 · 주인공 값 · 텍스처 픽셀 해시를 비교하고 스크린샷은 `shots/guard/now/`
+- 같은 코드인데 다르다고 나오면(무작위 값): 코드를 안 바꾼 상태에서 `node --import ./tools/json-hook.mjs tools/guard/guard.mjs learn game` → 다른 값을 기준에서 뺀다
+- game은 Vite(5173)와 디버깅 크롬(9333)이 켜져 있어야 한다. 다른 무거운 일과 같이 돌리면 로딩 시간 초과가 날 수 있다
+- 정리 도구 `tools/refactor/`: `shake.mjs`(안 쓰는 코드 찾기) · `remove.mjs`(지우기) · `rename.mjs`(이름 바꾸기, 범위 분석) · `split.mjs`(파일 나누기, import/export 자동) · `methods.mjs`(안 불리는 메서드) · `sections.mjs`
+
 1. `npx vite build` → `npx vite preview --port 4173`
 2. 크롬을 원격 디버깅으로 켠다 (PowerShell):
    `chrome.exe --headless=new --remote-debugging-port=9333 --user-data-dir=<임시폴더> --use-angle=swiftshader --enable-unsafe-swiftshader --window-size=1280,720 http://localhost:4173/`
@@ -29,7 +37,7 @@
 - 여러 시드 비교 디버그 페이지: `npm run dev` → http://localhost:5173/terrain-lab.html?zone=gm3_0&seeds=1,2,3,4 (배포판에도 포함: …/terrain-lab.html)
 - 주의: 이 노트북은 계속 100% 부하가 걸리면 몇 초 뒤 CPU가 크게 느려진다. 긴 일괄 검사의 시간 수치는 앞쪽 몇 개만 믿을 것
 - 주의: 헤드리스는 느려서 게임 시간이 실제보다 천천히 간다(속도 판단 금지). 페이지 새로고침 직후 7~10초 기다릴 것(부팅 렌더링).
-- 소리(음원 파일 없는 합성 엔진 `src/forge/audio.js` + `audcore/audvoice/audmusic/audsfx/audamb.js`): 들어 보기 http://localhost:5173/sound-lab.html (배포판에도 포함). 게임에서 옛 소리와 비교: 주소에 `?audio=old`
+- 소리(음원 파일 없는 합성 엔진 `src/forge/audio.js` + `audcore/audvoice/audmusic/audsfx/audamb.js`): 들어 보기 http://localhost:5173/sound-lab.html (배포판에도 포함).
   - 크기·주파수 분포·스펙트로그램: `node tools/audiolab.mjs [music|sfx|amb|all] [초] [키 거르기]` → shots/aud_*.png
   - 계산량(오프라인 렌더 시간 ÷ 소리 길이): `node tools/audtime.mjs empty,boss_frb4,…` (`MUTE=pad+drum`으로 파트 빼고 비교, 탭 첫 측정은 예열 때문에 높게 나옴). 노드를 음마다 만들므로 거름 주파수 자동화·긴 잔향을 늘리면 금방 무거워진다
   - 게임 속 확인: `node --import ./tools/json-hook.mjs tools/audgame.mjs g1_0` (곡·환경음·땅속 울림 상태, 오류, 프레임)

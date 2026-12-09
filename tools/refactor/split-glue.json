@@ -1,0 +1,135 @@
+{
+  "dir": "src/forge/glue",
+  "parts": [
+    {
+      "start": "R",
+      "file": "base.js",
+      "head": "엔진 참조(R) · 저장 도우미 · 색·유틸"
+    },
+    {
+      "start": "weaponPrimary",
+      "file": "items.js",
+      "head": "무기·방어구 원형 덮어쓰기 · 장비 칸 능력치"
+    },
+    {
+      "start": "KIND_ICON",
+      "file": "icons.js",
+      "head": "아이템·재료 아이콘"
+    },
+    {
+      "start": "consumeLoadout",
+      "file": "runstate.js",
+      "head": "탐험 시작 · 탐험 중 저장(이어 하기) · 피격 보정"
+    },
+    {
+      "start": "isFr",
+      "file": "cast.js",
+      "head": "시전 준비 동작 · 무기·스킬·마법 동작"
+    },
+    {
+      "start": "addZone",
+      "file": "fields.js",
+      "head": "지대(바닥 장판·구름 등)"
+    },
+    {
+      "start": "update",
+      "file": "tick.js",
+      "head": "매 프레임 갱신 · 거점에서 기술 쓰기"
+    },
+    {
+      "start": "HUMANS",
+      "file": "hits.js",
+      "head": "명중(속성·각인) · 큰 알림 · 처치"
+    },
+    {
+      "start": "CHEST_LOOT",
+      "file": "loot.js",
+      "head": "보물 상자 · 상자 전리품 창 · 떨어진 물건 줍기"
+    },
+    {
+      "start": "OFF",
+      "file": "cards.js",
+      "head": "레벨업·유물·상점 카드"
+    },
+    {
+      "start": "WAY_T",
+      "file": "recall.js",
+      "head": "귀환 표석 · B 귀환 · 귀환 연출 · 물속 산소 · 휴식처"
+    },
+    {
+      "start": "hudCreate",
+      "file": "hud.js",
+      "head": "HUD · 미니맵"
+    },
+    {
+      "start": "toggleBag",
+      "file": "bag.js",
+      "head": "가방 열기 · 거점 가방 · 창고 상태"
+    },
+    {
+      "start": "HALL_W",
+      "file": "guild.js",
+      "head": "모험가 길드 연결"
+    },
+    {
+      "start": "dragStart",
+      "file": "inventory.js",
+      "head": "끌어다 놓기 · 인벤토리 · 알비온식 가방"
+    },
+    {
+      "start": "FZW",
+      "file": "fuse.js",
+      "head": "융합로 창"
+    },
+    {
+      "start": "SELL_N",
+      "file": "sell.js",
+      "head": "판매소 창 · 감정대 창"
+    },
+    {
+      "start": "noDot",
+      "file": "iteminfo.js",
+      "head": "아이템 정보 창"
+    },
+    {
+      "start": "albStash",
+      "file": "stash.js",
+      "head": "알비온식 창고 창"
+    },
+    {
+      "start": "panelFrame",
+      "file": "shops.js",
+      "head": "거점 상점·장비 관리 · 상점 등록 · 값 · 탐험 끝 정산"
+    },
+    {
+      "start": "DMG_WIN",
+      "file": "death.js",
+      "head": "알비온식 사망 화면"
+    },
+    {
+      "start": "ATTR",
+      "file": "combat.js",
+      "head": "속성 스탯 · 막기 · 충전 공격"
+    },
+    {
+      "start": "foeDef",
+      "file": "foes.js",
+      "head": "새 적 시스템 연결 · 몬스터 영역 · 벽 끼임 · 갇힘 방지"
+    },
+    {
+      "start": "zoneStage",
+      "file": "zonesys.js",
+      "head": "지역 밸런스 · 구역 이동·로딩 · 구역 설계 워커"
+    },
+    {
+      "start": "toggleDestiny",
+      "file": "destiny.js",
+      "head": "운명 보드 (V)"
+    },
+    {
+      "start": "reactFx",
+      "file": "fxbridge.js",
+      "head": "원소 반응 · 몬스터 투사체 · 옛 애니를 도트판으로"
+    }
+  ]
+}

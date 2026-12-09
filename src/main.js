@@ -1,3 +1,4 @@
+// 입구: 장면 등록 · 엔진 참조를 forge에 넘김(FG.bind) · 게임 시작 · 나갈 때 저장 — 엔진 본체는 src/engine/, 게임 내용은 src/forge/
 import Phaser from "phaser";
 import "./style.css";
 import * as FG from "./forge/glue.js";

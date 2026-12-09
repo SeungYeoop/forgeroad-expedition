@@ -1,3 +1,4 @@
+// 거점(갈림길 요새) 짓기: 넓이·도착 자리 · 건물·나무·물가 배치(buildHub) · 거점 시차 배경(hubParallax)
 import { setDither } from "./bgart.js";
 import { PAL, skyGold, hillsVillage, pineBand, leafTree, birch, houseArt, palisadeGate, groundBank, waterBank, waterPlants, groundProps, boulderArt, barrelB, crateB, hay, canvasOf as canvasP } from "./hubpaint.js";
 import * as ZN from "./zones.js";

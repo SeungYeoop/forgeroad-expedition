@@ -1,3 +1,4 @@
+// 배경 그리기 공용 도구: 색 섞기(mix·sh) · 해시·잡음(vn·fbm) · 명암 단계(ramp·tone) · 디더 켜기
 const W = 640;
 export const mix = (a, b, t) => {
   t = Math.max(0, Math.min(1, t));

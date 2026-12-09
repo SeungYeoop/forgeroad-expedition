@@ -4,9 +4,13 @@
 - 기준 저장: `npm run guard:save` (검사기 · 빌드 · 모듈 데이터 export 2천여 개 · 지형 9곳 · 실게임 한 바퀴×2). 기준은 `tools/guard/base/*.json`(커밋됨)
 - 비교: `npm run guard` → 다르면 종료 코드 1. 부분만: `node --import ./tools/json-hook.mjs tools/guard/guard.mjs check lint,build,data`
 - 실게임 한 바퀴 = 새 저장 → 타이틀 → 거점 시설 창 9개 → 탐험(가방·지도·운명·일시정지·걷기·싸움) → 쓰러짐 → 결과 → 거점. 화면 글자 · 저장 · 주인공 값 · 텍스처 픽셀 해시를 비교하고 스크린샷은 `shots/guard/now/`
-- 같은 코드인데 다르다고 나오면(무작위 값): 코드를 안 바꾼 상태에서 `node --import ./tools/json-hook.mjs tools/guard/guard.mjs learn game` → 다른 값을 기준에서 뺀다
+- 같은 코드인데 다르다고 나오면(무작위 값): 코드를 안 바꾼 상태에서 `npm run guard:learn` → 다른 값을 기준에서 뺀다
 - game은 Vite(5173)와 디버깅 크롬(9333)이 켜져 있어야 한다. 다른 무거운 일과 같이 돌리면 로딩 시간 초과가 날 수 있다
-- 정리 도구 `tools/refactor/`: `shake.mjs`(안 쓰는 코드 찾기) · `remove.mjs`(지우기) · `rename.mjs`(이름 바꾸기, 범위 분석) · `split.mjs`(파일 나누기, import/export 자동) · `methods.mjs`(안 불리는 메서드) · `sections.mjs`
+- 데이터 검사는 phaser를 (간접으로라도) 불러오는 모듈은 건너뛴다(Node에서 못 엶 — 실게임 검사가 맡음). 엔진 모듈은 맨 끝에 불러온다(불러올 때 forge 표를 채움)
+- 힙(MB) 숫자는 같은 코드에서도 400~630 사이로 흔들린다 — 비교 신호 아님
+- 지형 기준을 다른 커밋 기준으로 다시 만들기: `node tools/guard/mapsbase.mjs <커밋> all` (97곳 약 4~5분)
+- 코드 지도: `npm run codemap` → `docs/CODEMAP.md` (파일마다 첫 주석 줄). 파일을 새로 만들거나 나눈 뒤 다시 돌린다
+- 정리 도구 `tools/refactor/`: `shake.mjs`(안 쓰는 코드 찾기) · `remove.mjs`(지우기) · `rename.mjs`(이름 바꾸기, 범위 분석) · `split.mjs`(파일 나누기, import/export 자동 · 계획 json의 start=이름 / startText=문장 첫머리) · `methods.mjs`(안 불리는 메서드) · `sections.mjs` · `toplevel.mjs`(나누기 전 최상위 실행문 보기) · `refkeys.mjs`(엔진 참조 R 키 이름 바꾸기, 구조 분해 포함) · `refleak.mjs`/`refwho.mjs`(R이 다른 모양으로 쓰이는 곳 · 엔진 참조가 아닌 R 가려내기)
 
 1. `npx vite build` → `npx vite preview --port 4173`
 2. 크롬을 원격 디버깅으로 켠다 (PowerShell):

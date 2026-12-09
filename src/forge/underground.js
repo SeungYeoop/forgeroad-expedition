@@ -1,3 +1,4 @@
+// 지하 판정: 플레이어가 얼마나 지하에 들어갔는지(undergroundState) · 동굴 분위기 표(CAVE_STYLES)
 const clamp = value => Math.max(0, Math.min(1, value));
 
 // Use the player's position so weather changes at the entrance, independently of camera lag.

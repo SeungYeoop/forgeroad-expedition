@@ -1,3 +1,4 @@
+// 엔진↔포지로드 연결 입구: bind(엔진 참조 받기) + glue/의 모든 함수를 다시 내보냄 (엔진은 import * as FG 로 씀) — 본체는 src/forge/glue/
 import * as IT from "./items.js";
 import * as VFX from "./vfx.js";
 import * as ATMO from "./atmo.js";

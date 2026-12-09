@@ -14,10 +14,11 @@
 - 디버그: window.__game, __run, __hub, __save
 
 ## 구조
-- src/main.js: 원본 엔진 (de-minify). 포지로드 연결 지점은 `FG.` 호출로 표시.
+(2026-12-09 정리 뒤: 지금 구조는 CLAUDE.md · 파일별 설명은 docs/CODEMAP.md. 아래는 처음 기록)
+- src/main.js: 원본 엔진 (de-minify). 포지로드 연결 지점은 `FG.` 호출로 표시. → 12/09 src/engine/ 37개 모듈로 나눔 (main.js는 입구 72줄)
 - src/forge/world.js: 지역 12 + 회랑, 몬스터 72, 엘리트 24, 보스 12 (원본 스프라이트·AI 재사용, 색조 변경)
 - src/forge/items.js: 아이템·속성(8/28/8)·1차/2차/전설 융합 규칙 (엔진 독립)
-- src/forge/glue.js: 엔진 연결 — 장비 덮어쓰기, 스킬24·마법32 동작, 속성 상태이상·반응, 드롭, 가방·융합 UI(Tab), 휴식처, 허브 상점
+- src/forge/glue.js: 엔진 연결 — 장비 덮어쓰기, 스킬24·마법32 동작, 속성 상태이상·반응, 드롭, 가방·융합 UI(Tab), 휴식처, 허브 상점 → 12/09 src/forge/glue/ 26개 모듈로 나눔 (glue.js는 다시 내보내는 입구)
 - src/forge/bg.js: 지역 전용 배경 7종 + 지역 장식
 - src/forge/*.json: 기획서에서 뽑은 데이터 (../forgeroad/data 사본)
 
@@ -190,3 +191,12 @@
 - 빛: 수정·버섯·주인공 빛을 낮추고, 이미 밝은 칸은 덜 밝힌다. 흰 바위 → 깎인 어두운 바위. 배경 구름은 층구름(bg3d `cloud`), 구름 발판도 어두운 단.
 - 확인: `tools/detailsheet.mjs`(그림판) · `tools/depthshot.mjs`(구역 화면) — 24구역 60fps, 오류 0.
 - 설정 `화면 가리는 앞 배경`(settings.foreground, 기본 켜짐): scapefg `fgOn()`을 앞 풍경 · atmo 위쪽 실루엣 · 길드 홀 앞 물건이 함께 본다 (2026-12-03)
+
+## 2.0 앞 코드 정리 (2026-12-09)
+- 목표: 동작은 그대로, Claude Code가 빨리 찾고 적게 읽고 덜 틀리게. 단계마다 안전망(`npm run guard`)이 전부 같음을 확인하고 배포
+- 0단계 안전망: ESLint(`npm run lint`) · `tools/guard/`(검사기 · 빌드 · 모듈 데이터 · 지형 · 실게임 한 바퀴 비교)
+- 1단계 안 쓰는 코드 지우기: 선언 510개 · 파일 17개 · 메서드 16개 (src JS 136,778 → 125,604줄)
+- 2단계 main.js: 압축 이름 241개 → 뜻 있는 이름, 엔진 참조(R) 키 45개도 같이 · src/engine/ 37개 모듈로 나눔 (main.js 72줄)
+- 3단계 glue.js: src/forge/glue/ 26개 모듈로 나눔 (glue.js 167줄 입구)
+- 4단계 문서: CLAUDE.md(작업 안내) · docs/CODEMAP.md(`npm run codemap`, 파일 350개 한 줄씩) · tools/README.md
+- 고치지 않은 것: 원래 있던 ESLint 오류 4개와 docs/plan/audit-2026-12-09.md의 결함들 (정리 중에는 동작을 안 바꾸기로)

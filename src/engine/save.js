@@ -107,7 +107,14 @@ class SaveStore {
       this.loadError = "저장 데이터를 읽을 수 없어 백업에서 복구했습니다.";
       try {
         const T = localStorage.getItem(SAVE_KEY);
-        T && localStorage.setItem(SAVE_KEY + "_corrupt_" + Date.now(), T);
+        // 깨진 저장 사본은 가장 최근 하나만 남긴다 (쌓이면 브라우저 저장 공간 한도에 닿음)
+        if (T) {
+          for (let i = localStorage.length - 1; i >= 0; i--) {
+            const k = localStorage.key(i);
+            k && k.startsWith(SAVE_KEY + "_corrupt_") && localStorage.removeItem(k);
+          }
+          localStorage.setItem(SAVE_KEY + "_corrupt_" + Date.now(), T);
+        }
         const C = localStorage.getItem(SAVE_KEY_BACKUP);
         this.data = C ? migrateSave(JSON.parse(C)) : newSaveData();
       } catch {

@@ -5,7 +5,7 @@ import * as ALB from "./albkit.js";
 import * as ZN from "./zones.js";
 import "./world.js";
 import { ZONE_BOSSES } from "./bestiary.js";
-import { drawCodex, drawZoneCodex, stopCodex } from "./codex.js";
+import { drawZoneCodex, stopCodex } from "./codex.js";
 
 export const ink = (css) => {
   if (!css || css[0] !== "#") return css;
@@ -238,58 +238,6 @@ export function makeScreens(R, D) {
       this.say = auto ? "바로 손에 익혀 두었네. 쓰러지면 끝이니 조심하게." : "가방에 넣어 두었네. 쓰러지면 끝이니 조심하게.";
       this.render();
     }
-    // 사기 · 팔기 탭 (진열장 위 · 2026-11-28)
-    modeTabs(sx, sy) {
-      return; // 사기·팔기 탭 없음: 상점은 사기만, 팔기는 판매소에서 (2026-11-29)
-      for (const [m, ko] of [[!1, "사기"], [!0, "팔기"]])
-        this.btn(sx + 12 + (m ? 60 : 0), sy + 6, 56, 18, ko, () => this.sellMode !== m && ((this.sellMode = m), (this.sel = 0), (this.say = m ? "가방에서 팔 물건을 고르게. 값은 넉넉히 쳐주지." : KEEPER[this.kind][1]), sound.play("click"), this.render()), { style: this.sellMode === m ? "green" : void 0, small: !0 });
-    }
-    // 팔기: 진열장에 가방 물건 · 계산대에서 판매
-    buildSell() {
-      const sc = this.scene, d = sd();
-      const bag = (d.bag ?? []).map((k, i) => ({ k, i, it: mkItem(k), price: hubSellPrice(k) })).filter((r) => r.it);
-      this.sel = Math.max(0, Math.min(this.sel, bag.length - 1));
-      const sx = X0 + 4, sy = Y0 + 2, sw = 340, shh = Y1 - Y0 - 4;
-      woodBg(this, sx, sy, sw, shh, { base: 0x4a2c16, dark: 0x24140a, hi: 0x6a4424, vertical: 1, plank: 20 });
-      A(this, sc.add.rectangle(sx, sy, sw, shh, 0x000000, 0.25).setOrigin(0), 202);
-      frameWood(this, sx, sy, sw, shh, 8, 0x6a4022);
-      this.modeTabs(sx, sy);
-      const PER = 20, page = Math.floor(this.sel / PER);
-      bag.slice(page * PER, page * PER + PER).forEach((r, k) => {
-        const i = page * PER + k, c = k % 5, row = Math.floor(k / 5), cx = sx + 40 + c * 65, cy = sy + 52 + row * 62;
-        const on = i === this.sel;
-        on && A(this, sc.add.image(cx, cy, "vx_glow").setTint(0xffd070).setAlpha(0.5).setScale(1.4).setBlendMode(R.Phaser.BlendModes.ADD), 204);
-        A(this, sc.add.rectangle(cx, cy, 44, 44, 0x1a0e08, 0.85).setStrokeStyle(1, on ? 0xffd84a : 0x8a6038), 204);
-        A(this, sc.add.image(cx, cy, itemIcon(sc, r.it)).setScale(1.7), 205);
-        for (const o of rarityDeco?.(sc, r.it, cx, cy, 44, 205.5) ?? []) A(this, o, o.depth);
-        this.t(cx, cy + 24, `+${fmtNum(r.price)}`, "tiny", "#ffe08a", { stroke: "#0a0604", strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(206);
-        const hit = A(this, sc.add.rectangle(cx, cy, 56, 56, 0, 0).setInteractive({ useHandCursor: !0 }), 208);
-        hit.on("pointerdown", () => this.sel !== i && ((this.sel = i), sound.play("click"), this.render()));
-      });
-      bag.length || this.t(sx + sw / 2, sy + shh / 2, "가방이 비었다", "body", "#e8d0a0", { stroke: "#0a0604", strokeThickness: 3 }).setOrigin(0.5).setDepth(206);
-      // 계산대
-      const cx0 = sx + sw + 8, cw = X1 - cx0;
-      woodBg(this, cx0, sy, cw, shh, { base: 0x7a4e2a, dark: 0x3a2210, hi: 0xa87444, plank: 16 });
-      const [npc] = KEEPER[this.kind];
-      sc.textures.exists(npc) && A(this, sc.add.sprite(cx0 + 54, sy + 132, npc, 0).setOrigin(0.5, 1).setScale(3).play(`${npc}_idle`), 203);
-      note(this, cx0 + 96, sy + 38, cw - 106, 52, 5, 0, 204);
-      this.t(cx0 + 104, sy + 44, this.say ?? "", "tiny", INK.text, this.wrap("", cw - 122)).setDepth(206);
-      const ty = sy + 132;
-      woodBg(this, cx0, ty, cw, shh - 132, { base: 0x8a5a30, dark: 0x3a2210, hi: 0xc08850, plank: 14 }, 204);
-      const r = bag[this.sel];
-      if (!r) return void this.hintText?.setText("");
-      note(this, cx0 + 8, ty + 6, cw - 16, shh - 132 - 46, 7, 0, 205);
-      this.img(cx0 + 30, ty + 34, "ui_medal").setScale(0.75).setDepth(206);
-      this.img(cx0 + 30, ty + 34, itemIcon(sc, r.it)).setScale(1.7).setDepth(207);
-      this.t(cx0 + 52, ty + 18, r.it.name, "body", nameCol(r.it)).setDepth(206);
-      this.t(cx0 + 52, ty + 34, `가방 ${r.i + 1}번째 칸`, "tiny", INK.textDim).setDepth(206);
-      describe(this, r.it, cx0 + 16, ty + 56, cw - 32, 206, !0);
-      const by = Y1 - 34;
-      this.img(cx0 + 18, by + 12, "icon_gold").setScale(1.3).setDepth(206);
-      this.t(cx0 + 30, by + 2, `+${fmtNum(r.price)}`, "big", "#ffe08a", { stroke: "#2a1408", strokeThickness: 3 }).setDepth(206);
-      this.btn(X1 - 108, by + 2, 98, 26, this.sellArm === r.k ? "한 번 더: 판매" : "판매하기", () => this.sellNow(r), { style: this.sellArm === r.k ? "red" : "green", enabled: r.price > 0, small: this.sellArm === r.k });
-      this.hintText?.setText("");
-    }
     sellNow(r) {
       const d = sd();
       if (d.bag?.[r.i] !== r.k) return;
@@ -310,112 +258,7 @@ export function makeScreens(R, D) {
       this.render();
     }
     build() {
-      if (this.alb) return this.albBuild();
-      if (this.sellMode) return this.buildSell();
-      const sc = this.scene;
-      const L = this.list();
-      this.sel = Math.max(0, Math.min(this.sel, L.length - 1));
-      const PER = 15;
-      this.page = Math.floor(this.sel / PER);
-      // ── 진열장 ──
-      const sx = X0 + 4, sy = Y0 + 2, sw = 340, shh = Y1 - Y0 - 4;
-      woodBg(this, sx, sy, sw, shh, { base: 0x4a2c16, dark: 0x24140a, hi: 0x6a4424, vertical: 1, plank: 20 });
-      A(this, sc.add.rectangle(sx, sy, sw, shh, 0x000000, 0.25).setOrigin(0), 202);
-      frameWood(this, sx, sy, sw, shh, 8, 0x6a4022);
-      const rowH = 88;
-      for (let r = 0; r < 3; r++) {
-        const by = sy + 12 + r * rowH + 66;
-        woodBg(this, sx + 8, by, sw - 16, 7, { base: 0x9a6a3a, dark: 0x4a2c16, hi: 0xd09a5a, plank: 7 }, 204);
-        A(this, sc.add.rectangle(sx + 8, by + 7, sw - 16, 3, 0x000000, 0.35).setOrigin(0), 204);
-      }
-      // (티어는 계산대에서 살 때 고른다 — 진열장 값은 T1 기준)
-      this.modeTabs(sx, sy);
-      this.t(sx + sw - 12, sy + 10, "값은 T1 기준", "tiny", "#e8d0a0").setOrigin(1, 0).setDepth(206);
-      L.slice(this.page * PER, this.page * PER + PER).forEach(([id, price], k) => {
-        const i = this.page * PER + k;
-        const r = Math.floor(k / 5), c = k % 5;
-        const cx = sx + 40 + c * 65, by = sy + 12 + r * rowH + 66;
-        const it = mkItem(id);
-        const sel = i === this.sel;
-        const n = countOf(id);
-        sel && A(this, sc.add.image(cx, by - 18, "vx_glow").setTint(0xffd070).setAlpha(0.55).setScale(1.6).setBlendMode(R.Phaser.BlendModes.ADD), 204);
-        A(this, sc.add.ellipse(cx, by, 30, 6, 0x000000, 0.4), 204);
-        const ic = A(this, sc.add.image(cx, by - 18, itemIcon(sc, it)).setScale(2.3), 205);
-        for (const o of rarityDeco?.(sc, it, cx, by - 18, 50, 205.5) ?? []) A(this, o, o.depth);
-        gradeTag(this, cx + 22, by - 14, it);
-        sel && sc.tweens.add({ targets: ic, y: by - 23, duration: 420, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
-        // 가격표 (실에 매달린 종이)
-        A(this, sc.add.rectangle(cx - 8, by + 7, 1, 6, 0xd8c8a8), 205);
-        const tg = A(this, sc.add.rectangle(cx, by + 20, 56, 17, 0x1a0e08, 0.92).setStrokeStyle(1, sel ? 0xffd84a : 0xc89a50), 205);
-        if (FREE.has(id)) this.t(cx, by + 13, "기본", "small", "#8fe07a", { stroke: "#0a0604", strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(206);
-        else {
-          A(this, sc.add.image(cx - 19, by + 20, "icon_gold").setScale(0.8), 206);
-          this.t(cx + 5, by + 13, fmtNum(price), "small", this.canPay(price) ? "#ffe08a" : "#ff8a7a", { stroke: "#0a0604", strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(206);
-        }
-        !FREE.has(id) && n > 0 && this.t(cx + 14, by - 38, `×${n}`, "tiny", "#ffe8a0", { stroke: "#2a1408", strokeThickness: 2 }).setDepth(207);
-        const hit = A(this, sc.add.rectangle(cx, by - 22, 60, 64, 0, 0).setInteractive({ useHandCursor: !0 }), 208);
-        hit.on("pointerdown", () => this.sel !== i && ((this.sel = i), (this.say = KEEPER[this.kind][2]), sound.play("click"), this.render()));
-        void tg;
-      });
-      const pages = Math.ceil(L.length / PER);
-      if (pages > 1) {
-        this.btn(sx + 12, sy + shh - 22, 24, 16, "◀", () => ((this.sel = Math.max(0, (this.page - 1) * PER)), this.render()), { enabled: this.page > 0 });
-        this.btn(sx + sw - 36, sy + shh - 22, 24, 16, "▶", () => ((this.sel = Math.min(L.length - 1, (this.page + 1) * PER)), this.render()), { enabled: this.page < pages - 1 });
-        this.t(sx + sw / 2, sy + shh - 20, `${this.page + 1} / ${pages}`, "tiny", "#e8d0a0").setOrigin(0.5, 0).setDepth(206);
-      }
-      // ── 계산대 ──
-      const cx0 = sx + sw + 8, cw = X1 - cx0;
-      woodBg(this, cx0, sy, cw, shh, { base: 0x7a4e2a, dark: 0x3a2210, hi: 0xa87444, plank: 16 });
-      A(this, sc.add.rectangle(cx0, sy, cw, shh, 0x000000, 0.2).setOrigin(0), 202);
-      // 벽걸이 선반 장식
-      woodBg(this, cx0 + 10, sy + 26, cw - 20, 4, { base: 0x5a3418, dark: 0x2a160a, hi: 0x8a5a2e, plank: 4 }, 203);
-      const [npc, greet] = KEEPER[this.kind];
-      sc.textures.exists(npc) && A(this, sc.add.sprite(cx0 + 54, sy + 132, npc, 0).setOrigin(0.5, 1).setScale(3).play(`${npc}_idle`), 203);
-      // 말풍선
-      const bub = note(this, cx0 + 96, sy + 38, cw - 106, 52, 5, 0, 204);
-      void bub;
-      A(this, sc.add.triangle(cx0 + 98, sy + 74, 0, 0, 10, 4, 0, 10, 0xeedcb4), 204);
-      this.t(cx0 + 104, sy + 44, this.say ?? greet, "tiny", INK.text, this.wrap("", cw - 122)).setDepth(206);
-      // 계산대 판
-      const ty = sy + 132;
-      woodBg(this, cx0, ty, cw, shh - 132, { base: 0x8a5a30, dark: 0x3a2210, hi: 0xc08850, plank: 14 }, 204);
-      woodBg(this, cx0 - 2, ty - 4, cw + 4, 6, { base: 0xb07a44, dark: 0x5a3418, hi: 0xe0a868, plank: 6 }, 205);
-      // 상품 설명서 (계산대 위 종이)
-      const [id, price, bid] = this.cur();
-      const it = mkItem(id);
-      const locked = !FREE.has(id) && !IT.canEquip({ id: bid, grade: this.grade });
-      note(this, cx0 + 8, ty + 6, cw - 16, shh - 132 - 70, 7, 0, 205);
-      pin(this, cx0 + cw / 2, ty + 10, 0xc83a2a);
-      this.img(cx0 + 30, ty + 34, "ui_medal").setScale(0.75).setDepth(206);
-      this.img(cx0 + 30, ty + 34, itemIcon(sc, it)).setScale(1.7).setDepth(207);
-      for (const o of rarityDeco?.(sc, it, cx0 + 30, ty + 34, 38, 207.5) ?? []) A(this, o, o.depth);
-      this.t(cx0 + 52, ty + 18, it.name, "body", nameCol(it)).setDepth(206);
-      this.t(cx0 + 52, ty + 34, `${KO[this.kind]}${it.el ? " · " + IT.elName(it.el) : ""} · ${FREE.has(id) ? "기본 지급" : `${IT.GRADE_ROMAN[this.grade]} · 위력 ×${IT.GRADE_MULT[this.grade]}`}`, "tiny", FREE.has(id) ? INK.textDim : ink(IT.GRADE_CSS[this.grade])).setDepth(206);
-      A(this, sc.add.rectangle(cx0 + 16, ty + 52, cw - 32, 1, 0x9a7448), 206).setOrigin(0);
-      describe(this, mkItem(bid), cx0 + 16, ty + 56, cw - 32, 206, !0);
-      // 티어 고르기 (살 때 정한다 · Q/E) — 잠긴 티어는 자물쇠
-      const tby = Y1 - 60;
-      this.t(cx0 + 10, tby + 3, "티어", "tiny", "#f0d8b0", { stroke: "#2a1408", strokeThickness: 2 }).setDepth(206);
-      for (let g = 1; g <= IT.GRADE_MAX; g++) {
-        const bx = cx0 + 38 + (g - 1) * 36, on = g === this.grade, ok = IT.canEquip({ id: bid, grade: g });
-        this.btn(bx, tby, 32, 18, `T${g}`, () => this.pickGrade(g), { style: on ? "green" : void 0, small: !0 });
-        // 잠긴 티어: 어둡게 덮고 자물쇠
-        !ok && (A(this, sc.add.rectangle(bx, tby, 32, 18, 0x140a06, on ? 0.15 : 0.55).setOrigin(0), 211), this.img(bx + 24, tby + 9, "icon_lock").setScale(0.9).setDepth(212));
-      }
-      // 값과 구매
-      const by = Y1 - 34;
-      this.img(cx0 + 18, by + 12, "icon_gold").setScale(1.3).setDepth(206);
-      this.t(cx0 + 30, by + 2, FREE.has(id) ? "무료" : fmtNum(price), "big", "#ffe08a", { stroke: "#2a1408", strokeThickness: 3 }).setDepth(206);
-      const n = countOf(id);
-      const mc = matCost(this.grade);
-      const have = mc ? matsOf()[mc.mat.id] ?? 0 : 0;
-      this.t(cx0 + 30, by + 20, FREE.has(id) ? "항상 보유" : `보유 ${n}개`, "tiny", "#f0d8b0", { stroke: "#2a1408", strokeThickness: 2 }).setDepth(206);
-      if (mc) {
-        this.img(cx0 + 18, by - 10, `fr_mat_${mc.mat.id}`).setScale(1.3).setDepth(206);
-        this.t(cx0 + 30, by - 16, `${mc.mat.name} ×${mc.n} (보유 ${have})`, "tiny", have < mc.n ? "#ff9a8a" : "#f0d8b0", { stroke: "#2a1408", strokeThickness: 2 }).setDepth(206);
-      }
-      this.btn(X1 - 108, by + 2, 98, 26, FREE.has(id) ? "기본 장비" : locked ? "잠김" : `T${this.grade} 구매`, () => this.buy(), { style: "green", enabled: !FREE.has(id) && !locked && this.canPay(price), small: !1 });
-      this.hintText?.setText("");
+      return this.albBuild();
     }
   }
 
@@ -584,38 +427,7 @@ export function makeScreens(R, D) {
       this.render();
     }
     build() {
-      if (this.alb) return this.albBuild();
-      const S = SAVE.data, sc = this.scene;
-      A(this, sc.add.image(X0, Y0, PAPER.stoneKey(sc, X1 - X0, Y1 - Y0)).setOrigin(0), 202);
-      A(this, sc.add.rectangle(X0, Y0, X1 - X0, 10, 0x000000, 0.35).setOrigin(0), 203);
-      const fmt = (C, v) => (C.fmt === "pct" ? `+${R.fmtPct(v, v < 0.1 ? 1 : 0)}` : `+${Math.round(v * 10) / 10}`);
-      const gap = 8, cw = Math.floor((X1 - X0 - 16 - gap * 4) / 5), ch = 128;
-      R.TRAININGS.forEach((C, i) => {
-        const x = X0 + 8 + (i % 5) * (cw + gap), y = Y0 + 12 + Math.floor(i / 5) * (ch + 10);
-        const lv = S.training[C.id] ?? 0, max = lv >= C.maxLevel, cost = R.trainCost(C.id, lv);
-        const sel = i === this.sel;
-        const cx = x + cw / 2;
-        // 못과 끈
-        A(this, sc.add.circle(cx, y, 3, 0x3a3a44), 204);
-        A(this, sc.add.line(0, 0, cx, y, x + 14, y + 14, 0xc8b088).setOrigin(0), 204);
-        A(this, sc.add.line(0, 0, cx, y, x + cw - 14, y + 14, 0xc8b088).setOrigin(0), 204);
-        const pl = A(this, sc.add.image(cx, y + 12 + ch / 2 - 4, PAPER.woodKey(sc, cw, ch - 8, { base: sel ? 0xb07a44 : 0x8a5a30, dark: 0x3a2210, hi: 0xd8a060, plank: 14 })), 204);
-        pl.setInteractive({ useHandCursor: !0 }).on("pointerover", () => this.sel !== i && ((this.sel = i), this.render())).on("pointerdown", () => ((this.sel = i), this.train(C)));
-        A(this, sc.add.rectangle(cx, y + 12 + ch / 2 - 4, cw, ch - 8).setStrokeStyle(sel ? 2 : 1, sel ? 0xffd070 : 0x2a160a), 205);
-        sel && sc.tweens.add({ targets: pl, angle: { from: -1.5, to: 1.5 }, duration: 700, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
-        this.img(cx, y + 34, "ui_medal").setScale(0.62).setDepth(206);
-        this.img(cx, y + 34, `icon_st_${C.id}`).setScale(1.6).setDepth(207);
-        this.t(cx, y + 52, C.name, "small", "#fff0d0", { stroke: "#2a1408", strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(206);
-        // 새김 눈금
-        const n = Math.min(C.maxLevel, 15), per = C.maxLevel / n, pw = Math.floor((cw - 20) / n);
-        for (let k = 0; k < n; k++) A(this, sc.add.rectangle(x + 10 + k * pw + (cw - 20 - pw * n) / 2, y + 70, pw - 1, 5, lv >= (k + 1) * per ? (max ? 0x7ad04a : 0xffc040) : 0x3a2210).setOrigin(0), 206);
-        this.t(cx, y + 78, `Lv ${lv}/${C.maxLevel}`, "tiny", "#f0d8b0", { stroke: "#2a1408", strokeThickness: 2 }).setOrigin(0.5, 0).setDepth(206);
-        const now = R.trainValue(C, lv), nxt = R.trainValue(C, lv + 1);
-        this.t(cx, y + 90, max ? `${fmt(C, now)} 최대` : `${fmt(C, now)} ▸ ${fmt(C, nxt)}`, "tiny", max ? "#a8f080" : "#ffe8b0", { stroke: "#2a1408", strokeThickness: 2 }).setOrigin(0.5, 0).setDepth(206);
-        this.btn(x + 10, y + ch - 24, cw - 20, 18, max ? "최대" : `훈련 ${fmtNum(cost)}G`, () => ((this.sel = i), this.train(C)), { style: "green", enabled: !max && S.gold >= cost });
-      });
-      const C = R.TRAININGS[this.sel];
-      this.hintText?.setText("");
+      return this.albBuild();
     }
   }
 
@@ -643,99 +455,7 @@ export function makeScreens(R, D) {
       super.close();
     }
     build() {
-      if (this.alb) return this.albBuild();
-      const sc = this.scene, T = SAVE.data;
-      A(this, sc.add.image(X0 + 8, Y0 + 8, PAPER.corkKey(sc, X1 - X0 - 16, Y1 - Y0 - 16)).setOrigin(0), 202);
-      frameWood(this, X0, Y0, X1 - X0, Y1 - Y0, 8, 0x6a4022);
-      const done = R.ACHIEVEMENTS.filter((a) => T.achievements.includes(a.id)).length;
-      ["기록", `업적 ${done}/${R.ACHIEVEMENTS.length}`, "도감", "전투 지식"].forEach((s, i) => {
-        const x = 128 + i * 86;
-        const on = i === this.tab;
-        const n = A(this, sc.add.image(x + 42, 22, PAPER.noteKey(sc, 84, 22, 20 + i)).setRotation((i - 1) * 0.03).setInteractive({ useHandCursor: !0 }), 204);
-        n.on("pointerdown", () => ((this.tab = i), sound.play("click"), this.render()));
-        on || n.setTint(0xc8b490);
-        this.t(x + 42, 16, s, "small", on ? INK.text : INK.textDim).setOrigin(0.5, 0).setDepth(206);
-        on && pin(this, x + 8, 15, 0xc83a2a);
-      });
-      if (this.tab === 0) this.records(T);
-      else if (this.tab === 1) this.achieve(T);
-      else if (this.tab === 2) drawCodex(this, { A, note, pin, R, q: INK, j: sound, SAVE, describe, itemIcon, mkItem, X0, Y0, X1, Y1 });
-      else this.codex();
-      this.hintText?.setText("");
-    }
-    records(T) {
-      const { X0, Y0, X1 } = this.bd ?? BD0;
-      const nx = X0 + 18, ny = Y0 + 16;
-      // 최고 기록
-      note(this, nx, ny, 170, 70, 3, -0.02);
-      pin(this, nx + 85, ny + 5, 0xc83a2a);
-      this.t(nx + 12, ny + 10, "최고 도달 거리", "small", INK.textDim).setDepth(206);
-      this.t(nx + 12, ny + 24, `${fmtNum(T.best)}m`, "title", INK.text).setDepth(206);
-      T.activeTitle && this.t(nx + 158, ny + 10, `「${T.activeTitle}」`, "tiny", INK.orange).setOrigin(1, 0).setDepth(206);
-      // 통계
-      note(this, nx, ny + 78, 170, 102, 4, 0.015);
-      pin(this, nx + 20, ny + 83, 0x3a6ac8);
-      let y = ny + 92;
-      const row = (a, b, c = INK.text) => (this.t(nx + 12, y, a, "tiny", INK.textDim).setDepth(206), this.t(nx + 158, y, b, "tiny", c).setOrigin(1, 0).setDepth(206), (y += 13));
-      row("총 탐험", `${T.runs}회`), row("누적 골드", fmtNum(T.totalGold), INK.gold), row("몬스터 처치", fmtNum(T.kills)), row("엘리트 처치", fmtNum(T.eliteKills)), row("플레이 시간", R.fmtTime(T.playTime)), row("업적", `${R.ACHIEVEMENTS.filter((a) => T.achievements.includes(a.id)).length}개`);
-      // 최근 탐험
-      note(this, nx, ny + 188, 170, 66, 6, -0.01);
-      pin(this, nx + 150, ny + 193, 0x3aa85a);
-      this.t(nx + 12, ny + 196, "최근 탐험", "small", INK.textDim).setDepth(206);
-      T.recentRuns.slice(0, 3).forEach((r, i) => this.t(nx + 12, ny + 212 + i * 11, `${fmtNum(r.dist)}m · +${fmtNum(r.gold)}G`, "tiny", INK.text).setDepth(206));
-      T.recentRuns.length || this.t(nx + 12, ny + 212, "아직 기록이 없다", "tiny", INK.textDim).setDepth(206);
-      // 보스 처치
-      const bx = nx + 184;
-      note(this, bx, ny, 190, 154, 8, 0.012);
-      pin(this, bx + 95, ny + 5, 0xd8a020);
-      this.t(bx + 12, ny + 10, "토벌 기록", "small", INK.textDim).setDepth(206);
-      ZONE_BOSSES.forEach((b, i) => {
-        const k = T.bossKills[b.id] ?? 0;
-        this.t(bx + 12 + (i % 2) * 88, ny + 26 + Math.floor(i / 2) * 10, `${k > 0 ? b.name : "???"}${k > 0 ? ` ×${k}` : ""}`, "tiny", k > 0 ? INK.text : INK.textDim).setDepth(206);
-      });
-      // 지역
-      note(this, bx, ny + 160, 190, 94, 9, -0.015);
-      pin(this, bx + 20, ny + 165, 0xc83a2a);
-      this.t(bx + 12, ny + 166, "밟아 본 땅", "small", INK.textDim).setDepth(206);
-      const seen = sd().seen ?? {};
-      const regs = R.REGIONS.filter((r) => r.zone);
-      const nSeen = regs.filter((r) => seen[r.zone.id]).length;
-      this.t(bx + 12, ny + 180, `구역 ${nSeen} / ${regs.length}`, "body", INK.text).setDepth(206);
-      regs.filter((r) => seen[r.zone.id]).slice(-8).forEach((r, i) => this.t(bx + 12 + (i % 2) * 90, ny + 198 + Math.floor(i / 2) * 12, r.name, "tiny", INK.text).setDepth(206));
-      // 거리 보상
-      const rx = bx + 204, rw = X1 - 18 - rx;
-      note(this, rx, ny, rw, 254, 10, 0.01);
-      pin(this, rx + rw / 2, ny + 5, 0x3a6ac8);
-      this.t(rx + 12, ny + 10, "거리별 첫 도달 보상", "small", INK.textDim).setDepth(206);
-      let yy = ny + 28;
-      for (const m of [...R.DIST_MILESTONES, ...R.nextMilestones(Math.max(16e3, T.best), 2)]) {
-        if (yy > ny + 240) break;
-        const c = T.claimed.includes(m.dist);
-        const un = (m.unlocks ?? []).map((l) => R.UNLOCK_NAMES[l]).join(", ");
-        this.t(rx + 12, yy, `${c ? "✔" : "·"} ${fmtNum(m.dist)}m`, "tiny", c ? INK.green : INK.text).setDepth(206);
-        this.t(rx + 70, yy, `+${fmtNum(m.gold)}G${un ? " · " + un : ""}`, "tiny", c ? INK.textDim : INK.gold).setDepth(206);
-        yy += 12;
-      }
-    }
-    achieve(T) {
-      const { X0, Y0, X1, Y1 } = this.bd ?? BD0;
-      const cols = 4, w = 140, h = 47, gx = (X1 - X0 - 28 - cols * w) / (cols - 1);
-      R.ACHIEVEMENTS.forEach((a, i) => {
-        const x = X0 + 14 + (i % cols) * (w + gx), y = Y0 + 14 + Math.floor(i / cols) * (h + 4);
-        if (y + h > Y1 - 6) return;
-        const ok = T.achievements.includes(a.id);
-        const n = note(this, x, y, w, h, 30 + i, ((i % 3) - 1) * 0.02);
-        ok || this.alb || n.setTint(0xb8a888);
-        pin(this, x + w / 2, y + 5, ok ? 0xc83a2a : 0x7a6a5a);
-        this.t(x + 8, y + 8, a.name, "small", ok ? INK.text : INK.textDim).setDepth(206);
-        this.t(x + 8, y + 22, a.desc, "tiny", INK.textDim, this.wrap("", w - 16)).setDepth(206);
-        this.t(x + w - 8, y + 9, `+${fmtNum(a.gold)}G`, "tiny", ok ? INK.textDim : INK.gold).setOrigin(1, 0).setDepth(206);
-        if (ok) {
-          const st = A(this, this.scene.add.circle(x + w - 18, y + h - 14, 9).setStrokeStyle(2, 0xb02a1a, 0.85), 206);
-          void st;
-          this.t(x + w - 18, y + h - 19, "달성", "tiny", "#b02a1a").setOrigin(0.5, 0).setDepth(207).setRotation(-0.2);
-        }
-      });
+      return this.albBuild();
     }
     codex() {
       const { X0, Y0, X1, Y1 } = this.bd ?? BD0;

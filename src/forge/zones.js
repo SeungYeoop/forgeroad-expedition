@@ -94,7 +94,9 @@ export const ZONES = []; // 줄 위 순서 (던전·구역 모두)
 export const LOCKED = new Set([]);
 // 빨강(고리 3) 지역은 봉인: 들어갈 수 없다 (공사 중과 따로 표시)
 export const isSealed = (id) => BY_ID[id]?.kind === "zone" && BY_ID[id].ring >= 3;
-export const isLocked = (id) => (LOCKED.has(id) || isSealed(id)) && !(typeof window !== "undefined" && window.__devUnlock);
+// 개발 스위치(window.__devUnlock)는 개발 서버에서만 듣는다 — 배포판에서는 콘솔로 봉인을 못 연다
+const DEV = !!import.meta.env?.DEV;
+export const isLocked = (id) => (LOCKED.has(id) || isSealed(id)) && !(DEV && typeof window !== "undefined" && window.__devUnlock);
 export const lockTag = (id) => (isSealed(id) ? "봉인" : "공사 중");
 export const BY_ID = {};
 // ④ 구역 보스 (새 보스 24 · 4-27): 지도 · 기록 · 도감은 이것만 본다. 옛 보스(z.boss · reg.boss)는 지형 생성에만 남음

@@ -14,7 +14,8 @@ export const bindBossRoom = (r, k = {}) => ((R = r), (K = k));
 // 구역 id → { id(몬스터 id), name, phases:[남은 체력 몫…], hp(보통 몬스터의 몇 배), atk, intro?(sc,e,S), phase?(sc,e,n,S), death?(sc,e,S), tick?(sc,S,dt), teardown?(sc,S), music? }
 export const BOSS_OF = {};
 // 시험: window.__bossTest = "gm_ogre" 이면 정의가 없는 방에도 그 몬스터가 보스로 나온다
-const defOf = (zid) => BOSS_OF[zid] ?? (typeof window !== "undefined" && window.__bossTest ? { id: window.__bossTest, name: "시험 상대", phases: [0.6, 0.3], test: 1 } : null);
+const DEV = !!import.meta.env?.DEV; // 시험 스위치는 개발 서버에서만
+const defOf = (zid) => BOSS_OF[zid] ?? (DEV && typeof window !== "undefined" && window.__bossTest ? { id: window.__bossTest, name: "시험 상대", phases: [0.6, 0.3], test: 1 } : null);
 const DOOR_W = 20;
 
 // 쇠살문 그림: 세로 쇠막대 셋 + 가로 띠 + 리벳 + 아래 뾰족 끝 · 녹과 때 (사실적인 낡은 쇠)
@@ -145,7 +146,7 @@ export function update(sc, dt, s) {
   const px = p.body.x - s.ox, py = p.body.y;
   S.inside = px > b.x0 + 24 && px < b.x1 - 24 && py > b.top - 40 && py <= b.y + 4;
   // 잠금: 보스가 있는 방(또는 시험)에서, 방에 들어서면
-  const alive = defOf(s.z.id) ? !bossDone(sc, s.z.id) : !!window.__bossLock;
+  const alive = defOf(s.z.id) ? !bossDone(sc, s.z.id) : DEV && !!window.__bossLock;
   !S.locked && alive && S.inside && !p.dead && lock(sc);
   // 문 그림 + 충돌
   for (const d of S.doors) {

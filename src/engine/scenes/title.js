@@ -32,7 +32,7 @@ export class TitleScene extends Phaser.Scene {
       { label: save.data.fr?.snap ? "이어 하기" : "모험 시작", sub: "", primary: true, act: () => this.go() },
       { label: "기록 게시판", sub: "", col: 0, act: () => this.openPanel(() => new (FG.panels().Board)(this, () => this.closePanel())) },
       { label: "설정", sub: "", col: 1, act: () => this.openPanel(() => new SettingsPanel(this, () => this.closePanel(), () => {})) },
-      { label: "초기화", sub: "", small: true, half: 1,
+      { label: "초기화", sub: "", small: true, half: import.meta.env.DEV ? 1 : undefined,
         act: () => {
           if (!this.wipeArmed) {
             this.wipeArmed = true;
@@ -44,9 +44,9 @@ export class TitleScene extends Phaser.Scene {
           save.reset();
           this.scene.restart({ recovered: null });
         } },
-      // 맵 갤러리: 모든 구역 지도 그림 (새 탭, map-gallery.html)
-      { label: "맵 갤러리", sub: "", small: true, half: 0, act: () => window.open("map-gallery.html", "_blank") },
     ];
+    // 맵 갤러리(모든 구역 지도 그림, 새 탭)는 개발 중에만 — 배포판 플레이어에게는 안 보임
+    import.meta.env.DEV && items.push({ label: "맵 갤러리", sub: "", small: true, half: 0, act: () => window.open("map-gallery.html", "_blank") });
     const T2 = FG.buildTitle(this, {
       ground: HUB_FLOOR_Y,
       items,

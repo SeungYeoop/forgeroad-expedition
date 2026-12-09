@@ -124,16 +124,6 @@ export function wood(d, w, h, o = {}) {
       px(d, w, x, y, c.map(Math.round));
     }
 }
-function cork(d, w, h) {
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const n = H(x, y, 11), n2 = vn(x, y, 6, 4);
-      let c = mixc([176, 128, 78], [128, 86, 46], n2);
-      n > 0.9 && (c = mixc(c, [92, 58, 28], 0.6));
-      n < 0.08 && (c = mixc(c, [212, 168, 112], 0.6));
-      px(d, w, x, y, c.map(Math.round));
-    }
-}
 function stone(d, w, h) {
   const bw = 26, bh = 13;
   for (let y = 0; y < h; y++)
@@ -179,7 +169,6 @@ export function woodKey(scene, w, h, o = {}) {
   h = Math.round(h);
   return canvasTex(scene, `pw_${w}x${h}_${o.base ?? 0}_${o.vertical ? 1 : 0}_${o.plank ?? 18}`, w, h, (d) => wood(d, w, h, o));
 }
-export const corkKey = (scene, w, h) => canvasTex(scene, `pc_${Math.round(w)}x${Math.round(h)}`, Math.round(w), Math.round(h), (d) => cork(d, Math.round(w), Math.round(h)));
 export const stoneKey = (scene, w, h) => canvasTex(scene, `ps_${Math.round(w)}x${Math.round(h)}`, Math.round(w), Math.round(h), (d) => stone(d, Math.round(w), Math.round(h)));
 export const noteKey = (scene, w, h, seed = 1) => canvasTex(scene, `pn_${Math.round(w)}x${Math.round(h)}_${seed}`, Math.round(w), Math.round(h), (d) => sheet(d, Math.round(w), Math.round(h), { seed, burn: 5, shadow: 2, stain: seed % 3 === 0 }));
 

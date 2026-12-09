@@ -1,0 +1,593 @@
+// 지역 밸런스 · 구역 이동·로딩 · 구역 설계 워커
+import * as IT from "../items.js";
+import * as DEV from "../devices.js";
+import { showLoad } from "../loadscreen.js";
+import { warmProps, prepaintStep } from "../terrain.js";
+import * as FOES from "../foes/core.js";
+import * as ZN from "../zones.js";
+import * as WM from "../worldmap.js";
+import * as ZG from "../natgen.js";
+import { biomeOf } from "../terrprof.js";
+import { HOOKS } from "../codex.js";
+import * as HUB4 from "../hub4.js";
+import * as PFX from "../pfx.js";
+import { paintDeco } from "../natdeco.js";
+import * as GU from "../guild.js";
+import * as BAL from "../balance.js";
+import * as MOON from "../moon.js";
+import * as GF2 from "../guildfield.js";
+import { R, rnd, sd } from "./base.js";
+import { resumeRun, saveSnap } from "./runstate.js";
+import { mapExtra } from "./guild.js";
+
+export const zoneStage = (A) => ZN.stageAt(A);
+
+export const moonInstall = (game) => (MOON.bindMoon(R), MOON.install(game));
+
+export let SE = null;
+
+export function foeBal(id, A, se) {
+  SE = se;
+  return BAL.foe(id, se, ZN.zidAt(A));
+}
+
+// 처치한 몬스터의 단계: 사는 띠 기준, 던전이나 남의 구역이면 서 있는 구역 기준
+export function killStage(sc, id) {
+  const z = zoneOfPlayer(sc)?.id, M = BAL.monOf(id);
+  return M && (!z || z === M.zid) ? BAL.stageOf(M.zid, M.band) : BAL.stageOf(z, M?.band);
+}
+
+export const killWeight = (T) => BAL.weight(T.def?.id, T.traits?.length ?? 0) * (T.opts?.midBoss || T.opts?.hunted || T.opts?.lair ? 2 : 1);
+
+export const foeXp = (sc, T) => BAL.xpOf(killStage(sc, T.def?.id)) * killWeight(T);
+
+export const zoneEdge = (S) => {
+  const z = ZN.zoneAtChunk(S);
+  return !!z && (z.c0 === S || z.c1 - 1 === S);
+};
+
+export const zoneFirst = (S) => ZN.isFirst(S);
+
+export const pocketChunk = (S) => ZN.isPocket(S);
+
+export const pocketLast = (S) => ZN.isPocket(S) && ZN.isLast(S);
+
+export const sameZone = (a, b) => ZN.zoneAtTile(a) === ZN.zoneAtTile(b);
+
+export const chunkSameZone = (a, b) => ZN.zoneAtChunk(a) === ZN.zoneAtChunk(b);
+
+// 귀환 표석은 B 귀환으로 바꿨다 (2026-11-28)
+export const waystoneOk = () => !1;
+
+export const chestRoll = (S, k, tier) => ZN.chestRoll(S, k, tier);
+
+export const zoneOfPlayer = (sc) => (sc?.world && sc.player ? ZN.zoneAtTile(sc.world.gtx(sc.player.x)) : null);
+
+// 구역 양 끝: 위아래 전체를 막는 절벽 벽 (2칸)
+export function zoneWalls(S, data) {
+  const z = ZN.zoneAtChunk(S);
+  if (!z || !data?.grid || z.y < 0) return;
+  const cols = [];
+  z.c0 === S && cols.push(0, 1);
+  z.c1 - 1 === S && cols.push(30, 31);
+  // 지상 구역은 땅 위 14줄까지만 절벽 (그 위는 보이지 않는 벽), 동굴은 위아래 전체
+  const from = z.y === 0 ? 70 - 14 : 0;
+  for (const x of cols) for (let row = from; row < R.WORLD_ROWS; row++) data.grid[row * 32 + x] = 1;
+}
+
+// 밟을 수 있는 평평한 칸 찾기 (없으면 그대로). 자연 지형은 칸 전체가 1px 안으로 평평한 칸(flat)을 먼저 찾는다
+const flatAt = (world, x) => {
+  const C = Math.floor(x / 32), d = world.gen.get(C);
+  return d.flat ? d.flat[x - C * 32] === 1 : !0;
+};
+
+function flatTile(world, t) {
+  for (const strict of [!0, !1])
+    for (const d of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8, 9, -9, 10, -10, 11, -11, 12, -12]) {
+      const x = t + d, g = world.groundRowAt(x);
+      if (!(g > 0 && world.groundRowAt(x - 1) === g && world.groundRowAt(x + 1) === g)) continue;
+      if (strict ? [-1, 0, 1].every((k) => flatAt(world, x + k)) : [-1, 0, 1].every((k) => world.code(x + k, g) !== 0)) return x;
+    }
+  return t;
+}
+
+// ▲ 문 = 하늘 루트의 가장 높은 섬(지하 구역은 동굴 맨 위층), ▼ 문 = 지하 본길의 가장 깊은 바닥
+// (예전 하늘 루트용 표시 — 이제 ▲ 문 길은 zonegen이 직접 만든다)
+export const peakChunk = () => !1;
+
+// 지상 구역 보정: 떠 있는 바위 덩어리가 아래 땅·발판과 3줄 안으로 붙어 있으면(사이에 설 수 없으면) 지운다
+// (지형 조각 그림끼리, 혹은 하늘 섬이 기둥 꼭대기를 덮어 길이 막히는 것을 막는다)
+export function groundRepair(S, r, vt, Ft) {
+  const z = ZN.zoneAtChunk(S);
+  if (!z || z.y !== 0) return;
+  const N = vt * Ft, seen = new Uint8Array(N);
+  const solid = (v) => v === 1 || v === 4 || v === 5;
+  const st = [];
+  for (let x = 0; x < vt; x++) {
+    const q = (Ft - 1) * vt + x;
+    solid(r[q]) && !seen[q] && ((seen[q] = 1), st.push(q));
+  }
+  while (st.length) {
+    const q = st.pop(), x = q % vt, y = (q / vt) | 0;
+    for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+      if (nx < 0 || nx >= vt || ny < 0 || ny >= Ft) continue;
+      const n = ny * vt + nx;
+      !seen[n] && solid(r[n]) && ((seen[n] = 1), st.push(n));
+    }
+  }
+  for (let q0 = 0; q0 < N; q0++) {
+    if (seen[q0] || r[q0] !== 1) continue;
+    const comp = [], inC = new Set([q0]);
+    st.push(q0);
+    seen[q0] = 2;
+    while (st.length) {
+      const q = st.pop(), x = q % vt, y = (q / vt) | 0;
+      comp.push(q);
+      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+        if (nx < 0 || nx >= vt || ny < 0 || ny >= Ft) continue;
+        const n = ny * vt + nx;
+        !seen[n] && r[n] === 1 && ((seen[n] = 2), inC.add(n), st.push(n));
+      }
+    }
+    let bad = !1;
+    for (const q of comp) {
+      const x = q % vt, y = (q / vt) | 0;
+      if (inC.has(q + vt)) continue;
+      for (let k = 1; k <= 3 && !bad; k++) {
+        const n = (y + k) * vt + x;
+        if (y + k >= Ft) break;
+        if (r[n] !== 0 && !inC.has(n)) bad = !0;
+      }
+      if (bad) break;
+    }
+    if (bad) for (const q of comp) r[q] = 0;
+  }
+}
+
+// 지상 구역의 ▲ 문 조각: 평평한 빈터 + 하늘로 오르는 섬 계단 (원래 지형·동굴 구멍과 겹치지 않게)
+export const groundPeakChunk = () => !1;
+
+export const ladderChunk = () => !1;
+
+// 하늘·동굴 구역은 조각 전체를 새로 채우고, 지상 구역의 ▲ 문 조각엔 꼭대기까지 징검다리를 놓는다
+export function zoneGen(S, r, l, s, o) {
+  const z = ZN.zoneAtChunk(S);
+  if (!z) return null;
+  const isZone = z.kind === "zone";
+  const biome = biomeOf(z);
+  const out = ZG.chunk(z, S, r, l, s, { ...o, Ft: R.WORLD_ROWS, up: isZone ? ZN.upChunk(z) : -1, down: isZone ? ZN.downChunk(z) : -1, biome, patterns: z.y === 0 ? z.reg?.patterns : null, runSeed: ZN.runSeed() });
+  out.keepHazards = z.y === 0;
+  return out;
+}
+
+// 하늘 구역(던전 포함)에는 지하 동굴이 없다
+export const skyZone = (S) => { const z = ZN.zoneAtChunk(S); return (z?.y ?? 0) < 0 && z.kind !== "dungeon"; };
+
+export const shaftChunk = (S) => {
+  const z = ZN.zoneAtChunk(S);
+  return !!z && z.kind === "zone" && S === z.c0 + 1;
+};
+
+// 출구 자리 {tile, row, py}: py는 실제 지면 높이(px) — 자연 지형은 칸 경계에 맞지 않을 수 있다
+const onGround = (world, t) => ({ tile: t, row: world.groundRowAt(t), py: world.groundYAt?.(t) ?? -1 });
+
+export function exitPos(world, z, at) {
+  if (at === "L") return onGround(world, z.c0 * 32 + 3);
+  if (at === "R") return onGround(world, z.c1 * 32 - 4);
+  // ▲▼ 문은 설계의 꼭대기·바닥 자리가 든 조각에 있다 (맵 맨 위·맨 아래로 옮겼다, 2026-11-28)
+  const P = world.scene && ZG.exitsOf(z, planOpts(world.scene, z).seed);
+  if (at === "U") {
+    const c = P?.peak ? z.c0 + Math.floor(P.peak.x / 512) : ZN.upChunk(z), pk = world.gen.get(c).peak;
+    return pk ? { tile: c * 32 + pk.x, row: pk.row, py: pk.py ?? pk.row * 16 } : onGround(world, flatTile(world, c * 32 + 16));
+  }
+  if (at === "D") {
+    // 하늘 구역의 ▼ 문은 맨 아래 지면 (동굴이 없다)
+    const c = P?.deep ? z.c0 + Math.floor(P.deep.x / 512) : ZN.downChunk(z), dp = z.y < 0 ? null : world.gen.get(c).deep;
+    return dp ? { tile: c * 32 + dp.x, row: dp.row, py: dp.py ?? dp.row * 16 } : onGround(world, flatTile(world, c * 32 + 16));
+  }
+  return onGround(world, flatTile(world, ZN.dungeonChunk(z) * 32 + 16));
+}
+
+function arrivePos(world, z, at) {
+  if (at === "L") return onGround(world, z.c0 * 32 + 5);
+  if (at === "R") return onGround(world, z.c1 * 32 - 6);
+  const p = exitPos(world, z, at);
+  const q = onGround(world, p.tile + 1);
+  // 문 옆 칸이 같은 바닥이면 그 높이, 아니면 문 높이
+  return { tile: p.tile + 1, row: p.row, py: q.row === p.row && q.py > 0 ? q.py : p.py };
+}
+
+export function travel(sc, to, back) {
+  if (to === ZN.HUB_ID) return void ((HUB_ARRIVE = back), sc.extract?.());
+  if (sc.zoneBusy || sc.dying) return;
+  const z = ZN.BY_ID[to];
+  if (!z) return;
+  if (ZN.isLocked(to)) return void sc.hud?.()?.toast(ZN.isSealed(to) ? "붉은 봉인에 막혔다" : "아직 갈 수 없는 지역", "#c8c8d0");
+  sc.zoneBusy = 1;
+  R.sound.play("portal");
+  ensurePlan(sc, z);
+  // 로딩 화면이 다 덮인 뒤 설계를 기다려 옮기고, 보이는 띠가 다 그려질 때까지 덮어 둔다 (그동안 게임은 멈춤)
+  const L = startLoad(sc, z, () => ((sc.zoneBusy = 0), arrive(sc, z)));
+  L.onOpaque.push(() =>
+    ensurePlan(sc, z).then(() => {
+      if (!sc.world || L.dead) return;
+      const at = back ?? "L";
+      const p = arrivePos(sc.world, z, at);
+      sc.travelTo(p.tile, at === "R" ? -1 : 1, p.row > 0 ? p.row : null, p.py > 0 ? p.py : null);
+      L.stage = "paint";
+      L.t0 = L.t;
+    }),
+  );
+}
+
+// 로딩 화면 띄우기 (sc.frLoad 동안 게임 진행을 멈추고 지형만 불러 그린다)
+function startLoad(sc, z, onDone, o = {}) {
+  sc.frLoad && sc.frLoad.destroy();
+  const L = showLoad(sc, z, { mkText: R.mkText, dangerOf: ZN.dangerOf, layerName: ZN.LAYER_NAME }, o);
+  L.onDone = onDone;
+  sc.frLoad = L;
+  return L;
+}
+
+// 로딩 중 입력 잠금 (2026-11-28): 로딩 화면이 떠 있는 동안 + 닫힌 뒤 0.3초까지 키보드·마우스를 모두 무시한다.
+// 풀 때 눌려 있던 키 상태를 비워서, 로딩 중에 누른 키가 끝나자마자 실행되지 않게 한다
+const LOAD_UNLOCK_DELAY = 0.3;
+
+function setInputLock(sc, on) {
+  for (const s of [sc, sc.hud?.()]) {
+    const I = s?.input;
+    if (!I) continue;
+    I.enabled = !on;
+    if (I.keyboard) (I.keyboard.enabled = !on), I.keyboard.resetKeys?.();
+  }
+  sc.frInputLocked = on;
+  sc.pauseReq = !1;
+}
+
+// 게임 장면 update 맨 앞에서 부른다. 로딩 중이면 true (나머지 진행을 건너뛴다)
+// 속성 이펙트 미리 굽기 (② 2-6): 구역을 불러오는 동안 장착한 무기 · 기술 · 마법의 속성 묶음(pfx.js)을 한 장에 둘씩 굽는다
+//   남은 것은 처음 쓸 때 굽는다. 속성 하나 = 터짐 3 · 발사체 3 · 장판 1
+function pfxWarm(sc, L) {
+  if (!L.pfxQ) {
+    const els = new Set(), fr = sc.fr;
+    const mixes = new Set();
+    // 섞인 속성(증기 등)은 전용 터짐 + 재료 속성 둘의 묶음, 순수 · 기본 속성은 그 묶음 (vfx.pfxEl과 같은 규칙)
+    const add = (el) => el && (PFX.MIX[el] && mixes.add(el), (IT.ELEMS[el]?.kind === "pure" ? [IT.ELEMS[el].base] : IT.ELEMS[el]?.parts ?? String(el).split(/[+_]/)).forEach((e) => PFX.PAL5[e] && els.add(e)));
+    add(fr?.equip?.weapon?.el ?? fr?.equip?.weapon?.element);
+    for (const it of Object.values(fr?.slotItems ?? {})) add(it?.el);
+    L.pfxQ = [];
+    for (const m of mixes) for (const sz of [1, 0, 2]) L.pfxQ.push([m, "mix", sz]);
+    for (const e of els) for (const [part, sz] of [["burst", 1], ["proj", 1], ["burst", 0], ["burst", 2], ["proj", 0], ["proj", 2], ["field", 1]]) L.pfxQ.push([e, part, sz]);
+  }
+  for (let i = 0; i < 2 && L.pfxQ.length; i++) {
+    const [e, part, sz] = L.pfxQ.shift();
+    try { part === "mix" ? PFX.ensureMix(sc, e, sz) : PFX.ensure(sc, e, part, sz); } catch (err) { console.warn("pfx warm", err); }
+  }
+}
+
+export function loadGate(sc, dt) {
+  const L = sc.frLoad;
+  if (!L) {
+    if (sc.frInputLocked && (sc.frUnlockT = (sc.frUnlockT ?? 0) - dt) <= 0) setInputLock(sc, !1);
+    return !1;
+  }
+  // HUD 장면은 로딩 도중에 뜨므로 매 프레임 같이 잠근다
+  const hud = sc.hud?.();
+  (!sc.frInputLocked || (hud?.input && hud.input.enabled)) && setInputLock(sc, !0);
+  sc.frUnlockT = LOAD_UNLOCK_DELAY;
+  L.update(dt);
+  if (L.dead) return void (sc.frLoad = null), !1;
+  if (L.closing) return !1;
+  const p = sc.player;
+  if (p?.body) ((p.body.vx = 0), (p.body.vy = 0), (p.iframes = Math.max(p.iframes ?? 0, 0.6)));
+  if (L.stage === "paint" && sc.world) {
+    sc.world.update(p.x);
+    prepaintStep(8);
+    pfxWarm(sc, L);
+    sc.updateCamera(1);
+    sc.updateParallax();
+    let pend = 0, bands = 0;
+    for (const ch of sc.world.loaded?.values() ?? []) for (const B of ch.bands?.values() ?? []) (bands++, B.rt && B.rt._frJob && pend++);
+    L.total = Math.max(L.total, bands);
+    L.painted = bands - pend;
+    const el = L.t - (L.t0 ?? 0);
+    // 보이는 띠가 다 그려지고 HUD가 떴으면 끝 (아무리 늦어도 8초)
+    if (((el > 0.25 && bands > 0 && pend === 0) || el > 8) && sc.hud?.()) {
+      const f = L.onDone;
+      L.close();
+      f && f();
+    }
+  }
+  return !0;
+}
+
+function arrive(sc, z) {
+  const d = sd();
+  d.seen = d.seen ?? {};
+  const first = !d.seen[z.id];
+  d.seen[z.id] = 1;
+  if (sc.fr && sc.run) {
+    sc.fr.visited ??= {};
+    sc.fr.visited[z.id] || ((sc.fr.visited[z.id] = 1), (sc.run.frZones = Object.keys(sc.fr.visited).length));
+  }
+  R.save.write();
+  sc.time.delayedCall(800, () => sc.world && prefetchNeighbors(sc, z));
+  const D = ZN.dangerOf(z);
+  // 지역 이름 배너는 띄우지 않는다 (2026-11-28 사용자 요청: 맵 이름 라벨 필요 없음 — 이름은 로딩 화면에서 본다)
+  void D, void first;
+}
+
+// 탐험 시작: 거점의 어느 출구로 나갔느냐에 따라 그 방향 이웃 칸, 들어오는 쪽(거점을 바라보는 쪽) 출구 자리에서
+//   ◀ 서문 → 서쪽 칸 오른쪽 끝 · ▶ 동문 → 동쪽 칸 왼쪽 끝 · ▲ 하늘 승강장 → 위 칸 아래 출구 · ▼ 갱도 승강기 → 아래 칸 위 출구
+const HUB_DIR = { L: [-1, 0, "R"], R: [1, 0, "L"], U: [0, -1, "D"], D: [0, 1, "U"] };
+
+let HUB_DEST = "R", HUB_ARRIVE = null;
+
+// 거점에 들어올 때 설 자리: 돌아온 방향의 문 앞 (서쪽 구역에서 오면 서문, 위에서 오면 하늘 승강장 …), 그 밖엔 광장
+export const hubArrivalX = (def) => { const k = HUB_ARRIVE; HUB_ARRIVE = null; return HUB4.ARRIVE_X[k] ?? def; };
+
+export const setHubDest = (d) => (HUB_DEST = HUB_DIR[d] ? d : "R");
+
+export function zoneBegin(sc) {
+  ZN.setRunSeed(sc.fr?.runSeed ?? (Math.random() * 4294967295) >>> 0);
+  let [dx, dy, side] = HUB_DIR[HUB_DEST] ?? HUB_DIR.R, c = ZN.cell(dx, dy);
+  if (!c || c === ZN.HUB_ID || ZN.isLocked(c.id)) ([dx, dy, side] = HUB_DIR.R), (c = ZN.cell(1, 0));
+  HUB_DEST = "R";
+  let zr = null;
+  try { zr = resumeRun(sc); } catch (e) { console.warn("resume", e); }
+  const z0 = sc.frDuel ? ZN.BY_ID.d_duel : zr ?? c, rs = zr ? sc.frResume : null;
+  sc.frDuel && (side = "L");
+  // 첫 화면부터 로딩 화면으로 덮는다 (설계를 기다리는 동안 빈 시작 자리가 보이거나 움직이지 않게)
+  const L = startLoad(sc, z0, () => arrive(sc, z0), { instant: 1 });
+  ensurePlan(sc, z0).then(() => {
+    if (sc.sys?.isActive?.() === !1 || !sc.world || L.dead) return;
+    const p0 = arrivePos(sc.world, z0, z0.kind === "dungeon" && !sc.frDuel ? "L" : side);
+    rs?.tx != null && rs.py > 0 ? sc.travelTo(z0.c0 * 32 + rs.tx, rs.face ?? 1, null, rs.py + 1) : sc.travelTo(p0.tile, 1, p0.row > 0 ? p0.row : null, p0.py > 0 ? p0.py : null);
+    L.stage = "paint";
+    L.t0 = L.t;
+  });
+  // 들어서자마자 한 번: 첫 로딩 중에 나가도 짐을 잃지 않게
+  zr || saveSnap(sc, z0);
+  R.save.write();
+}
+
+export const seenCount = () => Object.keys(sd().seen ?? {}).filter((k) => ZN.BY_ID[k]?.kind === "zone").length;
+
+// 출구 물체
+export function zoneObjs(evm, S, T, traits) {
+  const sc = evm.s, W = sc.world;
+  const z = ZN.zoneAtChunk(S.index);
+  if (!z) return;
+  for (const e of ZN.exitList(z)) {
+    const { tile, row, py } = exitPos(W, z, e.at);
+    if (Math.floor(tile / 32) !== S.index || row <= 0) continue;
+    evm.objs.push(exitObj(sc, S.index, T + (tile - S.index * 32) * 16 + 8, py > 0 ? py : row * 16, z, e));
+  }
+  GF2.onChunk(evm, S, T);
+  // 떠도는 정예 무리는 지웠다 (2026-11-28 사용자 요청)
+}
+
+const EXIT_LOOK = {
+  L: { arrow: "◀", tex: "fg_gate_side", gy: 36, th: 84 },
+  R: { arrow: "▶", tex: "fg_gate_side", gy: 36, th: 84 },
+  U: { arrow: "▲", tex: "fg_gate_up", gy: 36, th: 84 },
+  D: { arrow: "▼", tex: "fg_gate_down", gy: 20, th: 68 },
+  DG: { arrow: "▼", tex: "fg_gate_down", gy: 20, th: 68 },
+};
+
+const dgName = (z) => { const d = GU.dgAt(GU.state(sd()), z.id); return d ? `${d.sealed ? "봉쇄 " : ""}던전 ${GU.RANKS[d.rank]}급` : "닫힌 던전"; };
+
+function exitObj(sc, chunk, x, y, z, e) {
+  const ADD = R.Phaser.BlendModes.ADD;
+  const dst = e.to === ZN.HUB_ID ? null : ZN.BY_ID[e.to];
+  const D = dst ? ZN.dangerOf(dst) : { color: 0xffe08a, css: "#ffe08a", name: "거점" };
+  const L = EXIT_LOOK[e.at];
+  const inDg = z.kind === "dungeon", tex = e.at === "DG" ? GF2.dgateKey(sc) : inDg ? GF2.doutKey(sc) : L.tex;
+  const arch = sc.add.image(x, y + 1, tex).setOrigin(0.5, 1).setDepth(5);
+  const glow = sc.add.image(x, y - L.gy, "fg_gate_glow").setTint(e.at === "DG" ? 0xff7a30 : inDg ? 0xfff0c0 : D.color).setBlendMode(ADD).setDepth(5.5).setAlpha(0.7);
+  (e.at === "DG" || inDg) && glow.setTexture("vx_glow").setScale(2);
+  const what = !dst ? "거점으로 귀환 (안전)" : e.at === "DG" ? dgName(z) : z.kind === "dungeon" ? "던전 밖으로" : dst.name;
+  const prompt = `${L.arrow} ${what}${dst && z.kind !== "dungeon" ? ` · ${D.name}` : ""}`;
+  const shut = dst && ZN.isLocked(dst.id);
+  const tagTxt = (!dst ? "거점" : e.at === "DG" ? dgName(z) : e.at === "U" ? `▲ ${dst.short}` : e.at === "D" ? `▼ ${dst.short}` : dst.short) + (shut ? ` · ${ZN.lockTag(dst.id)}` : "");
+  shut && (glow.setTint(0x6a6a72), arch.setTint(0x8a8a90));
+  const tag = R.mkText(sc, x, y - L.th, tagTxt, "tiny", shut ? "#9a9aa0" : D.css, { stroke: "#140e18", strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(6);
+  e.at === "DG" && sc.fr && ((sc.fr.dgSeen ??= []).includes(z.id) || sc.fr.dgSeen.push(z.id));
+  const o = { chunk, x, y, sprites: [arch, glow, tag], alive: !0, prompt };
+  let t = Math.random() * 6, fxT = 0;
+  const up = e.at === "U" ? -1 : e.at === "D" || e.at === "DG" ? 1 : 0;
+  o.update = (dt) => {
+    t += dt;
+    glow.setAlpha((e.at === "DG" ? 0.15 : 0.55) + Math.sin(t * 2.4) * (e.at === "DG" ? 0.06 : 0.2)).setScale((e.at === "DG" || inDg ? 2 : 1) + Math.sin(t * 1.7) * 0.05);
+    if (e.at === "DG" && Math.random() < dt * 26) for (const dx of [-35, 35]) sc.fx.burst("rise", x + dx + rnd(-2, 2), y - 46, 1, 0xff9a40);
+    fxT -= dt;
+    if (fxT <= 0) {
+      fxT = 0.2;
+      up < 0 ? sc.fx.burst("rise", x + rnd(-10, 10), y - 6, 1, D.color) : sc.fx.burst("glow", x + rnd(-11, 11), y - rnd(6, L.gy * 2 - 6), 1, D.color);
+    }
+  };
+  o.interact = () => {
+    if (sc.boss && !sc.boss.dead) return void sc.hud?.()?.toast("보스가 길을 막고 있다", "#ff8a7a");
+    if (GF2.sealedIn(sc)) return void (sc.fx.text(sc.player.cx, sc.player.body.y - 44, "돌문이 닫혀 있다", "#ff9a8a"), R.sound.play("thud", 0.6));
+    const blk = e.at === "DG" ? GF2.gateBlock(z.id) : null;
+    if (blk) return void (sc.fx.text(sc.player.cx, sc.player.body.y - 44, blk, "#ff9a8a"), R.sound.play("error", 0.6));
+    travel(sc, e.to, e.back);
+  };
+  return o;
+}
+
+// HUD: 거리 대신 구역 이름
+export function zoneHudText(hud, run) {
+  const z = zoneOfPlayer(run);
+  if (!z) return !1;
+  const D = ZN.dangerOf(z);
+  hud.distText.text !== z.name && hud.distText.setText(z.name);
+  const b = `${ZN.LAYER_NAME(z.y)} · ${D.name} ${D.label}   ·   [M] 구역 지도`;
+  hud.bestText.text !== b && hud.bestText.setText(b);
+  return !0;
+}
+
+export function zoneProgress(hud) {
+  const run = hud.run, z = zoneOfPlayer(run);
+  if (!z) return !1;
+  // 위 가운데 진행 막대는 숨김 (2026-11-28). 값 계산은 그대로 둔다
+  for (const n of [hud.progBg, hud.progFill, hud.progSkull, hud.progText, hud.progBest]) n?.visible && n.setVisible(!1);
+  const t = run.world.gtx(run.player.x) - z.c0 * 32, len = (z.c1 - z.c0) * 32;
+  hud.progFill.width = (hud.progBg.width - 2) * Math.max(0, Math.min(1, t / len));
+  const dead = z.boss && run.bossDefeated.has(z.c1 - 2);
+  hud.progSkull.setAlpha(z.boss && !dead ? 1 : 0.2);
+  const ex = ZN.exitList(z).map((e) => EXIT_LOOK[e.at].arrow).join("");
+  const s = z.boss && !dead ? `구역 끝에 보스 · 출구 ${ex}` : `출구 ${ex}`;
+  hud.progText.text !== s && hud.progText.setText(s);
+  return !0;
+}
+
+export function toggleMap(hud) {
+  if (hud.frMap) {
+    for (const o of hud.frMap) o.destroy();
+    hud.frMap = null;
+    return;
+  }
+  const run = hud.run;
+  if (!run?.fr) return;
+  hud.frMap = WM.drawMap(hud, R, zoneOfPlayer(run), sd().seen ?? {}, mapExtra(run.fr.dgSeen ?? [], () => hud.frMap && toggleMap(hud)));
+  R.sound.play("open");
+}
+
+// 카메라가 지금 구역 밖(옆 구역)을 비추지 않게: 구역 왼쪽 끝 ~ 오른쪽 끝 - 화면 폭
+// 자연 지형 나무·폐허 그림: 처음 쓸 때 한 번 그려 텍스처로 둔다
+// 움직이는 장식 층에 넘길 지금 구역의 설계 (설계가 준비된 자연 지형 구역만)
+// 소리 공간: 뒷벽으로 둘러싸인 곳(굴·신전·던전) 1, 땅속 0.8, 트인 곳 0 → 효과음 울림·동굴 환경음
+export function audioSpace(sc) {
+  const z = zoneOfPlayer(sc);
+  if (!z || !planReady(sc, z)) return 0;
+  const P = ZG.planOf(z, planOpts(sc, z));
+  if (!P) return 0;
+  const px = sc.player.cx - sc.world.lx(z.c0 * 32), py = sc.player.cy;
+  if ((P.walls ?? []).some((w) => px >= w.x0 && px < w.x1 && py >= w.y0 && py < w.y1)) return 1;
+  const surf = P.h ? P.h[Math.max(0, Math.min(P.h.length - 1, Math.round(px / 4)))] : 1e9;
+  return py > surf + 24 ? 0.8 : 0;
+}
+
+// 장치(사다리·승강기·무너지는 판…)가 있는 구역 플랜
+export const devMove = DEV.devMove;
+
+// ④ 보스 방: 옛 투기장(엔진 조각 2개 + 문 칸)은 쓰지 않는다
+export const NEW_BOSS = 1;
+
+// ④ 보스 방: 지금 구역의 설계 (방이 있는 구역만)
+export function bossSrc(sc) {
+  const z = zoneOfPlayer(sc);
+  if (!z || z.kind !== "zone" || !planReady(sc, z)) return null;
+  const P = ZG.planOf(z, planOpts(sc, z));
+  return P?.boss ? { key: z.id + ":" + P.seed, P, z, ox: sc.world.lx(z.c0 * 32), gx0: z.c0 * 512 } : null;
+}
+
+export function devSrc(sc) {
+  const z = zoneOfPlayer(sc);
+  if (!z || !planReady(sc, z)) return null;
+  const P = ZG.planOf(z, planOpts(sc, z));
+  if (!P || !P.spec || !P.spec.some((r) => r.t >= 13 || r.t === 10)) return null;
+  return { key: z.id + ":" + P.seed, P, ox: sc.world.lx(z.c0 * 32), gx0: z.c0 * 512 };
+}
+
+export function natAnimSrc(sc) {
+  const z = zoneOfPlayer(sc);
+  if (!z || !planReady(sc, z)) return null;
+  const P = ZG.planOf(z, planOpts(sc, z));
+  if (!P || !P.props || !P.props.length) return null;
+  const key = z.id + ":" + P.seed, ox = sc.world.lx(z.c0 * 32);
+  if (sc._naWarm !== key) {
+    sc._naWarm = key;
+    const px = sc.player.cx - ox, py = sc.player.cy, seen = new Map();
+    for (const p of P.props) {
+      const k = [p.k, p.s, p.v, p.acc, p.sc ?? 1, p.g ?? 0, p.ext ? 1 : 0].join(":"), d = Math.abs(p.x - px) + Math.abs(p.y - py) * 0.5;
+      (!seen.has(k) || seen.get(k).d > d) && seen.set(k, { p, d });
+    }
+    warmProps(key, [...seen.values()].sort((a, b) => a.d - b.d).map((q) => q.p), z.reg?.pal);
+  }
+  return { key, P, ox };
+}
+
+export function natDecorTex(scene, key) {
+  if (scene.textures.exists(key)) return;
+  const D = paintDeco(key);
+  const cv = document.createElement("canvas");
+  cv.width = D.w;
+  cv.height = D.h;
+  const cx = cv.getContext("2d");
+  const im = cx.createImageData(D.w, D.h);
+  im.data.set(D.data);
+  cx.putImageData(im, 0, 0);
+  scene.textures.addCanvas(key, cv);
+}
+
+export function zoneCam(sc, camX) {
+  const z = zoneOfPlayer(sc);
+  if (!z) return camX;
+  const l = sc.world.lx(z.c0 * 32), r = sc.world.lx(z.c1 * 32) - R.GAME_W;
+  return r > l ? Math.min(r, Math.max(l, camX)) : camX;
+}
+
+// ── 구역 설계를 다른 스레드에서 (큰 구역은 몇 초 걸린다: 그동안 화면이 멈추지 않게) ──
+let NW = null, NW_N = 0;
+
+const NW_JOBS = new Map(), NW_PEND = new Map();
+
+function natWorker() {
+  if (NW !== null) return NW;
+  try {
+    NW = new Worker(new URL("../natworker.js", import.meta.url), { type: "module" });
+    NW.onmessage = (ev) => {
+      const j = NW_JOBS.get(ev.data.id);
+      NW_JOBS.delete(ev.data.id);
+      j && (ev.data.error ? j.reject(ev.data.error) : j.resolve(ev.data.data));
+    };
+    NW.onerror = () => {
+      NW = !1;
+      for (const j of NW_JOBS.values()) j.reject("worker");
+      NW_JOBS.clear();
+    };
+  } catch {
+    NW = !1;
+  }
+  return NW;
+}
+
+export const planOpts = (sc, z) => ({ seed: sc.world.gen.seed, Ft: R.WORLD_ROWS, up: z.kind === "zone" ? ZN.upChunk(z) : -1, down: z.kind === "zone" ? ZN.downChunk(z) : -1 });
+
+export const planReady = (sc, z) => !z || ZG.hasPlan(z, sc.world.gen.seed);
+
+// 설계가 준비되면 풀리는 약속 (이미 있으면 바로). 작업 스레드가 없으면 그냥 풀린다(필요할 때 그 자리에서 만든다)
+export function ensurePlan(sc, z) {
+  if (!z || planReady(sc, z)) return Promise.resolve();
+  const o = planOpts(sc, z), key = ZG.planKey(z, o.seed);
+  if (NW_PEND.has(key)) return NW_PEND.get(key);
+  const W = natWorker();
+  if (!W) return Promise.resolve();
+  const zz = { id: z.id, kind: z.kind, c0: z.c0, c1: z.c1, x: z.x, y: z.y, boss: z.boss };
+  const p = new Promise((res, rej) => {
+    const id = ++NW_N;
+    NW_JOBS.set(id, { resolve: res, reject: rej });
+    W.postMessage({ id, z: zz, o });
+  })
+    .then((data) => void ZG.adoptPlan(z, o.seed, data))
+    .catch((e) => console.warn("zone plan worker failed", e))
+    .finally(() => NW_PEND.delete(key));
+  NW_PEND.set(key, p);
+  return p;
+}
+
+// 이웃 구역을 미리 (갈 수 있는 출구 쪽)
+function prefetchNeighbors(sc, z) {
+  const zz = z.kind === "dungeon" ? ZN.zoneOfPocket(z) : z;
+  if (!zz) return;
+  // 지금 구역과 이웃 구역 몬스터 그림을 뒤에서 미리
+  // 이웃 구역 몬스터 그림 + 배경 그림(로딩 화면에 바로 보이게 · 2026-11-28)을 뒤에서 미리
+  const pre = (q) => (q?.reg?.id && !sc.textures.exists(`bg_${q.reg.id}_sky`) && HOOKS.bg?.(sc, q.reg), q?.reg?.layers && FOES.preloadRegion(sc, -1, Object.values(q.reg.layers).flatMap((b) => [...b.enemies.map((e) => e.id), ...b.elites])));
+  pre(zz);
+  for (const e of ZN.exitList(zz)) {
+    const t = ZN.BY_ID[e.to];
+    t && (ensurePlan(sc, t), pre(t));
+  }
+}

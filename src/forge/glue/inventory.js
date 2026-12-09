@@ -1,0 +1,873 @@
+// 끌어다 놓기 · 인벤토리 · 알비온식 가방
+import * as IT from "../items.js";
+import * as SND from "../sndgame.js";
+import * as UK from "../uikit.js";
+import * as PAPER from "../paper.js";
+import * as INV from "../invart.js";
+import * as ALB from "../albkit.js";
+import * as LT from "../loot.js";
+import * as GU from "../guild.js";
+import { R, elColor, sd } from "./base.js";
+import { albIcon, isStone, itemIcon, rarityColor, rarityDeco, stackIn, stackable } from "./icons.js";
+import { applyLoadout } from "./runstate.js";
+import { albChestWin, pullWaiting, rarCss, stoneCount } from "./loot.js";
+import { goldHave } from "./recall.js";
+import { SLOT_KEYS, SLOT_KO } from "./bag.js";
+import { backToBag, bagGold, bagGoldNow, bagReplace, bagSlots, closeBag, entItem, forgeResult, held, hubSync, sameEnt } from "./guild.js";
+import { FZW, albAltar } from "./fuse.js";
+import { SELL_N, albAppraiseWin, albSellWin, guildDeliver, sellValue } from "./sell.js";
+import { albStash, doFuse, drawStash, hideTip, moveTip, renderDetail, setHover, slotFits, slotKey, takeOut } from "./stash.js";
+import { FREE_KEYS, itemKey } from "./shops.js";
+import { progOf } from "./combat.js";
+import { zoneNameOf } from "./destiny.js";
+
+// ── 끌어다 놓기 ──
+function dragStart(h, ent, p) {
+  const B = h.frBag;
+  const it = ent.where === "forge" ? entItem(B.sc.fr, B.forge[ent.key]) : entItem(B.sc.fr, ent);
+  if (!it) return;
+  B.drag = { ent, it, x0: p.x, y0: p.y, ghost: null };
+}
+
+export function dragMove(h, p) {
+  const B = h.frBag;
+  if (!B) return;
+  moveTip(h, p);
+  const D = B.drag;
+  if (!D) return;
+  if (!D.ghost && Math.hypot(p.x - D.x0, p.y - D.y0) > 4) {
+    B.hover = null;
+    hideTip(h);
+    D.ghost = h.add.image(p.x, p.y, (B.alb ? albIcon(B.sc, D.it) : itemIcon(B.sc, D.it))).setDepth(99).setScale(B.alb ? 1 : 1.6).setAlpha(0.9);
+    R.sound.play("click");
+    renderBag(h);
+  }
+  if (D.ghost) {
+    D.ghost.setPosition(p.x, p.y);
+    const t = hitAt(B, p.x, p.y);
+    const k = t ? `${t.type}:${t.key}` : "";
+    if (k !== B.hl) {
+      B.hl = k;
+      const ok = t && canDrop(B, D.it, D.ent, t);
+      B.hlImg = B.hlImg ?? h.add.image(0, 0, "vx_glow").setBlendMode(R.Phaser.BlendModes.ADD).setDepth(98);
+      B.hlBox = B.hlBox ?? h.add.rectangle(0, 0, 10, 10).setStrokeStyle(2, 0x9aff9a).setDepth(98);
+      B.hlImg.setVisible(!1);
+      B.hlBox.setVisible(!1);
+      !1 && (B.hlImg.setPosition(t.x + t.w / 2, t.y + t.h / 2).setScale(Math.max(t.w, t.h) / 22), B.hlBox.setPosition(t.x + t.w / 2, t.y + t.h / 2).setSize(t.w + 2, t.h + 2));
+    }
+  }
+}
+
+function hitAt(B, x, y) {
+  for (const r of B.hits) if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r;
+  return null;
+}
+
+export function dragEnd(h, p) {
+  const B = h.frBag;
+  const D = B?.drag;
+  if (!D) return;
+  B.drag = null;
+  B.hl = "";
+  B.hlImg?.setVisible(!1);
+  B.hlBox?.setVisible(!1);
+  if (!D.ghost) {
+    B.pin = D.ent.where === "forge" ? B.forge[D.ent.key] : D.ent;
+    R.sound.play("click");
+    return void renderBag(h);
+  }
+  D.ghost.destroy();
+  B.hover = null;
+  dropOn(h, D.ent, hitAt(B, p.x, p.y));
+  h.frBag && renderBag(h);
+}
+
+function dropOn(h, src, tgt) {
+  const B = h.frBag;
+  const sc = B.sc, fr = sc.fr;
+  const fail = (m) => ((B.msg = m), R.sound.play("error"));
+  // 상자 창: 꺼내기만 (가방으로)
+  if (src.where === "chest") {
+    const C = B.opts.chest?.contents ?? [], it0 = C[src.key];
+    if (!it0 || tgt?.type === "chest") return;
+    if (!backToBag(fr, it0, tgt?.type === "bag" ? tgt.key : null)) return fail("가방이 가득 찼습니다");
+    C[src.key] = null;
+    return void R.sound.play("coin", 0.6);
+  }
+  if (tgt?.type === "chest") return;
+  // 감정대: 의뢰 쟁반에 그 전리품만
+  if (tgt?.type === "gdel") return void guildDeliver(h, src, tgt.key);
+  // 판매대 (2026-11-29): 가방 물건만 올린다. 판매대 칸을 밖으로 끌면 내려놓는다
+  if (src.where === "sellq") {
+    const q = fr.sellQ ?? [], e = q[src.key];
+    if (tgt?.type === "sellq") return void ((q[src.key] = q[tgt.key] ?? null), (q[tgt.key] = e), R.sound.play("click"));
+    if (!backToBag(fr, e?.item, tgt?.type === "bag" ? tgt.key : null)) return fail("가방이 가득 찼습니다");
+    q[src.key] = null;
+    return void R.sound.play("click");
+  }
+  if (tgt?.type === "sellq") {
+    if (!B.opts.sell) return;
+    if (src.where !== "bag") return fail("가방에 든 물건만 팔 수 있습니다");
+    const q = (fr.sellQ = fr.sellQ ?? []);
+    const it0 = entItem(fr, src);
+    if (!it0) return;
+    takeOut(fr, src);
+    if (q[tgt.key] && !backToBag(fr, q[tgt.key].item, src.key)) return void (backToBag(fr, it0, src.key), fail("가방이 가득 찼습니다"));
+    q[tgt.key] = held(it0);
+    return void R.sound.play("buy");
+  }
+  if (src.where === "forge") {
+    const e = B.forge[src.key];
+    if (tgt?.type === "forge") {
+      if (!canDrop(B, e?.item, src, tgt) || (B.forge[tgt.key] && !canDrop(B, B.forge[tgt.key].item, src, { type: "forge", key: src.key }))) return fail("그 칸에는 놓을 수 없습니다");
+      return void ((B.forge[src.key] = B.forge[tgt.key]), (B.forge[tgt.key] = e), R.sound.play("click"));
+    }
+    // 장비 칸으로 바로 끼우기
+    if (tgt?.type === "eq" && e?.item && slotFits(tgt.key, e.item) && IT.canEquip(e.item)) {
+      const old = fr.equip[tgt.key];
+      if (old && !backToBag(fr, old)) return fail("가방이 가득 찼습니다");
+      fr.equip[tgt.key] = e.item;
+      B.forge[src.key] = null;
+      return void ((B.pin = null), applyLoadout(sc), SND.ui("equip", "buy"));
+    }
+    if (!backToBag(fr, e?.item, tgt?.type === "bag" ? tgt.key : null)) return fail("가방이 가득 찼습니다");
+    B.forge[src.key] = null;
+    return void R.sound.play("click");
+  }
+  if (!tgt) return;
+  const it = entItem(fr, src);
+  if (!it) return;
+  if (tgt.type === "forge") {
+    if (!B.opts.fuse) return;
+    if (LT.isLoot(it)) return fail("전리품은 융합할 수 없습니다");
+    if ((tgt.key === 3) !== isStone(it)) return fail(isStone(it) ? "융합석은 아래 도가니에" : "도가니에는 융합석만");
+    if (tgt.key === 2 && !B.opts.legend) return fail("세 번째 칸은 휴식처 융합로에서만 씁니다");
+    // 가방(·장비·결과 자리)에서 꺼내 칸에 올린다. 칸에 있던 것은 가방으로
+    takeOut(fr, src);
+    const prev = B.forge[tgt.key];
+    if (prev && !backToBag(fr, prev.item, src.where === "bag" ? src.key : null)) return void (backToBag(fr, it, src.where === "bag" ? src.key : null), fail("가방이 가득 찼습니다"));
+    B.forge[tgt.key] = held(it);
+    B.msg = "";
+    src.where === "eq" && applyLoadout(sc);
+    return void R.sound.play("buy");
+  }
+  const changed = () => ((B.pin = null), applyLoadout(sc), SND.ui("equip", "buy"));
+  if (tgt.type === "stash") {
+    if (!fr.stash || src.where === "stash") return;
+    if (src.where === "eq" && (src.key === "weapon" || src.key === "armor") && FREE_KEYS.has(itemKey(it))) return fail("기본 장비는 창고에 넣지 않습니다");
+    takeOut(fr, src);
+    const sst = stackIn(fr.stash, it);
+    sst ? (sst.count += it.count ?? 1) : fr.stash.push(it);
+    B.msg = `창고에 넣음: ${it.name}`;
+    return changed();
+  }
+  if (tgt.type === "out") return;
+  if (src.where === "out") {
+    // 결과물을 꺼내도 다른 칸 자리는 그대로 → 융합로에 올려 둔 재료·융합석은 남긴다
+    const changed = () => ((B.pin = null), applyLoadout(sc), SND.ui("equip", "buy"));
+    if (tgt.type === "bag") {
+      const P = bagSlots(fr);
+      if (fr.bag.length >= fr.bagMax) return fail("가방이 가득 찼습니다");
+      takeOut(fr, src);
+      fr.bag.push(it);
+      P[tgt.key] || (P[tgt.key] = it);
+      return changed();
+    }
+    if (tgt.type === "eq") {
+      const k = tgt.key;
+      if (!slotFits(k, it)) return fail(`${SLOT_KO[k]} 칸에는 넣을 수 없는 아이템입니다`);
+      if (!IT.canEquip(it)) return fail(IT.needText(it));
+      const old = fr.equip[k];
+      if (old && fr.bag.length >= fr.bagMax) return fail("가방이 가득 찼습니다");
+      takeOut(fr, src);
+      fr.equip[k] = it;
+      old && fr.bag.push(old);
+      return changed();
+    }
+    return;
+  }
+  if (src.where === "stash" && tgt.type === "bag") {
+    const P = bagSlots(fr);
+    const bst = stackIn(fr.bag, it);
+    if (bst) return (takeOut(fr, src), (bst.count += it.count ?? 1), (B.msg = `가방에 넣음: ${it.name}`), changed());
+    if (fr.bag.length >= fr.bagMax) return fail("가방이 가득 찼습니다");
+    takeOut(fr, src);
+    fr.bag.push(it);
+    P[tgt.key] ? bagSlots(fr) : (P[tgt.key] = it);
+    B.msg = `가방에 넣음: ${it.name}`;
+    return changed();
+  }
+  if (tgt.type === "eq") {
+    const k = tgt.key;
+    if (src.where === "eq" && src.key === k) return;
+    if (!slotFits(k, it)) return fail(`${SLOT_KO[k]} 칸에는 넣을 수 없는 아이템입니다`);
+    if (!IT.canEquip(it)) return fail(IT.needText(it));
+    const old = fr.equip[k];
+    if (src.where === "eq") {
+      if (old && !slotFits(src.key, old)) return fail("서로 바꿀 수 없습니다");
+      fr.equip[src.key] = old ?? null;
+      fr.equip[k] = it;
+    } else {
+      fr.equip[k] = it;
+      bagReplace(fr, it, old);
+      bagSlots(fr)[src.key] = old ?? null;
+    }
+    B.msg = `장착: ${it.name}`;
+    return changed();
+  }
+  if (tgt.type === "bag") {
+    const i = tgt.key;
+    const P = bagSlots(fr);
+    const there = P[i] ?? null;
+    if (src.where === "bag") {
+      if (src.key === i) return;
+      ((P[src.key] = there), (P[i] = it));
+      return changed();
+    }
+    const k = src.key;
+    if (there) {
+      if (!slotFits(k, there)) return fail(k === "weapon" || k === "armor" ? `${SLOT_KO[k]}는 같은 종류로만 바꿀 수 있습니다` : "그 아이템은 이 칸에 장착할 수 없습니다");
+      fr.equip[k] = there;
+      bagReplace(fr, there, it);
+      P[i] = it;
+      B.msg = `장착: ${there.name}`;
+      return changed();
+    }
+    // 무기·갑옷 칸도 비울 수 있다 (맨주먹 · 맨몸, 2026-11-29)
+    if (fr.bag.length >= fr.bagMax) return fail("가방이 가득 찼습니다");
+    fr.equip[k] = null;
+    fr.bag.push(it);
+    P[i] = it;
+    B.msg = `해제: ${it.name}`;
+    return changed();
+  }
+  if (tgt.type === "sell") {
+    return; // 판매는 상점에서만 (2026-11-29)
+    if (src.where === "eq" && (src.key === "weapon" || src.key === "armor")) return fail("장착 중인 무기·방어구는 팔 수 없습니다");
+    takeOut(fr, src);
+    const g = sellPrice(sc, it);
+    bagGold(sc, g);
+    B.msg = `${it.name} 판매 +${g}G`;
+    B.forge = [null, null, null, null];
+    B.pin = null;
+    applyLoadout(sc);
+    R.sound.play("coin");
+  }
+}
+
+// 물건 값은 한 가지 (2026-12-01): 설명창 · 상자 · 창고 · 판매소가 모두 sellValue를 쓴다 (예전엔 설명창만 거리로 따로 셈했다)
+const sellPrice = (sc, it) => sellValue(it);
+
+export const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
+
+// 우클릭: 바로 장착·해제 / Shift+클릭: 융합대
+function quickAction(h, e, toForge) {
+  const B = h.frBag;
+  const fr = B.sc.fr;
+  if (e.where === "forge") return void (dropOn(h, e, null), renderBag(h));
+  if (e.where === "chest") return void (dropOn(h, e, null), renderBag(h));
+  // 골드 주머니: 우클릭하면 묶음째 열어 골드가 바로 들어온다
+  {
+    const it0 = entItem(fr, e);
+    if (LT.isPouch(it0) && (e.where === "bag" || e.where === "stash")) {
+      const g = LT.lootValue(it0), sc0 = B.sc;
+      takeOut(fr, e);
+      sc0.run ? (sc0.run.gold += g) : ((R.save.data.gold = (R.save.data.gold ?? 0) + g), R.save.write());
+      R.sound.play("coinBig");
+      const p0 = sc0.player;
+      p0 && sc0.fx?.text?.(p0.cx, p0.body.y - 34, `+${g}G`, "#ffe08a");
+      B.opts.hub && hubSync(sc0);
+      return void renderBag(h);
+    }
+  }
+  if (B.opts.appraise && e.where === "bag") {
+    const it0 = entItem(fr, e), q = LT.isLoot(it0) && GU.state(sd()).mine.find((z) => GU.kindOf(z) === "deliver" && z.lid === it0.lid && z.have < z.n);
+    if (q) return void (dropOn(h, e, { type: "gdel", key: q.id }), renderBag(h));
+  }
+  if (B.opts.sell && (e.where === "bag" || e.where === "sellq")) {
+    if (!entItem(fr, e)) return;
+    const q = (fr.sellQ = fr.sellQ ?? []);
+    if (e.where === "sellq") dropOn(h, e, null);
+    else {
+      let j = q.findIndex((x) => !x);
+      j < 0 && (j = q.length);
+      if (j >= SELL_N) return void ((B.msg = "판매대가 가득 찼습니다"), R.sound.play("error"), renderBag(h));
+      dropOn(h, e, { type: "sellq", key: j });
+    }
+    return void renderBag(h);
+  }
+  if (e.where === "out") {
+    const i = bagSlots(fr).indexOf(null);
+    i < 0 ? ((B.msg = "가방이 가득 찼습니다"), R.sound.play("error")) : dropOn(h, e, { type: "bag", key: i });
+    return void renderBag(h);
+  }
+  const it = entItem(fr, e);
+  if (!it) return;
+  if (isStone(it) && B.opts.fuse) {
+    dropOn(h, e, { type: "forge", key: 3 });
+    return void renderBag(h);
+  }
+  if (isStone(it) && !fr.stash) return void R.sound.play("error");
+  if ((toForge || it.kind === "rune") && !isStone(it)) {
+    if (!B.opts.fuse) return void R.sound.play("error");
+    {
+      const j = B.forge.slice(0, B.opts.legend ? 3 : 2).indexOf(null);
+      if (j < 0) return void ((B.msg = "융합대가 가득 찼습니다"), R.sound.play("error"), renderBag(h));
+      dropOn(h, e, { type: "forge", key: j });
+    }
+    return void renderBag(h);
+  }
+  if (fr.stash && (e.where === "stash" || e.where === "bag")) {
+    if (e.where === "stash") {
+      const i = bagSlots(fr).indexOf(null);
+      if (i < 0) return void ((B.msg = "가방이 가득 찼습니다"), R.sound.play("error"), renderBag(h));
+      dropOn(h, e, { type: "bag", key: i });
+    } else dropOn(h, e, { type: "stash", key: 0 });
+    return void renderBag(h);
+  }
+  if (e.where === "eq") {
+    const i = bagSlots(fr).indexOf(null);
+    if (i < 0) return void ((B.msg = "가방이 가득 찼습니다"), R.sound.play("error"), renderBag(h));
+    dropOn(h, e, { type: "bag", key: i });
+  } else {
+    let k = it.kind === "weapon" ? "weapon" : it.kind === "armor" ? "armor" : null;
+    if (!k) {
+      const order = it.kind === "magic" ? ["magic", "s2", "s1"] : ["s1", "s2", "magic"];
+      k = order.find((x) => !fr.equip[x]) ?? order[0];
+    }
+    dropOn(h, e, { type: "eq", key: k });
+  }
+  renderBag(h);
+}
+
+export function canDrop(B, it, srcEnt, tgt) {
+  if (!it) return !1;
+  if (tgt.type === "out" || tgt.type === "chest") return !1;
+  if (srcEnt.where === "chest") return tgt.type === "bag";
+  if (tgt.type === "gdel") return srcEnt.where === "bag" && LT.isLoot(it) && GU.state(sd()).mine.some((q) => q.id === tgt.key && q.lid === it.lid && q.have < q.n);
+  if (tgt.type === "sellq") return !!B.opts.sell && srcEnt.where === "bag";
+  if (srcEnt.where === "sellq") return tgt.type === "bag" || tgt.type === "sellq";
+  if (srcEnt.where === "out") return tgt.type === "bag" ? B.sc.fr.bag.length < B.sc.fr.bagMax : tgt.type === "eq" ? slotFits(tgt.key, it) : tgt.type === "forge" && !!B.opts.fuse && (tgt.key === 3) === isStone(it) && (tgt.key !== 2 || B.opts.legend);
+  if (tgt.type === "stash") return !!B.sc.fr.stash && srcEnt.where !== "stash";
+  if (srcEnt.where === "stash") return tgt.type === "bag" ? B.sc.fr.bag.length < B.sc.fr.bagMax : (tgt.type === "eq" && slotFits(tgt.key, it));
+  if (tgt.type === "eq") return slotFits(tgt.key, it);
+  if (tgt.type === "sell") return !1;
+  if (tgt.type === "forge") return !!B.opts.fuse && !LT.isLoot(it) && (tgt.key === 3) === isStone(it) && (tgt.key !== 2 || B.opts.legend);
+  if (tgt.type === "bag" && srcEnt.where === "eq") {
+    const there = bagSlots(B.sc.fr)[tgt.key];
+    return there ? slotFits(srcEnt.key, there) : !0; // 무기·갑옷도 뺄 수 있다
+  }
+  return !0;
+}
+
+// ── 인벤토리: 옷장(장비) · 가죽 배낭(가방) · 돌 제단(융합) ──
+export const INK = "#2a1709", INK2 = "#5c3d22", INK_R = "#8a1a0e";
+
+export const parRar = () => "#3a2a1a";
+
+ // 희귀도 색은 쓰지 않는다 (2026-11-29)
+export const LIGHT = "#f4e4c4", LIGHT2 = "#c8b08a";
+
+export function renderBag(h) {
+  const B = h.frBag;
+  for (const o of [...B.objs, ...(B.det ?? [])]) (h.tweens.killTweensOf(o), o.destroy());
+  B.objs = [];
+  B.det = [];
+  B.slots = [];
+  B.hits = [];
+  const sc = B.sc, fr = sc.fr;
+  pullWaiting(sc);
+  const { mkText, mkButton } = R;
+  const ADD = R.Phaser.BlendModes.ADD;
+  const add = (o) => (B.objs.push(o), o);
+  const txt = (x, y, t, st, col, o = {}) => add(mkText(h, x, y, t, st, col, o).setDepth(95));
+  const lt = (x, y, t, st = "small", col = LIGHT) => txt(x, y, t, st, col, { stroke: "#140a04", strokeThickness: 3 });
+  INV.makeInvArt(h);
+  h.input.mouse?.disableContextMenu();
+  const W = R.GAME_W, Hh = R.GAME_H;
+  // 화면 전체를 덮지 않는다: 왼쪽 장비 · 오른쪽 가방, 가운데는 게임 (알비온식, 2026-11-28)
+  const res = forgeResult(B);
+  const inForge = (e) => B.forge.some((f) => sameEnt(f, e));
+  const D = B.drag?.ghost ? B.drag : null;
+  // 칸 (style: socket / pocket / stone)
+  const slotBox = (x, y, e, tgt, style, big) => {
+    const it = e.where === "forge" ? entItem(fr, B.forge[e.key]) : entItem(fr, e);
+    const over = B.hl === `${tgt.type}:${tgt.key}`;
+    const ok = D ? canDrop(B, D.it, D.ent, tgt) : !1;
+    const hov = B.hover?.e && sameEnt(B.hover.e, e);
+    const hi = hov && !D; // 끌어다 놓을 때 칸은 빛나지 않는다 (2026-11-29)
+    const bg = add(h.add.image(x, y, slotKey(style, big, hi, it)).setDepth(93).setInteractive({ useHandCursor: !!it }));
+    B.slots.push({ bg, e, style, big, it, lock: !1 });
+    const sw = bg.width, shh = bg.height;
+    B.hits.push({ x: x - sw / 2, y: y - shh / 2, w: sw, h: shh, ...tgt });
+    bg.on("pointerdown", (p) => {
+      if (!it) return;
+      if (p.rightButtonDown()) return void quickAction(h, e, !1);
+      if (p.event?.shiftKey) return void quickAction(h, e, !0);
+      dragStart(h, e, p);
+    });
+    bg.on("pointerover", () => it && !B.drag && !(B.hover?.e && sameEnt(B.hover.e, e)) && setHover(h, { e, it }));
+    bg.on("pointerout", () => B.hover?.e && sameEnt(B.hover.e, e) && setHover(h, null));
+    if (it && style.startsWith("alb")) {
+      const sold = e.where === "bag" && (fr.sellQ ?? []).some((q) => sameEnt(q, e));
+      const dim = (D && sameEnt(D.ent, e)) || (e.where !== "forge" && inForge(e)) || sold;
+      add(h.add.image(x, y, albIcon(sc, it)).setDepth(94).setAlpha(dim ? 0.3 : 1));
+      sold && add(mkText(h, x, y, "판매", "tiny", "#ffe08a", ALB.darkStyle).setOrigin(0.5).setDepth(95));
+      for (const o of albBadges(h, x, y, it, e)) add(o.setAlpha(dim ? 0.35 : 1));
+      e.where !== "forge" && inForge(e) && add(mkText(h, x, y, "융합", "tiny", "#ffc070", ALB.darkStyle).setOrigin(0.5).setDepth(95));
+    } else if (it) {
+      const dim = (D && sameEnt(D.ent, e)) || (e.where !== "forge" && inForge(e));
+      it.tier >= 1 && add(h.add.image(x, y, "vx_glow").setTint(rarityColor(it)).setBlendMode(ADD).setDepth(93).setScale(0.55 + it.tier * 0.1).setAlpha(0.5));
+      add(h.add.image(x, y, itemIcon(sc, it)).setDepth(94).setScale(style === "socket" ? (big ? 1.3 : 1.05) : style === "stone" ? 1.15 : 1.25).setAlpha(dim ? 0.3 : 1));
+      for (const o of rarityDeco(h, it, x, y, Math.round(Math.min(sw, shh) - 6), 94.5)) add(o.setAlpha(dim ? 0.3 : o.alpha));
+      it.tier > 0 && lt(x - sw / 2 + 3, y + shh / 2 - 13, ["", "Ⅰ", "Ⅱ", "★"][it.tier], "tiny", rarCss(it));
+      e.where !== "forge" && inForge(e) && lt(x - 10, y - 5, "융합", "tiny", "#ffb060");
+    }
+    return it;
+  };
+  // 알비온식 가방 (2026-11-28 2차 시안): 창고 화면은 승인 전까지 예전 그림
+  return void albBag(h, B, add, slotBox, res, D);
+  B.alb = 0;
+  const close = mkButton(h, W - 30, 6, 24, 18, "✕", () => closeBag(h), { small: !0, depth: 97 });
+  B.objs.push(...close.container);
+  if (B.opts.stash) drawStash(h, B, add, lt, slotBox);
+  else {
+  // ── 왼쪽: 옷장과 캐릭터 ──
+  const AX = 8, AY = 8, AW = 200, AH = Hh - 16;
+  add(h.add.image(AX, AY, PAPER.woodKey(h, AW, AH, { base: 0x5a3820, dark: 0x24140a, hi: 0x8a5a32, vertical: 1, plank: 22 })).setOrigin(0).setDepth(91));
+  add(h.add.rectangle(AX + 10, AY + 26, AW - 20, AH - 36, 0x120a06, 0.75).setOrigin(0).setDepth(91));
+  add(h.add.rectangle(AX, AY, AW, AH).setStrokeStyle(2, 0x1a0e06).setOrigin(0).setDepth(92));
+  add(UK.frame(h, AX, AY, AW, AH, { fill: !1, depth: 92.5 }));
+  lt(AX + 12, AY + 6, "장 비", "small");
+  // 능력치 종이 켜고 끄기
+  const sb = mkButton(h, AX + AW - 58, AY + 5, 50, 16, B.showStats ? "능력치 ▲" : "능력치", () => ((B.showStats = !B.showStats), R.sound.play("click"), renderBag(h)), { small: !0, depth: 97, style: B.showStats ? "green" : void 0 });
+  B.objs.push(...sb.container);
+  const cx = AX + AW / 2, footY = AY + 236;
+  add(h.add.image(cx, footY - 60, "vx_glow").setTint(0xffc070).setBlendMode(ADD).setScale(3.2).setAlpha(0.3).setDepth(91));
+  add(h.add.image(cx, footY + 4, PAPER.woodKey(h, 96, 10, { base: 0x9a6a3a, dark: 0x4a2c16, hi: 0xd09a5a, plank: 10 })).setDepth(92));
+  const p = sc.player;
+  const body = add(h.add.sprite(cx, footY, `player_${p.stats.armorId}`, 0).setOrigin(0.5, 1).setScale(3.6).setDepth(93));
+  // 손에 든 무기
+  const wpn = fr.equip.weapon;
+  void wpn;
+  void body;
+  // 소켓과 연결선
+  const SOCK = [["weapon", "무기", cx - 66, AY + 92, cx + 20, footY - 46], ["armor", "방어구", cx + 66, AY + 92, cx + 4, footY - 66]];
+  for (const [k, ko, x, y, tx, ty] of SOCK) {
+    add(h.add.line(0, 0, x, y, tx, ty, 0xc89a50, 0.5).setOrigin(0).setDepth(92));
+    add(h.add.circle(tx, ty, 2, 0xffd070).setDepth(94));
+    slotBox(x, y, { where: "eq", key: k }, { type: "eq", key: k }, "socket", !0);
+    lt(x, y - 34, ko, "tiny", LIGHT2).setOrigin(0.5, 0);
+  }
+  lt(cx, footY + 14, "기술 · 마법", "tiny", LIGHT2).setOrigin(0.5, 0);
+  [["s1", "Q"], ["s2", "E"], ["magic", "R"]].forEach(([k, ko], i) => {
+    const x = cx - 56 + i * 56, y = footY + 50;
+    slotBox(x, y, { where: "eq", key: k }, { type: "eq", key: k }, "socket");
+    lt(x, y + 18, ko, "small", "#ffe08a").setOrigin(0.5, 0);
+  });
+  }
+  // ── 가운데: 비워 둔다 (게임 화면이 보인다 · 알비온식 좌우 분할, 2026-11-28) ──
+  // ── 오른쪽: 가방 (5열 · 스크롤) ──
+  const RX = W - 208, RY = 8, RW = 200, RH = Hh - 16;
+  add(h.add.image(RX, RY, PAPER.woodKey(h, RW, RH, { base: 0x5a3820, dark: 0x24140a, hi: 0x8a5a32, vertical: 1, plank: 22 })).setOrigin(0).setDepth(91));
+  add(h.add.rectangle(RX, RY, RW, RH).setStrokeStyle(2, 0x1a0e06).setOrigin(0).setDepth(92));
+  add(UK.frame(h, RX, RY, RW, RH, { fill: !1, depth: 92.5 }));
+  lt(RX + 12, RY + 6, `가 방  ${fr.bag.length}/${fr.bagMax}`, "small").setDepth(96);
+  const COLS = 5, VR = 5, CW = 37, CH = 37, GX = RX + 23, GY = RY + 44;
+  const rows = Math.ceil(fr.bagMax / COLS);
+  B.scroll = Math.max(0, Math.min(rows - VR, B.scroll ?? 0));
+  add(h.add.rectangle(RX + 6, GY - 22, RW - 12, VR * CH + 6, 0x120a06, 0.7).setOrigin(0).setDepth(91));
+  for (let r = 0; r < VR; r++)
+    for (let c = 0; c < COLS; c++) {
+      const i = (B.scroll + r) * COLS + c;
+      if (i >= fr.bagMax) continue;
+      slotBox(GX + c * CW, GY + r * CH, { where: "bag", key: i }, { type: "bag", key: i }, "pocket");
+    }
+  // 스크롤 막대 (휠로도 움직인다)
+  if (rows > VR) {
+    const bx = RX + RW - 7, by = GY - 18, bh = VR * CH - 2;
+    add(h.add.rectangle(bx, by, 3, bh, 0x2a1a0e, 1).setOrigin(0).setDepth(93));
+    add(h.add.rectangle(bx, by + (bh * B.scroll) / rows, 3, Math.max(10, (bh * VR) / rows), 0xd0a060, 1).setOrigin(0).setDepth(94));
+  }
+  B.gridBox = { x: RX + 4, y: GY - 22, w: RW - 8, h: VR * CH + 6, rows, VR };
+  // 설명 종이: 가운데 위에 (아이템에 마우스를 올렸거나 · 남은 능력치 포인트가 있거나 · 능력치 단추를 눌렀을 때만)
+  // (화면 아래쪽 가운데로 · 2026-11-28 요청)
+  B.detArgs = [W / 2 - 110, Hh - 8 - 170, 220, 170];
+  renderDetail(h, ...B.detArgs);
+  // ── 오른쪽 아래: 융합 제단 (작게) ──
+  const FX = RX + 6, FY = GY + VR * CH - 12, FW = RW - 12, FH = 88;
+  add(h.add.image(FX, FY, PAPER.stoneKey(h, FW, FH)).setOrigin(0).setDepth(91).setTint(0x9a90a8));
+  add(h.add.rectangle(FX, FY, FW, FH, 0x0a0614, 0.45).setOrigin(0).setDepth(91));
+  add(h.add.rectangle(FX, FY, FW, FH).setStrokeStyle(2, 0x1a1420).setOrigin(0).setDepth(92));
+  // 거점에서는 융합을 할 수 없다 (융합석은 탐험 중에만) → 제단 대신 안내 (2026-11-28 · 점진적 공개)
+  if (!B.opts.fuse) {
+    lt(FX + FW / 2, FY + FH / 2 - 12, "융합로", "small").setOrigin(0.5, 0);
+  } else {
+  lt(FX + 8, FY + 4, B.opts.legend ? "융합로 · 전설" : "융합 제단", "tiny");
+  const ok = res && !res.err;
+  const nS = B.opts.legend ? 3 : 2;
+  const aty = FY + 32;
+  const sx = nS === 3 ? [FX + 26, FX + 66, FX + 106] : [FX + 30, FX + 76];
+  // 재료 칸 → 화살표 → 결과
+  const ring = add(h.add.image((sx[0] + sx[nS - 1]) / 2, aty + 2, "inv_ring").setDepth(92).setScale(0.8).setAlpha(ok ? 0.95 : 0.35).setBlendMode(ADD));
+  h.tweens.add({ targets: ring, alpha: ok ? 0.6 : 0.2, duration: 800, yoyo: !0, repeat: -1 });
+  for (let j = 0; j < nS; j++) slotBox(sx[j], aty, { where: "forge", key: j }, { type: "forge", key: j }, "stone");
+  const rx = FX + FW - 28;
+  lt(rx - 26, aty - 7, "▶", "small", ok ? "#ffd070" : "#8a7a6a").setOrigin(0.5, 0);
+  if (ok) {
+    const g = add(h.add.image(rx, aty, "vx_glow").setTint(res.item.el ? elColor(res.item.el) : 0xffa040).setBlendMode(ADD).setDepth(93).setScale(1.2));
+    h.tweens.add({ targets: g, alpha: 0.4, scale: 1.5, duration: 700, yoyo: !0, repeat: -1 });
+  }
+  const rb = add(h.add.image(rx, aty, ok ? "inv_stone_hi" : "inv_stone").setDepth(93).setInteractive().setAlpha(ok ? 1 : 0.5));
+  rb.on("pointerover", () => ok && !B.hover?.res && setHover(h, { res: 1, it: res.item }));
+  rb.on("pointerout", () => B.hover?.res && setHover(h, null));
+  ok && add(h.add.image(rx, aty, itemIcon(sc, res.item)).setDepth(94).setScale(1.15));
+  const cost = B.opts.free ? 0 : 1;
+  const fmsg = !res ? (B.forge.some(Boolean) ? "재료를 하나 더" : "재료 둘을 올리세요") : res.err ? res.err : res.item.name;
+  lt(FX + FW / 2, aty + 19, fmsg, "tiny", res?.err ? "#ff8a7a" : ok ? rarCss(res.item) : LIGHT2, { wordWrap: { width: FW - 8, useAdvancedWrap: !0 } }).setOrigin(0.5, 0);
+  B.altar = { x: rx, y: aty };
+  if (ok) {
+    const b = mkButton(h, FX + FW / 2 - 50, FY + FH - 20, 100, 17, cost ? `망치질 · 융합석 ${cost}` : "망치질!", () => {
+      B.sel = B.forge.filter(Boolean).map((e) => ({ ...e, item: entItem(fr, e) }));
+      B.forge = [null, null, null, null];
+      B.hover = null;
+      doFuse(h, res.item, cost);
+    }, { small: !0, depth: 97, style: "green" });
+    b.setEnabled(!1); // 예전 그림 (쓰지 않음)
+    B.objs.push(...b.container);
+  }
+  }
+  // 판매 궤짝 + 자원 (맨 아래 줄)
+  const cy0 = FY + FH + 4, sOver = B.hl === "sell:0", sOk = D ? canDrop(B, D.it, D.ent, { type: "sell" }) : !1;
+  add(h.add.image(FX + 72, cy0 + 22, "icon_gold").setDepth(95).setScale(0.8));
+  lt(FX + 80, cy0 + 15, `${bagGoldNow(sc)}`, "tiny", "#ffd84a");
+  fr.hub || (add(h.add.image(FX + 126, cy0 + 22, "fr_stone").setDepth(95).setScale(0.8)), lt(FX + 134, cy0 + 15, `융합석 ${stoneCount(fr)}`, "tiny", "#a8e0ff"));
+  B.msg && lt(W / 2, Hh - 26, B.msg, "small", "#ffb090").setOrigin(0.5, 0);
+}
+
+// ══ 알비온식 어두운 대화창: 일시정지 · 설정 (2026-11-28) ══
+const APRI = "#e2bf98", APRI2 = "#a89a8a";
+
+function darkHead(h, add, o, d) {
+  ALB.makeArt(h);
+  add(h.add.image(o.x, o.y, ALB.darkPanelKey(h, o.w, o.h)).setOrigin(0).setDepth(d));
+  add(R.mkText(h, o.x + 14, o.y + 10, o.title, "body", APRI, ALB.darkStyle).setDepth(d + 1));
+  o.sub && add(R.mkText(h, o.x + o.w - (o.subR ?? 14), o.y + 13, o.sub, "tiny", APRI2, ALB.darkStyle).setOrigin(1, 0).setDepth(d + 1));
+  add(h.add.rectangle(o.x + 10, o.y + 28, o.w - 20, 1, 0x060607).setOrigin(0).setDepth(d + 1));
+  add(h.add.rectangle(o.x + 10, o.y + 29, o.w - 20, 1, 0x4a4440).setOrigin(0).setDepth(d + 1));
+}
+
+// 알약 단추 (선택되면 밝아지고 양옆 금색 화살표)
+function darkPill(h, add, x, y, w, label, fn, o = {}) {
+  const hh = o.h ?? 17, st = o.style ?? "navy", d = o.depth ?? 92;
+  const bg = add(h.add.image(x, y, ALB.pillKey(h, w, hh, st)).setOrigin(0).setDepth(d).setInteractive({ useHandCursor: !0 }));
+  const t = add(R.mkText(h, x + w / 2, y + Math.floor(hh / 2) - (o.font === "small" ? 6 : 4), label, o.font ?? "tiny", st === "red" ? "#ffe27a" : ALB.C.gold, ALB.darkStyle).setOrigin(0.5, 0).setDepth(d + 0.5));
+  const al = add(R.mkText(h, x - 9, y + Math.floor(hh / 2) - 4, "▶", "tiny", "#f0c860", ALB.darkStyle).setDepth(d + 0.5).setVisible(!1));
+  const ar = add(R.mkText(h, x + w + 3, y + Math.floor(hh / 2) - 4, "◀", "tiny", "#f0c860", ALB.darkStyle).setDepth(d + 0.5).setVisible(!1));
+  let sel = !1, hov = !1;
+  const upd = () => bg.setTexture(ALB.pillKey(h, w, hh, st, sel || hov ? 1 : 0));
+  bg.on("pointerover", () => ((hov = !0), upd()));
+  bg.on("pointerout", () => ((hov = !1), upd()));
+  bg.on("pointerdown", () => fn());
+  return { enabled: !0, setSelected: (v) => ((sel = v), al.setVisible(v), ar.setVisible(v), upd()), select: (v) => ((sel = v), al.setVisible(v), ar.setVisible(v), upd()), set: (s) => t.setText(s) };
+}
+
+// 설정 한 줄: 왼쪽 이름(살구색) · 오른쪽 값 알약. "이름: 값" 글을 나눈다
+function darkRow(h, add, x, y, w, text, fn, d = 92) {
+  const split = (s) => {
+    const i = s.lastIndexOf(": ");
+    return i < 0 ? [s, ""] : [s.slice(0, i), s.slice(i + 2)];
+  };
+  const [a, b] = split(text);
+  const objs = [], add0 = add;
+  add = (o) => (objs.push(o), (o._y0 = o.y), add0(o));
+  const band = add(h.add.rectangle(x - 4, y - 2, w + 8, 16, 0xffffff, 0.001).setOrigin(0).setDepth(d - 0.2).setInteractive({ useHandCursor: !0 }));
+  const hl = add(h.add.rectangle(x - 4, y - 2, w + 8, 16, 0xf0c860, 0.08).setOrigin(0).setDepth(d - 0.1).setStrokeStyle(1, 0x8a7040, 0.6).setVisible(!1));
+  const lt = add(R.mkText(h, x, y + 1, a, "tiny", APRI, ALB.darkStyle).setDepth(d + 0.5));
+  const on = (v) => v === "켜짐" || /%$/.test(v) && v !== "0%";
+  const pw = 52, px = x + w - pw;
+  const pill = add(h.add.image(px, y - 1, ALB.pillKey(h, pw, 13, on(b) ? "navy" : "off")).setOrigin(0).setDepth(d));
+  const vt = add(R.mkText(h, px + pw / 2, y + 1, b, "tiny", on(b) ? ALB.C.gold : "#9a9a9e", ALB.darkStyle).setOrigin(0.5, 0).setDepth(d + 0.5));
+  band.on("pointerdown", () => fn());
+  band.on("pointerover", () => hl.setVisible(!0));
+  band.on("pointerout", () => sel || hl.setVisible(!1));
+  let sel = !1;
+  return {
+    enabled: !0,
+    objs,
+    hl,
+    isSel: () => sel,
+    setSelected: (v) => ((sel = v), hl.setVisible(v)),
+    select: (v) => ((sel = v), hl.setVisible(v)),
+    set: (s) => {
+      const [a2, b2] = split(s);
+      lt.setText(a2), vt.setText(b2).setColor(on(b2) ? ALB.C.gold : "#9a9a9e");
+      pill.setTexture(ALB.pillKey(h, pw, 13, on(b2) ? "navy" : "off"));
+    },
+  };
+}
+
+// 탐험 중 일시정지 (HUD 장면 h · view: main / settings) — 단추는 h.addModalBtn 으로 키보드 선택에 붙는다
+export function pauseUI(h, view, L) {
+  const add = (o) => (h.modal.push(o), o);
+  const W = R.GAME_W, Hh = R.GAME_H, run = h.run;
+  const set = view === "settings", NR = set ? L.filter((e) => !e.back).length : 0, VR = Math.min(NR, 8);
+  const PW = set ? 256 : 236, PH = set ? 30 + (VR + 1) * 18 + 26 : 170;
+  const px = Math.round((W - PW) / 2), py = Math.round((Hh - PH) / 2);
+  add(h.add.rectangle(0, 0, W, Hh, 0x060508, 0.55).setOrigin(0).setDepth(90).setInteractive());
+  add(UK.vignette(h, 0.7, 90.5));
+  darkHead(h, add, { x: px, y: py, w: PW, h: PH, title: set ? "설정" : "일시정지", sub: set ? "" : zoneNameOf(run) ?? "" }, 91);
+  let y = py + 36;
+  if (!set) {
+    // 이번 탐험 요약 (어두운 홈)
+    const fr = run?.fr, gold = run ? goldHave(run) : Math.floor(R.save.data.gold ?? 0);
+    add(h.add.rectangle(px + 12, y, PW - 24, 28, 0x060607, 0.55).setOrigin(0).setDepth(91.5).setStrokeStyle(1, 0x3d3331));
+    const cells = [["처치", `${run?.run?.kills ?? 0}`], ["골드", `${gold.toLocaleString()}`], ["가방", `${fr?.bag?.length ?? 0}/${fr?.bagMax ?? 50}`], ["융합석", `${stoneCount(fr)}`]];
+    const cw = (PW - 24) / cells.length;
+    cells.forEach(([a, b], i) => {
+      const cx = px + 12 + i * cw + cw / 2;
+      add(R.mkText(h, cx, y + 3, a, "tiny", APRI2, ALB.darkStyle).setOrigin(0.5, 0).setDepth(92));
+      add(R.mkText(h, cx, y + 14, b, "tiny", "#f4e6d0", ALB.darkStyle).setOrigin(0.5, 0).setDepth(92));
+      i && add(h.add.rectangle(px + 12 + i * cw, y + 4, 1, 20, 0x3d3331).setOrigin(0).setDepth(92));
+    });
+    y += 36;
+  }
+  // 설정: 8줄만 보이고 휠 · 키 · 막대로 스크롤 (줄은 다 만들어 두고 옮기기 · 숨기기만)
+  const rows = [], y0 = y;
+  let S = 0, bar = null;
+  const place = () => {
+    rows.forEach((P, r) => {
+      const on = r >= S && r < S + VR;
+      for (const o of P.objs) (o.y = o._y0 - S * 18), o.setVisible(on && (o !== P.hl || P.isSel()));
+    });
+    bar?.set(S);
+  };
+  const go = (s) => ((s = Math.max(0, Math.min(NR - VR, s))) !== S && ((S = s), place()));
+  L.forEach((e, r) => {
+    let P;
+    if (set && !e.back) {
+      P = darkRow(h, add, px + 18, y + 2, PW - 44, e.label(), () => e.fn(P));
+      rows.push(P);
+      const ss = P.setSelected;
+      P.setSelected = P.select = (v) => (ss(v), v && (r < S ? go(r) : r >= S + VR ? go(r - VR + 1) : place()));
+    } else {
+      set && (y = y0 + VR * 18 + 6);
+      P = darkPill(h, add, px + 22, y, PW - 44, e.label(), () => e.fn(P), { style: e.primary ? "red" : "navy", font: e.primary ? "small" : "tiny", h: e.primary ? 19 : 17 });
+    }
+    h.addModalBtn(P, () => e.fn(P));
+    y += set && !e.back ? 18 : e.primary ? 25 : 22;
+  });
+  if (set && NR > VR) {
+    bar = setBar(h, add, px + PW - 20, y0, VR * 18 - 2, NR, VR, 0, go, 92);
+    const wh = (p, o, dx, dy) => dy && go(S + Math.sign(dy));
+    h.input.on("wheel", wh);
+    add(h.add.zone(0, 0, 1, 1)).once("destroy", () => h.input.off("wheel", wh));
+  }
+  set && place();
+}
+
+// 스크롤 막대: 홈 + 손잡이 (누르거나 끌면 그 자리로)
+function setBar(h, add, x, y, hh, n, VR, s, go, d) {
+  if (n <= VR) return null;
+  add(h.add.image(x, y, ALB.railKey(h, hh)).setOrigin(0).setDepth(d));
+  const th = Math.max(12, Math.round((hh * VR) / n)), ty = (s2) => y + Math.round(((hh - th) * s2) / (n - VR));
+  const thumb = add(h.add.image(x, ty(s), ALB.thumbKey(h, th)).setOrigin(0).setDepth(d + 0.5));
+  const zone = add(h.add.zone(x - 4, y, 13, hh).setOrigin(0).setDepth(d + 1).setInteractive({ useHandCursor: !0 }));
+  const at = (p) => go(Math.round(((p.y - y - th / 2) / Math.max(1, hh - th)) * (n - VR)));
+  zone.on("pointerdown", at);
+  zone.on("pointermove", (p) => p.isDown && at(p));
+  return { set: (s2) => thumb.setY(ty(s2)) };
+}
+
+// 설정 창 (거점·타이틀의 Ne 창 P): 왼쪽 설정 줄 · 오른쪽 조작표
+const KEYS = [["이동", "A · D"], ["점프 (2단)", "Space · W"], ["대시", "Shift"], ["막기", "S · ↓"], ["발판 내려가기", "S + Space"], ["공격 (누르면 모으기)", "좌클릭"], ["특수 동작", "우클릭"], ["기술 · 마법", "Q · E · R"], ["상호작용 · 줍기", "F"], ["가방", "Tab"], ["지도", "M"], ["운명 보드", "V"], ["귀환", "B"], ["메뉴", "Esc"]];
+
+export function settingsBuild(P) {
+  const h = P.scene, add = (o) => (o.setScrollFactor(0), P.objs.push(o), o);
+  const W = R.GAME_W, Hh = R.GAME_H, PW = 420, PH = 280, px = Math.round((W - PW) / 2), py = Math.round((Hh - PH) / 2);
+  darkHead(h, add, { x: px, y: py, w: PW, h: PH, title: "설정" }, 202);
+  // 닫기
+  const cl = add(h.add.image(px + PW - 18, py + 8, "alb_close").setOrigin(0).setDepth(206).setInteractive({ useHandCursor: !0 }));
+  cl.on("pointerover", () => cl.setTexture("alb_close_hov"));
+  cl.on("pointerout", () => cl.setTexture("alb_close"));
+  cl.on("pointerdown", () => P.close());
+  const lx = px + 18, lw = 190, n = P.rows.length, by = py + PH - 32;
+  // 설정 줄: 보이는 만큼만 그리고 휠 · 키 · 막대로 스크롤
+  const RP = 22, y0 = py + 42, VR = Math.min(n, Math.floor((by - 10 - y0) / RP)), maxS = n - VR;
+  P.scroll = Math.max(0, Math.min(maxS, P.scroll ?? 0));
+  if (P.sel !== P._lastSel && P.sel < n) P.scroll = P.sel < P.scroll ? P.sel : P.sel >= P.scroll + VR ? P.sel - VR + 1 : P.scroll;
+  P._lastSel = P.sel;
+  const go = (s) => ((s = Math.max(0, Math.min(maxS, s))) !== P.scroll && ((P.scroll = s), P.render()));
+  if (!P._wheel && maxS > 0) {
+    P._wheel = (p, o, dx, dy) => !P.closed && dy && go(P.scroll + Math.sign(dy));
+    h.input.on("wheel", P._wheel);
+    const c0 = P.close;
+    P.close = function () {
+      h.input.off("wheel", P._wheel);
+      return c0.call(this);
+    };
+  }
+  for (let v = P.scroll; v < P.scroll + VR; v++) {
+    const e = P.rows[v];
+    const row = darkRow(h, add, lx, y0 + (v - P.scroll) * RP, lw, e.label(), () => ((P.sel = v), e.apply(), P.render()), 205);
+    P.sel === v && row.setSelected(!0);
+  }
+  setBar(h, add, lx + lw + 8, y0 - 2, VR * RP - 6, n, VR, P.scroll, go, 205);
+  const bt = darkPill(h, add, lx + 10, by, lw - 20, "타이틀 화면으로", () => ((P.sel = n), P.primary()), { depth: 205 });
+  P.sel === n && bt.setSelected(!0);
+  // 세로 홈
+  add(h.add.rectangle(px + 228, py + 36, 1, PH - 52, 0x060607).setOrigin(0).setDepth(203));
+  add(h.add.rectangle(px + 229, py + 36, 1, PH - 52, 0x4a4440).setOrigin(0).setDepth(203));
+  // 조작표
+  const rx = px + 240, rw = PW - 240 - 16;
+  KEYS.forEach(([a, b], k) => {
+    const y = py + 40 + k * 16;
+    k % 2 || add(h.add.rectangle(rx - 2, y - 1, rw + 4, 15, 0xffffff, 0.035).setOrigin(0).setDepth(203));
+    add(R.mkText(h, rx + 2, y + 2, a, "tiny", APRI, ALB.darkStyle).setDepth(205));
+    const kt = R.mkText(h, rx + rw - 6, y + 2, b, "tiny", "#f4e6d0", ALB.darkStyle).setOrigin(1, 0).setDepth(206);
+    add(h.add.rectangle(rx + rw - kt.width - 10, y, kt.width + 8, 12, 0x060607, 0.7).setOrigin(0).setDepth(205).setStrokeStyle(1, 0x5a5048));
+    add(kt);
+  });
+}
+
+// ── 알비온식 가방 (2026-11-28 2차 시안 · docs/intent/albion-ui-analysis.md 7-2) ──
+//   오른쪽 끝 종이 창 하나: 머리(초상·제목·닫기) → 장비(무기·방어구 / Q·E·R, 빈 칸은 실루엣) → 용량 게이지 → 가방 칸 5열×6줄 + 스크롤 → 판매 칸
+//   상세창은 가방 창 왼쪽에 붙는 철틀 종이, 융합 제단은 탐험 중에만 왼쪽 아래 철틀 작은 창
+// 11px 배지는 반 픽셀에 걸리면 1px 획이 사라진다 → 정수 왼쪽 위에 놓는다
+export const badgeAt = (h, x, y, key) => h.add.image(Math.round(x) - 5, Math.round(y) - 5, key).setOrigin(0);
+
+export function albBadges(h, x, y, it) {
+  const o = ALB.SLOT / 2 - 5, out = [];
+  if (stackable(it)) return [R.mkText(h, x + o + 3, y + o - 6, `${it.count ?? 1}`, "tiny", "#f4ecd8", { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(1, 0).setDepth(94.7)];
+  out.push(badgeAt(h, x - o, y - o, `alb_badge_tier_${IT.gradeOf(it)}`).setDepth(94.6));
+  const rar = IT.RARITY_OF(it);
+  return out;
+}
+
+export function albBtn(h, add, x, y, w, label, cb, o = {}) {
+  const hh = o.h ?? 13, st = o.style ?? "navy", dp = o.depth ?? 96;
+  const bg = add(h.add.image(x, y, ALB.pillKey(h, w, hh, st)).setOrigin(0).setDepth(dp).setInteractive({ useHandCursor: !0 }));
+  add(R.mkText(h, x + w / 2, y + Math.floor(hh / 2) - 4, label, "tiny", st === "red" ? "#ffe27a" : st === "paper" ? ALB.C.ink : ALB.C.gold, st === "paper" ? ALB.inkStyle : ALB.darkStyle).setOrigin(0.5, 0).setDepth(dp + 0.5));
+  bg.on("pointerover", () => bg.setTexture(ALB.pillKey(h, w, hh, st, 1)));
+  bg.on("pointerout", () => bg.setTexture(ALB.pillKey(h, w, hh, st, 0)));
+  bg.on("pointerdown", () => cb());
+  return bg;
+}
+
+function albBag(h, B, add, slotBox, res, D) {
+  const sc = B.sc, fr = sc.fr, { mkText } = R;
+  ALB.makeArt(h);
+  B.alb = 1;
+  const W = R.GAME_W, Hh = R.GAME_H;
+  const ink = (x, y, s, st = "tiny", col = ALB.C.ink, o = {}) => add(mkText(h, x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(95));
+  const WW = 176, WH = Hh - 16, WX = W - WW - 6, WY = 8;
+  B.albWin = { WX, WY, WW, WH };
+  // 뒤에 겹친 종이 한 장 + 본 종이
+  add(h.add.image(WX - 4, WY + 6, ALB.parchKey(h, WW, WH - 10, { seed: 23, tone: -0.14 })).setOrigin(0).setDepth(90.5));
+  add(h.add.image(WX, WY, ALB.parchKey(h, WW, WH, { seed: 7 })).setOrigin(0).setDepth(91));
+  // 창 전체가 클릭을 먹는다 (뒤 게임으로 새지 않게)
+  add(h.add.zone(WX, WY, WW, WH).setOrigin(0).setInteractive().setDepth(90.6));
+  // ── 머리 ──
+  add(h.add.image(WX + 7, WY + 6, ALB.portraitKey(h, 28, `player_${sc.player?.stats?.armorId ?? "cloth"}`)).setOrigin(0).setDepth(93));
+  ink(WX + 40, WY + 9, `방랑 대장장이의  ·  Lv ${sc.build?.level ?? progOf().level}`, "tiny", ALB.C.label);
+  ink(WX + 40, WY + 19, "가방", "body", ALB.C.ink, { stroke: ALB.C.ink, strokeThickness: 1 });
+  const cl = add(h.add.image(WX + WW - 16, WY + 5, "alb_close").setOrigin(0).setDepth(96).setInteractive({ useHandCursor: !0 }));
+  cl.on("pointerover", () => cl.setTexture("alb_close_hov"));
+  cl.on("pointerout", () => cl.setTexture("alb_close"));
+  cl.on("pointerdown", () => closeBag(h));
+  for (const o of ALB.groove(h, WX + 8, WY + 39, WW - 16, 92)) add(o);
+  // ── 장비: 1줄 무기·방어구, 2줄 Q·E·R (뒤에 사람 모양 연한 선) ──
+  const cx = WX + 8 + 76, r1 = WY + 58, r2 = WY + 92;
+  const EQ = [["weapon", cx - 16, r1], ["armor", cx + 16, r1], ["s1", cx - 31, r2], ["s2", cx, r2], ["magic", cx + 31, r2]];
+  const body = h.add.graphics().setDepth(91.5);
+  body.lineStyle(3, 0x6a4a32, 0.14);
+  body.lineBetween(cx - 16, r1, cx + 16, r1);
+  body.lineBetween(cx, r1, cx, r2);
+  body.lineBetween(cx - 31, r2, cx + 31, r2);
+  body.lineBetween(cx - 16, r1, cx - 31, r2);
+  body.lineBetween(cx + 16, r1, cx + 31, r2);
+  body.fillStyle(0x6a4a32, 0.1).fillCircle(cx, r1 - 20, 6);
+  add(body);
+  for (const [k, x, y] of EQ) {
+    slotBox(x, y, { where: "eq", key: k }, { type: "eq", key: k }, `albeq_${k}`);
+    const key = { s1: "Q", s2: "E", magic: "R" }[k];
+    key && add(badgeAt(h, x + 9, y - 9, `alb_key_${key}`).setDepth(94.8));
+  }
+  // 왼쪽: 금화 · 융합석(탐험) / 장착 수(거점)
+  add(h.add.image(WX + 16, r1 - 5, "icon_gold").setDepth(95));
+  ink(WX + 23, r1 - 9, `${bagGoldNow(sc).toLocaleString()}`, "tiny", ALB.C.ink);
+  // 융합석 수는 따로 보이지 않는다 (가방 칸의 융합석 개수로 · 2026-11-29)
+  fr.hub && ink(WX + 11, r1 + 4, `장착 ${SLOT_KEYS.filter((k) => fr.equip[k]).length}/5`, "tiny", ALB.C.label);
+  // 오른쪽 위: 능력치 / 정렬은 가방 칸 바로 위 게이지 옆 (2026-11-29)
+  const DN = 13; // 칸·스크롤을 내린 양 (아래에 추정 가치 줄 · 2026-12-01) · 게이지는 절반
+  const gy = WY + 112 + Math.round(DN / 2);
+  const RAR = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4 }, KO = { weapon: 0, armor: 1, skill: 2, magic: 3, rune: 4, stone: 5 };
+  albBtn(h, add, WX + WW - 48, gy + 3, 38, "정렬", () => {
+    const P = bagSlots(fr);
+    const items = P.filter(Boolean).sort((a, b) => (KO[a.kind] ?? 9) - (KO[b.kind] ?? 9) || (RAR[IT.RARITY_OF(b)] ?? 0) - (RAR[IT.RARITY_OF(a)] ?? 0) || IT.gradeOf(b) - IT.gradeOf(a));
+    for (let i = 0; i < P.length; i++) P[i] = items[i] ?? null;
+    R.sound.play("click");
+    renderBag(h);
+  });
+  albBtn(h, add, WX + WW - 48, r1 - 6, 38, B.showStats ? "능력치▲" : "능력치", () => ((B.showStats = !B.showStats), R.sound.play("click"), renderBag(h)), { style: B.showStats ? "paper" : "navy" });
+  // ── 용량 게이지 (오른쪽에 정렬 단추 자리를 둔다) ──
+  ink(WX + 66, gy - 1, `${fr.bag.length} / ${fr.bagMax}`, "tiny", ALB.C.ink).setOrigin(0.5, 0);
+  add(h.add.image(WX + 10, gy + 9, ALB.gaugeKey(h, 112, fr.bag.length / fr.bagMax)).setOrigin(0).setDepth(93));
+  // ── 가방 칸 5열 × 6줄 ──
+  const COLS = 5, VR = 6, P = 31, GX = WX + 8 + 14, GY = WY + 126 + DN + 14;
+  const rows = Math.ceil(fr.bagMax / COLS);
+  B.scroll = Math.max(0, Math.min(rows - VR, B.scroll ?? 0));
+  for (let r = 0; r < VR; r++)
+    for (let c = 0; c < COLS; c++) {
+      const i = (B.scroll + r) * COLS + c;
+      i < fr.bagMax && slotBox(GX + c * P, GY + r * P, { where: "bag", key: i }, { type: "bag", key: i }, "alb");
+    }
+  // 스크롤: 주황 끝 단추 + 남색 철 홈 + 은 손잡이
+  const sx = WX + WW - 13, sy0 = WY + 130 + DN, sh = VR * P - 3; // 스크롤: 칸보다 살짝 아래로 (2026-11-29)
+  const up = add(h.add.image(sx - 1, sy0, "alb_arr_up").setOrigin(0).setDepth(94).setInteractive({ useHandCursor: !0 }));
+  const dn = add(h.add.image(sx - 1, sy0 + sh - 6, "alb_arr_dn").setOrigin(0).setDepth(94).setInteractive({ useHandCursor: !0 }));
+  const scr = (d) => {
+    const s = Math.max(0, Math.min(rows - VR, B.scroll + d));
+    s !== B.scroll && ((B.scroll = s), R.sound.play("click"), renderBag(h));
+  };
+  up.on("pointerdown", () => scr(-1));
+  dn.on("pointerdown", () => scr(1));
+  const rh = sh - 16;
+  add(h.add.image(sx, sy0 + 8, ALB.railKey(h, rh)).setOrigin(0).setDepth(93));
+  const th = Math.max(12, Math.round((rh * VR) / rows));
+  add(h.add.image(sx, sy0 + 8 + Math.round(((rh - th) * B.scroll) / Math.max(1, rows - VR)), ALB.thumbKey(h, th)).setOrigin(0).setDepth(94));
+  B.gridBox = { x: WX + 6, y: WY + 126 + DN, w: WW - 12, h: VR * P, rows, VR };
+  // ── 추정 가치 (알비온식 · 2026-12-01): 가방 + 장착한 것을 판매소에 팔 때 값. 바뀌면 숫자가 굴러간다 ──
+  {
+    const val = [...SLOT_KEYS.map((k) => fr.equip[k]), ...fr.bag].reduce((s, it) => s + sellValue(it), 0), vy = WY + WH - 17;
+    const lb = ink(WX + 11, vy, "추정 가치:", "tiny", ALB.C.ink2);
+    const coin = add(h.add.image(Math.round(lb.x + lb.width + 9), vy + 5, "icon_gold").setDepth(95));
+    const vt = ink(coin.x + 8, vy, "", "tiny", ALB.C.ink);
+    const from = B.valShown ?? val, show = (n) => vt.active && vt.setText(Math.round(n).toLocaleString());
+    B.valTw?.remove();
+    show(from);
+    if (from !== val) {
+      vt.setColor(val > from ? "#2f6a1e" : ALB.C.inkRed);
+      B.valTw = h.tweens.addCounter({ from, to: val, duration: 420, ease: "Cubic.easeOut", onUpdate: (t) => ((B.valShown = t.getValue()), show(B.valShown)), onComplete: () => ((B.valShown = val), show(val), vt.active && vt.setColor(ALB.C.ink)) });
+    } else B.valShown = val;
+  }
+  // ── 융합 제단 (거점 융합로에서만 · 2026-11-29): 가방 창 왼쪽 아래 철틀 작은 창 ──
+  B.albAltarTop = Hh;
+  B.albStashX = null;
+  if (B.opts.fuse) albAltar(h, B, add, slotBox, res, WX, WY + WH);
+  if (B.opts.sell) albSellWin(h, B, add, slotBox);
+  if (B.opts.appraise) albAppraiseWin(h, B, add);
+  if (B.opts.chest) albChestWin(h, B, add, slotBox);
+  if (B.opts.stash) albStash(h, B, add, slotBox, WX, D);
+  // ── 알림 (아래 가운데 짙은 작은 판) ──
+  if (B.msg) {
+    const mx = Math.round(B.albStashX ? (B.albStashX + WX) / 2 : B.opts.fuse || B.opts.sell || B.opts.appraise ? (4 + FZW + WX) / 2 : (WX - 8) / 2); // 융합로가 열려 있으면 융합로와 가방 사이
+    const t = mkText(h, mx, Hh - 22, B.msg, "tiny", "#e8d0b0", ALB.darkStyle).setOrigin(0.5, 0).setDepth(97);
+    const pw = Math.ceil(t.width) + 14;
+    add(h.add.rectangle(Math.round(mx - pw / 2), Hh - 26, pw, 16, 0x141318, 0.86).setOrigin(0).setStrokeStyle(1, 0x3d3331).setDepth(96.5));
+    add(t);
+  }
+  // 상세창 (가방 창 왼쪽)
+  B.detArgs = [];
+  renderDetail(h);
+}

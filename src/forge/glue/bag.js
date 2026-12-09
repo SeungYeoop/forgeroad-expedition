@@ -1,0 +1,116 @@
+// 가방 열기 · 거점 가방 · 창고 상태
+import * as MOON from "../moon.js";
+import { R, sd } from "./base.js";
+import { closeBag, openBag, openBagOn } from "./guild.js";
+import { FREE_KEYS, mkItem } from "./shops.js";
+import { progOf } from "./combat.js";
+
+// ── 가방·융합 화면 ─────────────────────────────────
+export function toggleBag(sc) {
+  const h = sc?.hud?.();
+  if (!h || !sc.fr) return;
+  if (h.frBag) return void closeBag(h);
+  if (h.modalOpen || sc.player?.dead || sc.dying) return;
+  openBag(sc, { free: !1, legend: !1 });
+}
+
+export const SLOT_KEYS = ["weapon", "s1", "s2", "magic", "armor"];
+
+export const SLOT_KO = { weapon: "무기", s1: "Q", s2: "E", magic: "R", armor: "방어구" };
+
+// ── 거점 가방 · 저장되는 가방 (2026-11-28) ──
+//   가방(d.bag, 저장 키 목록)은 거점과 탐험에 같이 들고 다닌다. 살아 돌아오면 그대로, 쓰러지면 잃는다
+//   거점에서는 거점 장면(sc)에 가방을 그리고, 저장 데이터를 탐험 모양(fr)으로 바꿔 넘긴다. 바뀔 때마다 저장에 다시 쓴다
+export const BAG_MAX = 50;
+
+ // 5열 × 10줄 (2026-11-29)
+export function hubFrOf() {
+  const d = sd();
+  d.bag ??= [];
+  // 예전 저장의 융합석 수(d.stones)는 가방 융합석으로 옮긴다
+  if (d.stones > 0) {
+    const i = d.bag.findIndex((k) => String(k).startsWith("STONE"));
+    const n = d.stones + (i >= 0 ? Number(String(d.bag[i]).split("*")[1]) || 1 : 0);
+    i >= 0 ? (d.bag[i] = `STONE*${n}`) : d.bag.length < BAG_MAX ? d.bag.push(`STONE*${n}`) : d.owned.push(`STONE*${n}`);
+    d.stones = 0;
+  }
+  const mk = (k) => (k ? mkItem(k) : null), eq = {};
+  for (const k of SLOT_KEYS) eq[k] = mk(d.equip[k]);
+  return { hub: 1, equip: eq, bag: d.bag.map(mk).filter(Boolean), bagMax: BAG_MAX, fused: 0, mats: d.mats ?? {}, pickups: [], chain: {}, sp: progOf().sp, attr: { ...progOf().attr }, ents: [], zones: [] };
+}
+
+// 거점 카메라는 움직이므로, 가방은 카메라가 고정된 작은 UI 장면에 그린다
+// (장면 추가는 다음 틱에 처리되므로, 준비될 때까지 기다렸다가 cb — 게임 업데이트 도중 열면 null이라 거점이 멈추던 문제)
+export function withBagUI(sc, cb) {
+  const SM = sc.scene;
+  if (!SM.get("FrBagUI")) {
+    class FrBagUI extends R.Phaser.Scene {
+      constructor() {
+        super("FrBagUI");
+      }
+    }
+    SM.add("FrBagUI", FrBagUI, !0);
+  } else SM.isActive("FrBagUI") || SM.launch("FrBagUI");
+  let n = 0;
+  const go = () => {
+    const ui = SM.get("FrBagUI");
+    if (ui && ui.sys.settings.status >= 5) return void (MOON.grade(ui, !0), SM.bringToTop("FrBagUI"), cb(ui));
+    ++n < 120 && sc.time.delayedCall(16, go);
+  };
+  go();
+}
+
+export const hubBagOpen = (sc) => !!sc?.scene?.get?.("FrBagUI")?.frBag;
+
+// ── 창고 (알비온식, 2026-11-28): 창고 시설에서 연다. 왼쪽 = 창고 칸(종류 탭·스크롤), 오른쪽 = 가방
+//   저장: 창고 = 보유 목록(owned)에서 장착 중인 것 하나씩을 뺀 나머지. 옮길 때마다 owned = 창고 + 장착
+function stashOf(d) {
+  const keys = d.owned.slice();
+  for (const k of SLOT_KEYS) {
+    const e = d.equip[k];
+    if (!e || FREE_KEYS.has(e)) continue;
+    const i = keys.indexOf(e);
+    i >= 0 && keys.splice(i, 1);
+  }
+  return keys.map((k) => mkItem(k)).filter(Boolean);
+}
+
+export function openStashHub(sc) {
+  const cur = sc.scene.get("FrBagUI");
+  if (cur?.frBag) closeBag(cur);
+  if (sc.leaving) return;
+  sc.fr = hubFrOf();
+  sc.fr.stash = stashOf(sd());
+  sc.frHubEq = { ...sd().equip };
+  withBagUI(sc, (ui) => {
+    openBagOn(ui, sc, { free: !1, legend: !1, hub: !0, stash: !0 });
+    sc.events.once("shutdown", () => ui.frBag && closeBag(ui));
+  });
+}
+
+// 거점 융합로 (2026-11-29): 융합은 여기서만. 가방·장비 물건 둘(전설은 셋)을 올리고 융합석 1개
+export function openFuseHub(sc) {
+  const cur = sc.scene.get("FrBagUI");
+  if (cur?.frBag) closeBag(cur);
+  if (sc.leaving) return;
+  sc.fr = hubFrOf();
+  sc.frHubEq = { ...sd().equip };
+  withBagUI(sc, (ui) => {
+    openBagOn(ui, sc, { free: !1, legend: !0, hub: !0, fuse: !0 });
+    sc.events.once("shutdown", () => ui.frBag && closeBag(ui));
+  });
+}
+
+// 거점 판매소 (2026-11-29): 왼쪽 판매소 창(판매대) · 오른쪽 내 가방 — 창고·융합로와 같은 꼴
+export function openSellHub(sc) {
+  const cur = sc.scene.get("FrBagUI");
+  if (cur?.frBag) closeBag(cur);
+  if (sc.leaving) return;
+  sc.fr = hubFrOf();
+  sc.fr.sellQ = [];
+  sc.frHubEq = { ...sd().equip };
+  withBagUI(sc, (ui) => {
+    openBagOn(ui, sc, { free: !1, legend: !1, hub: !0, sell: !0 });
+    sc.events.once("shutdown", () => ui.frBag && closeBag(ui));
+  });
+}

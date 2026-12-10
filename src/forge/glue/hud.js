@@ -1,5 +1,6 @@
 // HUD · 미니맵
 import * as IT from "../items.js";
+import * as K from "../keys.js";
 import * as ZN from "../zones.js";
 import * as WM from "../worldmap.js";
 import { moonPx as WM_MOON } from "../worldmap.js";
@@ -44,11 +45,11 @@ export function hudCreate(hud) {
   miniCreate(hud);
   hud.frQuest = new QH.QuestHud(hud, 20);
   hud.input.keyboard.addCapture("TAB");
-  hud.input.keyboard.on("keydown-TAB", () => tabKey(hud));
+  K.onPress(hud, "bag", () => tabKey(hud));
   // B = 귀환, V = 운명 보드 (2026-11-28)
-  hud.input.keyboard.on("keydown-B", () => toggleRecall(hud.run));
-  hud.input.keyboard.on("keydown-V", () => toggleDestiny(hud));
-  hud.input.keyboard.on("keydown-M", () => toggleMap(hud));
+  K.onPress(hud, "recall", () => toggleRecall(hud.run));
+  K.onPress(hud, "destiny", () => toggleDestiny(hud));
+  K.onPress(hud, "map", () => toggleMap(hud));
   WM.warmMap();
   hud.events.once("shutdown", () => (hud.frMap = null));
 }
@@ -78,7 +79,7 @@ export function hudUpdate(hud) {
   if (f) for (const k of ["bg", "icon", "cd", "cdText", "key", "lock"]) f[k]?.setVisible?.(!1);
   miniUpdate(hud);
   const p = sc.player, hideQ = !!(hud.frBag || hud.frMap || hud.frDestiny || hud.modalOpen || sc.frLoad || sc.frDuel || sc.dying || p?.dead);
-  hud.frQuest?.update(hideQ, () => QH.rows(sc), (L) => QH.trackRun(sc, L), sc.cameras.main, { x: p?.cx ?? 0, y: (p?.body?.y ?? 0) - 14 }, hud.game.loop.delta / 1000);
+  hud.frQuest?.update(hideQ, () => QH.rows(sc), (L, G) => QH.trackRun(sc, L, G), sc.cameras.main, { x: p?.cx ?? 0, y: (p?.body?.y ?? 0) - 14 }, hud.game.loop.delta / 1000);
 }
 
 export const questOver = (sc, p) => !!(sc.frQuest ?? sc.hud?.()?.frQuest)?.over(p);
@@ -90,7 +91,7 @@ export function hubQuest(sc) {
 
 export function hubQuestTick(sc, dt) {
   const p = sc.player, hide = !!(sc.panelOpen || sc.frDestiny || sc.leaving || hubBagOpen(sc));
-  sc.frQuest?.update(hide, () => QH.rows(sc), (L) => QH.trackHub(sc, L), sc.cameras.main, { x: p.x, y: 0 }, dt);
+  sc.frQuest?.update(hide, () => QH.rows(sc), (L, G) => QH.trackHub(sc, L, G), sc.cameras.main, { x: p.x, y: 0 }, dt);
 }
 
 // ── 미니맵 (오른쪽 아래 · 2026-12-09 다시 그림) ─────────────────────────────

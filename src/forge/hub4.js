@@ -3,6 +3,7 @@ import { setDither } from "./bgart.js";
 import { PAL, skyGold, hillsVillage, pineBand, leafTree, birch, houseArt, palisadeGate, groundBank, waterBank, waterPlants, groundProps, boulderArt, barrelB, crateB, hay, canvasOf as canvasP } from "./hubpaint.js";
 import * as ZN from "./zones.js";
 import { guildHouse, GH_PT } from "./guildpaint.js";
+import { signArt } from "./hubsigns.js";
 import { guildAlive } from "./guildhall.js";
 import { CLOTH, seerTower, skyLift, boardArt, runeStone, signpost2, mineHead, smelter2, lumber2, tannery2, loom2, stonecut2, cart2, tent2, lamp2, fusionForge, tradingPost } from "./hubpaint2.js";
 
@@ -21,23 +22,23 @@ const dummyPost = (B, x, g) => { for (let j = 0; j < 30; j++) for (let i = 0; i 
 function FAC5() {
   // 2026-11-29 다시 배치 (쓰기 편하게): 왼쪽 = 사는 곳 묶음 · 가운데 = 운명의 비석 광장(도착) · 오른쪽 = 돌아와서 바로 쓰는 곳(판매소 → 창고 → 융합로)
   return [
-    { id: "exitL", name: `◀ 서문 · ${dirName(-1, 0)}`, x: 100, art: () => palisadeGate(0x3a7a44), exit: "L" },
-    { id: "dojo", name: "무술 도장", x: 350, art: () => houseArt({ w: 190, wallH: 32, roofH: 58, seed: 8, beams: !0, windows: [-56, 56], extra: (B, L, cx, g) => { dummyPost(B, cx - 104, g), dummyPost(B, cx - 120, g); } }), npc: ["npc_trainer", 40, !0], dummy: -140 },
+    { id: "exitL", name: `◀ ${dirName(-1, 0)}`, x: 100, art: () => palisadeGate(0x3a7a44), exit: "L" },
+    { id: "dojo", name: "무술 도장", x: 350, art: () => houseArt({ w: 190, wallH: 32, roofH: 58, seed: 8, beams: !0, windows: [-56, 56], extra: (B, L, cx, g) => { dummyPost(B, cx - 104, g), dummyPost(B, cx - 120, g); } }), npc: ["npc_trainer", 40, !0], dummy: -140, sign: [88, -1] },
     { id: "lab", name: "마법사 탑", x: 580, art: seerTower, npc: ["npc_mage", 44, !0] },
-    { id: "exitD", name: `▼ 갱도 승강기 · ${dirName(0, 1)}`, x: 800, art: mineHead, exit: "D" },
-    { id: "forge", name: "대장간", x: 1020, art: () => houseArt({ w: 160, wallH: 32, roofH: 50, seed: 4, lit: 0xff7a20, doorDX: -30, windows: [40], extra: (B, L, cx, g) => { anvil(B, cx + 10, g); for (let y = g - 110; y < g - 30; y++) for (let i = 0; i < 12; i++) B.put(cx + 46 + i, y, (y + (i > 5 ? 3 : 0)) % 6 === 0 || i === 0 ? 0x5e5850 : i < 6 ? 0xa8a090 : 0x847c70); L.push([cx - 30, g - 14, 30, 0xff8030]); } }), npc: ["npc_smith", 24, !0] },
-    { id: "armory", name: "갑옷 공방", x: 1240, art: () => houseArt({ w: 160, wallH: 30, roofH: 52, seed: 6, beams: !0, windows: [-40, 40], extra: (B, L, cx, g) => { armorStand(B, cx + 74, g), armorStand(B, cx + 90, g); } }), npc: ["npc_armorer", -36, !0] },
+    { id: "exitD", name: `▼ ${dirName(0, 1)}`, x: 800, art: mineHead, exit: "D" },
+    { id: "forge", name: "대장간", x: 1020, art: () => houseArt({ w: 160, wallH: 32, roofH: 50, seed: 4, lit: 0xff7a20, doorDX: -30, windows: [40], extra: (B, L, cx, g) => { anvil(B, cx + 10, g); for (let y = g - 110; y < g - 30; y++) for (let i = 0; i < 12; i++) B.put(cx + 46 + i, y, (y + (i > 5 ? 3 : 0)) % 6 === 0 || i === 0 ? 0x5e5850 : i < 6 ? 0xa8a090 : 0x847c70); L.push([cx - 30, g - 14, 30, 0xff8030]); } }), npc: ["npc_smith", 24, !0], sign: [-84, 1] },
+    { id: "armory", name: "갑옷 공방", x: 1240, art: () => houseArt({ w: 160, wallH: 30, roofH: 52, seed: 6, beams: !0, windows: [-40, 40], extra: (B, L, cx, g) => { armorStand(B, cx + 74, g), armorStand(B, cx + 90, g); } }), npc: ["npc_armorer", -36, !0], sign: [-92, 1] },
     { id: "destiny", name: "운명의 비석", x: 1440, art: runeStone },
     { id: "plaza", x: 1572, art: signpost2 },
     // 모험가 길드 (2026-11-30): 문으로 들어가면 홀 실내
     { id: "guild", name: "모험가 길드", x: 1826, art: guildHouse },
     { id: "market", name: "판매소", x: 2132, art: tradingPost, npc: ["npc_trader", -40, !0] },
-    { id: "wardrobe", name: "창고", x: 2344, art: () => houseArt({ w: 150, wallH: 30, roofH: 54, beams: !0, windows: [-46], seed: 2, extra: (B, L, cx, g) => { barrelB(B, cx + 62, g), barrelB(B, cx + 76, g), crateB(B, cx - 84, g), crateB(B, cx - 72, g, 10), crateB(B, cx - 80, g - 12, 9); } }), npc: ["npc_quarter", 46, !0] },
+    { id: "wardrobe", name: "창고", x: 2344, art: () => houseArt({ w: 150, wallH: 30, roofH: 54, beams: !0, windows: [-46], seed: 2, extra: (B, L, cx, g) => { barrelB(B, cx + 62, g), barrelB(B, cx + 76, g), crateB(B, cx - 84, g), crateB(B, cx - 72, g, 10), crateB(B, cx - 80, g - 12, 9); } }), npc: ["npc_quarter", 46, !0], sign: [88, -1] },
     // 융합로 (2026-11-29): 융합은 거점 융합로에서만
     { id: "fuse", name: "융합로", x: 2550, art: fusionForge },
-    { id: "exitU", name: `▲ 하늘 승강장 · ${dirName(0, -1)}`, x: 2800, art: skyLift, exit: "U" },
+    { id: "exitU", name: `▲ ${dirName(0, -1)}`, x: 2800, art: skyLift, exit: "U" },
     { id: "board", name: "기록 게시판", x: 3040, art: boardArt, npc: ["npc_scribe", -66, !1] },
-    { id: "exitR", name: `▶ 동문 · ${dirName(1, 0)}`, x: 3270, art: () => palisadeGate(0xb87a30), exit: "R" },
+    { id: "exitR", name: `▶ ${dirName(1, 0)}`, x: 3270, art: () => palisadeGate(0xb87a30), exit: "R" },
   ];
 }
 
@@ -118,10 +119,15 @@ export function buildHub(sc, R, gy) {
       const [k, dx, flip] = f.npc;
       sc.textures.exists(k) && (footShadow(sc, f.x + dx, gy + 1, 7.4), sc.add.sprite(f.x + dx, gy + 1, k, 0).setOrigin(0.5, 1).setDepth(7.5).setFlipX(flip).play(k + "_idle"));
     }
-    if (f.name) {
-      R.mkText(sc, f.x, Math.max(oy - 8, f.exit ? 66 : 22), f.name, "small", f.exit ? "#fff4d8" : "#ffe8c0", { stroke: "#2a1a0c", strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(9);
-      out.facilities.push({ id: f.id, name: f.name, x: f.x, labelY: oy, dummyX: f.dummy ? f.x + f.dummy : null, exit: f.exit });
+    // 건물 이름표는 없다 (2026-12-10) — 같은 모양 집에는 글자 없는 걸린 간판
+    let signGlow = null;
+    if (f.sign != null) {
+      // 기둥 + 팔 + 매단 판자 (판매소 둥근 간판과 같은 방식). sign = [기둥 x(건물 중심 기준), 팔 방향]
+      const [px, dir] = f.sign, s = mm("sign_" + f.id, () => signArt(f.id, dir)), k = tex("h10_sign_" + f.id, s.c), sx = f.x + px + s.ax;
+      sc.add.image(sx, gy + 1, k).setOrigin(0, 1).setDepth(1.45);
+      signGlow = sc.add.image(sx, gy + 1, tex("h10_signg_" + f.id, s.g)).setOrigin(0, 1).setDepth(1.46).setBlendMode(ADD).setAlpha(0);
     }
+    f.name && out.facilities.push({ id: f.id, name: f.name, x: f.x, labelY: oy, dummyX: f.dummy ? f.x + f.dummy : null, exit: f.exit, signGlow });
   }
   const lampXs = [478, 912, 1346, 1612, 2248, 2442, 2940];
   for (const x of lampXs) place("h8_lantern", lamp2(), x, 3, 0.25);

@@ -85,3 +85,10 @@ export const barKey = (h, w, f, col) => mk(h, `qh3_bar_${w}_${Math.round(f * (w 
   const n = Math.round(f * (w - 2));
   for (let y = 0; y < 4; y++) for (let x = 0; x < w; x++) { const i = x - 1; P.put(x, y, y === 0 || y === 3 || i < 0 || i >= w - 2 ? 0x0c0705 : i < n ? (y === 1 ? mix(col, 0xfff0c0, 0.45) : mix(col, 0x000000, 0.12)) : y === 1 ? 0x2a1e16 : 0x3a2b20); }
 });
+// 다음 목표 줄 앞 마름모 (7×7, 테두리 + 놋쇠 두 톤)
+export const goalKey = (h) => mk(h, "qh3_goal", 7, 7, (P) => {
+  for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) {
+    const d = Math.abs(x - 3) + Math.abs(y - 3);
+    d <= 3 && P.put(x, y, d === 3 ? 0x1a0e06 : x + y < 6 ? BRASS[0] : BRASS[1]);
+  }
+});

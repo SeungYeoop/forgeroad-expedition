@@ -2,6 +2,8 @@
 import Phaser from "phaser";
 import "./style.css";
 import * as FG from "./forge/glue.js";
+import * as KEYS from "./forge/keys.js";
+import { setOpenKeys } from "./engine/settings.js";
 import { initTouch } from "./forge/touch.js";
 import { GAME_H, GAME_W, INK, OREF, TOPR, UGR, WORLD_PX_H, WORLD_ROWS } from "./engine/consts.js";
 import { PixelCanvas, addSheet, addTex } from "./engine/pixel.js";
@@ -54,6 +56,11 @@ document.addEventListener("visibilitychange", () => {
 });
 
 window.__game = game;
+
+// 조작 키 표 (2026-12-10): 창 전체 키 · 게임 화면 마우스를 읽는다
+game.isBooted ? KEYS.install(game.canvas) : game.events.once("ready", () => KEYS.install(game.canvas));
+window.__keys = KEYS;
+setOpenKeys(FG.openKeyEditor);
 
 FG.moonInstall(game);
 

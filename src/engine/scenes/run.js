@@ -5,6 +5,7 @@ import * as SPX from "../../forge/specials.js";
 import * as HF from "../../forge/hitfeel.js";
 import * as DE from "../../forge/death.js";
 import { TOUCH } from "../../forge/touch.js";
+import * as K from "../../forge/keys.js";
 import { CHUNK_TILES, DIST_OFS, FONT_SMALL, GAME_H, GAME_W, OREF, TILE, UGR, WORLD_PX_H, WORLD_ROWS, defField } from "../consts.js";
 import { addTex } from "../pixel.js";
 import { WEAPON_BY_ID } from "../data/weapons.js";
@@ -1065,29 +1066,31 @@ export class RunScene extends Phaser.Scene {
       E = this.cameras.main,
       R = Phaser.Input.Keyboard.JustDown,
       h = this.inp;
-    ((h.left = T.A.isDown || T.LEFT.isDown),
-      (h.right = T.D.isDown || T.RIGHT.isDown),
-      (h.down = T.S.isDown),
-      (h.up = T.W.isDown || (T.UP ? T.UP.isDown : !1)),
-      (h.jump = R(T.SPACE) || R(T.W)),
-      (h.jumpHeld = T.SPACE.isDown || T.W.isDown),
-      (h.dash = R(T.SHIFT)));
+    // 키는 조작 키 표(forge/keys.js)에서 읽는다 (2026-12-10 · 설정에서 바꿀 수 있다)
+    ((h.left = K.isDown("left")),
+      (h.right = K.isDown("right")),
+      (h.down = K.isDown("down")),
+      (h.up = K.isDown("up")),
+      (h.jump = K.justDown("jump")),
+      (h.jumpHeld = K.isDown("jump")),
+      (h.dash = K.justDown("dash")));
     const m = C.positionToCamera(E);
     ((h.aimX = m.x), (h.aimY = m.y));
-    let t = (C.leftButtonDown() && !FG.questOver(this, C)) || TOUCH.attack,
-      a = C.rightButtonDown();
+    // 마우스로 누른 공격은 의뢰 창 위 클릭이면 빼고, 키로 누른 공격은 그대로
+    let t = (K.isDown("attack", 1) && !FG.questOver(this, C)) || K.isDown("attack", 0) || TOUCH.attack,
+      a = K.isDown("special");
     (this.mouseLock && (!t && !a && (this.mouseLock = !1), (t = !1), (a = !1)),
       (h.attackHeld = FG.chargeInput(this, t)),
       (h.attack = !1),
       (h.special = a && !this._rmbHeld),
       (h.specialHeld = a), // 누르고 있는 동안 (대검 충전 · 레이피어 박자)
       (this._rmbHeld = a),
-      (h.swap = R(T.ONE) ? 0 : R(T.TWO) ? 1 : -1));
-    const G = FG.guard(this, T.DOWN.isDown || (T.S.isDown && !T.SPACE.isDown), R(T.DOWN));
+      (h.swap = K.justDown("weapon1") ? 0 : K.justDown("weapon2") ? 1 : -1));
+    const G = FG.guard(this, K.isDown("guard") && !(K.isDown("jump") && K.isDown("down")), K.justDown("guard"));
     G && ((h.attackHeld = !1), (h.special = !1), (h.dash = !1));
     // 상호작용 키 F (2026-11-29): 건물 · 포탈 · 상자 · 줍기. E는 늘 기술
-    let v = R(T.F);
-    ((h.interact = !1), (h.skills = [R(T.Q), R(T.E), R(T.R), !1]));
+    let v = K.justDown("interact");
+    ((h.interact = !1), (h.skills = [K.justDown("skill1"), K.justDown("skill2"), K.justDown("skill3"), !1]));
     // 가방이 열려 있으면 걷기·점프만 (알비온식: 게임은 멈추지 않는다)
     FG.bagBlocks(this) && ((h.attackHeld = !1), (h.special = !1), (h.skills = [!1, !1, !1, !1]), (v = !1));
     const o = this.pad;
@@ -1120,7 +1123,7 @@ export class RunScene extends Phaser.Scene {
       }
     }
     // F: 가까운 떨어진 물건을 먼저 줍고, 없으면 상호작용 · 꾹 누르면 연달아 줍기
-    this.frPickHeld = T.F.isDown && !FG.bagBlocks(this);
+    this.frPickHeld = K.isDown("interact") && !FG.bagBlocks(this);
     v && (FG.pickNear(this) || (this.evm.nearest && (h.interact = !0)));
   }
   update(T, C) {

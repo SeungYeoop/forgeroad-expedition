@@ -1,5 +1,6 @@
 // 끌어다 놓기 · 인벤토리 · 알비온식 가방
 import * as IT from "../items.js";
+import * as K from "../keys.js";
 import * as SND from "../sndgame.js";
 import * as UK from "../uikit.js";
 import * as PAPER from "../paper.js";
@@ -460,7 +461,7 @@ export function renderBag(h) {
     lt(x, y - 34, ko, "tiny", LIGHT2).setOrigin(0.5, 0);
   }
   lt(cx, footY + 14, "기술 · 마법", "tiny", LIGHT2).setOrigin(0.5, 0);
-  [["s1", "Q"], ["s2", "E"], ["magic", "R"]].forEach(([k, ko], i) => {
+  [["s1", K.keyName("skill1")], ["s2", K.keyName("skill2")], ["magic", K.keyName("skill3")]].forEach(([k, ko], i) => {
     const x = cx - 56 + i * 56, y = footY + 50;
     slotBox(x, y, { where: "eq", key: k }, { type: "eq", key: k }, "socket");
     lt(x, y + 18, ko, "small", "#ffe08a").setOrigin(0.5, 0);
@@ -546,9 +547,9 @@ export function renderBag(h) {
 }
 
 // ══ 알비온식 어두운 대화창: 일시정지 · 설정 (2026-11-28) ══
-const APRI = "#e2bf98", APRI2 = "#a89a8a";
+export const APRI = "#e2bf98", APRI2 = "#a89a8a";
 
-function darkHead(h, add, o, d) {
+export function darkHead(h, add, o, d) {
   ALB.makeArt(h);
   add(h.add.image(o.x, o.y, ALB.darkPanelKey(h, o.w, o.h)).setOrigin(0).setDepth(d));
   add(R.mkText(h, o.x + 14, o.y + 10, o.title, "body", APRI, ALB.darkStyle).setDepth(d + 1));
@@ -558,7 +559,7 @@ function darkHead(h, add, o, d) {
 }
 
 // 알약 단추 (선택되면 밝아지고 양옆 금색 화살표)
-function darkPill(h, add, x, y, w, label, fn, o = {}) {
+export function darkPill(h, add, x, y, w, label, fn, o = {}) {
   const hh = o.h ?? 17, st = o.style ?? "navy", d = o.depth ?? 92;
   const bg = add(h.add.image(x, y, ALB.pillKey(h, w, hh, st)).setOrigin(0).setDepth(d).setInteractive({ useHandCursor: !0 }));
   const t = add(R.mkText(h, x + w / 2, y + Math.floor(hh / 2) - (o.font === "small" ? 6 : 4), label, o.font ?? "tiny", st === "red" ? "#ffe27a" : ALB.C.gold, ALB.darkStyle).setOrigin(0.5, 0).setDepth(d + 0.5));
@@ -679,8 +680,9 @@ function setBar(h, add, x, y, hh, n, VR, s, go, d) {
   return { set: (s2) => thumb.setY(ty(s2)) };
 }
 
-// 설정 창 (거점·타이틀의 Ne 창 P): 왼쪽 설정 줄 · 오른쪽 조작표
-const KEYS = [["이동", "A · D"], ["점프 (2단)", "Space · W"], ["대시", "Shift"], ["막기", "S · ↓"], ["발판 내려가기", "S + Space"], ["공격 (누르면 모으기)", "좌클릭"], ["특수 동작", "우클릭"], ["기술 · 마법", "Q · E · R"], ["상호작용 · 줍기", "F"], ["가방", "Tab"], ["지도", "M"], ["운명 보드", "V"], ["귀환", "B"], ["메뉴", "Esc"]];
+// 설정 창 (거점·타이틀의 Ne 창 P): 왼쪽 설정 줄 · 오른쪽 조작표 (조작 키 표에서 읽는다 · 바꾸기는 "조작 바꾸기" 창)
+const kn = (...ids) => ids.map((i) => K.keyName(i) || "—").join(" · ");
+const keyRows = () => [["이동", kn("left", "right")], ["점프 (2단)", kn("jump")], ["회피", kn("dash")], ["막기", kn("guard")], ["발판 내려가기", `${K.keyName("down")} + ${K.keyName("jump")}`], ["공격 (누르면 모으기)", kn("attack")], ["특수 동작", kn("special")], ["기술 · 마법", kn("skill1", "skill2", "skill3")], ["상호작용 · 줍기", kn("interact")], ["가방", kn("bag")], ["지도", kn("map")], ["운명 보드", kn("destiny")], ["귀환", kn("recall")], ["메뉴", "Esc"]];
 
 export function settingsBuild(P) {
   const h = P.scene, add = (o) => (o.setScrollFactor(0), P.objs.push(o), o);
@@ -720,7 +722,7 @@ export function settingsBuild(P) {
   add(h.add.rectangle(px + 229, py + 36, 1, PH - 52, 0x4a4440).setOrigin(0).setDepth(203));
   // 조작표
   const rx = px + 240, rw = PW - 240 - 16;
-  KEYS.forEach(([a, b], k) => {
+  keyRows().forEach(([a, b], k) => {
     const y = py + 40 + k * 16;
     k % 2 || add(h.add.rectangle(rx - 2, y - 1, rw + 4, 15, 0xffffff, 0.035).setOrigin(0).setDepth(203));
     add(R.mkText(h, rx + 2, y + 2, a, "tiny", APRI, ALB.darkStyle).setDepth(205));

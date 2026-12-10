@@ -1,5 +1,6 @@
 // 가방 열기 · 거점 가방 · 창고 상태
 import * as MOON from "../moon.js";
+import * as K from "../keys.js";
 import { R, sd } from "./base.js";
 import { closeBag, openBag, openBagOn } from "./guild.js";
 import { FREE_KEYS, mkItem } from "./shops.js";
@@ -16,7 +17,8 @@ export function toggleBag(sc) {
 
 export const SLOT_KEYS = ["weapon", "s1", "s2", "magic", "armor"];
 
-export const SLOT_KO = { weapon: "무기", s1: "Q", s2: "E", magic: "R", armor: "방어구" };
+// 기술 칸 이름 = 지금 키 (조작 키 표를 따른다)
+export const SLOT_KO = { weapon: "무기", get s1() { return K.keyName("skill1"); }, get s2() { return K.keyName("skill2"); }, get magic() { return K.keyName("skill3"); }, armor: "방어구" };
 
 // ── 거점 가방 · 저장되는 가방 (2026-11-28) ──
 //   가방(d.bag, 저장 키 목록)은 거점과 탐험에 같이 들고 다닌다. 살아 돌아오면 그대로, 쓰러지면 잃는다

@@ -2,6 +2,7 @@
 import Phaser from "phaser";
 import * as FG from "../../forge/glue.js";
 import { TOUCH } from "../../forge/touch.js";
+import * as K from "../../forge/keys.js";
 import { GAME_H, GAME_W, INK, defField } from "../consts.js";
 import { ACH_BY_ID } from "../data/progress.js";
 import { save } from "../save.js";
@@ -89,6 +90,7 @@ export class HubScene extends Phaser.Scene {
     defField(this, "bg", []);
     defField(this, "leaving", !1);
     defField(this, "near", null);
+    defField(this, "nearSt", null);
     defField(this, "rmbHeld", !1);
     defField(this, "pad");
     defField(this, "mouseT", { t: -1e9 });
@@ -150,10 +152,10 @@ export class HubScene extends Phaser.Scene {
     this.facilities = H2.facilities.map((f) => ({ ...f, open: OPEN[f.id] }));
     // 귀환으로 왔으면 빛기둥 도착 연출
     HALL || this.time.delayedCall(80, () => FG.hubArrivalFx(this));
-    this.input.keyboard.on("keydown-V", () => this.panelOpen || FG.toggleDestiny(this));
+    K.onPress(this, "destiny", () => this.panelOpen || FG.toggleDestiny(this));
     // 거점에서도 가방 (2026-11-28)
     this.input.keyboard.addCapture("TAB");
-    this.input.keyboard.on("keydown-TAB", () => FG.tabHub(this));
+    K.onPress(this, "bag", () => FG.tabHub(this));
     const t = (i, e, r) => null;
     const a = FG.hubStats(this);
     ((this.player = new Player(this, a, HALL ? (DATA.at ? FG.hallAt(DATA.at) : FG.hallAt("door") + 40) : DATA?.from === "G" ? FG.guildDoorX : FG.hubArrivalX(1500), HUB_FLOOR_Y)),
@@ -172,7 +174,8 @@ export class HubScene extends Phaser.Scene {
         .setOrigin(0.5)
         .setDepth(50)
         .setVisible(!1)),
-      (this.prompt = mkText(this, 0, 0, "", "small", "#f2e6c4").setOrigin(0.5).setDepth(51).setVisible(!1)));
+      (this.prompt = mkText(this, 0, 0, "", "small", "#f2e6c4").setOrigin(0.5).setDepth(51).setVisible(!1)),
+      (this.nearSt = FG.hubNearMark(this)));
     const v = mkText(this, GAME_W - 6, 6, "", "tiny", INK.textDim, {
       stroke: "#140e18",
       strokeThickness: 3,
@@ -307,21 +310,23 @@ export class HubScene extends Phaser.Scene {
       t = this.inp,
       a = !!this.panelOpen || this.leaving,
       bg = FG.hubBagOpen(this);
-    ((t.left = !a && (R.A.isDown || R.LEFT.isDown)),
-      (t.right = !a && (R.D.isDown || R.RIGHT.isDown)),
-      (t.jump = !a && (m(R.SPACE) || m(R.W))),
-      (t.jumpHeld = R.SPACE.isDown || R.W.isDown),
-      (t.dash = !a && m(R.SHIFT)));
+    // 키는 조작 키 표(forge/keys.js)에서 (2026-12-10)
+    ((t.left = !a && K.isDown("left")),
+      (t.right = !a && K.isDown("right")),
+      (t.jump = K.justDown("jump") && !a),
+      (t.jumpHeld = K.isDown("jump")),
+      (t.dash = K.justDown("dash") && !a));
     const v = h.positionToCamera(this.cameras.main);
     ((t.aimX = v.x),
       (t.aimY = v.y),
-      (t.attackHeld = !a && !bg && ((h.leftButtonDown() && h.y > 40 && !FG.questOver(this, h)) || TOUCH.attack)),
-      (t.special = !a && !bg && h.rightButtonDown() && !this.rmbHeld),
-      (t.specialHeld = !a && !bg && h.rightButtonDown()),
-      (this.rmbHeld = h.rightButtonDown()),
-      (t.swap = m(R.ONE) ? 0 : m(R.TWO) ? 1 : -1),
-      (t.skills = [!a && !bg && m(R.Q), !a && !bg && !!R.E && m(R.E), !a && !bg && m(R.R), !1]));
-    let o = !bg && m(R.F); // 상호작용 키 F (2026-11-29)
+      (t.attackHeld = !a && !bg && ((K.isDown("attack", 1) && h.y > 40 && !FG.questOver(this, h)) || K.isDown("attack", 0) || TOUCH.attack)),
+      (t.special = !a && !bg && K.isDown("special") && !this.rmbHeld),
+      (t.specialHeld = !a && !bg && K.isDown("special")),
+      (this.rmbHeld = K.isDown("special")),
+      (t.swap = K.justDown("weapon1") ? 0 : K.justDown("weapon2") ? 1 : -1));
+    const sk = [K.justDown("skill1"), K.justDown("skill2"), K.justDown("skill3")];
+    t.skills = [!a && !bg && sk[0], !a && !bg && sk[1], !a && !bg && sk[2], !1];
+    let o = K.justDown("interact") && !bg; // 상호작용 (2026-11-29)
     let n = m(R.ESC);
     bg && n && (FG.closeBagHub(this), (n = !1));
     const
@@ -375,9 +380,11 @@ export class HubScene extends Phaser.Scene {
       this.projectiles.update(E),
       this.fx.update(E),
       this.fx.hitstop > 0 && (this.fx.hitstop -= E),
-      this.near && !a)
+      FG.hubNearTick(this, this.nearSt, a ? null : this.near, HUB_FLOOR_Y, E),
+      this.near?.exit && !a)
     ) {
-      const l = this.near.exit ? `${this.near.name} 으로 출발` : this.near.name;
+      // 건물 이름은 띄우지 않는다 (2026-12-10) · 출구만 갈 곳 이름
+      const l = this.near.name;
       (this.prompt
         .setText(l)
         .setPosition(this.near.x, HUB_FLOOR_Y - 64)

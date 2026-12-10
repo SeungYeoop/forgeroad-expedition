@@ -153,6 +153,8 @@ export { itemInfo, drawInfoRows } from "./glue/iteminfo.js";
 export { bagOpen, closeBagHud, panels } from "./glue/stash.js";
 
 export { panelFrame, makeHubPanels, regionFx, parallax, packSize, buildHub, hubParallax, buildTitle, titleUpdate, bootLate, tiles, mkItem, snapFound, shopPrice, matCost, hubSellPrice, settleLoot } from "./glue/shops.js";
+export { nearMark as hubNearMark, nearTick as hubNearTick } from "./hubsigns.js";
+export { openKeyEditor } from "./glue/keyedit.js";
 
 export { noteHurt, deathScreen, resultPick } from "./glue/death.js";
 

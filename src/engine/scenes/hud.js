@@ -1,6 +1,7 @@
 // Hud 장면(체력·마나·창)
 import Phaser from "phaser";
 import * as FG from "../../forge/glue.js";
+import * as K from "../../forge/keys.js";
 import { GAME_H, GAME_W, INK, defField } from "../consts.js";
 import { regionAt } from "../data/progress.js";
 import { save } from "../save.js";
@@ -104,7 +105,7 @@ export class HudScene extends Phaser.Scene {
         a = this.add.image(m + 11, t + 11, "ui_slot"),
         v = this.add.image(m + 11, t + 11, "w_sword"),
         o = this.add.rectangle(m + 1, t + 1, 20, 20, 0, 0.6).setOrigin(0, 0),
-        n = mkText(this, m + 2, t - 2, String(h + 1), "tiny", INK.text, { stroke: "#140e18", strokeThickness: 3 }),
+        n = mkText(this, m + 2, t - 2, K.keyName("weapon" + (h + 1)), "tiny", INK.text, { stroke: "#140e18", strokeThickness: 3 }),
         i = this.add
           .image(m + 19, t + 3, "perk_star")
           .setScale(0.55)
@@ -114,8 +115,9 @@ export class HudScene extends Phaser.Scene {
     }
     (this.add.image(70, GAME_H - 19, "ui_slot"),
       (this.armorIcon = this.add.image(70, GAME_H - 19, "icon_a_cloth")),
-      mkText(this, 8, GAME_H - 42, "우클릭: 특수", "tiny", INK.textDim, { stroke: "#140e18", strokeThickness: 3 }));
-    const T = ["Q", "E", "R", "F"];
+      mkText(this, 8, GAME_H - 42, K.keyName("special") + ": 특수", "tiny", INK.textDim, { stroke: "#140e18", strokeThickness: 3 }));
+    // 칸 위 키 글자는 조작 키 표를 따른다 (설정에서 바꾸면 바로 바뀐다, 2026-12-10)
+    const KID = ["skill1", "skill2", "skill3", "interact"], T = KID.map((k) => K.keyName(k));
     for (let h = 0; h < 4; h++) {
       const m = GAME_W / 2 - 54 + h * 28,
         t = GAME_H - 30,
@@ -127,6 +129,11 @@ export class HudScene extends Phaser.Scene {
         e = this.add.image(m + 11, t + 11, "icon_lock").setVisible(!1);
       this.sSlots.push({ bg: a, icon: v, cd: o, cdText: n, key: i, lock: e });
     }
+    const relabel = () => {
+      this.sSlots.forEach((s, i) => s.key?.active && s.key.setText(K.keyName(KID[i])));
+      this.wSlots.forEach((s, i) => s.key?.active && s.key.setText(K.keyName("weapon" + (i + 1))));
+    };
+    this.events.once("shutdown", K.onChange(relabel));
     ((this.bossName = mkText(this, GAME_W / 2, 40, "", "small", "#ffb0a0", { stroke: "#140e18", strokeThickness: 3 })
       .setOrigin(0.5, 0)
       .setVisible(!1)),

@@ -96,7 +96,7 @@ export function buildHall(sc, R, gy) {
   }
   const A = GP.HALL_AT;
   const list = [["hallExit", "거점", A.door, 112], ["guildTavern", "술집", A.tavern, 112], ["guildMap", "지도 탁자", A.map, 112], ["guildYard", "승급장", A.yard, 112], ["guildPlates", "명패 벽", A.wall, 112], ["guildDesk", "접수대", A.desk, 112], ["guildBoard", "의뢰 게시판", A.board, 112], ["guildAppraise", "감정대", A.appraise, 112]];
-  for (const [, name, x, y] of list) R.mkText(sc, x, y, name, "small", "#ffe8c0", { stroke: "#1a0e06", strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(9);
+  // 자리 이름표는 띄우지 않는다 (2026-12-10 · 거점 건물 이름과 같은 규칙). 나가는 문만 가까이 가면 갈 곳 이름
   // 화면 가장자리 어둡게 (비네트)
   if (!sc.textures.exists("gh_vig")) {
     const c = document.createElement("canvas");
@@ -108,5 +108,5 @@ export function buildHall(sc, R, gy) {
   }
   sc.add.image(0, 0, "gh_vig").setOrigin(0).setScrollFactor(0).setDepth(45);
   const pshadow = sc.add.ellipse(-100, gy + 1, 22, 5, 0x0a0604, 0.45).setDepth(19.9);
-  return { hall: 1, facilities: list.map(([id, name, x]) => ({ id, name, x, labelY: 150 })), layers: [], floor: [], pshadow, gy };
+  return { hall: 1, facilities: list.map(([id, name, x]) => ({ id, name, x, labelY: 150, exit: id === "hallExit" ? "G" : void 0 })), layers: [], floor: [], pshadow, gy };
 }

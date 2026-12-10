@@ -22,10 +22,18 @@ export const emptyInput = () => ({
   onOff = (A) => (A ? "켜짐" : "꺼짐"),
   nextVol = (A) => (A >= 1 ? 0 : Math.round((A + 0.25) * 100) / 100);
 
+// 조작 바꾸기 창 여는 함수 (main.js가 forge의 openKeyEditor를 넣는다 · 엔진이 forge를 직접 부르지 않게)
+let openKeys = null;
+export const setOpenKeys = (f) => (openKeys = f);
+
 export function settingsRows(A) {
   const S = save.data.settings;
   let T = A.scale.isFullscreen;
   return [
+    {
+      label: () => "조작: 바꾸기",
+      apply: () => openKeys?.(A, () => A.panelOpen?.render?.()),
+    },
     {
       label: () => `배경음: ${fmtVol(S.music)}`,
       apply: () => {

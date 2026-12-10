@@ -5,6 +5,8 @@ import * as LT from "./loot.js";
 import * as ZN from "./zones.js";
 import * as QA from "./questart.js";
 import { preloadRegion, ensure } from "./foes/core.js";
+import * as KEYS from "./keys.js";
+import * as GO from "./goals.js";
 
 const PX = 7, PY = 5;
 const KCOL = { hunt: 0xd04a2c, deliver: 0xd8a83a, retrieve: 0x9ad0a0, survey: 0x8ab8f0, bounty: 0xe04a3a, outlaw: 0xb04a6a, urgent: 0xff7a30 };
@@ -95,7 +97,15 @@ function inZone(sc, z, row) {
 }
 const homeOf = (row) => (row.k === "deliver" || row.k === "hunt" ? GU.monster(row.q.mid)?.zid ?? row.q.zid : row.q.zid);
 // 탐험 중 목표: 같은 구역의 가장 가까운 것 → 가장 적은 구역을 지나는 것 → 다 했으면 거점
-export function trackRun(sc, list) {
+export function trackRun(sc, list, goal) {
+  if (!list.length) {
+    const z = K.zoneOf(sc);
+    if (!goal?.at || !z || z.duel || z.id === ZN.HUB_ID) return null;
+    const rt = route(z, ZN.HUB_ID), p = rt && K.exitPos(sc.world, z, rt.at);
+    if (!p || p.row <= 0) return null;
+    const x = sc.world.lx(p.tile) + 8, y = (p.py > 0 ? p.py : p.row * 16) - 24;
+    return { x, y, d: Math.hypot(x - sc.player.cx, y - sc.player.body.y), row: GOAL_ROW, label: "거점" };
+  }
   const z = K.zoneOf(sc);
   if (!z || !list.length || z.duel) return null;
   const todo = list.filter((r) => !r.ok);
@@ -120,9 +130,12 @@ export function trackRun(sc, list) {
   return best ?? via(ZN.HUB_ID, list.find((r) => r.ok));
 }
 // 거점 · 홀 목표
-export function trackHub(sc, list) {
-  if (!list.length) return null;
+export function trackHub(sc, list, goal) {
   const F = (id) => sc.facilities?.find((f) => f.id === id), p = sc.player, mk = (f, row, label) => f && { x: f.x, y: null, d: Math.abs(f.x - p.x), row, label };
+  if (!list.length) {
+    if (!goal?.at) return null;
+    return F("hallExit") ? mk(F(GO.HALL_SPOT[goal.at]), GOAL_ROW, GO.SPOT_NAME[goal.at]) : mk(F("guild"), GOAL_ROW, "모험가 길드");
+  }
   const ok = list.find((r) => r.ok);
   if (F("hallExit")) {
     if (!ok) return mk(F("hallExit"), list[0], "거점");
@@ -144,6 +157,8 @@ export function trackHub(sc, list) {
 
 // ── 그리기 (2026-12-01 3판): 옅은 그늘 위 글과 그림만. 머리를 누르거나 J로 접고 편다 (접힘은 이 브라우저에 남는다) ──
 const FK = "fr_questfold";
+const GROW = 14; // 맨 위 목표 줄 높이
+const GOAL_ROW = { goal: 1, q: { id: "goal" } }; // 목표 줄을 따라가는 표시 (의뢰 줄 대신)
 const DUE = (q) => q.due != null && q.due <= 1 && !GU.isReady(q);
 export class QuestHud {
   constructor(h, depth = 20) {
@@ -163,14 +178,14 @@ export class QuestHud {
     this.hit.on("pointerover", () => ((this.hov = 1), this.btn.setTexture(QA.foldKey(h, !this.fold, 1))));
     this.hit.on("pointerout", () => ((this.hov = 0), this.btn.setTexture(QA.foldKey(h, !this.fold, 0))));
     this.hit.on("pointerdown", () => this.toggle());
-    this.onKey = () => this.vis && this.toggle();
-    h.input.keyboard.on("keydown-J", this.onKey);
+    this.onKey = () => !this.dead && this.vis && this.toggle();
+    KEYS.onPress(h, "quest", this.onKey);
     (this.arrow = h.add.graphics().setScrollFactor(0).setDepth(depth + 4)), (this.mark = h.add.graphics().setScrollFactor(0).setDepth(depth - 1));
     this.distT = put(R.mkText(h, 0, 0, "", "tiny", "#ffe08a", { stroke: "#140e18", strokeThickness: 2 }), 4);
     h.events.once("shutdown", () => (this.dead = 1));
   }
   toggle() {
-    if (!this.list.length) return;
+    if (!this.list.length && !this.goal) return;
     this.fold = this.fold ? 0 : 1;
     try { localStorage.setItem(FK, this.fold ? "1" : "0"); } catch {}
     R.sound.play(this.fold ? "close" : "open", 0.6);
@@ -182,20 +197,32 @@ export class QuestHud {
   over(p) {
     return !!this.vis && p.x >= PX && p.x < PX + QA.QW && p.y >= PY && p.y < PY + QA.HEAD;
   }
-  build(list, tg) {
-    const h = this.h, B = this.body, W = QA.QW;
-    this.bodyH = list.length * QA.ROW + (tg ? QA.TROW : 0);
+  build(list, tg, goal) {
+    const h = this.h, B = this.body, W = QA.QW, gtrk = !!tg?.row?.goal;
+    const qH = list.length * QA.ROW + (tg && !gtrk ? QA.TROW : 0);
+    this.bodyH = GROW + qH;
     h.tweens.killTweensOf(B.list);
     B.removeAll(!0);
     this.trackRow = -1;
     const ok = list.filter((r) => r.ok).length;
-    this.count.setText(`${ok}/${list.length}`).setColor(ok ? "#a8f090" : "#c8b088");
-    if (!list.length) return;
+    this.count.setText(list.length ? `${ok}/${list.length}` : "").setColor(ok ? "#a8f090" : "#c8b088");
     const add = (o) => (B.add(o), o), T = (x, y, s, col) => add(R.mkText(h, x, y, s, "tiny", col, { stroke: "#140b06", strokeThickness: 2 }));
     const cut = (t, s, mw) => { while (s.length > 2 && t.width > mw) ((s = s.slice(0, -1)), t.setText(s + "…")); };
-    const H = list.length * QA.ROW + (tg ? QA.TROW : 0) + 12;
+    const H = this.bodyH + 12;
     add(h.add.image(-PX, -2, QA.shadeKey(h, H)).setOrigin(0));
-    let y = 0;
+    // 맨 위: 다음 목표 한 줄 (마름모 + 글 · 따라가는 중이면 마름모 자리에 화살표와 거리)
+    if (goal) {
+      gtrk || add(h.add.image(4, 6, QA.goalKey(h)));
+      const gt = T(11, 1, goal.text, "#ffcf70");
+      cut(gt, goal.text, W - 11 - (gtrk ? 30 : 2));
+      if (this.goalSig != null && this.goalSig !== goal.id + goal.text) {
+        const g = add(h.add.image(W * 0.5, 6, "vx_glow").setTint(0xffd070).setBlendMode(R.Phaser.BlendModes.ADD).setDisplaySize(W, 22).setAlpha(0.7));
+        h.tweens.add({ targets: g, alpha: 0, duration: 900, ease: "Cubic.easeOut" });
+      }
+      this.goalSig = goal.id + goal.text;
+      gtrk && (this.trackRow = 4);
+    }
+    let y = GROW;
     list.forEach((r) => {
       const { q } = r, on = tg?.row?.q.id === q.id, col = KCOL[r.k] ?? 0xd8a83a, X = QA.IW + 6;
       add(h.add.image(0, y, QA.picKey(h, r)).setOrigin(0).setAlpha(r.ok ? 0.75 : 1));
@@ -210,7 +237,7 @@ export class QuestHud {
         h.tweens.add({ targets: g, alpha: 0, duration: 600, ease: "Cubic.easeOut" });
       }
       y += QA.ROW;
-      if (on) {
+      if (on && !gtrk) {
         this.trackRow = y;
         const t = T(X + 12, y - 3, tg.label ?? "", "#ffcf70");
         cut(t, tg.label ?? "", W - X - 12 - 34);
@@ -235,11 +262,12 @@ export class QuestHud {
       this.t = 0.25;
       this.list = getList();
       this.need(this.list);
-      this.target = this.list.length ? getTrack(this.list) : null;
-      const tg = this.target, sig = this.list.map((r) => `${r.q.id}:${r.name}:${r.have}/${r.n}:${r.q.due}:${QA.picReady(this.h, r) ? 1 : 0}`).join("|") + `#${tg?.row?.q.id ?? ""}:${tg?.label ?? ""}`;
-      sig !== this.sig && ((this.sig = sig), this.build(this.list, tg));
+      this.goal = GO.nextGoal(K.sd());
+      this.target = getTrack(this.list, this.goal);
+      const tg = this.target, gl = this.goal, sig = this.list.map((r) => `${r.q.id}:${r.name}:${r.have}/${r.n}:${r.q.due}:${QA.picReady(this.h, r) ? 1 : 0}`).join("|") + `#${tg?.row?.q.id ?? ""}:${tg?.label ?? ""}#${gl?.id}:${gl?.text}`;
+      sig !== this.sig && ((this.sig = sig), this.build(this.list, tg, gl));
     }
-    const vis = !hide && this.list.length > 0;
+    const vis = !hide && (this.list.length > 0 || !!this.goal);
     if (this.vis !== vis) {
       this.vis = vis;
       for (const o of [this.body, this.head, this.headShade, this.title, this.count, this.btn, this.hit]) o.setVisible(vis);
@@ -251,8 +279,8 @@ export class QuestHud {
     this.distT.text !== s && this.distT.setText(s);
     // 펴져 있으면 그 줄에, 접혀 있으면 머리판에
     const open = this.body.scaleY > 0.9, ry = PY + QA.HEAD + 4 + this.trackRow;
-    const ax = open ? PX + QA.IW + 11 : PX + 66, ay = open ? ry + 3 : PY + 7, moving = !open && this.body.scaleY > 0.02;
-    this.distT.setOrigin(open ? 1 : 0, 0).setPosition(open ? PX + QA.QW : PX + 75, open ? ry - 3 : PY + 2).setVisible(!moving);
+    const gtrk = !!tg.row?.goal, ax = open ? PX + (gtrk ? 4 : QA.IW + 11) : PX + 66, ay = open ? ry + (gtrk ? 2 : 3) : PY + 7, moving = !open && this.body.scaleY > 0.02;
+    this.distT.setOrigin(open ? 1 : 0, 0).setPosition(open ? PX + QA.QW : PX + 75, open ? ry - (gtrk ? 3 : 3) : PY + 2).setVisible(!moving);
     const draw = (g, x, y, a, k, col, o) => {
       const c = Math.cos(a), n = Math.sin(a), P = (u, v) => [x + (u * c - v * n) * k, y + (u * n + v * c) * k];
       const tri = (k2, cc) => { const [a0, b0] = P(6 * k2, 0), [a1, b1] = P(-4 * k2, -5 * k2), [a2, b2] = P(-1.5 * k2, 0), [a3, b3] = P(-4 * k2, 5 * k2); g.fillStyle(cc, o).fillTriangle(a0, b0, a1, b1, a2, b2).fillTriangle(a0, b0, a2, b2, a3, b3); };

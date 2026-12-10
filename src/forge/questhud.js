@@ -134,7 +134,8 @@ export function trackHub(sc, list, goal) {
   const F = (id) => sc.facilities?.find((f) => f.id === id), p = sc.player, mk = (f, row, label) => f && { x: f.x, y: null, d: Math.abs(f.x - p.x), row, label };
   if (!list.length) {
     if (!goal?.at) return null;
-    return F("hallExit") ? mk(F(GO.HALL_SPOT[goal.at]), GOAL_ROW, GO.SPOT_NAME[goal.at]) : mk(F("guild"), GOAL_ROW, "모험가 길드");
+    if (GO.HUB_SPOT[goal.at]) return F("hallExit") ? mk(F("hallExit"), GOAL_ROW, "거점") : mk(F(goal.at), GOAL_ROW, GO.HUB_SPOT[goal.at]);
+  return F("hallExit") ? mk(F(GO.HALL_SPOT[goal.at]), GOAL_ROW, GO.SPOT_NAME[goal.at]) : mk(F("guild"), GOAL_ROW, "모험가 길드");
   }
   const ok = list.find((r) => r.ok);
   if (F("hallExit")) {

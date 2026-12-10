@@ -117,7 +117,7 @@ function stoneIconTex(scene) {
 export function itemIcon(scene, it) {
   if (isStone(it)) return (stoneIconTex(scene), "fz_stone_ic2");
   if (LT.isLoot(it)) return LT.lootIcon(scene, it.lid);
-  if (it.tier === 0 && scene.textures.exists(`fi_${it.id}`)) return `fi_${it.id}`;
+  if (it.tier === 0 && scene.textures.exists(`fi_${it.id}`)) return ICON.tierIcon(scene, it.id, it.grade, !1);
   const key = `fr_ic_${it.uid}`;
   if (!scene.textures.exists(key)) makeSlotIcon(scene, key, it);
   return key;
@@ -127,7 +127,7 @@ export function itemIcon(scene, it) {
 export function albIcon(scene, it) {
   if (isStone(it)) return stoneIconTex(scene);
   if (LT.isLoot(it)) return LT.lootIcon(scene, it.lid);
-  if (it.tier === 0 && scene.textures.exists(`fa_${it.id}`)) return `fa_${it.id}`;
+  if (it.tier === 0 && scene.textures.exists(`fa_${it.id}`)) return ICON.tierIcon(scene, it.id, it.grade, !0);
   if (it.tier === 0 || !it.primary) return itemIcon(scene, it);
   return ICON.composeBare(scene, `fr_ab_${it.uid}`, it, elColor);
 }

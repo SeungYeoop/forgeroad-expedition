@@ -36,6 +36,36 @@ const PAL = {
   T: 0xc8f4e0, t: 0x5ac0a0, h: 0x2a7a68,
   s: 0xc8bca4,
 };
+// 티어 재질 (2단계 2-3, 알비온식): 같은 실루엣을 티어마다 다른 재질로 칠한다 — T3 = 위 PAL 그대로
+//   쇠(W 1~5) · 장식(x y z) · 감개 가죽(a b c d) · 자루 나무(e f) · 뼈(k l m). 빛나는 재질(쇳물 · 서리 · 마력 · 폭풍)은 아이템 고유라 그대로
+//   gr = 새김 무늬 색 (T6~) · rust = 녹 얼룩 (T1)
+const ST = (a) => ({ W: a[0], 1: a[1], 2: a[2], 3: a[3], 4: a[4], 5: a[5] });
+const TR = (a) => ({ x: a[0], y: a[1], z: a[2] });
+const LE = (a) => ({ a: a[0], b: a[1], c: a[2], d: a[3] });
+const WO = (a) => ({ e: a[0], f: a[1] });
+const BN = (a) => ({ k: a[0], l: a[1], m: a[2] });
+const GOLDT = [0xf4d47a, 0xc09a38, 0x7e5e1c];
+export const TIER_PAL = [
+  null,
+  // T1 초보: 거친 쇠 · 쇠 장식 · 무두질 안 한 가죽 · 껍질 벗긴 생나무 · 녹
+  { ...ST([0xc4baa8, 0xa0968a, 0x82796c, 0x655d54, 0x4a443f, 0x322e2b]), ...TR([0x8e877c, 0x6c665e, 0x4a4641]), ...LE([0xb4966c, 0x8e7250, 0x6a5236, 0x483620]), ...WO([0xb49a6c, 0x8a7048]), rust: [0x8a4a22, 0x6a3618] },
+  // T2 견습: 쇠 · 탁한 청동 · 갈색 가죽
+  { ...ST([0xdcd6ca, 0xb6b0a4, 0x928d82, 0x706c66, 0x504e50, 0x363438]), ...TR([0xc0a066, 0x8e7240, 0x5e4a26]), ...LE([0x8e6440, 0x6c4a2c, 0x4c341e, 0x322216]) },
+  null,
+  // T4 전문: 단조 강철(푸른 빛) · 놋쇠 · 푸른 물들인 감개
+  { ...ST([0xf0f4f8, 0xc6ced8, 0x9ca6b4, 0x76808e, 0x545c6a, 0x383e4a]), ...TR([0xecc878, 0xb8923e, 0x7a5c26]), ...LE([0x5a78a8, 0x405c88, 0x2c4064, 0x1e2a44]), ...WO([0x9a7448, 0x6e5030]) },
+  // T5 달인: 닦은 강철 · 금 장식 · 진홍 가죽 · 호두나무
+  { ...ST([0xf8f6f2, 0xd4d2cc, 0xaaa8a4, 0x84827e, 0x5e5c5c, 0x3e3c3e]), ...TR(GOLDT), ...LE([0xb04a3c, 0x86302a, 0x5e1e1c, 0x3e1214]), ...WO([0x7a5032, 0x583820]) },
+  // T6 대가: 검게 달군 강철 · 금 · 검은 가죽 · 흑단 + 금 새김
+  { ...ST([0xbcc0cc, 0x8e929e, 0x6a6e7a, 0x4c4e5a, 0x36363f, 0x232329]), ...TR(GOLDT), ...LE([0x4e444c, 0x38303a, 0x28222a, 0x1a161c]), ...WO([0x4e3c34, 0x34282a]), gr: 0xe8c060 },
+  // T7 명장: 미스릴(푸른 은) · 밝은 금 · 왕실 남색 가죽 + 금 새김
+  { ...ST([0xf6fcff, 0xd2e6f2, 0xaac6da, 0x80a0b8, 0x5c7894, 0x3e526a]), ...TR([0xffe490, 0xd8b048, 0x94701e]), ...LE([0x4454b0, 0x323e8a, 0x222a62, 0x161a40]), ...WO([0x6a4a3a, 0x4a3226]), gr: 0xffe08a },
+  // T8 장로: 백은 · 상아 · 흰 가죽 · 옅은 금 + 물빛 수정 새김
+  { ...ST([0xffffff, 0xece8e0, 0xd2cabc, 0xb0a696, 0x887e6e, 0x5e564a]), ...TR([0xfff2b4, 0xdcc272, 0xa08642]), ...LE([0xe4dccc, 0xbeb4a2, 0x948a78, 0x6a6254]), ...WO([0xd8c8a8, 0xa8967a]), ...BN([0xfffaf0, 0xe4dac4, 0xb8ac94]), gr: 0x9ef0ff },
+  // T9 태고: 흑요석 날 · 짙은 금 · 검붉은 가죽 + 빛나는 금 새김
+  { ...ST([0xa890d4, 0x7462a0, 0x52446e, 0x382c50, 0x261c38, 0x170f24]), ...TR([0xffe48c, 0xe0a830, 0x9a6a14]), ...LE([0x641c28, 0x48121c, 0x300c14, 0x1e070c]), ...WO([0x3a2830, 0x261a20]), ...BN([0xd8c8a8, 0xa89878, 0x786850]), gr: 0xffd050 },
+];
+const STEEL = new Set(["W", "1", "2", "3", "4", "5"]);
 // 원형(엔진 무기 id) → 아이템이 없을 때 그릴 기본 아이템 그림
 export const BASE_ART = { sword: "W01", greatsword: "W02", dual: "W03", spear: "W05", hammer: "W07", scythe: "W08", gauntlet: "W10", bow: "W11", crossbow: "W12", staff: "W14" };
 export const artOf = (A) => (A?.art && WGRID[A.art] ? A.art : BASE_ART[A?.id] ?? "W01");
@@ -92,7 +122,8 @@ const ICON_FLAT = { W10: 1, W13: 1, W15: 1 };
 export function hasWeaponArt(id) {
   return !!WGRID[id];
 }
-export function drawWeaponIcon(Ht, id, size = 24, B = null) {
+export function drawWeaponIcon(Ht, id, size = 24, B = null, tier = 3) {
+  const TP = TIER_PAL[tier] ?? null, P = TP ? { ...PAL, ...TP } : PAL;
   const G = WGRID[id], rows = G.rows, w = rows[0].length, h = rows.length;
   const ang = ICON_FLAT[id] ? 0 : -Math.PI / 4, ca = Math.cos(ang), sa = Math.sin(ang);
   // 칠한 칸들의 돌린 뒤 범위
@@ -105,7 +136,7 @@ export function drawWeaponIcon(Ht, id, size = 24, B = null) {
   }
   const room = size - 3, f = Math.min(1, room / Math.max(x1 - x0, y1 - y0));
   const ox = (size - (x1 - x0) * f) / 2, oy = (size - (y1 - y0) * f) / 2;
-  const out = new Ht(size, size);
+  const out = new Ht(size, size), LET = new Array(size * size).fill(null);
   for (let ty = 0; ty < size; ty++) for (let tx = 0; tx < size; tx++) {
     const cnt = {};
     let n = 0;
@@ -118,7 +149,17 @@ export function drawWeaponIcon(Ht, id, size = 24, B = null) {
     if (n < 4) continue;
     let best = null, bn = 0;
     for (const k in cnt) cnt[k] > bn && ((bn = cnt[k]), (best = k));
-    PAL[best] !== void 0 && out.px(tx, ty, PAL[best]);
+    LET[ty * size + tx] = best;
+  }
+  // 녹 (T1): 쇠 칸 몇 곳 · 새김 (T6~): 사방이 쇠인 안쪽 칸(날 가운데 줄)에만 결을 따라 한 칸 걸러 금 · 수정 · 빛
+  const isSteel = (x, y) => x >= 0 && y >= 0 && x < size && y < size && STEEL.has(LET[y * size + x]);
+  for (let ty = 0; ty < size; ty++) for (let tx = 0; tx < size; tx++) {
+    const best = LET[ty * size + tx];
+    if (best == null || P[best] === void 0) continue;
+    let col = P[best];
+    if (TP?.rust && STEEL.has(best) && hash(tx >> 1, ty >> 1, 41) < 0.22) col = TP.rust[hash(tx, ty, 42) < 0.5 ? 0 : 1];
+    if (TP?.gr && STEEL.has(best) && best !== "W" && isSteel(tx - 1, ty) && isSteel(tx + 1, ty) && isSteel(tx, ty - 1) && isSteel(tx, ty + 1) && (tx - ty) % 4 === 0) col = TP.gr;
+    out.px(tx, ty, col);
   }
   wear(out, id.charCodeAt(2) * 7);
   selOut(out);

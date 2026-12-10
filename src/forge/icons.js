@@ -2,6 +2,7 @@
 import * as IT from "./items.js";
 import { PAL } from "./vfx.js";
 import { hasWeaponArt, drawWeaponIcon } from "./weaponart.js";
+import { drawArmorIcon } from "./icons/armorart.js";
 
 export const KIND_COL = { weapon: 0xe8743a, skill: 0x3aa0ff, magic: 0xb060ff, armor: 0x4ac46a, rune: 0xf0c040 };
 export const KIND_CSS = { weapon: "#ff9a5a", skill: "#6ab8ff", magic: "#c890ff", armor: "#7ae09a", rune: "#ffd860" };
@@ -234,7 +235,26 @@ function runeStone(id) {
 }
 
 // ── 생성 ──
+let HT = null, LTX = null;
+// 티어마다 다른 재질 그림 (2단계 2-3): 무기 · 방어구만 티어마다 겉모습이 바뀐다. 나머지는 기본 그림
+//   처음 쓸 때 만든다 — 키 fa_<id>_t<티어> (바탕 없음) · fi_<id>_t<티어> (바탕판)
+const TIERED = (k) => k === "weapon" || k === "armor";
+export function tierIcon(scene, id, t, bare = !0) {
+  const b = IT.BASE[id], base = `${bare ? "fa" : "fi"}_${id}`;
+  if (!b || !TIERED(b.kind) || !HT) return base;
+  t = Math.max(1, Math.min(9, t | 0 || 1));
+  const key = `${base}_t${t}`;
+  if (scene.textures.exists(key)) return key;
+  B = new HT(24, 24);
+  bare || plate(b.kind);
+  if (b.kind === "weapon" && hasWeaponArt(id)) drawWeaponIcon(HT, id, 24, B, t);
+  else if (b.kind === "armor") drawArmorIcon(B, id, t);
+  else return base;
+  LTX(scene, key, B);
+  return key;
+}
 export function bootIcons(scene, ht, lt) {
+  (HT = ht), (LTX = lt);
   for (const id of Object.keys(IT.BASE)) {
     const b = IT.BASE[id];
     // fi_: 색 바탕판 있는 아이콘 · fa_: 바탕 없는 아이콘 (알비온식 칸, 2026-11-28)
@@ -245,6 +265,12 @@ export function bootIcons(scene, ht, lt) {
         // 무기: 손에 든 그림(weaponart.js)과 같은 칸 그림을 눕혀서 — 외곽선까지 그려 둔다
         if (b.kind === "weapon" && hasWeaponArt(id)) {
           drawWeaponIcon(ht, id, 24, B);
+          lt(scene, `${bare ? "fa" : "fi"}_${id}`, B);
+          continue;
+        }
+        // 방어구: kit 화법 그림 (icons/armorart.js) — 기본 = T3 재질
+        if (b.kind === "armor") {
+          drawArmorIcon(B, id, 3);
           lt(scene, `${bare ? "fa" : "fi"}_${id}`, B);
           continue;
         }
@@ -273,7 +299,7 @@ export function composeBare(scene, key, it, elColor) {
   const g = c.getContext("2d");
   g.imageSmoothingEnabled = !1;
   const draw = (k, x, y, s) => tex.exists(k) && g.drawImage(tex.get(k).getSourceImage(), 0, 0, 24, 24, x, y, 24 * s, 24 * s);
-  draw(`fa_${prim}`, 0, 0, 1);
+  draw(tierIcon(scene, prim, it.grade, !0), 0, 0, 1);
   if (sec && sec !== prim) {
     g.fillStyle = "rgba(10,10,14,0.9)";
     g.beginPath();
@@ -308,7 +334,7 @@ export function composeIcon(scene, key, it, elColor, size = 24) {
     const src = tex.get(k).getSourceImage();
     g.drawImage(src, 0, 0, 24, 24, x, y, 24 * s, 24 * s);
   };
-  draw(`fi_${prim}`, 0, 0, 1);
+  draw(tierIcon(scene, prim, it.grade, !1), 0, 0, 1);
   if (sec && sec !== prim) {
     g.fillStyle = "rgba(10,6,14,0.85)";
     g.beginPath();

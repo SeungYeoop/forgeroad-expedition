@@ -4,6 +4,7 @@
 //   그림: 부위별 틀(가죽 · 송곳니 · 뼈 · 깃털 · 비늘 · 핵 · 천 …) + 몬스터 무리 색. 희귀 이상은 빛 테두리와 장식
 import { BESTIARY } from "./bestiary.js";
 import * as BAL from "./balance.js";
+import { drawLoot } from "./icons/lootart.js";
 
 export const RAR_KO = { common: "흔함", uncommon: "고급", rare: "희귀", epic: "영웅" };
 export const RAR_COL = { common: 0xc8c0b0, uncommon: 0x7ad860, rare: 0x6ab8ff, epic: 0xc58aff };
@@ -136,6 +137,15 @@ const ramp = (c) => [mix(c, 0xffffff, 0.45), mix(c, 0xffffff, 0.18), c, mix(c, 0
 export function lootIcon(scene, lid) {
   const key = `lt_${lid}`;
   if (scene.textures.exists(key)) return key;
+  // 2단계 2-3: 부위마다 실물 그림 + 그 몬스터의 색 · 무늬 (icons/lootart.js). 금화 주머니만 옛 그림
+  const art = LOOT[lid] && !LOOT[lid].pouch ? drawLoot(LOOT[lid]) : null;
+  if (art) {
+    const cv = scene.textures.createCanvas(key, 22, 22), c = cv.getContext(), img = c.createImageData(22, 22), d = new Uint32Array(img.data.buffer);
+    for (let i = 0; i < art.length; i++) art[i] >= 0 && (d[i] = ((255 << 24) | ((art[i] & 255) << 16) | (art[i] & 0xff00) | ((art[i] >> 16) & 255)) >>> 0);
+    c.putImageData(img, 0, 0);
+    cv.refresh();
+    return key;
+  }
   const L = LOOT[lid], S = 22, cv = scene.textures.createCanvas(key, S, S), c = cv.getContext();
   const img = c.createImageData(S, S), d = new Uint32Array(img.data.buffer);
   const put = (x, y, col) => { x = Math.round(x), y = Math.round(y); x >= 0 && y >= 0 && x < S && y < S && (d[y * S + x] = ((255 << 24) | ((col & 255) << 16) | (col & 0xff00) | ((col >> 16) & 255)) >>> 0); };

@@ -78,6 +78,10 @@ export const TRAIT = { hp: 2.6, hp2: 4, atk: 1.35 };
 // 우두머리: 보통 몬스터 실체력의 몇 배 · 공격 몇 배 · 골드(보통 전리품 값의 몇 배)
 // 몬스터 개체값 (12/10): 크기 = 정규분포(평균 1, 표준편차 sd)를 [lo, hi]로 자름. 크기^지수로 체력·공격·속도
 export const SIZE_IV = { sd: 0.25, lo: 0.55, hi: 1.9, hp: 2, atk: 1.4, speed: -0.3 };
+// 큰 몬스터 보상: 경험치·명성 = 크기^xp · 전리품 확률·주머니 값 = 크기^loot (1.58배 → 경험치 약 2.1배 · 전리품 약 2.1배)
+export const SIZE_REWARD = { xp: 1.6, loot: 1.6 };
+export const sizeXp = (sz) => Math.pow(sz ?? 1, SIZE_REWARD.xp);
+export const sizeLoot = (sz) => Math.pow(sz ?? 1, SIZE_REWARD.loot);
 export function rollSize() {
   const u = 1 - Math.random(), v = Math.random(), z = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
   return Math.min(SIZE_IV.hi, Math.max(SIZE_IV.lo, 1 + z * SIZE_IV.sd));

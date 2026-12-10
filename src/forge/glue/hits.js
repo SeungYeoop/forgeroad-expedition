@@ -454,12 +454,14 @@ export function onKill(sc, T) {
   // 몬스터 전리품 (2026-11-29): 종마다 희귀도 확률로 (정예 · 엔진 정예 3배)
   {
     const lids = LT.lootOf(def.id), k = T.isElite || LT.LOOT[lids[0]]?.elite ? 3 : 1;
-    const P = BAL.POUCH, V = BAL.valueOf(killStage(sc, def.id));
-    if (Math.random() < (k > 1 ? P.pe : P.p)) sc.time.delayedCall(40, () => sc.fr && dropPouches(sc, x, y - 2, V * (k > 1 ? P.ve : P.v) * (0.7 + Math.random() * 0.6)));
+    const P = BAL.POUCH, V = BAL.valueOf(killStage(sc, def.id)), ks = BAL.sizeLoot(T.size); // ks: 큰 개체일수록 더 (balance.js SIZE_REWARD)
+    if (Math.random() < Math.min(0.95, (k > 1 ? P.pe : P.p) * Math.sqrt(ks))) sc.time.delayedCall(40, () => sc.fr && dropPouches(sc, x, y - 2, V * (k > 1 ? P.ve : P.v) * Math.sqrt(ks) * (0.7 + Math.random() * 0.6)));
     let nDrop = 0;
     for (const lid of lids) {
-      const L = LT.LOOT[lid];
-      if (Math.random() < Math.min(0.95, LT.DROP_P[L.rar] * k)) (nDrop++, sc.time.delayedCall(nDrop * 70, () => sc.fr && dropItem(sc, x, y - 8, LT.makeLoot(lid, 1))));
+      // 기대 개수 = 확률 × ks: 1을 넘으면 그만큼 더 떨어진다 (작은 개체는 덜)
+      const L = LT.LOOT[lid], ex = Math.min(0.95, LT.DROP_P[L.rar] * k) * ks;
+      const cnt = Math.floor(ex) + (Math.random() < ex % 1 ? 1 : 0);
+      for (let c = 0; c < cnt; c++) (nDrop++, sc.time.delayedCall(nDrop * 70, () => sc.fr && dropItem(sc, x, y - 8, LT.makeLoot(lid, 1))));
     }
   }
   fameOnKill(sc, T, killWeight(T));
@@ -483,7 +485,7 @@ export function onKill(sc, T) {
   const txt = def.frDrop ?? "";
   const m = txt.match(/(무기|스킬|마법|방어구|각인)[^(]*\((\d+)%\)/);
   // 하드 밸런스: 일반 몬스터 드롭율 1/4
-  Math.random() < 0.12 * luck && dropMat(sc, x, y - 6, 1);
+  Math.random() < 0.12 * luck * BAL.sizeLoot(T.size) && dropMat(sc, x, y - 6, 1);
   if (m && Math.random() < (Number(m[2]) / 100) * 0.25 * luck) dropItem(sc, x, y, randomItem(sc, m[1]));
   else if (Math.random() < 0.005 * luck) dropItem(sc, x, y, randomItem(sc));
 }

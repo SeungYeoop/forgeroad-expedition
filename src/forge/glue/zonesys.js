@@ -37,7 +37,7 @@ export function killStage(sc, id) {
   return M && (!z || z === M.zid) ? BAL.stageOf(M.zid, M.band) : BAL.stageOf(z, M?.band);
 }
 
-export const killWeight = (T) => BAL.weight(T.def?.id, T.traits?.length ?? 0) * (T.opts?.midBoss || T.opts?.hunted || T.opts?.lair ? 2 : 1);
+export const killWeight = (T) => BAL.weight(T.def?.id, T.traits?.length ?? 0) * (T.opts?.midBoss || T.opts?.hunted || T.opts?.lair ? 2 : 1) * BAL.sizeXp(T.size);
 
 export const foeXp = (sc, T) => BAL.xpOf(killStage(sc, T.def?.id)) * killWeight(T);
 

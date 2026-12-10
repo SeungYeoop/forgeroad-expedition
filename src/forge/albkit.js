@@ -1,6 +1,8 @@
 // 알비온식 UI 부품 (2026-11-28 2차) — docs/intent/albion-ui-analysis.md 의 실측 색·구조를 1px 단위 캔버스로 그린다
 //   종이 창(그러데이션·결·두 겹 가장자리·찢긴 홈·비네트·그림자) · 철 칸 · 종이 홈 빈 칸 · 실루엣 장비 칸
 //   단계/희귀도 배지 · 닫기 원 · 남색/진홍 알약 단추 · 스크롤바 · 게이지 · 초상 원 · 철틀 종이 창 · 파란 아이콘 판
+import { TIER_COL, TIER_MAX } from "./balance.js";
+import { tierOfItem } from "./loot.js";
 const hex = (c) => "#" + (c & 0xffffff).toString(16).padStart(6, "0");
 const sh = (c, f) => {
   const g = (s) => {
@@ -196,8 +198,9 @@ export function ironKey(scene, w, h, o = {}) {
 }
 
 // ── 파란 아이콘 판 (툴팁 왼쪽 위 · 오른쪽 아래 모서리가 크게 둥글다) ──
-export function iconPanelKey(scene, s) {
-  const k = `alb_icpanel_${s}`;
+// t = 티어 (있으면 판 색 = 티어 색, 2026-12-10)
+export function iconPanelKey(scene, s, t = 0) {
+  const k = `alb_icpanel_${s}${t ? "_t" + t : ""}`, tc = t ? TIER_COL[t] : null;
   if (scene.textures.exists(k)) return k;
   const c = cv(s, s, (r) => {
     const cx = s * 0.45, cy = s * 0.45;
@@ -206,7 +209,7 @@ export function iconPanelKey(scene, s) {
         const R0 = 9, ex = x - (s - 1 - R0), ey = y - (s - 1 - R0);
         if (ex > 0 && ey > 0 && Math.hypot(ex, ey) > R0) continue;
         const a = Math.atan2(y - cy, x - cx), d = Math.hypot(x - cx, y - cy) / s;
-        let col = mix(0x4a7088, 0x2c4658, d * 1.3);
+        let col = tc != null ? mix(sh(tc, 0.12), sh(tc, -0.45), d * 1.3) : mix(0x4a7088, 0x2c4658, d * 1.3);
         Math.floor(((a + Math.PI) / (Math.PI * 2)) * 14) % 2 && (col = sh(col, -0.08));
         col = sh(col, (H(x, y, 3) - 0.5) * 0.05);
         (x === s - 1 || y === s - 1) && (col = 0x1a2a36);
@@ -218,7 +221,8 @@ export function iconPanelKey(scene, s) {
 
 // ── 칸 ──
 // 철 칸 (아이템이 있을 때) 28×28
-function metalSlot(s, hi) {
+// tc = 티어 뒷배경 색 (없으면 옛 쇳빛 바탕). 알비온처럼 칸 안이 티어 색: 위는 밝고 아래·가장자리는 어둡게, 가운데 은은한 빛
+function metalSlot(s, hi, tc) {
   return cv(s + 1, s + 1, (r) => {
     for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) edgeRR(x, y, s, s, 3) >= 0 && r(x + 1, y + 1, 1, 1, 0x2a1408, 0.35);
     for (let y = 0; y < s; y++)
@@ -231,7 +235,12 @@ function metalSlot(s, hi) {
         else if (e === 1) col = hi ? (tl ? 0xf0d488 : 0x8a6428) : tl ? 0x8e9094 : 0x4c4d50;
         else if (e === 2) col = hi ? (tl ? 0xc8a050 : 0x6a4c20) : tl ? 0x6a6b6e : 0x56575a;
         else if (e === 3) col = top ? 0x1b1c1e : 0x111518;
-        else {
+        else if (tc != null) {
+          const cx = x - s / 2 + 0.5, cy = y - s / 2 + 0.5, rr = Math.hypot(cx, cy * 1.1) / (s / 2);
+          col = mix(sh(tc, 0.1), sh(tc, -0.5), Math.min(1, y / s * 0.55 + rr * 0.6));
+          ((x + y) % 6 === 0 || (x - y + 60) % 6 === 0) && (col = sh(col, 0.04));
+          col = sh(col, (H(x, y, 5) - 0.5) * 0.06);
+        } else {
           col = mix(0x3a4149, 0x30353b, y / s);
           // 희미한 마름모 문양 + 가운데 방패 문장
           ((x + y) % 6 === 0 || (x - y + 60) % 6 === 0) && (col = sh(col, 0.05));
@@ -297,6 +306,7 @@ function ghostSlot(scene, s, iconKey, hi) {
 }
 // 5줄 픽셀 글자
 const GLY = {
+  digit: [null, [".#.", "##.", ".#.", ".#.", "###"], ["##.", "..#", ".#.", "#..", "###"], ["##.", "..#", ".#.", "..#", "##."], ["#.#", "#.#", "###", "..#", "..#"], ["###", "#..", "##.", "..#", "##."], [".##", "#..", "###", "#.#", "###"], ["###", "..#", ".#.", ".#.", ".#."], ["###", "#.#", "###", "#.#", "###"], ["###", "#.#", "###", "..#", "##."]],
   roman: [null,
     ["###", ".#.", ".#.", ".#.", "###"],
     ["#####", ".#.#.", ".#.#.", ".#.#.", "#####"],
@@ -308,9 +318,9 @@ const GLY = {
   key: { Q: [".#.", "#.#", "#.#", "##.", ".##"], E: ["###", "#..", "##.", "#..", "###"], R: ["##.", "#.#", "##.", "#.#", "#.#"] },
 };
 export const SLOT = 28;
-// 칸 텍스처 키 (style: "alb" 가방 칸 · "albeq_<kind>" 장비 칸)
+// 칸 텍스처 키 (style: "alb" 가방 칸 · "albeq_<kind>" 장비 칸). 아이템이 있으면 그 티어 색 바탕 (2026-12-10)
 export function slotKey(style, hi, it) {
-  if (it) return hi ? "alb_slot_hi" : "alb_slot";
+  if (it) { const t = tierOfItem(it); return t ? `alb_slot_t${t}${hi ? "_hi" : ""}` : hi ? "alb_slot_hi" : "alb_slot"; }
   if (style === "alb") return hi ? "alb_hollow_hi" : "alb_hollow";
   return `alb_${style.slice(3)}${hi ? "_hi" : ""}`;
 }
@@ -319,6 +329,7 @@ export function makeArt(scene) {
   if (scene.textures.exists("alb_slot")) return;
   put(scene, "alb_slot", metalSlot(SLOT, 0));
   put(scene, "alb_slot_hi", metalSlot(SLOT, 1));
+  for (let t = 1; t <= TIER_MAX; t++) (put(scene, `alb_slot_t${t}`, metalSlot(SLOT, 0, TIER_COL[t])), put(scene, `alb_slot_t${t}_hi`, metalSlot(SLOT, 1, TIER_COL[t])));
   put(scene, "alb_hollow", hollowSlot(SLOT, 0, 1));
   put(scene, "alb_hollow_hi", hollowSlot(SLOT, 1, 1));
   for (const [k, ic] of Object.entries(GHOST)) (put(scene, `alb_${k}`, ghostSlot(scene, SLOT, ic, 0)), put(scene, `alb_${k}_hi`, ghostSlot(scene, SLOT, ic, 1)));
@@ -335,7 +346,8 @@ export function makeArt(scene) {
     glyph.forEach((row, j) => [...row].forEach((ch, i) => ch === "#" && (r(ox + i, oy + j + 1, 1, 1, 0x000000, 0.6), r(ox + i, oy + j, 1, 1, col))));
   });
   put(scene, "alb_badge_tier", badge(0x8a8a8e));
-  GLY.roman.forEach((g, n) => n && put(scene, `alb_badge_tier_${n}`, badge(0x9a9a9e, g)));
+  // 티어 배지: 테 = 티어 색(밝게) · 글자 = 숫자 (T7~T9까지 11px 안에 들어가게, 2026-12-10)
+  GLY.digit.forEach((g, n) => n && put(scene, `alb_badge_tier_${n}`, badge(sh(TIER_COL[n], n === 9 ? 0.55 : 0.25), g, n === 9 ? 0xf0c860 : 0xf4f4f4)));
   for (const [rar, ring] of Object.entries(RAR_RING)) [null, ...GLY.fuse].forEach((g, t) => put(scene, `alb_badge_${rar}${t ? "_" + t : ""}`, badge(ring, g)));
   for (const [k, g] of Object.entries(GLY.key)) put(scene, `alb_key_${k}`, badge(0x9a8048, g, 0xf0c860));
   // 닫기 원 12×12

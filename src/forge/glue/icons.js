@@ -177,10 +177,12 @@ export function rarityFrame(scene, rar, s) {
 }
 
 const RAR_KINDS = new Set(["skill", "magic"]);
+const RARITY_FRAMES = !1;
 
 // 스킬·마법 그림 위에 희귀도 테두리를 얹는다 (전설은 은은한 빛이 돈다). 돌려준 물체 목록은 부르는 쪽이 지운다
+//   2026-12-10: 등급은 칸 뒷배경 티어 색으로만 보인다 (알비온식) → 희귀도 테두리는 쓰지 않는다
 export function rarityDeco(scene, it, x, y, s, depth) {
-  if (!it || !RAR_KINDS.has(it.kind ?? IT.BASE[it.id]?.kind)) return [];
+  if (!it || !RAR_KINDS.has(it.kind ?? IT.BASE[it.id]?.kind) || !RARITY_FRAMES) return [];
   const rar = IT.RARITY_OF(it), out = [scene.add.image(x, y, rarityFrame(scene, rar, s)).setDepth(depth)];
   if (rar === "legendary" || rar === "epic") {
     const gl = scene.add.image(x, y, "vx_glow").setTint(IT.RARITY_COL[rar]).setBlendMode(R.Phaser.BlendModes.ADD).setScale((s / 40) * 1.2).setAlpha(rar === "legendary" ? 0.5 : 0.28).setDepth(depth - 0.1);

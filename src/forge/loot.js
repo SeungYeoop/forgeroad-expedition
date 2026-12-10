@@ -11,6 +11,9 @@ const RAR_MULT = { common: 1, uncommon: 2.5, rare: 6, epic: 15 };
 // 처치 한 번에 떨어질 확률 (전리품 한 종마다) — 정예는 3배
 export const DROP_P = { common: 0.55, uncommon: 0.22, rare: 0.06, epic: 0.015 };
 export const STACK_MAX = 99;
+// 아이템 티어 (2026-12-10): 전리품 = 나온 지역 단계 + 희귀도(balance.js LOOT_TIER_OFS) · 장비 = grade · 융합석 = 0(티어 없음)
+export const lootTier = (lid) => { const L = LOOT[lid]; return L ? BAL.tierClamp(BAL.tierOf(L.zid) + (BAL.LOOT_TIER_OFS[L.rar] ?? 0)) : 1; };
+export const tierOfItem = (it) => (!it || it.kind === "stone" || it.id === "STONE" ? 0 : it.kind === "loot" ? (LOOT[it.lid]?.pouch ? 0 : lootTier(it.lid)) : BAL.tierClamp(it.grade ?? 1));
 
 const hs = (s) => { let h = 2166136261 >>> 0; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995) >>> 0; return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
 

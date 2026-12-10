@@ -255,7 +255,8 @@ export function dropItem(sc, x, y, item, stone = !1) {
   const key = stone ? "fr_stone" : itemIcon(sc, item);
   const s = sc.add.image(x, y, key).setDepth(24).setScale(stone ? 1 : 0.8);
   const k = { s, b: null, x, y, item, stone, t: 0, ground: !1, rot: 0 };
-  const rar = pickRar(k), w = pickW(k), col = LT.RAR_COL[rar];
+  // 떨어질 때 빛 색 = 티어 색 (2026-12-10) · 빛 크기 · 소리는 희귀도 그대로
+  const rar = pickRar(k), w = pickW(k), tt = LT.tierOfItem(item), col = tt ? BAL.TIER_COL[tt] : LT.RAR_COL[rar];
   // 무거울수록 덜 날아간다
   k.vx = rnd(-75, 75) * (1.25 - Math.min(1, w) * 0.45);
   k.vy = -(190 + Math.random() * 110) * (1.15 - Math.min(1.2, w) * 0.25);

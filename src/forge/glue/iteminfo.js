@@ -21,7 +21,7 @@ export function itemInfo(sc, it) {
   if (LT.isPouch(it)) return { lines: [], rows: [["종류", "골드 주머니"], ["열면", `${LT.lootValue(it)}G`], ["수량", `${it.count ?? 1}개`]] };
   if (LT.isLoot(it)) {
     const L = LT.LOOT[it.lid] ?? {};
-    return { lines: [], rows: [["종류", "전리품"], ["희귀도", LT.RAR_KO[L.rar] ?? "-"], ["출처", `${L.zname ?? ""} · ${L.monster ?? ""}`], ["값", `개당 ${L.value ?? 0}G`], ["수량", `${it.count ?? 1}개`]] };
+    return { lines: [], rows: [["종류", "전리품"], ["티어", `T${LT.lootTier(it.lid)} · ${IT.TIER_NAME[LT.lootTier(it.lid)]}`], ["출처", `${L.zname ?? ""} · ${L.monster ?? ""}`], ["값", `개당 ${L.value ?? 0}G`], ["수량", `${it.count ?? 1}개`]] };
   }
   const atk = sc?.player?.stats?.atk ?? 20, magic = it.kind === "magic";
   const mult = (it.power ?? 1) * IT.gradeMult(it) * (magic ? 0.7 : 1);
@@ -30,7 +30,7 @@ export function itemInfo(sc, it) {
   const dmg = (v) => noDot(String(v ?? "").replace(/(\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)*)%/g, (_, g) => g.split("/").map(num).join("/")));
   rows.push(["종류", IT.KIND_KO[it.kind] ?? "-"]);
   it.el && rows.push(["속성", IT.elName(it.el)]);
-  rows.push(["티어", `T${IT.gradeOf(it)}`]);
+  rows.push(["티어", `T${IT.gradeOf(it)} · ${IT.TIER_NAME[IT.gradeOf(it)]}`]);
   if (it.tier > 0) {
     lines.push(noDot(it.desc));
     it.mats?.length && rows.push(["재료", it.mats.map((m) => IT.BASE[m]?.name ?? m).join(" + ")]);
@@ -102,9 +102,9 @@ export function albDetail(h) {
   }
   // 아이템: 왼쪽 위 파란 아이콘 판 + 단계 원 · 오른쪽 이름 · 아래 설명 · 이름표 줄
   const frame = add(h.add.image(DX, DY, ALB.ironKey(h, DW, 60)).setOrigin(0).setDepth(92));
-  add(h.add.image(DX + 3, DY + 3, ALB.iconPanelKey(h, 36)).setOrigin(0).setDepth(93));
+  add(h.add.image(DX + 3, DY + 3, ALB.iconPanelKey(h, 36, LT.tierOfItem(it))).setOrigin(0).setDepth(93));
   add(h.add.image(DX + 21, DY + 21, albIcon(sc, it)).setDepth(94));
-  isStone(it) || add(badgeAt(h, DX + 7, DY + 7, `alb_badge_tier_${IT.gradeOf(it)}`).setDepth(94.6));
+  LT.tierOfItem(it) && add(badgeAt(h, DX + 7, DY + 7, `alb_badge_tier_${LT.tierOfItem(it)}`).setDepth(94.6));
   const nameCol = it.el ? ink2(elCss(it.el)) : parRar(it);
   const nm = t(DX + 44, DY + 6, it.name, "small", nameCol, { wordWrap: { width: DW - 52, useAdvancedWrap: !0 } });
   let y = DY + 6 + Math.max(12, nm.height) + 1;

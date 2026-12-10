@@ -1,6 +1,7 @@
 // 포지로드 아이템·속성·융합 규칙 (엔진 독립)
 import ITEMS from "./items.json";
 import FUSIONS from "./fusions.json";
+import * as BAL from "./balance.js";
 
 // ── 속성 ─────────────────────────────────────────────
 export const EL = {
@@ -301,13 +302,14 @@ export function makeBase(id, grade = 1) {
   return withGrade({ uid: newUid(), id, kind: b.kind, name: b.name, el: b.el, tier: 0, mats: [id], traits: [...(b.traits ?? [])], power: 1, runes: [], relic: id.startsWith("B") }, grade);
 }
 
-// ── 티어 (T1~T6, 알비온식) ─────────────────────────
+// ── 티어 (T1~T9, 알비온식 · 숫자는 balance.js) ─────────────────────────
 // 같은 장검이라도 티어가 높을수록 강하다 (한 티어마다 x1.18). power(융합 배율)와 따로 곱한다.
 // 티어를 끼려면 그 계열의 운명 보드 숙련이 그 티어에 닿아 있어야 한다.
-export const GRADE_MAX = 6;
-export const GRADE_ROMAN = ["", "T1", "T2", "T3", "T4", "T5", "T6"];
-export const GRADE_MULT = [1, 1, 1.18, 1.39, 1.64, 1.94, 2.29];
-export const GRADE_CSS = ["#e0e0e0", "#c8c8c8", "#8fe07a", "#7ab8ff", "#d090ff", "#ffb040", "#ff6a5a"];
+export const GRADE_MAX = BAL.TIER_MAX;
+export const GRADE_ROMAN = ["", ...Array.from({ length: BAL.TIER_MAX }, (_, i) => `T${i + 1}`)];
+export const GRADE_MULT = BAL.TIER_MULT;
+export const GRADE_CSS = BAL.TIER_CSS;
+export const TIER_NAME = BAL.TIER_NAME;
 export const gradeOf = (it) => Math.max(1, Math.min(GRADE_MAX, it?.grade ?? 1));
 export const gradeMult = (it) => GRADE_MULT[gradeOf(it)] * masteryMult(it);
 export const stripGrade = (name) => String(name ?? "").replace(/ ([ⅠⅡⅢⅣⅤ]|T\d)$/, "");
@@ -317,11 +319,12 @@ export function withGrade(it, g) {
   it.name = stripGrade(it.name); // 이름 뒤 티어는 붙이지 않는다 (아이콘 배지에 이미 있다 · 2026-11-29)
   return it;
 }
-// 구역 단계(lvl = 단계 - 1) → 떨어지는 티어: 단계와 같은 티어 70% · 아래 10% · 위 20%
+// 구역 단계(lvl = 단계 - 1) → 떨어지는 티어 (balance.js TIER_DROP: 아래 20% · 같음 70% · 위 9% · 두 칸 위 1%)
 export function dropGrade(region) {
   const g = Math.min(GRADE_MAX, (region | 0) + 1);
-  const r = Math.random();
-  return Math.max(1, Math.min(GRADE_MAX, r < 0.1 ? g - 1 : r > 0.8 ? g + 1 : g));
+  let r = Math.random();
+  for (const [d, p] of BAL.TIER_DROP) if ((r -= p) < 0) return BAL.tierClamp(g + d);
+  return g;
 }
 
 // ── 운명 보드 ───────────────────────────────────────
@@ -339,7 +342,7 @@ export const SPEC_MAX = LV_MAX;
 export const levelNeed = (lv) => Math.round(5 * Math.pow(lv, 1.8));
 export const specNeed = levelNeed;
 // 계통 레벨 → 장착 티어 (T1은 처음부터)
-export const TIER_LV = [0, 0, 5, 15, 30, 55, 85];
+export const TIER_LV = BAL.TIER_LV;
 let DS = null;
 export const bindDestiny = (data) => (DS = data ? (data.destiny = data.destiny ?? {}) : null);
 const baseIdOf = (it) => String(it?.tier ? it.primary ?? it.id : it?.id ?? it).split("@")[0];
@@ -461,14 +464,17 @@ export const MATS = {
   frost: { id: "frost", name: "서리불 결정", grade: 4, color: 0x70e0ff, css: "#90e8ff", regions: [4, 5, 6] },
   storm: { id: "storm", name: "뇌정 수정", grade: 5, color: 0xd090ff, css: "#d8a8ff", regions: [7, 8, 9, 10, 11] },
   star: { id: "star", name: "별쇠 조각", grade: 6, color: 0xff6a5a, css: "#ff8a7a", regions: [] },
+  abyss: { id: "abyss", name: "심연 흑요석", grade: 7, color: 0x6a4a8a, css: "#b898e0", regions: [] },
+  sun: { id: "sun", name: "태양 금", grade: 8, color: 0xf0c040, css: "#ffd870", regions: [] },
+  prime: { id: "prime", name: "태고 정수", grade: 9, color: 0xe8e0f0, css: "#f4eeff", regions: [] },
 };
 export const MAT_LIST = Object.values(MATS);
 export const matOfRegion = (region) => MAT_LIST.find((m) => m.regions.includes(Math.max(0, Math.min(11, region | 0)))) ?? MATS.ember;
 export const matOfGrade = (g) => MAT_LIST.find((m) => m.grade === g) ?? null;
 // 등급별 상점 값: 골드 배율, 재료 개수
 // 다음 티어 장비 하나 = 지금 단계 탐험 한 번 벌이의 3분의 1쯤 (tools/balance.mjs로 잰다)
-export const GRADE_PRICE = [0, 1, 4, 8, 13, 20, 30];
-export const GRADE_MATN = [0, 0, 3, 5, 7, 9, 12];
+export const GRADE_PRICE = BAL.TIER_PRICE;
+export const GRADE_MATN = BAL.TIER_MATN;
 export const kindLetter = (k) => KC[k];
 const catOf = (a, b) => {
   const ka = KORD.indexOf(a.kind),

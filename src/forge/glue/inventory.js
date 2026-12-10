@@ -740,8 +740,10 @@ export const badgeAt = (h, x, y, key) => h.add.image(Math.round(x) - 5, Math.rou
 
 export function albBadges(h, x, y, it) {
   const o = ALB.SLOT / 2 - 5, out = [];
-  if (stackable(it)) return [R.mkText(h, x + o + 3, y + o - 6, `${it.count ?? 1}`, "tiny", "#f4ecd8", { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(1, 0).setDepth(94.7)];
-  out.push(badgeAt(h, x - o, y - o, `alb_badge_tier_${IT.gradeOf(it)}`).setDepth(94.6));
+  // 티어 배지(왼쪽 위) — 전리품도 (2026-12-10). 쌓이는 것은 오른쪽 아래 개수
+  const tt = LT.tierOfItem(it);
+  tt && out.push(badgeAt(h, x - o, y - o, `alb_badge_tier_${tt}`).setDepth(94.6));
+  if (stackable(it)) return [...out, R.mkText(h, x + o + 3, y + o - 6, `${it.count ?? 1}`, "tiny", "#f4ecd8", { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(1, 0).setDepth(94.7)];
   const rar = IT.RARITY_OF(it);
   return out;
 }

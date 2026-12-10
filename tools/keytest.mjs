@@ -18,7 +18,7 @@ const send = (m, p = {}) => new Promise((r) => { const k = ++id; pend.set(k, r);
 const ev = async (e) => { const r = await send("Runtime.evaluate", { expression: e, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) errors.push(e.slice(0, 80) + " → " + (r.result.exceptionDetails.exception?.description ?? "").slice(0, 200)); return r.result?.result?.value; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const shot = async (n) => { const s = await send("Page.captureScreenshot", { format: "png" }); fs.writeFileSync(`${out}/${n}.png`, Buffer.from(s.result.data, "base64")); };
-const VK = { KeyK: 75, KeyL: 76, KeyA: 65, KeyD: 68, Escape: 27, KeyQ: 81, Digit1: 49 };
+const VK = { KeyO: 79, KeyK: 75, KeyL: 76, KeyA: 65, KeyD: 68, Escape: 27, KeyQ: 81, Digit1: 49 };
 const key = async (code, hold = 60) => {
   const k = code.replace(/^Key|^Digit/, "");
   await send("Input.dispatchKeyEvent", { type: "keyDown", code, key: k.length === 1 ? k.toLowerCase() : code, windowsVirtualKeyCode: VK[code] ?? 0 });
@@ -112,6 +112,19 @@ try {
   await ev('window.__keys.assign("skill1", 0, "KeyM")');
   await sleep(100);
   R.hudLabel2 = await ev('(() => { const h = window.__game.scene.getScene("Hud"); return h.sSlots.map(s => s.key && s.key.text); })()');
+  // 9) 공격을 키(O)로 바꾸면 조준 = 보는 방향 (마우스 자리와 상관없이)
+  await ev('window.__game.scene.getScene("Hud").closeModal && window.__game.scene.getScene("Hud")._keyEd && window.__game.scene.getScene("Hud")._keyEd.close()');
+  await ev('(() => { const h = window.__game.scene.getScene("Hud"); h.closeModal && h.closeModal(!0); })()');
+  await sleep(300);
+  await ev('window.__keys.assign("attack", 0, "KeyO")');
+  for (const f of [-1, 1]) {
+    await ev(`window.__run.player.facing = ${f}`);
+    await send("Input.dispatchKeyEvent", { type: "keyDown", code: "KeyO", key: "o", windowsVirtualKeyCode: 79 });
+    await sleep(150);
+    R["aimKey" + f] = await ev('(() => { const r = window.__run; return [Math.round(r.inp.aimX - r.player.cx), Math.round(r.inp.aimY - (r.player.body.y - 14)), !!r.inp.attackHeld]; })()');
+    await send("Input.dispatchKeyEvent", { type: "keyUp", code: "KeyO", key: "o", windowsVirtualKeyCode: 79 });
+    await sleep(150);
+  }
   await ev('window.__keys.resetAll(); localStorage.removeItem("forgeroad.keys")');
 } finally {
   console.log(JSON.stringify({ R, errors }, null, 1));

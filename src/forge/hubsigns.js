@@ -134,6 +134,5 @@ export function nearTick(sc, st, near, floorY, dt) {
     st.cur = near;
   }
   st.t += dt;
-  st.m.setVisible(!!near && !near.exit);
-  near && !near.exit && st.m.setPosition(near.x, floorY - 58 + Math.round(Math.sin(st.t / 260) * 2));
+  st.m.setVisible(!1); // 가까이 가면 이름 상자가 뜨므로 화살은 쓰지 않는다 (2026-12-10)
 }

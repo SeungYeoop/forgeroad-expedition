@@ -1076,6 +1076,11 @@ export class RunScene extends Phaser.Scene {
       (h.dash = K.justDown("dash")));
     const m = C.positionToCamera(E);
     ((h.aimX = m.x), (h.aimY = m.y));
+    // 공격을 마우스로 하지 않으면 보고 있는 방향으로 조준 (2026-12-10)
+    if (K.keyAim() && this.player) {
+      const p = this.player, d = h.left ? -1 : h.right ? 1 : p.facing;
+      ((h.aimX = p.cx + d * 120), (h.aimY = p.body.y - 14));
+    }
     // 마우스로 누른 공격은 의뢰 창 위 클릭이면 빼고, 키로 누른 공격은 그대로
     let t = (K.isDown("attack", 1) && !FG.questOver(this, C)) || K.isDown("attack", 0) || TOUCH.attack,
       a = K.isDown("special");

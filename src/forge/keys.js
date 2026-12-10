@@ -173,3 +173,6 @@ export function capture(fn) {
   return () => CAP?.stop === stop && stop(null);
 }
 export const capturing = () => !!CAP;
+
+// 조준을 보는 방향으로 할까: 공격에 마우스가 없거나, 지금 공격 · 특수를 키로 누르고 있으면 (2026-12-10)
+export const keyAim = () => !binding("attack").some((c) => c && isMouse(c)) || isDown("attack", 0) || isDown("special", 0);

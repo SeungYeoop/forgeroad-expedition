@@ -317,6 +317,11 @@ export class HubScene extends Phaser.Scene {
       (t.jumpHeld = K.isDown("jump")),
       (t.dash = K.justDown("dash") && !a));
     const v = h.positionToCamera(this.cameras.main);
+    // 공격을 마우스로 하지 않으면 보고 있는 방향으로 조준 (2026-12-10)
+    if (K.keyAim() && this.player) {
+      const p = this.player, d = t.left ? -1 : t.right ? 1 : p.facing;
+      ((v.x = p.cx + d * 120), (v.y = p.body.y - 14));
+    }
     ((t.aimX = v.x),
       (t.aimY = v.y),
       (t.attackHeld = !a && !bg && ((K.isDown("attack", 1) && h.y > 40 && !FG.questOver(this, h)) || K.isDown("attack", 0) || TOUCH.attack)),
@@ -381,9 +386,9 @@ export class HubScene extends Phaser.Scene {
       this.fx.update(E),
       this.fx.hitstop > 0 && (this.fx.hitstop -= E),
       FG.hubNearTick(this, this.nearSt, a ? null : this.near, HUB_FLOOR_Y, E),
-      this.near?.exit && !a)
+      this.near && !a)
     ) {
-      // 건물 이름은 띄우지 않는다 (2026-12-10) · 출구만 갈 곳 이름
+      // 건물 이름은 늘 띄우지 않고, 가까이 갔을 때만 (2026-12-10)
       const l = this.near.name;
       (this.prompt
         .setText(l)

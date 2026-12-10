@@ -71,20 +71,24 @@ export class Enemy {
     // 하드 밸런스: 적 하나하나가 강하다 (체력 x2.6 · 공격 x1.6, 대신 수는 적게)
     // 세기는 balance.js가 구역 단계로 정한다 (불려 나온 것은 체력 0.7)
     const fb = FG.foeBal(T, R, MONSTER_BY_ID);
-    ((this.maxHp = Math.max(1, Math.round(fb.hp * a * (h.summoned ? 0.7 : 1)))),
+    // 개체값: 크기를 정규분포로 (보스·불려 나온 것은 1). 클수록 체력·공격↑ 속도↓ — 숫자는 balance.js SIZE_IV
+    const IV = FG.BAL.SIZE_IV, ivOn = !(h.boss || h.summoned || m.boss), sz = (this.size = ivOn ? FG.BAL.rollSize() : 1);
+    ((this.maxHp = Math.max(1, Math.round(fb.hp * a * (h.summoned ? 0.7 : 1) * Math.pow(sz, IV.hp)))),
       (this.hp = Math.max(1, Math.round(this.maxHp * (h.hpRatio ?? 1)))),
-      (this.atk = fb.atk * (this.isElite ? 1.35 : 1)),
+      (this.atk = fb.atk * (this.isElite ? 1.35 : 1) * Math.pow(sz, IV.atk)),
       (this.baseDef = fb.def + (this.traits.includes("armored") ? 30 : 0)),
-      (this.speed = m.speed * t.speedMult * (this.traits.includes("frenzy") ? 1.4 : 1)),
+      (this.speed = m.speed * t.speedMult * (this.traits.includes("frenzy") ? 1.4 : 1) * Math.pow(sz, IV.speed)),
       (this.windup = m.windup * t.windupMult * (this.traits.includes("frenzy") ? 0.85 : 1)),
       (this.cooldown = m.cooldown * (this.traits.includes("frenzy") ? 0.7 : 1)),
       (this.heavy = this.traits.includes("armored") ? 1 : (m.heavy ?? 0)));
-    const v = (this.isElite ? 1.25 : 1) * (m.frScale ?? 1);
+    const v = (this.isElite ? 1.25 : 1) * (m.frScale ?? 1) * sz;
     if (
       ((this.body = makeBody(C, E, m.w * v, m.h * v)),
       (this.homeX = C),
       (this._hy = E),
       (FG.foeEnsure(S, T), (this.sprite = S.add.sprite(C, E, `e_${T}`, 0).setOrigin(0.5, 1).setDepth(10).setScale(v))),
+      // 색감 개체값: 기본 색을 개체 tint로. 번쩍임·얼음 등이 clearTint를 불러도 개체 색으로 돌아온다
+      ivOn && ((this.ivTint = FG.BAL.rollTint()), ((sp, c, clr) => ((sp.clearTint = () => (clr.call(sp), sp.setTint(c), sp)), sp.setTint(c)))(this.sprite, this.ivTint, this.sprite.clearTint)),
       (this.cd = 0.5 + Math.random() * this.cooldown),
       // 옛 엔진의 숨기·땅속 상태는 옛 적만: 새 몬스터(foe)는 행동 스크립트가 직접 숨는다.
       //   (새 몬스터에 붙으면 상태가 영영 안 바뀌어 "맞지도 않고 알아채지도 않는" 몬스터가 됐다 — 2026-11-29)

@@ -541,7 +541,43 @@ export function think(e, dt) {
     if (r.done) fz.gen = null;
     else fz.wait = r.value ?? 0;
   }
+  roam(e, s, fz, dt);
   return "foe";
+}
+// ── 대기 중 어슬렁 (12/10) ──
+// 알아채기 전, 손으로 짠 행동이 제자리에 서 있기만 하면 집 둘레를 걷다(나는 것은 떠다니다) 쉬다를 번갈아 한다.
+//   행동이 스스로 움직이면(어슬렁·맴돌기) 맡기고, 숨기·잠·매달림 같은 특별 자세(idle이 아닌 그림)는 건드리지 않는다
+const ROAM = { range: 80, walk: [1.2, 3.6], rest: [1, 3.5], speed: [14, 32] };
+function roam(e, s, fz, dt) {
+  const R = (fz.roam ??= { t: Math.random() * 2, go: 0, dir: Math.random() < 0.5 ? -1 : 1, own: 0, mine: 9, anim: null });
+  R.mine += dt;
+  if (e.aggro || e.isBoss || e.opts?.boss || s.boss || s.noRoam || HANGERS.has(e.def.id) || fz.mem.hidden || e._home || e.dead || e.stunT > 0) return void (R.go = 0);
+  const Rb = e.body, A = e.fA, mine = fz.anim === R.anim;
+  // 내가 걷게 한 게 아닌데 움직인다 = 제 행동이 이미 돌아다닌다
+  if (R.mine > 0.6 && (Math.abs(Rb.vx) > 6 || (e.def.flying && Math.abs(Rb.vy) > 6))) return void ((R.own = 3), (R.go = 0));
+  if (R.own > 0) return void (R.own -= dt);
+  if (!mine && fz.anim.name !== "idle") return void (R.go = 0);
+  R.t -= dt;
+  if (R.t <= 0) {
+    R.go = !R.go;
+    const [lo, hi] = R.go ? ROAM.walk : ROAM.rest;
+    R.t = lo + Math.random() * (hi - lo);
+    R.go && Math.random() < 0.5 && (R.dir = -R.dir);
+  }
+  if (!R.go) return void (mine && A.play("idle"));
+  Math.abs(e.cx - e.homeX) > ROAM.range && (R.dir = Math.sign(e.homeX - e.cx) || 1);
+  const sp = Math.min(ROAM.speed[1], Math.max(ROAM.speed[0], e.speed * 0.35));
+  if (e.def.flying) A.flyTo(e.cx + R.dir * 30, (e._hy ?? Rb.y) + Math.sin(e.life * 1.7) * 8, sp);
+  else {
+    // 낭떠러지·벽 앞이면 돌아선다 (집 발판에 머문다)
+    const W = e.host.world;
+    if (Rb.onGround && (W.ledgeAhead?.(Rb, R.dir) || W.wallAhead?.(Rb, R.dir))) R.dir = -R.dir;
+    A.walk(R.dir, sp, { climb: !1 });
+  }
+  // 행동이 매 틱 idle을 다시 틀어도 걷는 그림이 처음 칸에 멈추지 않게, 걷는 동안은 같은 그림 상태를 이어 쓴다
+  if (R.anim && R.mine < 0.2) fz.anim = R.anim;
+  else A.play("move"), (R.anim = fz.anim);
+  R.mine = 0;
 }
 // ── 천장 매달이 ──
 // 그림 맨 위(실·가지·뿌리 끝)가 천장에 닿아야 하는 몬스터 (2026-11-28)

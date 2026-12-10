@@ -41,6 +41,21 @@ export const ELITE = { hp: 7.5, atk: 1.6, value: 10, weight: 8 };
 // 엔진이 정예 특성에 곱하는 값 (main.js Cs): 체력 2.6(둘이면 4) · 공격 1.35
 export const TRAIT = { hp: 2.6, hp2: 4, atk: 1.35 };
 // 우두머리: 보통 몬스터 실체력의 몇 배 · 공격 몇 배 · 골드(보통 전리품 값의 몇 배)
+// 몬스터 개체값 (12/10): 크기 = 정규분포(평균 1, 표준편차 sd)를 [lo, hi]로 자름. 크기^지수로 체력·공격·속도
+export const SIZE_IV = { sd: 0.15, lo: 0.65, hi: 1.45, hp: 1.3, atk: 0.8, speed: -0.4 };
+export function rollSize() {
+  const u = 1 - Math.random(), v = Math.random(), z = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  return Math.min(SIZE_IV.hi, Math.max(SIZE_IV.lo, 1 + z * SIZE_IV.sd));
+}
+// 몬스터 색감 개체값 (12/10): 채널마다 정규분포 배율 → 가장 밝은 채널을 1로 맞춘 뒤 밝기 배율. 곱하기 tint라 원래 색 위에서 살짝 틀어진다
+export const TINT_IV = { sd: 0.07, lo: 0.78, bright: [0.9, 1] };
+export function rollTint() {
+  const g = () => { const u = 1 - Math.random(), v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const c = [0, 1, 2].map(() => Math.max(TINT_IV.lo, 1 + g() * TINT_IV.sd)), m = Math.max(...c);
+  const b = TINT_IV.bright[0] + Math.random() * (TINT_IV.bright[1] - TINT_IV.bright[0]);
+  const ch = (x) => Math.round(Math.min(1, (x / m) * b) * 255);
+  return (ch(c[0]) << 16) | (ch(c[1]) << 8) | ch(c[2]);
+}
 export const BOSS = { hp: 40, atk: 1.5, gold: 60 };
 // ④ 구역 보스 흐름 (bossroom.js): 들어감 초(처음/다음) · 단계 전환 · 마지막 타 느려짐(초·배속) · 죽음 뒤 상자까지 · 무릎(피해 몫마다 · 초) · 기본 체력(보통 몬스터의 몇 배) · 공격 · 상자 등급
 export const BOSS_FLOW = { introFirst: 2.2, intro: 0.6, trans: 1.2, slowT: 0.5, slow: 0.3, dieT: 3.2, kneelEvery: 0.12, kneelT: 2.5, hp: 14, atk: 2.6, chestTier: 2, magic: 0.35, stones: 1, legend: 0 }; // 보상: 철 상자 · 마법 35% · 융합석 1 · 전설 레시피 자리(0 = 아직 없음). 보스 재료는 11/25 재료 제거로 없음

@@ -3,6 +3,7 @@ import * as IT from "./items.js";
 import { PAL } from "./vfx.js";
 import { hasWeaponArt, drawWeaponIcon } from "./weaponart.js";
 import { drawArmorIcon } from "./icons/armorart.js";
+import { polishIcon, drawRuneTablet, carveGlyph } from "./icons/polish.js";
 
 export const KIND_COL = { weapon: 0xe8743a, skill: 0x3aa0ff, magic: 0xb060ff, armor: 0x4ac46a, rune: 0xf0c040 };
 export const KIND_CSS = { weapon: "#ff9a5a", skill: "#6ab8ff", magic: "#c890ff", armor: "#7ae09a", rune: "#ffd860" };
@@ -257,6 +258,28 @@ export function bootIcons(scene, ht, lt) {
   (HT = ht), (LTX = lt);
   for (const id of Object.keys(IT.BASE)) {
     const b = IT.BASE[id];
+    // 스킬 · 마법 · 각인 (2단계 2-3): 문양을 바탕 없이 그려 다듬은 뒤(입체 빛 · 빛 번짐) fa_, 바탕판 위에 얹어 fi_
+    if (b.kind === "skill" || b.kind === "magic" || b.kind === "rune") {
+      let G = (B = new ht(24, 24));
+      try {
+        if (b.kind === "skill") ((SD[id] ?? SD.S01)(), polishIcon(G, { glow: 0x8ad0ff }));
+        else if (b.kind === "magic") {
+          const p = PAL[b.el ?? "none"] ?? PAL.none;
+          orbBack(b.el ?? "none"), (MD[id] ?? MD.M01)(p), polishIcon(G, { glow: p[2] });
+        } else {
+          (GLYPH[id] ?? GLYPH.G06)();
+          const T = new ht(24, 24);
+          drawRuneTablet(T, id, id.startsWith("B")), carveGlyph(T, G);
+          G = T;
+        }
+      } catch (e) {}
+      lt(scene, `fa_${id}`, G);
+      B = new ht(24, 24);
+      plate(b.kind);
+      for (let i = 0; i < G.buf.length; i++) { const v = G.buf[i], a = v >>> 24; a && B.px(i % 24, (i / 24) | 0, ((v & 255) << 16) | (((v >> 8) & 255) << 8) | ((v >> 16) & 255), a); }
+      lt(scene, `fi_${id}`, B);
+      continue;
+    }
     // fi_: 색 바탕판 있는 아이콘 · fa_: 바탕 없는 아이콘 (알비온식 칸, 2026-11-28)
     for (const bare of [0, 1]) {
       B = new ht(24, 24);

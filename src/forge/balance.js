@@ -28,6 +28,41 @@ export const GROW = { hp: 1.4, atk: 1.22, value: 1.5, xp: 1.35, fame: 1.55 };
 const up = (k, s) => Math.pow(GROW[k], s - 1);
 // 난이도 (12/10 "적이 너무 셈"): 모든 몬스터·정예·보스·주인·현상수배 체력·공격에 곱한다
 export const EASE = { hp: 0.9, atk: 0.8 };
+// ── 맵별 몬스터 난이도 배율 (직접 고치는 표) ──
+//   hp = 체력 배율 · atk = 공격 배율. 1 = 기본, 0.5 = 절반, 2 = 두 배. 그 맵의 잡몹·정예·던전 주인·현상수배·구역 보스 모두에 곱한다
+//   숨은 던전(d_구역)은 따로 적지 않으면 그 구역 값을 따른다. 따로 하려면 예: d_g1_0: { hp: 1, atk: 1 },
+//   ALL = 모든 맵에 한 번 더 곱하는 배율
+export const ZONE_DIFF = {
+  ALL: { hp: 1, atk: 1 },
+  g1_0: { hp: 1, atk: 1 }, // 그래스메어 · 1단계
+  g0_m1: { hp: 1, atk: 1 }, // 그린스텝 · 2단계
+  g0_1: { hp: 1, atk: 1 }, // 아이언베인 · 2단계
+  gm1_0: { hp: 1, atk: 1 }, // 모스바크 · 2단계
+  gm1_m1: { hp: 1, atk: 1 }, // 리프크라운 · 3단계
+  g1_m1: { hp: 1, atk: 1 }, // 스톤브리지 · 3단계
+  g1_1: { hp: 1, atk: 1 }, // 드립스톤 · 3단계
+  gm1_1: { hp: 1, atk: 1 }, // 루트홀로우 · 3단계
+  g0_m2: { hp: 1, atk: 1 }, // 글래스블룸 · 4단계
+  g2_0: { hp: 1, atk: 1 }, // 글리머샌즈 · 4단계
+  g0_2: { hp: 1, atk: 1 }, // 섀도웰 · 4단계
+  gm2_0: { hp: 1, atk: 1 }, // 블랙펜 · 4단계
+  gm2_m1: { hp: 1, atk: 1 }, // 보그플로트 · 5단계
+  gm1_m2: { hp: 1, atk: 1 }, // 모스스파이어 · 5단계
+  g1_m2: { hp: 1, atk: 1 }, // 애쉬펠 · 5단계
+  g2_m1: { hp: 1, atk: 1 }, // 듄미스트 · 5단계
+  g2_1: { hp: 1, atk: 1 }, // 샌드글래스 · 5단계
+  g1_2: { hp: 1, atk: 1 }, // 본디프 · 5단계
+  gm1_2: { hp: 1, atk: 1 }, // 웹크로프트 · 5단계
+  gm2_1: { hp: 1, atk: 1 }, // 마이어루트 · 5단계
+  gm2_m2: { hp: 1, atk: 1 }, // 스포어캡 · 6단계
+  g2_m2: { hp: 1, atk: 1 }, // 앰버홀드 · 6단계
+  g2_2: { hp: 1, atk: 1 }, // 미러딥 · 6단계
+  gm2_2: { hp: 1, atk: 1 }, // 미스트혼 · 6단계
+};
+export const zoneDiff = (zid) => {
+  const a = ZONE_DIFF.ALL ?? {}, z = (zid && (ZONE_DIFF[zid] ?? ZONE_DIFF[String(zid).replace(/^d_/, "")])) || {};
+  return { hp: (a.hp ?? 1) * (z.hp ?? 1), atk: (a.atk ?? 1) * (z.atk ?? 1) };
+};
 // 잡몹(정예 아닌 일반)만 한 번 더: 체력·공격 배율, FOE_TUNE 공격 배율이 1을 넘으면 제곱근으로 눌러 튀는 종을 줄인다
 export const MOB_EASE = { hp: 0.8, atk: 0.7, tuneAtkPow: 0.5 };
 export const hpOf = (s) => 64 * up("hp", s) * EASE.hp; // 보통 몬스터 실체력 (방어까지 친 값): T1 장검 6타쯤
@@ -42,7 +77,7 @@ export const ELITE = { hp: 7.5, atk: 1.6, value: 10, weight: 8 };
 export const TRAIT = { hp: 2.6, hp2: 4, atk: 1.35 };
 // 우두머리: 보통 몬스터 실체력의 몇 배 · 공격 몇 배 · 골드(보통 전리품 값의 몇 배)
 // 몬스터 개체값 (12/10): 크기 = 정규분포(평균 1, 표준편차 sd)를 [lo, hi]로 자름. 크기^지수로 체력·공격·속도
-export const SIZE_IV = { sd: 0.15, lo: 0.65, hi: 1.45, hp: 1.3, atk: 0.8, speed: -0.4 };
+export const SIZE_IV = { sd: 0.25, lo: 0.55, hi: 1.9, hp: 2, atk: 1.4, speed: -0.3 };
 export function rollSize() {
   const u = 1 - Math.random(), v = Math.random(), z = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
   return Math.min(SIZE_IV.hi, Math.max(SIZE_IV.lo, 1 + z * SIZE_IV.sd));
@@ -385,8 +420,9 @@ export const FOE_TUNE = {
   gb_hummer: { hp: 0.33, atk: 2.75 },
   gb_shard: { hp: 0.33, atk: 2.21 },
 };
-const tune = (id, o, mob) => {
-  const t = FOE_TUNE[id], ta = t?.atk ?? 1;
+const tune = (id, o, mob, zid) => {
+  const t = FOE_TUNE[id], ta = t?.atk ?? 1, zd = zoneDiff(zid);
+  (o.hp *= zd.hp), (o.atk *= zd.atk);
   t && ((o.hp *= t.hp ?? 1), (o.atk *= mob && ta > 1 ? Math.pow(ta, MOB_EASE.tuneAtkPow) : ta));
   mob && ((o.hp *= MOB_EASE.hp), (o.atk *= MOB_EASE.atk));
   return o;
@@ -398,12 +434,12 @@ export function foe(id, se, zid) {
   if (!d) return null;
   const home = M && (!zid || zid === M.zid), s = M ? (home ? stageOf(M.zid, M.band) : stageOf(zid, M.band)) : stageOf(zid);
   const def = Math.round(d.def ?? 0) + defAdd(s), soft = 1 + def / 100;
-  if (!M) return tune(id, { s, def, hp: (d.hp * 2.9 * 1.13 * up("hp", s) * EASE.hp) / soft, atk: d.atk * 1.8 * 1.08 * up("atk", s) * EASE.atk }, true); // 명단 밖(꼬마 슬라임 · 사람)
+  if (!M) return tune(id, { s, def, hp: (d.hp * 2.9 * 1.13 * up("hp", s) * EASE.hp) / soft, atk: d.atk * 1.8 * 1.08 * up("atk", s) * EASE.atk }, true, zid); // 명단 밖(꼬마 슬라임 · 사람)
   const r = ratio(id, se), e = M.m.e;
-  return tune(id, { s, def, hp: (hpOf(s) * r.hp * (e ? ELITE.hp / TRAIT.hp : 1)) / soft, atk: atkOf(s) * r.atk * (e ? ELITE.atk / TRAIT.atk : 1) }, !e);
+  return tune(id, { s, def, hp: (hpOf(s) * r.hp * (e ? ELITE.hp / TRAIT.hp : 1)) / soft, atk: atkOf(s) * r.atk * (e ? ELITE.atk / TRAIT.atk : 1) }, !e, zid ?? M.zid);
 }
 // 큰 상대(주인·현상수배)의 체력: 보통 몬스터의 k배
-export const bigHp = (id, se, zid, k) => { const f = foe(id, se, zid); return Math.round((hpOf(f.s) * k) / (1 + f.def / 100)); };
+export const bigHp = (id, se, zid, k) => { const f = foe(id, se, zid); return Math.round((hpOf(f.s) * k * zoneDiff(zid ?? MON[id]?.zid).hp) / (1 + f.def / 100)); };
 
 // ── 보상 ─────────────────────────────────────────────
 // 처치 한 번의 무게 (경험치·명성): 보통 = 크기만큼 · 특성 하나 2.6 · 둘 3.6 · 정예 종 8(둘이면 11)

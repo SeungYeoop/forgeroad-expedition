@@ -27,7 +27,9 @@ export const itemRegion = (tier) => [0, 0, 2, 4, 7, 9, 11][Math.min(6, tier)];
 export const GROW = { hp: 1.4, atk: 1.22, value: 1.5, xp: 1.35, fame: 1.55 };
 const up = (k, s) => Math.pow(GROW[k], s - 1);
 // 난이도 (12/10 "적이 너무 셈"): 모든 몬스터·정예·보스·주인·현상수배 체력·공격에 곱한다
-export const EASE = { hp: 0.85, atk: 0.65 };
+export const EASE = { hp: 0.9, atk: 0.8 };
+// 잡몹(정예 아닌 일반)만 한 번 더: 체력·공격 배율, FOE_TUNE 공격 배율이 1을 넘으면 제곱근으로 눌러 튀는 종을 줄인다
+export const MOB_EASE = { hp: 0.8, atk: 0.7, tuneAtkPow: 0.5 };
 export const hpOf = (s) => 64 * up("hp", s) * EASE.hp; // 보통 몬스터 실체력 (방어까지 친 값): T1 장검 6타쯤
 export const atkOf = (s) => 9.5 * up("atk", s) * EASE.atk; // 보통 몬스터 공격력
 export const valueOf = (s) => 8 * up("value", s); // 보통 몬스터 하나가 떨어뜨리는 전리품 값(평균)
@@ -368,7 +370,12 @@ export const FOE_TUNE = {
   gb_hummer: { hp: 0.33, atk: 2.75 },
   gb_shard: { hp: 0.33, atk: 2.21 },
 };
-const tune = (id, o) => { const t = FOE_TUNE[id]; t && ((o.hp *= t.hp ?? 1), (o.atk *= t.atk ?? 1)); return o; };
+const tune = (id, o, mob) => {
+  const t = FOE_TUNE[id], ta = t?.atk ?? 1;
+  t && ((o.hp *= t.hp ?? 1), (o.atk *= mob && ta > 1 ? Math.pow(ta, MOB_EASE.tuneAtkPow) : ta));
+  mob && ((o.hp *= MOB_EASE.hp), (o.atk *= MOB_EASE.atk));
+  return o;
+};
 // 몬스터 하나의 세기. zid = 서 있는 구역(없으면 사는 구역) — 던전·빌려 쓰는 구역이면 그 구역 단계로
 //   돌려주는 hp·atk는 엔진이 특성 배율(TRAIT)을 곱하기 전 값
 export function foe(id, se, zid) {
@@ -376,9 +383,9 @@ export function foe(id, se, zid) {
   if (!d) return null;
   const home = M && (!zid || zid === M.zid), s = M ? (home ? stageOf(M.zid, M.band) : stageOf(zid, M.band)) : stageOf(zid);
   const def = Math.round(d.def ?? 0) + defAdd(s), soft = 1 + def / 100;
-  if (!M) return tune(id, { s, def, hp: (d.hp * 2.9 * 1.13 * up("hp", s) * EASE.hp) / soft, atk: d.atk * 1.8 * 1.08 * up("atk", s) * EASE.atk }); // 명단 밖(꼬마 슬라임 · 사람)
+  if (!M) return tune(id, { s, def, hp: (d.hp * 2.9 * 1.13 * up("hp", s) * EASE.hp) / soft, atk: d.atk * 1.8 * 1.08 * up("atk", s) * EASE.atk }, true); // 명단 밖(꼬마 슬라임 · 사람)
   const r = ratio(id, se), e = M.m.e;
-  return tune(id, { s, def, hp: (hpOf(s) * r.hp * (e ? ELITE.hp / TRAIT.hp : 1)) / soft, atk: atkOf(s) * r.atk * (e ? ELITE.atk / TRAIT.atk : 1) });
+  return tune(id, { s, def, hp: (hpOf(s) * r.hp * (e ? ELITE.hp / TRAIT.hp : 1)) / soft, atk: atkOf(s) * r.atk * (e ? ELITE.atk / TRAIT.atk : 1) }, !e);
 }
 // 큰 상대(주인·현상수배)의 체력: 보통 몬스터의 k배
 export const bigHp = (id, se, zid, k) => { const f = foe(id, se, zid); return Math.round((hpOf(f.s) * k) / (1 + f.def / 100)); };

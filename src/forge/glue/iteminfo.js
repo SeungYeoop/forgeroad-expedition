@@ -21,7 +21,7 @@ export function itemInfo(sc, it) {
   if (LT.isPouch(it)) return { lines: [], rows: [["종류", "골드 주머니"], ["열면", `${LT.lootValue(it)}G`], ["수량", `${it.count ?? 1}개`]] };
   if (LT.isLoot(it)) {
     const L = LT.LOOT[it.lid] ?? {};
-    return { lines: [], rows: [["종류", "전리품"], ["티어", `T${LT.lootTier(it.lid)} · ${IT.TIER_NAME[LT.lootTier(it.lid)]}`], ["출처", `${L.zname ?? ""} · ${L.monster ?? ""}`], ["값", `개당 ${L.value ?? 0}G`], ["수량", `${it.count ?? 1}개`]] };
+    return { lines: [], rows: [["종류", "전리품"], ["티어", `${IT.GRADE_ROMAN[LT.lootTier(it.lid)]} · ${IT.TIER_NAME[LT.lootTier(it.lid)]}`], ["출처", `${L.zname ?? ""} · ${L.monster ?? ""}`], ["값", `개당 ${L.value ?? 0}G`], ["수량", `${it.count ?? 1}개`]] };
   }
   const atk = sc?.player?.stats?.atk ?? 20, magic = it.kind === "magic";
   const mult = (it.power ?? 1) * IT.gradeMult(it) * (magic ? 0.7 : 1);
@@ -30,7 +30,7 @@ export function itemInfo(sc, it) {
   const dmg = (v) => noDot(String(v ?? "").replace(/(\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)*)%/g, (_, g) => g.split("/").map(num).join("/")));
   rows.push(["종류", IT.KIND_KO[it.kind] ?? "-"]);
   it.el && rows.push(["속성", IT.elName(it.el)]);
-  rows.push(["티어", `T${IT.gradeOf(it)} · ${IT.TIER_NAME[IT.gradeOf(it)]}`]);
+  rows.push(["티어", `${IT.GRADE_ROMAN[IT.gradeOf(it)]} · ${IT.TIER_NAME[IT.gradeOf(it)]}`]);
   if (it.tier > 0) {
     lines.push(noDot(it.desc));
     it.mats?.length && rows.push(["재료", it.mats.map((m) => IT.BASE[m]?.name ?? m).join(" + ")]);

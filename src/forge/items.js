@@ -306,7 +306,7 @@ export function makeBase(id, grade = 1) {
 // 같은 장검이라도 티어가 높을수록 강하다 (한 티어마다 x1.18). power(융합 배율)와 따로 곱한다.
 // 티어를 끼려면 그 계열의 운명 보드 숙련이 그 티어에 닿아 있어야 한다.
 export const GRADE_MAX = BAL.TIER_MAX;
-export const GRADE_ROMAN = ["", ...Array.from({ length: BAL.TIER_MAX }, (_, i) => `T${i + 1}`)];
+export const GRADE_ROMAN = BAL.TIER_ROMAN;
 export const GRADE_MULT = BAL.TIER_MULT;
 export const GRADE_CSS = BAL.TIER_CSS;
 export const TIER_NAME = BAL.TIER_NAME;
@@ -440,7 +440,7 @@ export function needText(it) {
   const lk = lineKeyOf(it);
   if (!lk) return "";
   const g = gradeOf(it);
-  return `운명 보드 「${lk.split(":")[2]}」 ${TIER_LV[g]}레벨에 T${g} (지금 ${lineLevel(lk)}레벨) · V키`;
+  return `운명 보드 「${lk.split(":")[2]}」 ${TIER_LV[g]}레벨에 티어 ${GRADE_ROMAN[g]} (지금 ${lineLevel(lk)}레벨) · V키`;
 }
 // 명성 더하기: 직업 · 계통 · 장비에 함께 쌓인다
 export function addFame(it, n) {

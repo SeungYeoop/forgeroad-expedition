@@ -17,7 +17,7 @@ export function nextGoal(d) {
   for (const [slot, at, nm] of [["weapon", "forge", "무기"], ["armor", "armory", "방어구"]]) {
     const t = eq[slot]?.grade ?? 0;
     // T1(처음 장비)은 목표로 세우지 않는다 — 돈 없는 새 모험가가 의뢰 받기 전에 막히지 않게
-    if (want - 1 >= 2 && t < want - 1) return { id: "gear_" + slot, text: `T${want - 1} ${nm} 마련`, at };
+    if (want - 1 >= 2 && t < want - 1) return { id: "gear_" + slot, text: `티어 ${BAL.TIER_ROMAN[want - 1]} ${nm} 마련`, at };
   }
   if (!g.mine.length) return { id: "board", text: "의뢰 게시판에서 의뢰 받기", at: "board" };
   const need = GU.nextNeed(g);

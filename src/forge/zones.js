@@ -351,7 +351,7 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
     let k = 0;
     row(k++, "상태", lk ? "갈 수 없다" : here === z ? "지금 여기" : s ? "가 본 곳" : "미답", here === z ? "#f0d898" : "#f4e6d0");
     lk || row(k++, "위험 단계", `${z.lvl + 1} / 9`);
-    lk || row(k++, "장비 티어", `T${Math.min(6, z.lvl + 1)}`);
+    lk || row(k++, "장비 티어", BAL.TIER_ROMAN[Math.min(6, z.lvl + 1)]);
     const zb = zoneBoss(z);
     row(k++, "지역 보스", zb ? (extra.bossKills?.[zb.id] ? "토벌함" : "있음") : "없음", zb ? "#ff9a8a" : "#f4e6d0");
     const B = BESTIARY[z.id];

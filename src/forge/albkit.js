@@ -1,7 +1,7 @@
 // 알비온식 UI 부품 (2026-11-28 2차) — docs/intent/albion-ui-analysis.md 의 실측 색·구조를 1px 단위 캔버스로 그린다
 //   종이 창(그러데이션·결·두 겹 가장자리·찢긴 홈·비네트·그림자) · 철 칸 · 종이 홈 빈 칸 · 실루엣 장비 칸
 //   단계/희귀도 배지 · 닫기 원 · 남색/진홍 알약 단추 · 스크롤바 · 게이지 · 초상 원 · 철틀 종이 창 · 파란 아이콘 판
-import { TIER_COL, TIER_MAX } from "./balance.js";
+import { TIER_COL, TIER_MAX, TIER_ROMAN } from "./balance.js";
 import { tierOfItem } from "./loot.js";
 const hex = (c) => "#" + (c & 0xffffff).toString(16).padStart(6, "0");
 const sh = (c, f) => {
@@ -346,8 +346,23 @@ export function makeArt(scene) {
     glyph.forEach((row, j) => [...row].forEach((ch, i) => ch === "#" && (r(ox + i, oy + j + 1, 1, 1, 0x000000, 0.6), r(ox + i, oy + j, 1, 1, col))));
   });
   put(scene, "alb_badge_tier", badge(0x8a8a8e));
-  // 티어 배지: 테 = 티어 색(밝게) · 글자 = 숫자 (T7~T9까지 11px 안에 들어가게, 2026-12-10)
-  GLY.digit.forEach((g, n) => n && put(scene, `alb_badge_tier_${n}`, badge(sh(TIER_COL[n], n === 9 ? 0.55 : 0.25), g, n === 9 ? 0xf0c860 : 0xf4f4f4)));
+  // 티어 배지: 테 = 티어 색(밝게) · 글자 = 로마 숫자 I~IX (알비온식, 2026-12-11). 글자가 길면 알약 모양으로 옆으로 늘어난다
+  const RL = { I: ["#", "#", "#", "#", "#"], V: ["#.#", "#.#", "#.#", "#.#", ".#."], X: ["#.#", "#.#", ".#.", "#.#", "#.#"] };
+  const romanGlyph = (s) => RL.I.map((_, j) => [...s].map((ch) => RL[ch][j]).join("."));
+  const pill = (ring, glyph, col) => {
+    const gw = glyph[0].length, W = Math.max(11, gw + 6), c1 = 5, c2 = W - 6;
+    return cv(W, 11, (r) => {
+      for (let y = 0; y < 11; y++)
+        for (let x = 0; x < W; x++) {
+          const d = Math.hypot(x - Math.max(c1, Math.min(c2, x)), y - 5);
+          if (d > 5.6) continue;
+          r(x, y, 1, 1, d > 4.5 ? ring : mix(0x3c3c40, 0x18181c, y / 11));
+        }
+      const ox = Math.floor((W - gw) / 2), oy = 3;
+      glyph.forEach((row, j) => [...row].forEach((ch, i) => ch === "#" && (r(ox + i, oy + j + 1, 1, 1, 0x000000, 0.6), r(ox + i, oy + j, 1, 1, col))));
+    });
+  };
+  for (let n = 1; n <= TIER_MAX; n++) put(scene, `alb_badge_tier_${n}`, pill(sh(TIER_COL[n], n === 9 ? 0.55 : 0.25), romanGlyph(TIER_ROMAN[n]), n === 9 ? 0xf0c860 : 0xf4f4f4));
   for (const [rar, ring] of Object.entries(RAR_RING)) [null, ...GLY.fuse].forEach((g, t) => put(scene, `alb_badge_${rar}${t ? "_" + t : ""}`, badge(ring, g)));
   for (const [k, g] of Object.entries(GLY.key)) put(scene, `alb_key_${k}`, badge(0x9a8048, g, 0xf0c860));
   // 닫기 원 12×12

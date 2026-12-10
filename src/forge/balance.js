@@ -534,13 +534,14 @@ export const SHOP_ARMOR = [
 // ── 티어 (알비온식 T1~T9, 2026-12-10 · 계획서 2-1) ──────────────────────
 //   단계 하나 = 티어 하나. 아이템 칸 뒷배경 색 = 티어. 위력은 한 티어마다 ×1.18(곱), 값은 ×1.9쯤
 export const TIER_MAX = 9;
+export const TIER_ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"]; // 알비온처럼 로마 숫자로 보인다 (2026-12-11)
 export const TIER_NAME = ["", "초보", "견습", "숙련", "전문", "달인", "대가", "명장", "장로", "태고"];
 // 칸 뒷배경 색 (달밤 색감에서도 서로 구별되게) · 글자 색(어두운 바탕 위)
 export const TIER_COL = [0x3a4149, 0x6e6252, 0x5a7434, 0x2c6a48, 0x2e5a9c, 0x9c3030, 0xc2661e, 0xc9a226, 0xd2cec4, 0x16141a];
 export const TIER_CSS = ["#e0e0e0", "#c4b8a4", "#a8cc78", "#78c898", "#80b4ff", "#ff8070", "#ffa858", "#ffdc60", "#f6f2ea", "#f0c860"];
 export const TIER_MULT = [1, 1, 1.18, 1.39, 1.64, 1.94, 2.29, 2.7, 3.19, 3.76];
 // 상점: 골드 배율 · 그 티어 재료 개수
-export const TIER_PRICE = [0, 1, 4, 8, 13, 20, 30, 45, 65, 90];
+export const TIER_PRICE = [0, 1, 3, 7, 15, 32, 70, 150, 320, 700]; // 알비온처럼 티어마다 두 배 넘게 (2026-12-11, 원래 T9 90배)
 export const TIER_MATN = [0, 0, 3, 5, 7, 9, 12, 15, 18, 22];
 // 장착: 운명 보드 계통 레벨
 export const TIER_LV = [0, 0, 5, 15, 30, 55, 85, 92, 96, 99];

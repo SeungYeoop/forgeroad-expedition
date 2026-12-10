@@ -191,7 +191,7 @@ export function makeScreens(R, D) {
       this.grade = g;
       const bid = this.list()[this.sel]?.[2];
       const lockd = bid && !IT.canEquip({ id: bid, grade: g });
-      this.say = lockd ? `T${g}는 아직 자네 손에 맞지 않아. ${IT.needText({ id: bid, grade: g })}.` : g === 1 ? KEEPER[this.kind][1] : `T${g}라. 그만큼 값이 나가지만 훨씬 세지.`;
+      this.say = lockd ? `티어 ${IT.GRADE_ROMAN[g]}는 아직 자네 손에 맞지 않아. ${IT.needText({ id: bid, grade: g })}.` : g === 1 ? KEEPER[this.kind][1] : `티어 ${IT.GRADE_ROMAN[g]}라. 그만큼 값이 나가지만 훨씬 세지.`;
       sound.play("click");
       this.render();
     }
@@ -204,7 +204,7 @@ export function makeScreens(R, D) {
     }
     // [저장 키, 골드, 기본 id]
     list() {
-      const g = 1;
+      const g = this.grade ?? 1;
       const base = STARTER[this.kind].map((x) => x[0]), ids = [...base, ...(sd().shop ?? []).filter((x) => kindOf(x.key) === this.kind && !base.includes(x.key)).map((x) => x.key)]; // 발견해서 등록된 것과 겹치지 않게
       return ids.map((id) => [gkey(id, g), g === 1 && FREE.has(id) ? 0 : shopPrice(id, g), id]);
     }
@@ -509,11 +509,12 @@ export function makeScreens(R, D) {
   // 칸 + 아이콘 + 배지 (가방과 같은 칸)
   function aslot(P, x, y, it, o = {}) {
     const sc = P.scene;
-    A(P, sc.add.image(x, y, it ? (o.hi ? "alb_slot_hi" : "alb_slot") : o.hi ? "alb_hollow_hi" : "alb_hollow"), o.d ?? 205);
+    const g = it && it.kind !== "stone" ? o.grade ?? IT.gradeOf(it) : 0;
+    it && g && o.grade != null && (it = { ...it, grade: g });
+    A(P, sc.add.image(x, y, it ? (g ? `alb_slot_t${g}${o.hi ? "_hi" : ""}` : o.hi ? "alb_slot_hi" : "alb_slot") : o.hi ? "alb_hollow_hi" : "alb_hollow"), o.d ?? 205);
     if (!it) return;
     A(P, sc.add.image(x, y, aIcon(sc, it)).setAlpha(o.dim ? 0.4 : 1), (o.d ?? 205) + 1);
     if (it.kind === "stone") return void dt(P, x + 13, y + 2, `${it.count ?? 1}`, "tiny", "#f4ecd8", { stroke: "#140e18", strokeThickness: 2 }).setOrigin(1, 0).setDepth((o.d ?? 205) + 2);
-    const g = o.grade ?? IT.gradeOf(it);
     badge(P, x - 9, y - 9, `alb_badge_tier_${g}`, (o.d ?? 205) + 2);
   }
   function abtn(P, x, y, w, label, cb, o = {}) {
@@ -589,7 +590,7 @@ export function makeScreens(R, D) {
     const lx = B.bx, ly = B.by, VR = 7, RH = 30;
     bold(this, lx + 2, ly + 1, "진열 물건", "small");
     const hy = ly + 16;
-    colHead(this, lx, hy, 146, "물건", !0), colHead(this, lx + 148, hy, 38, "보유"), colHead(this, lx + 188, hy, 58, "값 (T1)");
+    colHead(this, lx, hy, 146, "물건", !0), colHead(this, lx + 148, hy, 38, "보유"), colHead(this, lx + 188, hy, 58, `값 (${IT.GRADE_ROMAN[this.grade]})`);
     this.off = Math.max(0, Math.min(this.off ?? 0, L.length - VR));
     // 고른 물건이 바뀔 때만 그 자리로 (끌거나 굴린 뒤에는 되돌리지 않는다)
     if (this.seenSel !== this.sel) {
@@ -609,7 +610,7 @@ export function makeScreens(R, D) {
       }
       const [rid, rprice] = row, it = mkItem(rid), on = i === this.sel, n = countOf(rid);
       on && A(this, sc.add.rectangle(lx, y0, 246, RH, 0xfff0c8, 0.4).setOrigin(0).setStrokeStyle(1, 0xc8a050), 204);
-      aslot(this, lx + 15, y0 + 15, it, { hi: on });
+      aslot(this, lx + 15, y0 + 15, it, { hi: on, grade: this.grade });
       at(this, lx + 34, y0 + 5, it.name, "small", rarInk(it));
       at(this, lx + 34, y0 + 18, `${it.el ? IT.elName(it.el) + " " : ""}${KO[this.kind]}`, "tiny", ALB.C.label);
       at(this, lx + 167, y0 + 10, FREE.has(rid) ? "∞" : `${n}`, "tiny", n ? ALB.C.ink : ALB.C.label).setOrigin(0.5, 0);
@@ -652,7 +653,7 @@ export function makeScreens(R, D) {
     for (let g = 1; g <= IT.GRADE_MAX; g++) {
       const y = tTop + 12 + (g - 1) * RT, on = g === this.grade, ok = FREE.has(id) || IT.canEquip({ id: bid, grade: g });
       on && A(this, sc.add.rectangle(dx + 6, y, dw - 18, RT, 0xfff0c8, 0.5).setOrigin(0).setStrokeStyle(1, 0xc8a050), 204);
-      at(this, dx + 10, y + 1, `T${g}`, "tiny", on ? ALB.C.ink : ALB.C.label);
+      at(this, dx + 10, y + 1, IT.GRADE_ROMAN[g], "tiny", on ? ALB.C.ink : ALB.C.label);
       at(this, dx + 42, y + 1, `×${IT.GRADE_MULT[g]}`, "tiny", ALB.C.ink);
       const pr = g === 1 && FREE.has(bid) ? "무료" : `${fmtNum(shopPrice(bid, g))}G`, mc2 = matCost(g);
       at(this, dx + 88, y + 1, ok ? `${pr}${mc2 ? ` + ${mc2.mat.name} ${mc2.n}` : ""}` : "잠김", "tiny", ok ? ALB.C.ink : ALB.C.inkRed);
@@ -684,7 +685,7 @@ export function makeScreens(R, D) {
     at(this, dx + 8, by + 20, "가격", "tiny", ALB.C.label);
     A(this, sc.add.image(dx + 38, by + 25, "icon_gold"), 206);
     bold(this, dx + 45, by + 18, FREE.has(id) ? "무료" : fmtNum(price), "body", this.canPay(price) || FREE.has(id) ? ALB.C.ink : ALB.C.inkRed);
-    abtn(this, dx + 6, dy + dh - 20, dw - 12, FREE.has(id) ? "기본 장비" : locked ? "잠김 (운명 보드 V)" : `T${this.grade} 구매`, () => this.buy(), { style: "red", h: 15, enabled: !FREE.has(id) && !locked && this.canPay(price) });
+    abtn(this, dx + 6, dy + dh - 20, dw - 12, FREE.has(id) ? "기본 장비" : locked ? "잠김 (운명 보드 V)" : `티어 ${IT.GRADE_ROMAN[this.grade]} 구매`, () => this.buy(), { style: "red", h: 15, enabled: !FREE.has(id) && !locked && this.canPay(price) });
     this.hintText?.setText("");
   };
   // ── 상점 (팔기): 왼쪽 가방 칸 8×6, 오른쪽 판매 ──

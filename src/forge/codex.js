@@ -7,6 +7,7 @@ import "./world.js";
 import { paintPreview } from "./terrain.js";
 import { SPECS, preloadRegion, ensure as ensureFoe } from "./foes/core.js";
 import { EL as EL_KO } from "./items.js";
+import { TIER_ROMAN } from "./balance.js";
 import { BESTIARY } from "./bestiary.js";
 
 export const HOOKS = {};
@@ -127,7 +128,7 @@ export function drawZoneCodex(P, K) {
   const info = [
     ["층", ZN.LAYER_NAME(Z.y)],
     ["위험", `${rn} 고리 · ${rl}`],
-    ["위험 단계", `${Z.lvl + 1} / 9  (드롭 T${Math.min(6, Z.lvl + 1)} 중심)`],
+    ["위험 단계", `${Z.lvl + 1} / 9  (드롭 티어 ${TIER_ROMAN[Math.min(6, Z.lvl + 1)]} 중심)`],
     ["지역 보스", boss ? (kills(bossId) || seen[Z.id] ? boss.name : "???") : "없음"],
     ["발견한 몬스터", B ? `${known} / ${roster.length}` : "-"],
   ];

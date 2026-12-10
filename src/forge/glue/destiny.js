@@ -130,7 +130,7 @@ function buildDestiny(scene) {
       if (n.kind === "class") {
         const pa = n.ang + Math.PI / 2, px = Math.cos(pa), py = Math.sin(pa);
         label(x + px * (r + 10), y + py * (r + 10), n.C.name, "big", "#ffe6a0", plate, 0).setOrigin(px > 0.3 ? 0 : px < -0.3 ? 1 : 0.5, py > 0.3 ? 0 : py < -0.3 ? 1 : 0.5);
-      } else if (n.kind === "line") label(x, y + r + 4, `${n.L.name} · T${IT.lineTier(n.L.key)}`, "small", "#d8d0f0", plate, 0.6, 4).setOrigin(0.5, 0);
+      } else if (n.kind === "line") label(x, y + r + 4, `${n.L.name} · ${IT.GRADE_ROMAN[IT.lineTier(n.L.key)]}`, "small", "#d8d0f0", plate, 0.6, 4).setOrigin(0.5, 0);
       else label(x, y + r + 4, IT.BASE[n.id]?.name ?? n.id, "tiny", s.on ? "#fff4d8" : "#a8acc8", plate, 1.0, 4).setOrigin(0.5, 0);
     }
   }
@@ -174,7 +174,7 @@ function buildDestiny(scene) {
     if (n.kind === "class") return (D.t1.setText(`${n.C.name} · ${lv}레벨`), D.t2.setText(`${fame} · ${n.C.desc} · 아래 계통 전부의 명성이 모인다`));
     if (n.kind === "line") {
       const t = IT.lineTier(n.L.key), nt = nextTier(lv);
-      return (D.t1.setText(`${n.C.name} › ${n.L.name} · ${lv}레벨 · T${t} 장착`), D.t2.setText(`${fame} · ${nt > 0 ? `${IT.TIER_LV[nt]}레벨에 T${nt}` : "T6까지 열림"} · 계통 위력 +${(lv * 0.2).toFixed(1)}% · 장비 ${n.L.items.length}개`));
+      return (D.t1.setText(`${n.C.name} › ${n.L.name} · ${lv}레벨 · 티어 ${IT.GRADE_ROMAN[t]} 장착`), D.t2.setText(`${fame} · ${nt > 0 ? `${IT.TIER_LV[nt]}레벨에 티어 ${IT.GRADE_ROMAN[nt]}` : "티어 VI까지 열림"} · 계통 위력 +${(lv * 0.2).toFixed(1)}% · 장비 ${n.L.items.length}개`));
     }
     return (D.t1.setText(`${IT.BASE[n.id]?.name ?? n.id} 전문화 · ${lv}레벨`), D.t2.setText(`${fame} · 이 장비 위력 +${(lv * 0.2).toFixed(1)}% · 같은 계통 다른 장비에도 조금씩 · ${n.C.name} › ${n.L.name}`));
   };
@@ -203,7 +203,7 @@ function buildDestiny(scene) {
     return best;
   };
   D.tip = add(mkText(scene, 0, 0, "", "small", "#f4e6d0", { backgroundColor: "#1a1a1ef0", padding: { x: 6, y: 3 } }), 8).setVisible(!1);
-  const tipName = (n) => (n.kind === "root" ? "운명" : n.kind === "class" ? `${n.C.name}  ${IT.levelOf(`c:${n.C.id}`)}레벨` : n.kind === "line" ? `${n.L.name}  ${IT.levelOf(n.L.key)}레벨 · T${IT.lineTier(n.L.key)}` : `${IT.BASE[n.id]?.name ?? n.id}  ${IT.specLevel(n.id)}레벨`);
+  const tipName = (n) => (n.kind === "root" ? "운명" : n.kind === "class" ? `${n.C.name}  ${IT.levelOf(`c:${n.C.id}`)}레벨` : n.kind === "line" ? `${n.L.name}  ${IT.levelOf(n.L.key)}레벨 · 티어 ${IT.GRADE_ROMAN[IT.lineTier(n.L.key)]}` : `${IT.BASE[n.id]?.name ?? n.id}  ${IT.specLevel(n.id)}레벨`);
   const hover = (n, px, py) => {
     n && D.tip.setPosition(Math.min(W - D.tip.width - 4, px + 12), Math.max(36, py - 22));
     if (n === D.hover) return;

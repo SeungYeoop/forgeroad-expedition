@@ -14,7 +14,12 @@ const step = async (name, expr, ms = 60000) => {
 };
 let ok = await step("타이틀", "window.__game && window.__game.scene.isActive('Title')", 90000);
 if (ok) {
-  await T.ev("localStorage.clear(), location.reload()");
+  // 새 저장: 새로고침하면 게임이 나갈 때 저장(main.js saveNow)으로 메모리 속 저장을 다시 써 버린다
+  //   → 먼저 빈 페이지로 떠난 뒤(그때 저장이 끝남) 저장소를 지우고 다시 연다
+  await T.send("Page.navigate", { url: "about:blank" });
+  await T.sleep(1500);
+  await T.send("Storage.clearDataForOrigin", { origin: new URL(url).origin, storageTypes: "local_storage,indexeddb" });
+  await T.send("Page.navigate", { url });
   ok = await step("타이틀(새 저장)", "window.__game && window.__game.scene.isActive('Title')", 90000);
 }
 if (ok) {

@@ -26,8 +26,10 @@ export const itemRegion = (tier) => [0, 0, 2, 4, 7, 9, 11][Math.min(6, tier)];
 // ── 단계 곡선 (단계 하나마다 곱) ─────────────────────
 export const GROW = { hp: 1.4, atk: 1.22, value: 1.5, xp: 1.35, fame: 1.55 };
 const up = (k, s) => Math.pow(GROW[k], s - 1);
-export const hpOf = (s) => 64 * up("hp", s); // 보통 몬스터 실체력 (방어까지 친 값): T1 장검 6타쯤
-export const atkOf = (s) => 9.5 * up("atk", s); // 보통 몬스터 공격력
+// 난이도 (12/10 "적이 너무 셈"): 모든 몬스터·정예·보스·주인·현상수배 체력·공격에 곱한다
+export const EASE = { hp: 0.85, atk: 0.65 };
+export const hpOf = (s) => 64 * up("hp", s) * EASE.hp; // 보통 몬스터 실체력 (방어까지 친 값): T1 장검 6타쯤
+export const atkOf = (s) => 9.5 * up("atk", s) * EASE.atk; // 보통 몬스터 공격력
 export const valueOf = (s) => 8 * up("value", s); // 보통 몬스터 하나가 떨어뜨리는 전리품 값(평균)
 export const xpOf = (s) => 5 * up("xp", s);
 export const fameOf = (s) => 4.2 * up("fame", s);
@@ -374,7 +376,7 @@ export function foe(id, se, zid) {
   if (!d) return null;
   const home = M && (!zid || zid === M.zid), s = M ? (home ? stageOf(M.zid, M.band) : stageOf(zid, M.band)) : stageOf(zid);
   const def = Math.round(d.def ?? 0) + defAdd(s), soft = 1 + def / 100;
-  if (!M) return tune(id, { s, def, hp: (d.hp * 2.9 * 1.13 * up("hp", s)) / soft, atk: d.atk * 1.8 * 1.08 * up("atk", s) }); // 명단 밖(꼬마 슬라임 · 사람)
+  if (!M) return tune(id, { s, def, hp: (d.hp * 2.9 * 1.13 * up("hp", s) * EASE.hp) / soft, atk: d.atk * 1.8 * 1.08 * up("atk", s) * EASE.atk }); // 명단 밖(꼬마 슬라임 · 사람)
   const r = ratio(id, se), e = M.m.e;
   return tune(id, { s, def, hp: (hpOf(s) * r.hp * (e ? ELITE.hp / TRAIT.hp : 1)) / soft, atk: atkOf(s) * r.atk * (e ? ELITE.atk / TRAIT.atk : 1) });
 }

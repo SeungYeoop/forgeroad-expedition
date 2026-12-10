@@ -547,5 +547,7 @@ export const TIER_LV = [0, 0, 5, 15, 30, 55, 85, 92, 96, 99];
 // 떨어지는 티어: 지역 단계 n 기준 [더하는 값, 확률]
 export const TIER_DROP = [[-1, 0.2], [0, 0.7], [1, 0.09], [2, 0.01]];
 // 몬스터 전리품 티어 = 지역 단계 + 희귀도 (흔함 0 · 고급 +1 · 희귀 +2 · 영웅 +3)
+// 정예 · 보스 · 상자: 위 티어 확률 곱 (TIER_DROP의 +1 · +2 칸에 곱하고 다시 나눈다)
+export const TIER_BONUS = { elite: { 1: 3 }, boss: { 1: 5, 2: 5 }, chest: { 1: 4 } };
 export const LOOT_TIER_OFS = { common: 0, uncommon: 1, rare: 2, epic: 3 };
 export const tierClamp = (t) => Math.max(1, Math.min(TIER_MAX, t | 0 || 1));

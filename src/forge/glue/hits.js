@@ -469,7 +469,7 @@ export function onKill(sc, T) {
   if (T.opts?.midBoss) {
     // 중간 보스: 아이템 잔뜩 + 융합석
     const n = 1 + (Math.random() < 0.5 ? 1 : 0);
-    for (let i = 0; i < n; i++) sc.time.delayedCall(i * 120, () => dropItem(sc, x, y - 6, randomItem(sc, void 0, 0, 0.4)));
+    for (let i = 0; i < n; i++) sc.time.delayedCall(i * 120, () => dropItem(sc, x, y - 6, randomItem(sc, void 0, 0, 0.4, "boss")));
     sc.time.delayedCall(n * 120, () => gainStoneDrop(sc, x, y));
     dropMat(sc, x, y - 6, 3 + Math.floor(Math.random() * 3));
     sc.dropGold?.(x, y - 10, (20 * BAL.valueOf(1)) / 0.3);
@@ -479,7 +479,7 @@ export function onKill(sc, T) {
   if (T.isElite) {
     dropMat(sc, x, y - 6, 1 + Math.floor(Math.random() * 2));
     Math.random() < (T.rare ? 0.8 : 0.5) * luck && gainStoneDrop(sc, x, y);
-    Math.random() < (T.rare ? 0.9 : 0.5) * luck && dropItem(sc, x, y, randomItem(sc, def.frDrop, T.rare ? 1 : 0));
+    Math.random() < (T.rare ? 0.9 : 0.5) * luck && dropItem(sc, x, y, randomItem(sc, def.frDrop, T.rare ? 1 : 0, 0, "elite"));
     return;
   }
   const txt = def.frDrop ?? "";

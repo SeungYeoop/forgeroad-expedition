@@ -320,10 +320,12 @@ export function withGrade(it, g) {
   return it;
 }
 // 구역 단계(lvl = 단계 - 1) → 떨어지는 티어 (balance.js TIER_DROP: 아래 20% · 같음 70% · 위 9% · 두 칸 위 1%)
-export function dropGrade(region) {
-  const g = Math.min(GRADE_MAX, (region | 0) + 1);
-  let r = Math.random();
-  for (const [d, p] of BAL.TIER_DROP) if ((r -= p) < 0) return BAL.tierClamp(g + d);
+// src = 정예 · 보스 · 상자면 위 티어 확률을 올린다 (balance.js TIER_BONUS)
+export function dropGrade(region, src) {
+  const g = Math.min(GRADE_MAX, (region | 0) + 1), bon = BAL.TIER_BONUS[src] ?? {};
+  const ws = BAL.TIER_DROP.map(([d, p]) => [d, p * (bon[d] ?? 1)]);
+  let r = Math.random() * ws.reduce((s, x) => s + x[1], 0);
+  for (const [d, p] of ws) if ((r -= p) < 0) return BAL.tierClamp(g + d);
   return g;
 }
 

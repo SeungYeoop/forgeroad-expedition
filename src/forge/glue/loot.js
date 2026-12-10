@@ -143,7 +143,7 @@ function rollChest(sc, tier) {
   L.items.forEach((p, i) => {
     if (Math.random() >= p) return;
     const up = tier === 3 && i === 0 ? (Math.random() < 0.25 ? 2 : 1) : Math.random() < L.up ? 1 : 0;
-    push(randomItem(sc, void 0, up, tier >= 3 ? 1.5 : tier === 2 ? 0.5 : 0));
+    push(randomItem(sc, void 0, up, tier >= 3 ? 1.5 : tier === 2 ? 0.5 : 0, "chest"));
   });
   // 융합석
   const stn = Math.floor(L.stones) + (Math.random() < L.stones % 1 ? 1 : 0);
@@ -226,7 +226,7 @@ export function albChestWin(h, B, add, slotBox) {
 const KO2K = { 무기: "weapon", 스킬: "skill", 마법: "magic", 방어구: "armor", 각인: "rune" };
 
 // magicW: 마법이 나올 무게 (2026-11-29 마법 제한 — 기본 0: 몬스터·일반 상자에서는 마법이 안 나온다. 황금·전설 상자 · 보스만 준다)
-export function randomItem(sc, hint, up = 0, magicW = 0) {
+export function randomItem(sc, hint, up = 0, magicW = 0, src) {
   const reg = sc.currentRegion?.()?.idx ?? 0;
   let kinds = null;
   if (hint) for (const [ko, k] of Object.entries(KO2K)) hint.includes(ko) && (kinds = [...(kinds ?? []), k]);
@@ -235,7 +235,7 @@ export function randomItem(sc, hint, up = 0, magicW = 0) {
   const pool = IT.dropPool(BAL.itemRegion(reg + 1), kinds).filter((x) => w[x.kind] > 0);
   let tot = pool.reduce((s, x) => s + w[x.kind], 0);
   let r = Math.random() * tot;
-  const g = Math.min(IT.GRADE_MAX, IT.dropGrade(reg) + up);
+  const g = Math.min(IT.GRADE_MAX, IT.dropGrade(reg, src) + up);
   for (const x of pool) if ((r -= w[x.kind]) <= 0) return IT.makeBase(x.id, g);
   return IT.makeBase(pool[0]?.id ?? "G01", g);
 }

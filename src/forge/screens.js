@@ -988,7 +988,10 @@ export function makeScreens(R, D) {
     P.closed || (P.close(), (sc.panelOpen = mk(cl)));
   }
   function shopTabs(P, x, y, on, cb) {
-    [["사기", 0], ["만들기", 1]].forEach(([ko, m], k) => abtn(P, x + k * 48, y, 46, ko, () => m !== on && (sound.play("click"), cb()), { style: m === on ? "paper" : "navy", h: 13 }));
+    // 대장간은 강화 탭이 하나 더 (4단계): 누르면 이 창을 닫고 강화 모루를 연다
+    const T = [["사기", 0], ["만들기", 1]], enh = P.kind === "weapon" || P.st === "forge";
+    enh && (T.push(["강화", 2]), (x -= 48));
+    T.forEach(([ko, m], k) => abtn(P, x + k * 48, y, 46, ko, () => m !== on && (sound.play("click"), m === 2 ? (P.close(), P.scene.openEnh?.()) : cb()), { style: m === on ? "paper" : "navy", h: 13 }));
   }
   const KC = makeCraftUI(R, D, { A, win, aslot, abtn, colHead, vline, inset, grooveP, at, bold, shopTabs, swapPanel, shop: (sc, cl, st, title) => new FrShop(sc, cl, [st === "forge" ? "weapon" : "armor"], title) });
   return { FrShop, FrLoadout, Training, Board, Craft: KC.Craft };

@@ -1,5 +1,6 @@
 // 아이템 정보 창
 import * as IT from "../items.js";
+import * as BAL from "../balance.js";
 import * as ALB from "../albkit.js";
 import * as LT from "../loot.js";
 import { R, elCss } from "./base.js";
@@ -31,6 +32,7 @@ export function itemInfo(sc, it) {
   rows.push(["종류", IT.KIND_KO[it.kind] ?? "-"]);
   it.el && rows.push(["속성", IT.elName(it.el)]);
   rows.push(["티어", `${IT.GRADE_ROMAN[IT.gradeOf(it)]} · ${IT.TIER_NAME[IT.gradeOf(it)]}`]);
+  IT.plusOf(it) && rows.push(["강화", `+${IT.plusOf(it)} · 위력 +${Math.round(BAL.enhBonus(IT.plusOf(it)) * 100)}%`]);
   if (it.tier > 0) {
     lines.push(noDot(it.desc));
     it.mats?.length && rows.push(["재료", it.mats.map((m) => IT.BASE[m]?.name ?? m).join(" + ")]);

@@ -21,7 +21,7 @@ export const FAM = {
     col: [0x7a9a4a, 0x5ac08a, 0x8a9a5a, 0xf0f0f0, 0xe0602a, 0x9ad8f0, 0xe8d870, 0xb02030, 0xf0b0d8] },
   fish: { ko: "물고기", tool: "rod", st: null, names: ["피라미", "붕어", "송어", "메기", "연어", "철갑상어", "은빛 장어", "달빛 잉어", "심연어"], raw: (n) => n,
     col: [0xa8b0a0, 0x9a8a5a, 0x8a9a8a, 0x5a5a48, 0xd88a6a, 0x5a6a70, 0xc0c8d0, 0xe8e0b8, 0x3a3060] },
-  gem: { ko: "강화석 원석", tool: "pick", st: null, names: ["흐린", "탁한", "맑은", "푸른", "붉은", "보랏빛", "별빛", "햇빛", "태고"], raw: (n) => `${n} 강화석 원석`,
+  gem: { ko: "강화석 원석", tool: "pick", st: "forge", names: ["흐린", "탁한", "맑은", "푸른", "붉은", "보랏빛", "별빛", "햇빛", "태고"], raw: (n) => `${n} 강화석 원석`, ref: (n) => `${n} 강화석`, refKo: "강화석",
     col: [0x9a9aa0, 0x8aa0a8, 0xa8d8e8, 0x5a8ae8, 0xe0504a, 0xa060e0, 0xd8e8ff, 0xffd860, 0xf0f0ff] },
 };
 export const FAM_IDS = Object.keys(FAM);
@@ -48,6 +48,8 @@ export const USE = {
   poison: { ko: "독병", st: "forge", kind: "throw", need: [["herb", 0, 3], ["stone", 0, 1]], col: 0x7ac03a },
   smoke: { ko: "연막탄", st: "forge", kind: "throw", need: [["fiber", 1, 2], ["wood", 0, 1]], col: 0xb0b0b8 },
   trap: { ko: "곰덫", st: "forge", kind: "place", need: [["ore", 1, 2], ["wood", 1, 1]], col: 0x6a6a70 },
+  // 보호 부적 (4단계 강화): 쓰는 것이 아니라 강화 모루에 올린다 — 실패해도 파괴 대신 유지
+  ward: { ko: "보호 부적", st: "apoth", kind: "charm", need: BAL.WARD_NEED, col: 0x8a6ad8 },
 };
 export const USE_IDS = Object.keys(USE);
 
@@ -89,7 +91,7 @@ for (const [f, F] of Object.entries(FAM))
   for (const t of T9) {
     add(rawId(f, t), F.raw(F.names[t - 1]), { cat: "raw", fam: f, t }, BAL.RES_VALUE[t] * (f === "gem" ? 3 : 1), f, F.col[t - 1]);
     if (!F.st) continue;
-    const v = BAL.RES_VALUE[t] * BAL.REFINE_RAW[t] * BAL.REFINED_V + (t > 1 ? LOOT[refId(f, t - 1)].value : 0);
+    const v = BAL.RES_VALUE[t] * BAL.REFINE_RAW[t] * BAL.REFINED_V * (f === "gem" ? 3 : 1) + (t > 1 ? LOOT[refId(f, t - 1)].value : 0);
     add(refId(f, t), F.ref(F.names[t - 1]), { cat: "ref", fam: f, t }, v, f + "_ref", F.col[t - 1]);
   }
 for (const [k, ko] of Object.entries(TOOL)) for (const t of T9) add(toolId(k, t), `${BAL.TIER_NAME[t]} ${ko}`, { cat: "tool", tool: k, t }, needVal(TOOL_NEED[k], t) * BAL.MADE_V, "tool_" + k, FAM.ore.col[t - 1]);
@@ -111,7 +113,7 @@ export function stationList(st) {
   const S = STATION[st];
   if (S?.fam) return [{ key: "ref:" + S.fam, rec: (t) => refineRecipe(S.fam, t), lid: (t) => refId(S.fam, t) }];
   const out = USE_IDS.filter((k) => USE[k].st === st).map((k) => ({ key: "use:" + k, rec: (t) => useRecipe(k, t), lid: (t) => useId(k, t) }));
-  st === "forge" && out.unshift(...TOOL_IDS.map((k) => ({ key: "tool:" + k, rec: (t) => toolRecipe(k, t), lid: (t) => toolId(k, t) })));
+  st === "forge" && out.unshift(...TOOL_IDS.map((k) => ({ key: "tool:" + k, rec: (t) => toolRecipe(k, t), lid: (t) => toolId(k, t) })), { key: "ref:gem", rec: (t) => refineRecipe("gem", t), lid: (t) => refId("gem", t) });
   return out;
 }
 
@@ -127,3 +129,8 @@ export function bestTool(items, k) {
 // 노드를 캘 수 있나 · 걸리는 시간
 export const canGather = (toolT, nodeT) => toolT >= nodeT - BAL.GATHER.needTool;
 export const gatherTime = (toolT, nodeT, speedBuff = 0) => Math.max(BAL.GATHER.minHold, (BAL.GATHER.hold * Math.pow(1 - BAL.GATHER.toolFast, Math.max(0, toolT - (nodeT - BAL.GATHER.needTool)))) / (1 + speedBuff));
+
+// ── 강화 (4단계) ──
+export const isEnhStone = (it) => it?.kind === "loot" && LOOT[it.lid]?.good?.cat === "ref" && LOOT[it.lid].good.fam === "gem";
+export const isWard = (it) => it?.kind === "loot" && LOOT[it.lid]?.good?.use === "ward";
+export const goodTier = (it) => LOOT[it?.lid]?.good?.t ?? 0;

@@ -1,5 +1,6 @@
 // 거점 상점·장비 관리 · 상점 등록 · 값 · 탐험 끝 정산
 import * as IT from "../items.js";
+import * as BAL from "../balance.js";
 import * as ATMO from "../atmo.js";
 import * as DEPTH from "../depth.js";
 import * as PROPS from "../props3d.js";
@@ -248,8 +249,9 @@ export const itemKey = (it) => {
   if (isStone(it)) return `STONE*${it.count ?? 1}`;
   if (LT.isLoot(it)) return LT.lootKey(it);
   const g = IT.gradeOf(it);
-  const k = it.tier === 0 ? it.id : `${it.id}|${it.el ?? "-"}|${it.tier}`;
-  return g > 1 ? `${k}@${g}` : k;
+  const k = it.tier === 0 ? it.id : `${it.id}|${it.el ?? "-"}|${it.tier}`, p = IT.plusOf(it);
+  // 강화(4단계): 꼬리 +N, 이때는 티어도 늘 붙인다 ("W02@1+5" — split("@")[0]이 여전히 기본 id)
+  return p ? `${k}@${g}+${p}` : g > 1 ? `${k}@${g}` : k;
 };
 
 export const snapItem = (it) => {
@@ -263,8 +265,9 @@ export function mkItem(id) {
   if (!id) return null;
   if (String(id).startsWith("STONE")) return mkStone(Number(String(id).split("*")[1]) || 1);
   if (String(id).startsWith("LT:")) return LT.lootFromKey(id);
-  const [bid, gs] = String(id).split("@");
-  if (IT.BASE[bid]) return IT.makeBase(bid, Number(gs) || 1);
+  const pm = /\+(\d+)$/.exec(String(id)), plus = pm ? Number(pm[1]) : 0;
+  const [bid, gs] = String(id).replace(/\+\d+$/, "").split("@");
+  if (IT.BASE[bid]) { const b = IT.makeBase(bid, Number(gs) || 1); b && plus && (b.plus = plus); return b; }
   const sv = sd().items?.[id];
   if (!sv) return null;
   const it = { ...JSON.parse(JSON.stringify(sv)), uid: `sv_${id.replace(/[^\w]/g, "_")}` };
@@ -316,7 +319,8 @@ export function itemPrice(it) {
   if (isStone(it)) return 25 * (it.count ?? 1);
   if (LT.isLoot(it)) return LT.lootValue(it);
   const g = IT.gradeOf(it);
-  return it.tier === 0 ? Math.round(shopPrice(it.id, g) * 0.2) : Math.round(UNLOCK_PRICE(it) * IT.GRADE_PRICE[g] * 0.3);
+  const em = 1 + IT.plusOf(it) * BAL.ENH_VALUE;
+  return Math.round((it.tier === 0 ? shopPrice(it.id, g) * 0.2 : UNLOCK_PRICE(it) * IT.GRADE_PRICE[g] * 0.3) * em);
 }
 
 function stash(d, it) {

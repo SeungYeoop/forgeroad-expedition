@@ -103,6 +103,19 @@ export function openFuseHub(sc) {
   });
 }
 
+// 거점 대장간 강화 모루 (4단계, 2026-12-11): 왼쪽 모루 장면 · 오른쪽 내 가방
+export function openEnhHub(sc) {
+  const cur = sc.scene.get("FrBagUI");
+  if (cur?.frBag) closeBag(cur);
+  if (sc.leaving) return;
+  sc.fr = hubFrOf();
+  sc.frHubEq = { ...sd().equip };
+  withBagUI(sc, (ui) => {
+    openBagOn(ui, sc, { free: !1, legend: !1, hub: !0, enh: !0 });
+    sc.events.once("shutdown", () => ui.frBag && closeBag(ui));
+  });
+}
+
 // 거점 판매소 (2026-11-29): 왼쪽 판매소 창(판매대) · 오른쪽 내 가방 — 창고·융합로와 같은 꼴
 export function openSellHub(sc) {
   const cur = sc.scene.get("FrBagUI");

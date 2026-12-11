@@ -146,6 +146,16 @@ const REF = {
     C.over(12, 5, mixc(c, 0x000000, 0.5));
     t >= 5 && line(C, 5, 14, 12, 6, GOLD);
   },
+  // 강화석: 깎아 낸 팔각 보석 (윗면 · 면마다 밝기 · 속빛) — 티어가 높으면 금테 받침
+  gem(C, t, col) {
+    const g = rampGlow(lift(col, 0.45)), d = rampGlow(mixc(lift(col, 0.4), 0x000000, 0.25));
+    t >= 5 && C.part(polyF([[4, 17], [18, 17], [16, 20], [6, 20]]), ramp(GOLD), { tex: "metal", shine: 1 });
+    C.part(polyF([[6, 8], [16, 8], [20, 12], [11, 19], [2, 12]]), d, { tex: "glass", shine: 1 });
+    C.part(polyF([[8, 8], [14, 8], [16.5, 11], [11, 17], [5.5, 11]]), g, { tex: "glass", shine: 1, lv: 1 });
+    C.part(polyF([[8.5, 5], [13.5, 5], [16, 8], [6, 8]]), rampGlow(mixc(lift(col, 0.5), 0xffffff, 0.35)), { tex: "glass", shine: 1 });
+    line(C, 11, 8, 11, 17, mixc(col, 0xffffff, 0.5)), line(C, 2, 12, 20, 12, mixc(col, 0x000000, 0.3));
+    glint(C, 9, 6), C.over(14, 9, 0xffffff);
+  },
   // 가죽: 무두질해 돌돌 만 가죽 + 끈
   hide(C, t, col) {
     const c = lift(mixc(col, 0x8a5a32, 0.45), 0.3);
@@ -240,6 +250,16 @@ const USE = {
     C.part(polyF([[7, 9], [15, 9], [14, 6], [8, 6]]), ramp(0xc8c0b0), { tex: "cloth" });
     line(C, 7, 9.4, 15, 9.4, 0x6a4a2a);
     for (const [x, y, r] of [[8, 3.6, 1.6], [12, 2.6, 1.8], [15.4, 4, 1.4]]) C.part(ellR(x, y, r, r), ramp(lift(col, 0.4)), { tex: 0 });
+  },
+  // 보호 부적: 끈에 매단 둥근 뼈판 · 가운데 박힌 강화석 · 둘레 새김 룬 · 깃털 하나
+  ward(C, t, col) {
+    lineAny(C, 11, 1, 11, 5, ROPE), lineAny(C, 8, 2, 14, 2, ROPE);
+    C.part(ellR(11, 12, 7.4, 7.4), ramp(0xe0d4b8), { tex: "stone", shine: 1 });
+    C.part(minus(ellR(11, 12, 7.4, 7.4), ellR(11, 12, 6.2, 6.2)), ramp(t >= 5 ? GOLD : 0x9a7a50), { tex: "metal", shine: 1 });
+    for (let a = 0; a < 6; a++) { const x = 11 + Math.cos(a * 1.047 + 0.3) * 4.6, y = 12 + Math.sin(a * 1.047 + 0.3) * 4.6; C.over(x, y, 0x5a3a24), C.over(x + 0.6, y + 0.6, 0x3a2414); }
+    C.part(polyF([[11, 9], [13.4, 12], [11, 15], [8.6, 12]]), rampGlow(lift(col, 0.45)), { tex: "glass", shine: 1 });
+    glint(C, 10, 10);
+    C.part(capF([17, 15], [20, 21], 1.2, 0.4), ramp(0xc8a070), { tex: "feather" });
   },
   trap(C, t) {
     const m = ramp(lift(metal(t), 0.3));

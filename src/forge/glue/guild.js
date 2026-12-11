@@ -285,6 +285,7 @@ export function backToBag(fr, it, k) {
 
 export function forgeResult(B) {
   const fr = B.sc.fr;
+  if (B.opts.enh) return null;
   const items = B.forge.slice(0, 3).map((e) => entItem(fr, e)).filter(Boolean);
   if (items.length < 2) return null;
   const key = items.map((x) => x.uid).join("|") + (B.opts.legend ? "L" : "");

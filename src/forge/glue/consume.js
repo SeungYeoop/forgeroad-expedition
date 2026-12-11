@@ -10,7 +10,7 @@ export function useSlots(sc) {
   const bag = sc.fr?.bag ?? [], out = [];
   for (const it of bag) {
     const g = goodOfIt(it);
-    if (!g || g.cat !== "use") continue;
+    if (!g || g.cat !== "use" || g.kind === "charm") continue;
     const o = out.find((q) => q.lid === it.lid);
     o ? (o.n += it.count ?? 1) : out.length < 4 && out.push({ lid: it.lid, n: it.count ?? 1, g, key: g.use });
   }

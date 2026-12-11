@@ -16,6 +16,7 @@ import { goldHave } from "./recall.js";
 import { SLOT_KEYS, SLOT_KO } from "./bag.js";
 import { backToBag, bagGold, bagGoldNow, bagReplace, bagSlots, closeBag, entItem, forgeResult, held, hubSync, sameEnt } from "./guild.js";
 import { FZW, albAltar } from "./fuse.js";
+import { albAnvil, enhFits, enhSlotFor, ENH_NO } from "./enhance.js";
 import { SELL_N, albAppraiseWin, albSellWin, guildDeliver, sellValue } from "./sell.js";
 import { albStash, doFuse, drawStash, hideTip, moveTip, renderDetail, setHover, slotFits, slotKey, takeOut } from "./stash.js";
 import { FREE_KEYS, itemKey } from "./shops.js";
@@ -139,10 +140,14 @@ function dropOn(h, src, tgt) {
   const it = entItem(fr, src);
   if (!it) return;
   if (tgt.type === "forge") {
+    if (B.opts.enh) {
+      if (!enhFits(tgt.key, it)) return fail(ENH_NO[tgt.key] ?? "");
+    } else {
     if (!B.opts.fuse) return;
     if (LT.isLoot(it)) return fail("전리품은 융합할 수 없습니다");
     if ((tgt.key === 3) !== isStone(it)) return fail(isStone(it) ? "융합석은 아래 도가니에" : "도가니에는 융합석만");
     if (tgt.key === 2 && !B.opts.legend) return fail("세 번째 칸은 휴식처 융합로에서만 씁니다");
+    }
     // 가방(·장비·결과 자리)에서 꺼내 칸에 올린다. 칸에 있던 것은 가방으로
     takeOut(fr, src);
     const prev = B.forge[tgt.key];
@@ -304,6 +309,8 @@ function quickAction(h, e, toForge) {
   }
   const it = entItem(fr, e);
   if (!it) return;
+  // 강화 모루: 무기 · 방어구 → 모루, 강화석 → 돌확, 보호 부적 → 감실
+  if (B.opts.enh && (e.where === "bag" || e.where === "eq") && enhSlotFor(it) >= 0) return void (dropOn(h, e, { type: "forge", key: enhSlotFor(it) }), renderBag(h));
   if (isStone(it) && B.opts.fuse) {
     dropOn(h, e, { type: "forge", key: 3 });
     return void renderBag(h);
@@ -353,6 +360,7 @@ export function canDrop(B, it, srcEnt, tgt) {
   if (srcEnt.where === "stash") return tgt.type === "bag" ? B.sc.fr.bag.length < B.sc.fr.bagMax : (tgt.type === "eq" && slotFits(tgt.key, it));
   if (tgt.type === "eq") return slotFits(tgt.key, it);
   if (tgt.type === "sell") return !1;
+  if (tgt.type === "forge" && B.opts.enh) return enhFits(tgt.key, it);
   if (tgt.type === "forge") return !!B.opts.fuse && !LT.isLoot(it) && (tgt.key === 3) === isStone(it) && (tgt.key !== 2 || B.opts.legend);
   if (tgt.type === "bag" && srcEnt.where === "eq") {
     const there = bagSlots(B.sc.fr)[tgt.key];
@@ -744,7 +752,16 @@ export function albBadges(h, x, y, it) {
   const tt = LT.tierOfItem(it);
   tt && out.push(badgeAt(h, x - o, y - o, `alb_badge_tier_${tt}`).setDepth(94.6));
   if (stackable(it)) return [...out, R.mkText(h, x + o + 3, y + o - 6, `${it.count ?? 1}`, "tiny", "#f4ecd8", { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(1, 0).setDepth(94.7)];
-  const rar = IT.RARITY_OF(it);
+  // 강화 (4단계): 오른쪽 위 +N · +7부터 은은한 빛, +10은 빛깔이 돈다
+  const pl = IT.plusOf(it);
+  if (pl) {
+    if (pl >= 7) {
+      const gl = h.add.image(x, y, "vx_glow").setBlendMode(R.Phaser.BlendModes.ADD).setTint(pl >= 10 ? 0xc890ff : 0xffd070).setScale(pl >= 10 ? 1.25 : 1.05).setAlpha(pl >= 10 ? 0.6 : 0.4).setDepth(93.9);
+      pl >= 10 && h.tweens.addCounter({ from: 0, to: 360, duration: 3000, repeat: -1, onUpdate: (tw) => gl.active && gl.setTint(R.Phaser.Display.Color.HSVToRGB(tw.getValue() / 360, 0.45, 1).color) });
+      out.push(gl);
+    }
+    out.push(R.mkText(h, x + o + 3, y - o - 3, `+${pl}`, "tiny", pl >= 10 ? "#e8c8ff" : pl >= 7 ? "#ffe08a" : "#f4ecd8", { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(1, 0).setDepth(94.7));
+  }
   return out;
 }
 
@@ -859,13 +876,14 @@ function albBag(h, B, add, slotBox, res, D) {
   B.albAltarTop = Hh;
   B.albStashX = null;
   if (B.opts.fuse) albAltar(h, B, add, slotBox, res, WX, WY + WH);
+  if (B.opts.enh) albAnvil(h, B, add, slotBox);
   if (B.opts.sell) albSellWin(h, B, add, slotBox);
   if (B.opts.appraise) albAppraiseWin(h, B, add);
   if (B.opts.chest) albChestWin(h, B, add, slotBox);
   if (B.opts.stash) albStash(h, B, add, slotBox, WX, D);
   // ── 알림 (아래 가운데 짙은 작은 판) ──
   if (B.msg) {
-    const mx = Math.round(B.albStashX ? (B.albStashX + WX) / 2 : B.opts.fuse || B.opts.sell || B.opts.appraise ? (4 + FZW + WX) / 2 : (WX - 8) / 2); // 융합로가 열려 있으면 융합로와 가방 사이
+    const mx = Math.round(B.albStashX ? (B.albStashX + WX) / 2 : B.opts.fuse || B.opts.enh || B.opts.sell || B.opts.appraise ? (4 + FZW + WX) / 2 : (WX - 8) / 2); // 융합로가 열려 있으면 융합로와 가방 사이
     const t = mkText(h, mx, Hh - 22, B.msg, "tiny", "#e8d0b0", ALB.darkStyle).setOrigin(0.5, 0).setDepth(97);
     const pw = Math.ceil(t.width) + 14;
     add(h.add.rectangle(Math.round(mx - pw / 2), Hh - 26, pw, 16, 0x141318, 0.86).setOrigin(0).setStrokeStyle(1, 0x3d3331).setDepth(96.5));

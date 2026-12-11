@@ -136,7 +136,7 @@ export function makeCraftUI(R, D, K) {
     P.say = stash ? "가방이 꽉 차서 창고에 넣어 두었네." : "옜네. 잘 쓰게.";
     P.render();
   }
-  const catKo = (key) => (key.startsWith("ref:") ? "정제품" : key.startsWith("tool:") ? "채집 도구" : ({ drink: "물약", food: "음식", throw: "던지는 것", place: "놓는 것" })[GD.USE[key.slice(4)]?.kind] ?? "");
+  const catKo = (key) => (key.startsWith("ref:") ? "정제품" : key.startsWith("tool:") ? "채집 도구" : ({ drink: "물약", food: "음식", throw: "던지는 것", place: "놓는 것", charm: "부적" })[GD.USE[key.slice(4)]?.kind] ?? "");
 
   // 만들기: 재료 · 수수료 확인 → 만드는 시간(소리 셋) → 가방(꽉 차면 창고)
   function craft(P) {

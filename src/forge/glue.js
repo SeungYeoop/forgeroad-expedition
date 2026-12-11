@@ -144,7 +144,7 @@ export { waystone, hubHops, recallItems, recallCost, toggleRecall, recallTick, r
 
 export { hudCreate, hudUpdate, questOver, hubQuest, hubQuestTick } from "./glue/hud.js";
 
-export { BAG_MAX, hubBagOpen, openStashHub, openFuseHub, openSellHub } from "./glue/bag.js";
+export { BAG_MAX, hubBagOpen, openStashHub, openFuseHub, openSellHub, openEnhHub } from "./glue/bag.js";
 
 export { HALL_W, guildDoorX, buildHall, openGuildBoard, openGuildDesk, openGuildTavern, openGuildMap, openGuildYard, openGuildPlates, hallAt, openAppraiseHub, floodSpawn, duelDeath, goDuel, toggleBagHub, closeBagHub, bagBlocks, closeOverlays, tabHub, openBag } from "./glue/guild.js";
 

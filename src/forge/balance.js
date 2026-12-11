@@ -599,3 +599,24 @@ export const POTION_CD = 18; // 같은 종류 소모품 다시 쓰기까지(초)
 export const USE_CD = { food: 3, throw: 1.4, place: 2 }; // 음식 · 던지기 · 놓기의 다시 쓰기 대기(초)
 export const SHOP_CONSUME_MAX = 2; // 상점 회복약 · 도구는 T2까지만 판다
 export const SHOP_CONSUME_MUL = 2.2; // 상점에서 사면 재료 값의 몇 배
+
+// ── 강화 (4단계, 2026-12-11): 무기 · 방어구만 · 거점 대장간 강화 모루 ──
+export const ENH_MAX = 10;
+// 목표 단계(+1~+10)별 [성공, 실패할 때 유지 확률(나머지는 파괴)]
+export const ENH = [null, [0.95, 1], [0.9, 1], [0.85, 1], [0.75, 1], [0.65, 1], [0.55, 0.75], [0.45, 0.65], [0.35, 0.55], [0.25, 0.45], [0.15, 0.35]];
+// 위력 · 방어 배율: +1~+5는 한 단계 4%, +6~+10은 7% → +10 = +55%
+export const enhBonus = (n) => (n <= 5 ? 0.04 * n : 0.2 + 0.07 * (n - 5));
+export const enhMult = (n) => 1 + enhBonus(Math.max(0, Math.min(ENH_MAX, n | 0)));
+// 목표 단계별 강화석 수 (아이템 티어 이상 강화석)
+export const ENH_STONES = [0, 1, 1, 1, 2, 2, 3, 3, 4, 5, 6];
+// 수수료: 기본 × 티어 값 × 단계가 높을수록 가파르게
+export const ENH_GOLD_BASE = 40;
+export const enhGold = (tier, n) => Math.round(ENH_GOLD_BASE * TIER_PRICE[Math.max(1, Math.min(9, tier))] * (1 + 0.35 * Math.pow(Math.max(0, n - 1), 1.5)));
+// 길드 등급(F E D C B A S)이 정하는 강화 상한
+export const ENH_RANK_CAP = [3, 5, 7, 8, 9, 10, 10];
+// 파괴되면 남는 잔해: 쓴 강화석의 몇 할 + 그 티어 정제품(무기 = 주괴 · 방어구 = 가죽) 몇 개
+export const ENH_SALVAGE = { stoneFrac: 0.5, refined: 2 };
+// 강화한 물건 값: +1마다 몇 할 더
+export const ENH_VALUE = 0.15;
+// 보호 부적 (약방): 강화석 · 약초 · 천
+export const WARD_NEED = [["gem", 1, 1], ["herb", 0, 3], ["fiber", 1, 1]];

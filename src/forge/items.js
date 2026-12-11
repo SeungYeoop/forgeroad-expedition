@@ -311,7 +311,10 @@ export const GRADE_MULT = BAL.TIER_MULT;
 export const GRADE_CSS = BAL.TIER_CSS;
 export const TIER_NAME = BAL.TIER_NAME;
 export const gradeOf = (it) => Math.max(1, Math.min(GRADE_MAX, it?.grade ?? 1));
-export const gradeMult = (it) => GRADE_MULT[gradeOf(it)] * masteryMult(it);
+export const gradeMult = (it) => GRADE_MULT[gradeOf(it)] * masteryMult(it) * (it?.plus ? BAL.enhMult(it.plus) : 1);
+// ── 강화 (4단계): +1~+10은 무기 · 방어구만. 강화 수치는 it.plus ──
+export const plusOf = (it) => Math.max(0, Math.min(BAL.ENH_MAX, it?.plus | 0));
+export const canEnhance = (it) => !!it && (it.kind === "weapon" || it.kind === "armor") && !it.relic;
 export const stripGrade = (name) => String(name ?? "").replace(/ ([ⅠⅡⅢⅣⅤ]|T\d)$/, "");
 export function withGrade(it, g) {
   if (!it) return it;

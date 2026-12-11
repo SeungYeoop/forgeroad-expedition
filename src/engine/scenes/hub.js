@@ -322,6 +322,10 @@ export class HubScene extends Phaser.Scene {
     const want = this.hubFloor === "ground" ? (back === "sky" ? "toSky" : "toUnder") : "toGround", d = H2.facilities.find((f) => f.id === want);
     return d ? d.x + (d.x > hubWidth / 2 ? -46 : 46) : hubWidth / 2;
   }
+  // 대장간 강화 모루 (4단계): 상점 · 제작 창의 「강화」 탭에서 연다
+  openEnh() {
+    this.leaving || FG.openEnhHub(this);
+  }
   startRun() {
     this.leaving ||
       ((this.leaving = !0),

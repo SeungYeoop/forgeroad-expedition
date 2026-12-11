@@ -1,6 +1,7 @@
 // 보물 상자 4단계 그림 (나무 · 철 · 황금 · 전설) — 픽셀을 직접 찍는다. 프레임 32×28
 //   0 닫힘 · 1 틈 (안에서 빛) · 2 열림 (빛 + 보물) · 3 열린 뒤 (빈 상자) · 4 사슬로 잠김 (지키는 적이 살아 있음)
 // 키: fr_chest0 ~ fr_chest3
+import { bigChestTexture } from "./chestbig.js";
 export const CW = 32, CH = 28, FRAMES = 5;
 export const TIER_NAME = ["나무 상자", "철 상자", "황금 상자", "전설 상자"];
 export const TIER_COLOR = [0xffd890, 0x9ad8ff, 0xffd040, 0xd890ff];
@@ -150,6 +151,7 @@ export function chestTextures(scene) {
   for (let t = 0; t < 4; t++) {
     const key = `fr_chest${t}`;
     if (scene.textures.exists(key)) continue;
+    if (t >= 2) { bigChestTexture(scene, t, key); continue; } // 황금 · 전설은 큰 그림 (chestbig.js)
     const cv = document.createElement("canvas");
     cv.width = CW * FRAMES;
     cv.height = CH;

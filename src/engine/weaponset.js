@@ -1,4 +1,5 @@
 // 주인공 무기 다루기 (콤보 · 특수)
+import { kickCorpsesRect } from "../forge/death.js";
 import * as FG from "../forge/glue.js";
 import * as SPX from "../forge/specials.js";
 import { defField } from "./consts.js";
@@ -151,6 +152,7 @@ export class WeaponSet {
       rectsOverlap(S, T, C, E, o.x - o.w / 2, o.y - o.h, o.w, o.h) &&
         (R.add(v), a++, t.hitTarget(v, { ...h, dir: o.x < this.p.cx ? -1 : 1 }));
     }
+    kickCorpsesRect(t, S, T, C, E, this.p.cx, R); // 시체도 맞아 날아간다 (death.js)
     return a;
   }
   hitRadius(S, T, C, E, R) {

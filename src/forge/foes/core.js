@@ -226,7 +226,9 @@ function done(d) {
   if (BUILT.has(d.id)) return;
   spec._id = d.id;
   const sc = J.scene;
-  sc?.sys?.textures && install(sc, keyOf(d.id), spec, { ...J.L, buf: J.buf });
+  // 부팅에서 미룬 옛 그림 굽기(boot.js bootRest)가 아직이면 그 뒤에 붙인다 (옛 그림이 같은 이름을 덮어쓰지 않게)
+  const go = () => sc?.sys?.textures && install(sc, keyOf(d.id), spec, { ...J.L, buf: J.buf });
+  globalThis.__frRestDone ? go() : (globalThis.__frRestQ ??= []).push(go);
 }
 // 몬스터가 생기기 직전: 아직 없으면 지금 바로 만든다
 export function ensure(scene, id) {

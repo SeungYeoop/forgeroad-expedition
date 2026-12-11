@@ -185,7 +185,15 @@ export const shaftChunk = (S) => {
 // 출구 자리 {tile, row, py}: py는 실제 지면 높이(px) — 자연 지형은 칸 경계에 맞지 않을 수 있다
 const onGround = (world, t) => ({ tile: t, row: world.groundRowAt(t), py: world.groundYAt?.(t) ?? -1 });
 
+// 출구 자리는 구역 · 설계마다 고정 → 기억해 둔다 (12/11 렉 줄이기: 미니맵이 매번 먼 조각을 다시 생성하던 것)
 export function exitPos(world, z, at) {
+  const C = (world.__exitC ??= new Map()), k = `${z.id}:${at}:${world.scene ? planOpts(world.scene, z).seed : 0}`;
+  if (C.has(k)) return C.get(k);
+  const r = exitPos0(world, z, at);
+  r && r.row > 0 && C.set(k, r);
+  return r;
+}
+function exitPos0(world, z, at) {
   if (at === "L") return onGround(world, z.c0 * 32 + 3);
   if (at === "R") return onGround(world, z.c1 * 32 - 4);
   // ▲▼ 문은 설계의 꼭대기·바닥 자리가 든 조각에 있다 (맵 맨 위·맨 아래로 옮겼다, 2026-11-28)

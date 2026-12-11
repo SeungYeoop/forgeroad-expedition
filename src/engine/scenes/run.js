@@ -1,6 +1,7 @@
 // Run 장면(탐험)
 import Phaser from "phaser";
 import * as FG from "../../forge/glue.js";
+import { bootRest } from "./boot.js";
 import * as SPX from "../../forge/specials.js";
 import * as HF from "../../forge/hitfeel.js";
 import * as DE from "../../forge/death.js";
@@ -96,6 +97,7 @@ export class RunScene extends Phaser.Scene {
     return this.player.run.evo.includes(`evo_${T}`) && this.player.weapons.id === T;
   }
   create() {
+    bootRest(this); // 미룬 그림이 아직이면 여기서 마저
     var a;
     ((this.enemies = []),
       (this.boss = null),

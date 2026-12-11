@@ -207,9 +207,8 @@ export const buildTitle = (sc, o) => T2.buildTitle(sc, { buildHub, hubParallax, 
 
 export const titleUpdate = (sc) => T2.titleUpdate(sc, { hubParallax });
 
-export function bootLate(scene) {
-  PAPER.installPaper(R.Phaser);
-  UI.makeUiTextures(scene, R.PixelCanvas, R.addTex);
+// 옛 몬스터 · 보스 그림 다듬기 (타이틀 뒤로 미룸 — boot.js bootRest, 옛 그림 굽기 뒤에)
+export function bootMobs(scene) {
   const sizeOf = (k, base) => {
     const key = `${k}_${base}`;
     if (!scene.textures.exists(key)) return [0, 0];
@@ -217,6 +216,10 @@ export function bootLate(scene) {
     return [f.width, f.height];
   };
   makeMobs(scene, R.PixelCanvas, R.addSheet, R.MONSTERS, R.BOSSES, sizeOf, R.frTint);
+}
+export function bootLate(scene) {
+  PAPER.installPaper(R.Phaser);
+  UI.makeUiTextures(scene, R.PixelCanvas, R.addTex);
   PROPS.remakeDecor(scene);
   PROPS.remakeChests(scene);
   FOES.bootFoeArt(scene);

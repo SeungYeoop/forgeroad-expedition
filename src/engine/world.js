@@ -35,6 +35,9 @@ export class World {
     defField(this, "onLoad", () => {});
     defField(this, "onUnload", () => {});
     ((this.scene = S), (this.gen = new LevelGen(T)));
+    // 띠 그림판(512×768 RenderTexture)을 미리 만들어 둔다 (12/11 렉 줄이기): 처음 보이는 띠마다 만들면 프레임버퍼를 만드느라 멈칫한다
+    //   탐험 장면을 만들 때(구역 로딩 화면 동안) 한꺼번에. 화면 근처에 한 번에 16~24장 쓴다
+    for (let k = 0; k < 18; k++) this.rtPool.push(S.add.renderTexture(0, 0, CHUNK_PX, FG.BANDH).setOrigin(0, 0).setVisible(!1).setActive(!1));
   }
   lx(S) {
     return (S - this.originChunk * CHUNK_TILES) * TILE;

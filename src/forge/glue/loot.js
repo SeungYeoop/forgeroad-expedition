@@ -29,15 +29,15 @@ const CHEST_LOOT = [
 //   움직이거나 맞거나 F를 놓으면 끊긴다. 열리면 상자 창에서 골라 가져간다 — 남은 건 상자에 그대로 (다시 F로 연다)
 //   o.camp: 지키는 무리 — 그 무리가 살아 있는 동안 사슬로 잠겨 있다
 const CHEST_T = [1.5, 3, 5, 8];
-const CHEST_SCALE = [0.8, 1.25, 1.8, 2.6];
+const CHEST_SCALE = [0.8, 1.25, 1, 1]; // 황금 · 전설은 큰 그림을 그대로(늘리지 않음) — 보이는 크기는 32×28의 약 1.8 · 2.6배
 
 export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
   tier = Math.max(0, Math.min(3, tier | 0));
   const col = CHS.TIER_COLOR[tier], name = CHS.TIER_NAME[tier];
   const ADD = R.Phaser.BlendModes.ADD;
   // 상자 크기: 등급마다 크게 다르다 (12/11 — 나무 작은 궤 → 전설 큰 궤)
-  const CS = CHEST_SCALE[tier], RW = 44 * Math.max(1, CS / 1.25), BY = Math.round(14 + 21 * CS);
-  const glow = sc.add.image(x, y - 14 * CS, "vx_glow").setTint(col).setBlendMode(ADD).setDepth(5).setAlpha(0).setScale((0.7 + tier * 0.18) * CS);
+  const CS = CHEST_SCALE[tier], VS = [0.8, 1.25, 1.8, 2.6][tier], RW = 44 * Math.max(1, VS / 1.25), BY = Math.round(14 + 21 * VS);
+  const glow = sc.add.image(x, y - 14 * VS, "vx_glow").setTint(col).setBlendMode(ADD).setDepth(5).setAlpha(0).setScale((0.7 + tier * 0.18) * VS);
   const spr = sc.add.sprite(x, y + 1, `fr_chest${tier}`, st.opened ? 3 : 0).setOrigin(0.5, 1).setScale(CS).setDepth(6);
   const bar = sc.add.graphics().setDepth(40);
   const v = { chunk: null, x, y, sprites: [spr, glow, bar], alive: !0 };
@@ -75,7 +75,7 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
       bar.fillStyle(col, 1).fillRect(x - W / 2, y - BY + 1, W * f, 3);
       bar.fillStyle(0xffffff, 0.4).fillRect(x - W / 2, y - BY + 1, W * f, 1);
       // 상자가 덜컹거리고 빛이 점점 세진다
-      spr.setPosition(x + (Math.random() - 0.5) * (1 + f * 2) * Math.max(1, CS / 1.5), y + 1);
+      spr.setPosition(x + (Math.random() - 0.5) * (1 + f * 2) * Math.max(1, VS / 1.5), y + 1);
       glow.setAlpha(0.2 + f * 0.6);
       (ch.tick -= dt) <= 0 && ((ch.tick = 0.45 - f * 0.25), R.sound.play("click", 0.3 + f * 0.4), sc.fx.burst("glow", x + (Math.random() - 0.5) * 18, y - 8 - Math.random() * 10, 2, col));
       if (ch.t >= ch.dur) (stop(), openNow());
@@ -97,7 +97,7 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
     !sealed && glow.setTint(col);
     if ((fxT -= dt) <= 0 && !sealed) {
       fxT = 0.5 / (1 + tier);
-      sc.fx.burst("glow", x + (Math.random() - 0.5) * 18 * CS, y - 5 * CS - Math.random() * 11 * CS, 1, col);
+      sc.fx.burst("glow", x + (Math.random() - 0.5) * 18 * VS, y - 5 * VS - Math.random() * 11 * VS, 1, col);
       tier === 3 && sc.fx.burst("rise", x + (Math.random() - 0.5) * 18, y - 4, 1, 0x7af0ff);
     }
   };
@@ -109,7 +109,7 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
     tier >= 2 && R.sound.play("magic", 0.6);
     sc.fx.burst("glow", x, y - 12, 18 + tier * 10, col);
     tier >= 2 && sc.fx.shake?.(tier === 3 ? 3 : 1.5);
-    const beam = sc.add.image(x, y - 5 * CS, "fr_beam").setOrigin(0.5, 1).setTint(col).setDepth(23).setBlendMode(ADD).setAlpha(0.9).setScale((0.6 + tier * 0.35) * Math.max(1, CS / 1.25), 0.3);
+    const beam = sc.add.image(x, y - 5 * VS, "fr_beam").setOrigin(0.5, 1).setTint(col).setDepth(23).setBlendMode(ADD).setAlpha(0.9).setScale((0.6 + tier * 0.35) * Math.max(1, VS / 1.25), 0.3);
     sc.tweens.add({ targets: beam, scaleY: 1.4 + tier * 0.5, alpha: 0, duration: 900 + tier * 250, ease: "Cubic.easeOut", onComplete: () => beam.destroy() });
     st.contents = rollChest(sc, tier);
     // 알비온식: 상자는 내용물만 (옛 유물 고르기 카드 · 축복은 띄우지 않는다)

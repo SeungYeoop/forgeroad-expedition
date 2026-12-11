@@ -164,8 +164,10 @@ export function buildTitle(sc, FG, o) {
     done = !0;
     sc.tweens.killTweensOf([black, L, bar, verT]);
     black.setAlpha(0), L.setAlpha(1).setY(0), bar.setY(0), verT.setAlpha(1);
+    window.__ldHandoff?.(150);
   };
-  sc.tweens.add({ targets: black, alpha: 0, delay: 250, duration: 1900 });
+  // 시작 로딩의 달(index.html)이 이 어둠이 걷히는 동안 진짜 달과 겹쳐 사라진다
+  sc.tweens.add({ targets: black, alpha: 0, delay: 250, duration: 1900, onStart: () => window.__ldHandoff?.(1900) });
   sc.time.delayedCall(900, () => !done && R.sound.play("magic", 0.45));
   sc.tweens.add({ targets: L, alpha: 1, y: 0, delay: 800, duration: 2000, ease: "Sine.easeOut" });
   sc.tweens.add({ targets: bar, y: 0, delay: 2100, duration: 700, ease: "Cubic.easeOut", onComplete: () => (done = !0) });

@@ -1,6 +1,7 @@
 // Hub 장면(거점) · 허수아비
 import Phaser from "phaser";
 import * as FG from "../../forge/glue.js";
+import { bootRest } from "./boot.js";
 import { TOUCH } from "../../forge/touch.js";
 import * as K from "../../forge/keys.js";
 import { GAME_H, GAME_W, INK, defField } from "../consts.js";
@@ -102,6 +103,7 @@ export class HubScene extends Phaser.Scene {
   }
   // DATA.hall: 길드 홀 실내 · DATA.from: 길드 문으로 나옴
   create(DATA) {
+    bootRest(this); // 미룬 그림이 아직이면 여기서 마저
     var n;
     const HALL = !!DATA?.hall; this.sys.settings.data = {};
     // 세 층 (2026-12-11): DATA.floor로 오거나, 탐험에서 돌아온 방향(위 = 하늘 정원 · 아래 = 지하 공방)으로 정한다

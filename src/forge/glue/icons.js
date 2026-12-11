@@ -88,6 +88,22 @@ export const sameStack = (a, b) => !!(a && b && ((isStone(a) && isStone(b)) || (
 
 export const stackIn = (list, it) => (stackable(it) ? list.find((x) => sameStack(x, it) && (x.count ?? 1) < (isStone(x) ? 1e9 : LT.STACK_MAX)) : null);
 
+// 정렬할 때 나뉜 묶음을 합친다 (한 묶음 한도 안에서 앞 묶음부터 채움). list를 바로 고치고 돌려준다
+export function mergeStacks(list) {
+  for (let i = 0; i < list.length; i++) {
+    const a = list[i];
+    if (!stackable(a)) continue;
+    const cap = isStone(a) ? 1e9 : LT.STACK_MAX;
+    for (let j = i + 1; j < list.length && (a.count ?? 1) < cap; j++) {
+      const b = list[j];
+      if (!sameStack(a, b)) continue;
+      const mv = Math.min(b.count ?? 1, cap - (a.count ?? 1));
+      a.count = (a.count ?? 1) + mv, b.count = (b.count ?? 1) - mv;
+      b.count <= 0 && (list.splice(j, 1), j--);
+    }
+  }
+  return list;
+}
 export const mkStone = (n = 1) => ({ ...IT.BASE.STONE, tier: 0, grade: 1, count: Math.max(1, n | 0), uid: `stone_${++STONE_UID}` });
 
 function stoneIconTex(scene) {
@@ -194,12 +210,15 @@ export function rarityDeco(scene, it, x, y, s, depth) {
 }
 
 // 부팅 시 생성하는 공용 텍스처
+// 타이틀에 필요 없는 그림: 아이템 아이콘 (boot.js bootRest가 부른다)
+export function bootIconsLate(scene) {
+  ICON.bootIcons(scene, R.PixelCanvas, R.addTex);
+}
 export function bootTextures(scene) {
   GATES.gateTextures(scene);
   CHS.chestTextures(scene);
   VFX.bootVfx(scene, R.PixelCanvas, R.addTex);
-  ICON.bootIcons(scene, R.PixelCanvas, R.addTex);
-  // 주인공: 관절 포즈(hero.js) — 창용 대기 그림은 모든 갑옷, 세 겹은 장비할 때 굽는다
+  // 아이템 아이콘은 타이틀 뒤로 미룬다 (bootIconsLate — 시작 로딩 줄이기 12/11)
   HERO.POSES.length || HERO.setPoses(R.HERO_POSES);
   HERO.computeHands();
   HERO.bakeUi(scene, R);

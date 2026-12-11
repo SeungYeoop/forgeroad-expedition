@@ -124,7 +124,7 @@ export { setR, HERO_R, STARTER, saveDefaults } from "./glue/base.js";
 
 export { stats, hubStats } from "./glue/items.js";
 
-export { isStone, mkStone, itemIcon, albIcon, rarityColor, rarityFrame, rarityDeco, bootTextures } from "./glue/icons.js";
+export { isStone, mkStone, itemIcon, albIcon, rarityColor, rarityFrame, rarityDeco, bootTextures, bootIconsLate } from "./glue/icons.js";
 
 export { startRun, dropSnap, saveSnap, applyLoadout, hurtMod } from "./glue/runstate.js";
 
@@ -154,7 +154,7 @@ export { itemInfo, drawInfoRows } from "./glue/iteminfo.js";
 
 export { bagOpen, closeBagHud, panels } from "./glue/stash.js";
 
-export { panelFrame, makeHubPanels, regionFx, parallax, packSize, buildHub, HUB_W, hubFloorW, facPath, hubParallax, buildTitle, titleUpdate, bootLate, tiles, mkItem, snapFound, shopPrice, matCost, hubSellPrice, settleLoot } from "./glue/shops.js";
+export { panelFrame, makeHubPanels, regionFx, parallax, packSize, buildHub, HUB_W, hubFloorW, facPath, hubParallax, buildTitle, titleUpdate, bootLate, bootMobs, tiles, mkItem, snapFound, shopPrice, matCost, hubSellPrice, settleLoot } from "./glue/shops.js";
 export { nearMark as hubNearMark, nearTick as hubNearTick } from "./hubsigns.js";
 export { openKeyEditor } from "./glue/keyedit.js";
 

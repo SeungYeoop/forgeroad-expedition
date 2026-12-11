@@ -3,6 +3,7 @@ import Phaser from "phaser";
 import "./style.css";
 import * as FG from "./forge/glue.js";
 import * as KEYS from "./forge/keys.js";
+import { installFastCanvasTex } from "./forge/fasttex.js";
 import { setOpenKeys } from "./engine/settings.js";
 import { initTouch } from "./forge/touch.js";
 import { GAME_H, GAME_W, INK, OREF, TOPR, UGR, WORLD_PX_H, WORLD_ROWS } from "./engine/consts.js";
@@ -30,6 +31,7 @@ window.__FG = FG;
 
 FG.bind({ OREF, WORLD_ROWS, TOPR, UGR, WORLD_PX_H, MONSTERS, BOSSES, frTint, HERO_POSES, addSheet, save, WEAPON_BY_ID, ARMOR_BY_ID, SKILL_BY_ID, PERK_BY_ID, computeStats, addTex, weaponPix, PixelCanvas, mkText, mkPanel, mkButton, INK, sound, GAME_W, GAME_H, Panel, fmtNum, Phaser, COMBAT, WEAPONS, ARMORS, PANEL_X, PANEL_Y, PANEL_W, PANEL_H, TRAININGS, trainCost, trainValue, fmtPct, ACHIEVEMENTS, DIST_MILESTONES, nextMilestones, REACTIONS, SKILL_EVOS, fmtTime, UNLOCK_NAMES, REGIONS, EVOLUTIONS });
 
+installFastCanvasTex(Phaser); // 캔버스 텍스처를 다시 읽지 않게 (렉 줄이기)
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: "game",

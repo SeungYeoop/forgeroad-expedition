@@ -8,6 +8,7 @@ import { sound } from "../sound.js";
 import { InputPad, PAD_BTN } from "../input.js";
 import { SettingsPanel } from "../panels.js";
 import { HUB_FLOOR_Y } from "./hub.js";
+import { bootRest, bootRestSoon } from "./boot.js";
 
 export class TitleScene extends Phaser.Scene {
   constructor() {
@@ -76,6 +77,7 @@ export class TitleScene extends Phaser.Scene {
     key("ENTER", () => this.activate());
     key("SPACE", () => this.activate());
     this.pad = new InputPad(this);
+    bootRestSoon(this); // 미룬 그림 굽기 (연출이 끝난 뒤)
     // (어둠에서 밝아지는 연출은 title2가 한다)
   }
   cancelWipe() {
@@ -100,6 +102,7 @@ export class TitleScene extends Phaser.Scene {
     this.panelOpen || this.started || this.menu[this.menuSel].act();
   }
   openPanel(f) {
+    bootRest(this);
     (sound.resume(), (this.panelOpen = f()));
   }
   closePanel() {
@@ -112,6 +115,7 @@ export class TitleScene extends Phaser.Scene {
       sound.play("portal"),
       this.cameras.main.fadeOut(400),
       this.time.delayedCall(420, () => {
+        bootRest(this);
         this.recovered ? this.scene.start("Result", { result: this.recovered }) : this.scene.start(save.data.fr?.snap ? "Run" : "Hub");
       }));
   }

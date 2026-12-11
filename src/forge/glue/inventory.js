@@ -9,7 +9,7 @@ import * as ALB from "../albkit.js";
 import * as LT from "../loot.js";
 import * as GU from "../guild.js";
 import { R, elColor, sd } from "./base.js";
-import { albIcon, isStone, itemIcon, rarityColor, rarityDeco, sameStack, stackIn, stackable } from "./icons.js";
+import { albIcon, isStone, itemIcon, mergeStacks, rarityColor, rarityDeco, sameStack, stackIn, stackable } from "./icons.js";
 import { applyLoadout } from "./runstate.js";
 import { albChestWin, dropItem, pullWaiting, rarCss, stoneCount } from "./loot.js";
 import { goldHave } from "./recall.js";
@@ -902,6 +902,7 @@ function albBag(h, B, add, slotBox, res, D) {
   const gy = WY + 112 + Math.round(DN / 2);
   const RAR = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4 }, KO = { weapon: 0, armor: 1, skill: 2, magic: 3, rune: 4, stone: 5 };
   albBtn(h, add, WX + WW - 48, gy + 3, 38, "정렬", () => {
+    mergeStacks(fr.bag); // 나뉜 묶음 합치기
     const P = bagSlots(fr);
     const items = P.filter(Boolean).sort((a, b) => (KO[a.kind] ?? 9) - (KO[b.kind] ?? 9) || (RAR[IT.RARITY_OF(b)] ?? 0) - (RAR[IT.RARITY_OF(a)] ?? 0) || IT.gradeOf(b) - IT.gradeOf(a));
     for (let i = 0; i < P.length; i++) P[i] = items[i] ?? null;

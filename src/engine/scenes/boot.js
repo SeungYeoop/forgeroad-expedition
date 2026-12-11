@@ -9,6 +9,26 @@ import { bakeHubTex, bakePerkTex, bakeUiTex } from "../art/uitex.js";
 import { BOSSES, MONSTERS } from "../data/monsters.js";
 import { save } from "../save.js";
 
+// 타이틀에 필요 없는 그림 (시작 로딩 줄이기 12/11): 옛 몬스터 · 보스 그림 · 다듬기 · 아이템 아이콘 · 주인공 창 그림
+//   타이틀 연출이 끝난 뒤 한 단계씩 굽고(bootRestSoon), 그 전에 거점 · 탐험 · 게시판을 열면 그 자리에서 마저 굽는다(bootRest)
+// 옛 몬스터 · 보스 동작 (그림이 있어야 만든다)
+function mobAnims(scene) {
+  const S = scene.anims, T = (R, h, m, t, a = -1) => (S.exists(R) && S.remove(R), S.create({ key: R, frames: m.map((v) => ({ key: h, frame: v })), frameRate: t, repeat: a }));
+  for (const R of MONSTERS) (T(`e_${R.id}_idle`, `e_${R.id}`, [0, 1], 3), T(`e_${R.id}_move`, `e_${R.id}`, [2, 3, 4, 5], 8));
+  for (const R of BOSSES) (T(`b_${R.id}_idle`, `b_${R.id}`, [0, 1], 3), T(`b_${R.id}_move`, `b_${R.id}`, [2, 3], 5));
+}
+const REST = [(s) => bakeEnemyTex(s), (s) => bakeBossTex(s), (s) => FG.bootMobs(s), (s) => mobAnims(s), (s) => FG.bootIconsLate(s)];
+let restAt = 0;
+const restDone = () => { if (globalThis.__frRestDone) return; globalThis.__frRestDone = 1; for (const f of globalThis.__frRestQ?.splice(0) ?? []) f(); };
+export function bootRest(scene) {
+  for (; restAt < REST.length; restAt++) REST[restAt](scene);
+  restDone();
+}
+export function bootRestSoon(scene, delay = 2900) {
+  const step = () => restAt >= REST.length ? restDone() : scene.sys.isActive() && (REST[restAt++](scene), scene.time.delayedCall(60, step));
+  scene.time.delayedCall(delay, step);
+}
+
 export class BootScene extends Phaser.Scene {
   constructor() {
     super("Boot");
@@ -19,25 +39,27 @@ export class BootScene extends Phaser.Scene {
     try {
       await Promise.all([FONT_BODY, FONT_SMALL, FONT_TINY, FONT_BIG].map((E) => document.fonts.load(`12px ${E}`, "가나다ABC123")));
     } catch {}
-    (save.load(),
-      bakeWeaponTex(this),
-      bakeEnemyTex(this),
-      bakeBossTex(this),
-      FG.bootTextures(this),
-      bakeMiscTex(this),
-      bakeUiTex(this),
-      bakeHubTex(this),
-      bakePerkTex(this),
-      FG.bootLate(this),
-      this.makeVignette(),
-      this.makeAnims(),
+    // 단계별 걸린 시간 (window.__bootT) — 시작 로딩 줄이기용
+    const BT = (window.__bootT = { font: Math.round(performance.now() - S) }), st = (k, f) => { const t0 = performance.now(); f(); BT[k] = Math.round(performance.now() - t0); };
+    (st("save", () => save.load()),
+      st("weapon", () => bakeWeaponTex(this)),
+      st("forge", () => FG.bootTextures(this)),
+      st("misc", () => bakeMiscTex(this)),
+      st("ui", () => bakeUiTex(this)),
+      st("hub", () => bakeHubTex(this)),
+      st("perk", () => bakePerkTex(this)),
+      st("late", () => FG.bootLate(this)),
+      st("vig", () => this.makeVignette()),
+      st("anims", () => this.makeAnims()),
       console.info(`[boot] assets generated in ${(performance.now() - S).toFixed(0)}ms`),
-      (C = document.getElementById("loading")) == null || (C.querySelector(".fill")?.style.setProperty("animation", "none"), C.querySelector(".fill")?.style.setProperty("transform", "scaleX(1)"), C.classList.add("out"), setTimeout(() => C.remove(), 480)));
+      void C);
     // 끊긴 탐험은 정산만 하고 '지난 탐험 이어보기'는 띄우지 않는다 (2026-11-29)
     // 탐험 중에 나간 저장(fr.snap)이 있으면 정산하지 않고 그 자리에서 이어 한다 (2026-12-02)
     save.data.fr?.snap ? (save.data.activeRun = null) : save.recoverInterruptedRun() && ((save.data.pendingResult = null), save.write());
     navigator.storage?.persist?.().catch(() => {}); // 브라우저가 저장을 지우지 않게
-    this.scene.start("Title", { recovered: null });
+    // 시작 로딩의 초승달이 보름달 자리로 떠오른 뒤 타이틀로 (index.html __ldDone)
+    const go = () => this.scene.start("Title", { recovered: null });
+    window.__ldDone ? window.__ldDone(go) : go();
   }
   makeVignette() {
     const S = document.createElement("canvas");
@@ -62,9 +84,7 @@ export class BootScene extends Phaser.Scene {
       // 창(UI)용 대기 동작만 (게임 속 주인공은 hero.js 재생기가 세 겹을 직접 넘긴다)
       T(`pl_${R.id}_idle`, h, FG.HERO.ANIM.idle.f.map((_, i) => i), 1000 / FG.HERO.ANIM.idle.ms);
     }
-    for (const R of MONSTERS)
-      (T(`e_${R.id}_idle`, `e_${R.id}`, [0, 1], 3), T(`e_${R.id}_move`, `e_${R.id}`, [2, 3, 4, 5], 8));
-    for (const R of BOSSES) (T(`b_${R.id}_idle`, `b_${R.id}`, [0, 1], 3), T(`b_${R.id}_move`, `b_${R.id}`, [2, 3], 5));
+    // 옛 몬스터 · 보스 동작은 그 그림을 구운 뒤(bootRest 끝)에 mobAnims로
     const C = [
       ["fx_slash", 4, 28],
       ["fx_heavy", 4, 22],

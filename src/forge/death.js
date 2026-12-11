@@ -6,6 +6,7 @@
 //   멈춤 중에 죽으면 멈춤이 끝난 뒤 시작
 import { spawnBits, groundMark, MB } from "./hitfeel.js";
 import { matOf } from "./materials.js";
+import { CORPSE } from "./balance.js";
 
 const EL_DEATH = { fire: 1, ice: 1, lightning: 1, poison: 1, dark: 1, light: 1 };
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -54,27 +55,106 @@ export function start(sc, e) {
   return !0;
 }
 
-// 물건처럼 떨어짐: 살짝 튀어 올랐다 떨어져 땅에서 한 번 튀고 멈춘 뒤 0.3초에 걸쳐 사라진다 (기울기·색 변화 없음)
+// 시체 (12/11, 펠월드식): 맞은 쪽으로 튕겨 날아가 구르며 넘어지고, 비탈을 따라 구르고, 벽에 튀고, 주인공이 밀면 밀린다.
+//   그림의 실제 칠한 범위(bbox)를 기준으로 가운데를 돌린다. 남는 시간 · 동시에 남는 수 · 힘은 balance.js CORPSE
+const BOX = new Map();
+function boxOf(img) {
+  const f = img.frame, k = img.texture.key + ":" + f.name;
+  if (BOX.has(k)) return BOX.get(k);
+  let r = { x: 0, y: 0, w: f.cutWidth, h: f.cutHeight };
+  try {
+    const c = document.createElement("canvas");
+    c.width = f.cutWidth, c.height = f.cutHeight;
+    const g = c.getContext("2d");
+    g.drawImage(f.source.image, f.cutX, f.cutY, f.cutWidth, f.cutHeight, 0, 0, f.cutWidth, f.cutHeight);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 40) (x < x0 && (x0 = x)), (x > x1 && (x1 = x)), (y < y0 && (y0 = y)), (y > y1 && (y1 = y));
+    x1 >= 0 && (r = { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 });
+  } catch {}
+  BOX.set(k, r);
+  return r;
+}
 function drop(sc, C) {
-  C.noFall = !0, C.dur = 1.6;
-  let vy = C.ground ? -70 : Math.max(C.vy, -40), vx = C.vx * 0.5 + C.dir * 12, bounced = 0, rest = !1, restT = 0;
+  const K = CORPSE, img = C.img, bb = boxOf(img), fw = img.frame.cutWidth, fh = img.frame.cutHeight;
+  const sx = Math.abs(img.scaleX), sy = Math.abs(img.scaleY), flip = img.flipX;
+  // 그림의 칠한 범위 가운데를 돌리는 축으로
+  const ox = (flip ? fw - (bb.x + bb.w / 2) : bb.x + bb.w / 2) / fw, oy = (bb.y + bb.h / 2) / fh;
+  const wx = img.x + (ox - img.originX) * fw * sx, wy = img.y + (oy - img.originY) * fh * sy;
+  img.setOrigin(ox, oy);
+  C.x = wx, C.y = wy;
+  const hw = (bb.w * sx) / 2, hh = (bb.h * sy) / 2;
+  C.noFall = !0, C.dur = 1e9, C.corpse = !0, C.born = sc.time.now;
+  const dir = C.dir || 1, big = Math.min(1.6, Math.max(0.6, 24 / Math.max(12, hh)));
+  let vx = dir * (K.kick[0] + Math.random() * (K.kick[1] - K.kick[0])) * big + (C.vx ?? 0) * 0.4;
+  let vy = -(K.pop[0] + Math.random() * (K.pop[1] - K.pop[0])) * big + Math.min(0, C.vy ?? 0) * 0.3;
+  let w = dir * (K.spin[0] + Math.random() * (K.spin[1] - K.spin[0])) * big; // 도는 빠르기 (도/초)
+  let ground = !1, fade = -1;
+  const ext = (a) => { const r = (a * Math.PI) / 180; return Math.abs(hw * Math.sin(r)) + Math.abs(hh * Math.cos(r)); }; // 지금 각도에서 가운데 → 아래 끝
+  const wid = (a) => { const r = (a * Math.PI) / 180; return Math.abs(hw * Math.cos(r)) + Math.abs(hh * Math.sin(r)); };
+  const floorAt = (x, y0) => { for (let y = Math.floor(y0 - 6); y < y0 + 40; y++) if (solid(sc, x, y)) return y; return null; };
+  C.push = (dvx) => ((vx += dvx), ground && Math.abs(dvx) > 30 && ((vy = -Math.min(140, Math.abs(dvx) * 0.5)), (ground = !1), (w += Math.sign(dvx) * 120)));
+  C.startFade = () => fade < 0 && (fade = C.t);
   C.upd = (t, dt) => {
-    if (!rest) {
-      vy += 900 * dt, C.x += vx * dt;
-      const ny = C.y + vy * dt;
-      if (vy > 0 && solid(sc, C.x, ny)) {
-        let y = Math.floor(C.y); while (!solid(sc, C.x, y + 1) && y < ny) y++;
-        C.y = y;
-        if (!bounced && vy > 90) (bounced = 1), (vy = -vy * 0.28), (vx *= 0.5);
-        else (rest = !0), (vy = 0), (restT = t);
-      } else C.y = ny;
-      t > 1.2 && !rest && ((rest = !0), (restT = t));
-      if (solid(sc, C.x, C.y - 2)) C.x -= vx * dt, vx = 0; // 벽에 박히지 않게
+    const P = C.P;
+    vy = Math.min(K.maxFall, vy + K.g * dt);
+    // 가로: 벽이면 튕김
+    const half = wid(P.a);
+    const nx = C.x + vx * dt;
+    if (solid(sc, nx + Math.sign(vx) * half, C.y)) (vx = -vx * K.wall), (w = -w * 0.6);
+    else C.x = nx;
+    // 세로: 바닥에 닿으면 튀거나 내려앉음
+    const e0 = ext(P.a), ny = C.y + vy * dt;
+    if (vy >= 0 && solid(sc, C.x, ny + e0)) {
+      let y = Math.floor(C.y + e0);
+      while (!solid(sc, C.x, y + 1) && y < ny + e0 + 2) y++;
+      while (solid(sc, C.x, y) && y > C.y - 30) y--;
+      C.y = y - e0;
+      if (vy > K.bounceMin) (vy = -vy * K.bounce), (vx *= 0.8), (w = w * 0.7 + vx * 1.2), (ground = !1);
+      else (vy = 0), (ground = !0);
+    } else if (vy < 0 && solid(sc, C.x, ny - e0)) vy = 0;
+    else (C.y = ny), vy > 30 && (ground = !1);
+    if (ground) {
+      // 비탈: 양쪽 바닥 높이 차이만큼 아래로 굴러감
+      const gl = floorAt(C.x - 6, C.y + e0), gr = floorAt(C.x + 6, C.y + e0);
+      gl != null && gr != null && (vx += ((gr - gl) / 12) * K.slope * dt);
+      gl == null && gr == null && (ground = !1);
+      vx *= Math.max(0, 1 - K.fric * dt);
+      // 구름: 가로로 움직이면 그만큼 돈다 · 멈추면 가까운 눕는 각(옆으로 누움)으로
+      w += ((vx / Math.max(6, e0)) * 57 - w) * Math.min(1, dt * 6);
+      if (Math.abs(vx) < 8) {
+        const lie = Math.round((P.a - 180) / 360) * 360 + 180; // 옆에서 본 그림: 배를 위로 뒤집혀 누움(180°) 중 가까운 쪽
+        P.a += (lie - P.a) * Math.min(1, dt * 4), (w *= 0.8);
+      }
+    } else w *= Math.max(0, 1 - dt * 0.3);
+    P.a += w * dt;
+    // 주인공이 걸어 밀면 밀린다
+    const p = sc.player;
+    if (p && !p.dead && Math.abs(p.cx - C.x) < half + 6 && Math.abs(p.body.y - p.body.h / 2 - C.y) < e0 + p.body.h / 2) {
+      const dv = (p.body.vx ?? 0) * K.pushK;
+      Math.abs(dv) > 4 && Math.sign(dv) === Math.sign(C.x - p.cx || dv) && (vx += dv * dt * 8, ground && (w += dv * 0.4));
     }
-    const fadeAt = Math.max(0.75, restT + 0.45);
-    C.P.al = rest ? 1 - seg(t, fadeAt, fadeAt + 0.3) : 1;
-    rest && t > fadeAt + 0.3 && (C.dur = 0);
+    // 남는 시간이 지나거나 너무 많으면 옅어져 사라짐
+    (t > K.life) && C.startFade();
+    fade >= 0 && ((P.al = 1 - seg(t, fade, fade + K.fadeT)), t > fade + K.fadeT && (C.dur = 0));
+    // 구멍으로 한참 떨어지면 끝
+    !ground && t > 4 && C.startFade();
   };
+  // 동시에 남는 시체 수 상한: 오래된 것부터 옅게
+  const S = sc.__death, alive = S ? S.list.filter((q) => q.corpse) : [];
+  if (alive.length >= K.max) alive.slice(0, alive.length - K.max + 1).forEach((q) => q.startFade?.());
+}
+// 주인공 공격 · 폭발이 시체를 친다 (hits.js 등에서 부를 수 있게): x 근처 r 안의 시체를 dir 쪽으로
+export function kickCorpses(sc, x, y, r, dir, power = 1) {
+  for (const C of sc.__death?.list ?? []) if (C.corpse && C.push && Math.abs(C.x - x) < r && Math.abs(C.y - y) < r) C.push(dir * CORPSE.hitKick * power);
+}
+// 무기 휘두름 판정 사각형 (weaponset hitRect): 한 휘두름에 시체마다 한 번 (set으로 표시)
+export function kickCorpsesRect(sc, x, y, w, h, px, set) {
+  for (const C of sc.__death?.list ?? []) {
+    if (!C.corpse || !C.push || set?.has(C) || C.x < x || C.x > x + w || C.y < y - 8 || C.y > y + h + 8) continue;
+    set?.add(C);
+    C.push((C.x < px ? -1 : 1) * CORPSE.hitKick);
+  }
 }
 
 // 시간표: at(초)에 fn 한 번

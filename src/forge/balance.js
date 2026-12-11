@@ -89,6 +89,9 @@ export function rollTint() {
 //   0.5에서 배율이 거의 1이라 구역 전체 평균 난이도는 그대로
 export const DEPTH_GRAD = { hp: [0.6, 1.4], atk: [0.72, 1.28], size: [-0.18, 0.18], eliteFrom: 0.4 };
 export const depthMul = (k, f) => { const [a, b] = DEPTH_GRAD[k]; return a + (b - a) * Math.max(0, Math.min(1, f)); };
+// 시체 (12/11, death.js): 남는 초 · 동시에 남는 수 · 옅어지는 초 · 튕겨 나가는 가로 · 위로 · 도는 빠르기(도/초) · 중력 · 최대 낙하
+//   튀는 비율 · 튀는 최소 속도 · 벽 튕김 · 바닥 마찰 · 비탈 가속 · 걸어 미는 힘 · 공격으로 치는 힘
+export const CORPSE = { life: 22, max: 10, fadeT: 0.8, kick: [70, 150], pop: [140, 230], spin: [260, 540], g: 900, maxFall: 620, bounce: 0.38, bounceMin: 110, wall: 0.45, fric: 2.6, slope: 520, pushK: 0.9, hitKick: 170 };
 // 몬스터 템포 (12/11): act = 생각 · 예고 · 빈틈 · 동작 그림 빠르기 배율 · cd = 기술 재사용 대기 배율 · move = 이동 속도 배율 (보스 포함 모든 몬스터)
 export const FOE_TEMPO = { act: 1.25, cd: 0.75, move: 1.12 };
 // 몬스터 투사체 (12/11, foeproj.js): 맞는 판정 반지름 배율 (그림이 커진 만큼)

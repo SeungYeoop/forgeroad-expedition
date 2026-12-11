@@ -7,7 +7,7 @@ import * as PAPER from "../paper.js";
 import * as ALB from "../albkit.js";
 import { R, elColor, elCss, rnd, sd } from "./base.js";
 import { armorDefense, itemCooldown, itemMana } from "./items.js";
-import { isStone, itemIcon, rarityColor } from "./icons.js";
+import { isStone, itemIcon, rarityColor, mergeStacks } from "./icons.js";
 import { applyLoadout } from "./runstate.js";
 import { SLOT_KEYS } from "./bag.js";
 import { bagReplace, bagSlots, closeBag, sameEnt } from "./guild.js";
@@ -85,6 +85,7 @@ export function albStash(h, B, add, slotBox, WX, D) {
   albBtn(h, add, SX + 8, by, 62, "전부 넣기", () => move(() => !0));
   albBtn(h, add, SX + 74, by, 72, "같은 것 넣기", () => move((it) => kinds.has(it.id)));
   albBtn(h, add, SX + 150, by, SW - 158, "정렬", () => {
+    mergeStacks(fr.stash);
     fr.stash.sort((a, b) => (KO[a.kind] ?? 9) - (KO[b.kind] ?? 9) || (RAR[IT.RARITY_OF(b)] ?? 0) - (RAR[IT.RARITY_OF(a)] ?? 0) || IT.gradeOf(b) - IT.gradeOf(a) || String(a.name).localeCompare(String(b.name)));
     applyLoadout(sc);
     R.sound.play("click");
@@ -142,6 +143,7 @@ export function drawStash(h, B, add, lt, slotBox) {
   const b2 = mkButton(h, AX + 71, by, 66, 18, "같은 것 넣기", () => move((it) => kinds.has(it.id)), { small: !0, depth: 97 });
   const RAR = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4 }, KO = { weapon: 0, armor: 1, skill: 2, magic: 3, rune: 4 };
   const b3 = mkButton(h, AX + 140, by, 52, 18, "정렬", () => {
+    mergeStacks(fr.stash);
     fr.stash.sort((a, b) => (KO[a.kind] ?? 9) - (KO[b.kind] ?? 9) || (RAR[IT.RARITY_OF(b)] ?? 0) - (RAR[IT.RARITY_OF(a)] ?? 0) || IT.gradeOf(b) - IT.gradeOf(a) || String(a.name).localeCompare(String(b.name)));
     applyLoadout(sc);
     R.sound.play("click");

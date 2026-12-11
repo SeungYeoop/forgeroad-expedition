@@ -15,7 +15,7 @@
   <title>에버홀트 - Everholt</title>
   <style>
     html, body { margin: 0; padding: 0; background: #0b0a10; height: 100%; overflow: hidden; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-    #game { width: 100vw; height: 100vh; height: 100dvh; display: flex; align-items: center; justify-content: center; }
+    #game { width: 100vw; height: 100vh; height: 100dvh; } /* 가운데 맞춤은 Phaser(CENTER_BOTH)가 여백으로 한다 — flex까지 겹치면 넓은 창에서 오른쪽으로 치우쳤다 */
     canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
     /* 시작 로딩 (12/11 3판): 검은 바탕에 초승달이 돌며 기다림 → 준비가 끝나면 달이 타이틀 보름달 자리로 떠올라 차오르고,
        타이틀 어둠이 걷히는 동안 진짜 달과 겹쳐 사라진다 (window.__ldDone · __ldHandoff, boot.js · title2.js가 부른다) */

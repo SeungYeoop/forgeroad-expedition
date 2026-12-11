@@ -19,6 +19,7 @@ import * as GF2 from "../guildfield.js";
 import { R, rnd, sd } from "./base.js";
 import { resumeRun, saveSnap } from "./runstate.js";
 import { mapExtra } from "./guild.js";
+import { BOSS_OF, bossDone } from "../bossroom.js";
 
 export const zoneStage = (A) => ZN.stageAt(A);
 
@@ -61,6 +62,19 @@ export const waystoneOk = () => !1;
 
 export const chestRoll = (S, k, tier) => ZN.chestRoll(S, k, tier);
 
+// 그 자리가 맵 안에서 거점 반대쪽으로 얼마나 들어갔나 (0 = 거점 쪽 끝 · 1 = 먼 끝). 옆 구역은 가로, 하늘·땅속은 세로, 대각선은 둘의 평균
+export function depthFrac(sc, x, y) {
+  const W = sc?.world;
+  if (!W) return 0.5;
+  const gt = W.gtx(x), z = ZN.zoneAtTile(gt);
+  if (!z || z.kind !== "zone") return 0.5;
+  const u = (gt - z.c0 * 32) / Math.max(1, (z.c1 - z.c0) * 32), v = Math.max(0, Math.min(1, y / R.WORLD_PX_H));
+  const sx = Math.sign(z.x ?? 0), sy = Math.sign(z.y ?? 0), fs = [];
+  sx && fs.push(sx > 0 ? u : 1 - u);
+  sy && fs.push(sy > 0 ? v : 1 - v);
+  const f = fs.length ? fs.reduce((a, b) => a + b, 0) / fs.length : 0.5;
+  return Math.max(0, Math.min(1, (f - 0.08) / 0.84)); // 양 끝 문 근처는 0과 1로
+}
 export const zoneOfPlayer = (sc) => (sc?.world && sc.player ? ZN.zoneAtTile(sc.world.gtx(sc.player.x)) : null);
 
 // 구역 양 끝: 위아래 전체를 막는 절벽 벽 (2칸)
@@ -398,8 +412,15 @@ function exitObj(sc, chunk, x, y, z, e) {
   const o = { chunk, x, y, sprites: [arch, glow, tag], alive: !0, prompt };
   let t = Math.random() * 6, fxT = 0;
   const up = e.at === "U" ? -1 : e.at === "D" || e.at === "DG" ? 1 : 0;
+  let gT = 0, guarded = !1;
   o.update = (dt) => {
     t += dt;
+    // 보스가 지키는 문: 붉고 어두운 빛 · 문틀도 어둡게 (보스를 쓰러뜨리면 원래 색)
+    if ((gT -= dt) <= 0) {
+      gT = 0.5;
+      const g = !!dst && !shut && bossGuards(sc, z, e.at);
+      g !== guarded && ((guarded = g), g ? (glow.setTint(0xb02818), arch.setTint(0x80706a)) : (glow.setTint(D.color), arch.clearTint()));
+    }
     glow.setAlpha((e.at === "DG" ? 0.15 : 0.55) + Math.sin(t * 2.4) * (e.at === "DG" ? 0.06 : 0.2)).setScale((e.at === "DG" || inDg ? 2 : 1) + Math.sin(t * 1.7) * 0.05);
     if (e.at === "DG" && Math.random() < dt * 26) for (const dx of [-35, 35]) sc.fx.burst("rise", x + dx + rnd(-2, 2), y - 46, 1, 0xff9a40);
     fxT -= dt;
@@ -410,6 +431,7 @@ function exitObj(sc, chunk, x, y, z, e) {
   };
   o.interact = () => {
     if (sc.boss && !sc.boss.dead) return void sc.hud?.()?.toast("보스가 길을 막고 있다", "#ff8a7a");
+    if (bossGuards(sc, z, e.at)) return void (sc.fx.text(sc.player.cx, sc.player.body.y - 44, "보스를 쓰러뜨려야 지나갈 수 있다", "#ff9a8a"), R.sound.play("thud", 0.6));
     if (GF2.sealedIn(sc)) return void (sc.fx.text(sc.player.cx, sc.player.body.y - 44, "돌문이 닫혀 있다", "#ff9a8a"), R.sound.play("thud", 0.6));
     const blk = e.at === "DG" ? GF2.gateBlock(z.id) : null;
     if (blk) return void (sc.fx.text(sc.player.cx, sc.player.body.y - 44, blk, "#ff9a8a"), R.sound.play("error", 0.6));
@@ -478,6 +500,12 @@ export const devMove = DEV.devMove;
 export const NEW_BOSS = 1;
 
 // ④ 보스 방: 지금 구역의 설계 (방이 있는 구역만)
+// 보스가 지키는 출구 (12/11): 위·아래 보스 방은 그 ▲·▼ 문, 옆 방은 방이 있는 쪽(◀·▶) 문. 보스를 쓰러뜨리기 전에는 못 지나간다
+export function bossGuards(sc, z, at) {
+  if (!z || z.kind !== "zone" || !BOSS_OF[z.id] || bossDone(sc, z.id) || !planReady(sc, z)) return !1;
+  const b = ZG.planOf(z, planOpts(sc, z))?.boss;
+  return !!b && at === (b.door ?? ((b.dir ?? 1) < 0 ? "L" : "R"));
+}
 export function bossSrc(sc) {
   const z = zoneOfPlayer(sc);
   if (!z || z.kind !== "zone" || !planReady(sc, z)) return null;

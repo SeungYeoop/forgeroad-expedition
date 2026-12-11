@@ -99,7 +99,9 @@ export function update(sc) {
   // 1) 지형 돌출
   const live = new Set();
   // 뒷벽 깊이 (뒷벽 소품의 빛무리·창 빛줄기도 같은 깊이로 옮긴다: natanim)
-  const ws = 1 - WALL_K * (1 + deep * 0.65);
+  // 겹 깊이는 구역 종류로 고정 (12/11): 카메라 높이(deep)를 따르면 지상·지하 경계에서 점프할 때 뒷벽이 다가왔다 멀어졌다 했다
+  const dk = sc._frUnderZone ? 0.65 : 0;
+  const ws = 1 - WALL_K * (1 + dk);
   D.wp = { vx, vy, s: ws };
   // 조각마다 여러 띠(세로로 나눈 그림판)
   const rts = [];
@@ -124,7 +126,7 @@ export function update(sc) {
     }
     bs[0].texture.key !== key && bs.forEach((b) => b.setTexture(key));
     LAYERS.forEach((L, i) => {
-      const s = 1 - L.k * (1 + deep * 0.65), b = bs[i];
+      const s = 1 - L.k * (1 + dk), b = bs[i];
       b.setTint(deep > 0 ? shade(caveStyle.tint, 1 - i * 0.14) : L.tint);
       b.setVisible(!0).setPosition(vx + (rt.x - vx) * s, vy + (rt.y - vy) * s).setScale(s);
     });

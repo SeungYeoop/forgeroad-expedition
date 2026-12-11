@@ -8,7 +8,7 @@
 //   3단계 (30%): 분신이 진짜에게 스며들어 하나가 됨 — 더 빠르고, 순간 베기를 두 번 이어 씀
 import { register } from "./core.js";
 import { pxZahar } from "./pzahar.js";
-import { DT, ready, cool } from "./bkit.js";
+import { DT, ready, cool, footwork } from "./bkit.js";
 import { BOSS_OF } from "../bossroom.js";
 
 const ID = "gb_zahar", ECHO = "gb_zaharecho";
@@ -112,10 +112,7 @@ register(ECHO, {
       // 한 번에 한 칼만: 진짜나 다른 분신이 베는 중이면 기다림
       const busy = [boss, ...echoes(room(e))].some((k) => k !== e && /^(cut|dash|wall)/.test(k.fz?.anim?.name ?? ""));
       if (M.cd <= 0 && !busy && d < 200 && d > 60) { yield* cutMove(e, A, boss, 0.7, 0.85); M.cd = 4 + Math.random() * 2.5; continue; }
-      if (d > 170) (A.play("move"), A.walk(Math.sign(A.dx) || 1, e.speed));
-      else if (d < 90) (A.play("move"), A.walk(-Math.sign(A.dx) || 1, e.speed * 0.6));
-      else (A.play("idle"), A.stop(0.3));
-      yield 0;
+      yield* footwork(e, A, { hi: 170, lo: 90 }); // 발놀림 (12/11)
     }
   },
 });
@@ -227,10 +224,7 @@ register(ID, {
       else if (pick === "dash") (yield* dash(), cool(e, "dash", 5 * k, 6.5 * k));
       else if (pick === "wall") (yield* wall(), cool(e, "wall", 12, 15));
       else {
-        if (d > 170) (A.play("move"), A.walk(Math.sign(A.dx) || 1, e.speed * (P() >= 2 ? 1.3 : 1)));
-        else if (d < 70) (A.play("move"), A.walk(-Math.sign(A.dx) || 1, e.speed * 0.7));
-        else (A.play("idle"), A.stop(0.3));
-        yield 0;
+        yield* footwork(e, A, { hi: 170, lo: 70, sp: (P() >= 2 ? 1.3 : 1) }); // 발놀림 (12/11)
         continue;
       }
       A.play("idle");

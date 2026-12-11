@@ -11,7 +11,7 @@
 //   무릎: 일정 피해마다 무릎 꿇고 2.5초 (bossroom.js)
 import { register } from "./core.js";
 import { pxFen, pxFenBell } from "./pfen.js";
-import { DT, ready, cool } from "./bkit.js";
+import { DT, ready, cool, footwork } from "./bkit.js";
 import { BOSS_OF } from "../bossroom.js";
 
 const ID = "gb_fen", BELL = "gb_fenbell";
@@ -262,9 +262,7 @@ register(ID, {
       else if (pick === "leap") (yield* leap(), cool(e, "leap", 5 * k, 7 * k));
       else if (pick === "howl") (yield* howl(), cool(e, "howl", 14 * k, 18 * k));
       else {
-        if (d > 100) (A.play("move"), A.walk(Math.sign(A.dx) || 1, e.speed));
-        else (A.play("idle"), A.stop(0.3));
-        yield 0;
+        yield* footwork(e, A, { hi: 100 }); // 발놀림 (12/11)
         continue;
       }
       A.play("idle");

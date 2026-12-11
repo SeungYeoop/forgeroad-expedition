@@ -267,6 +267,8 @@ export class Projectiles {
       v.frameTotal > 2 ? t.sprite.play(S.sprite + "_anim", !0) : t.sprite.stop(),
       // ② 2-9: 몬스터 빛 구슬 → 속성 도트 발사체 (속성 없으면 구역 색). 늘리지 않고 크기 3단계 그림 · 물들이지 않음
       (t.pfx = R === "enemy" ? FG.foeProj(this.host, S.sprite, h.ehit, S.radius * (m.scale ?? 1)) : null) && t.sprite.setTexture(t.pfx, 0).setScale(1).clearTint().play(t.pfx, !0),
+      // 12/11: 몬스터 투사체는 더 크고 여러 모양 + 빛무리 · 꼬리 · 섬광 (foeproj.js)
+      R === "enemy" ? FG.foeProjDress(this.host, t, S.sprite, h.ehit, S.radius * (m.scale ?? 1)) : (t.fp = null),
       t.ground
         ? (t.sprite.setRotation(0), t.sprite.setFlipX(t.vx < 0), t.sprite.setOrigin(0.5, 1))
         : t.sprite.setOrigin(0.5, 0.5),
@@ -278,6 +280,7 @@ export class Projectiles {
     S.active &&
       ((S.active = !1),
       S.sprite.setVisible(!1).setActive(!1),
+      (S.fp || S.halo) && FG.foeProjEnd(this.host, S),
       S.aoe > 0 && this.explode(S),
       (T = S.onDone) == null || T.call(S, S));
   }
@@ -359,7 +362,7 @@ export class Projectiles {
         if (
           (E.sprite.setPosition(E.x, E.y),
           E.spin ? (E.sprite.rotation += S * 16) : E.rotate && E.sprite.setRotation(Math.atan2(E.vy, E.vx)),
-          E.trail && ((E.trailT -= S), E.trailT <= 0 && ((E.trailT = 0.03), E.pfx ? FG.foeTrail(T, E) : T.fx.burst("glow", E.x, E.y, 1, E.trail))),
+          E.fp ? FG.foeProjTick(T, E, S) : E.trail && ((E.trailT -= S), E.trailT <= 0 && ((E.trailT = 0.03), E.pfx ? FG.foeTrail(T, E) : T.fx.burst("glow", E.x, E.y, 1, E.trail))),
           E.owner === "player" && E.hit)
         ) {
           const R = E.ground ? 12 : E.radius;
@@ -403,9 +406,9 @@ export class Projectiles {
     for (const T of this.list) T.active && ((T.x -= S), (T.sprite.x -= S));
   }
   clearEnemy() {
-    for (const S of this.list) S.active && S.owner === "enemy" && ((S.aoe = 0), this.kill(S));
+    for (const S of this.list) S.active && S.owner === "enemy" && ((S.aoe = 0), S.fp && (S.fp.quiet = 1), this.kill(S));
   }
   clearAll() {
-    for (const S of this.list) S.active && ((S.aoe = 0), (S.onDone = void 0), this.kill(S));
+    for (const S of this.list) S.active && ((S.aoe = 0), (S.onDone = void 0), S.fp && (S.fp.quiet = 1), this.kill(S));
   }
 }

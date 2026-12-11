@@ -217,6 +217,8 @@ function zoomPunch(sc, k) {
 
 // ── 처치 ── 흩어지는 몸 + 혼 + 바닥 충격
 export function onKill(sc, T) {
+  // 2026-12-11: 처치 효과(흰 잔상 · 파편 · 혼 · 고리 · 화면 밀기) 없앰 — 몸은 death.js에서 물건처럼 떨어진다
+  if (!0) return;
   const sp = T?.sprite;
   if (!sp) return;
   const x = T.body.x, y = T.body.y - T.body.h / 2;

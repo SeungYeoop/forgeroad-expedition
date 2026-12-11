@@ -278,6 +278,7 @@ export class RunScene extends Phaser.Scene {
         a = new Enemy(this, R.enemy, m, (h.flying, t), Math.max(0, E + R.x), {
           spawnId: R.id,
           traits: R.traits,
+          grad: !R.mid, // 맵 안 깊이로 세기 · 정예 (balance.js DEPTH_GRAD)
           homeChunk: T.index,
           hpRatio: this.enemyHp.get(R.id),
           midBoss: R.mid,

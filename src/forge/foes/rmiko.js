@@ -7,7 +7,7 @@
 //   2단계 (50%): 바람이 세짐 · 찍은 자리 양옆에서 포자가 터짐(0.7 표시)
 import { register } from "./core.js";
 import { pxMiko } from "./pmiko.js";
-import { DT, ready, cool } from "./bkit.js";
+import { DT, ready, cool, footwork } from "./bkit.js";
 import { BOSS_OF } from "../bossroom.js";
 
 const ID = "gb_miko";
@@ -242,9 +242,7 @@ register(ID, {
       else if (pick === "spore") (yield* spore(), cool(e, "spore", 9 * k, 11 * k));
       else if (pick === "hands") (yield* hands(), cool(e, "hands", 6 * k, 8 * k));
       else {
-        if (d > 130) (A.play("move"), A.walk(Math.sign(A.dx) || 1, e.speed * (P() >= 1 ? 1.25 : 1)));
-        else (A.play("idle"), A.stop(0.3));
-        yield 0;
+        yield* footwork(e, A, { hi: 130, sp: (P() >= 1 ? 1.25 : 1) }); // 발놀림 (12/11)
         continue;
       }
       A.play("idle");

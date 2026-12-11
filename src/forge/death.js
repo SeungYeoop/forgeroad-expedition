@@ -33,6 +33,12 @@ export function start(sc, e) {
   const S = st(sc), el = EL_DEATH[e._lastEl] ? e._lastEl : null, mat = matOf(e);
   const dir = e._lastDir || (e.facing ? -e.facing : 1);
   const img = corpse(sc, spr);
+  // 몸 색을 그대로 (정예 색 행렬 · 개체 tint)
+  try {
+    const src = e.eliteHue != null && spr.postFX?.list?.find((f) => f.getData);
+    if (src && img.postFX) img.postFX.addColorMatrix().set(src.getData());
+    else spr.isTinted && img.setTint(spr.tintTopLeft);
+  } catch {}
   const fw = spr.frame.width, fh = spr.frame.height, sx = spr.scaleX, sy = spr.scaleY;
   const C = {
     img, x: spr.x, y: spr.y, vy: Math.min(0, e.body.vy ?? 0) * 0.5, vx: (e.body.vx ?? 0) * 0.3, ground: !!e.body.onGround, w: fw * Math.abs(sx), h: fh * Math.abs(sy),
@@ -40,10 +46,35 @@ export function start(sc, e) {
     kill() { img.destroy(); for (const p of this.parts) p.o.destroy(); },
   };
   C.cx = () => C.x + C.P.jx, C.cy = () => C.y - C.h / 2;
-  (el ? EL[el] : MAT[mat] ?? MAT.flesh)(sc, C, e);
+  // 2026-12-11: 재질 · 속성별 쓰러짐 대신 전리품처럼 툭 떨어져 한 번 튀고 놓였다가 사라진다
+  void EL, void MAT, void el, void mat;
+  drop(sc, C);
   S.list.push(C);
   spr.setVisible(!1);
   return !0;
+}
+
+// 물건처럼 떨어짐: 살짝 튀어 올랐다 떨어져 땅에서 한 번 튀고 멈춘 뒤 0.3초에 걸쳐 사라진다 (기울기·색 변화 없음)
+function drop(sc, C) {
+  C.noFall = !0, C.dur = 1.6;
+  let vy = C.ground ? -70 : Math.max(C.vy, -40), vx = C.vx * 0.5 + C.dir * 12, bounced = 0, rest = !1, restT = 0;
+  C.upd = (t, dt) => {
+    if (!rest) {
+      vy += 900 * dt, C.x += vx * dt;
+      const ny = C.y + vy * dt;
+      if (vy > 0 && solid(sc, C.x, ny)) {
+        let y = Math.floor(C.y); while (!solid(sc, C.x, y + 1) && y < ny) y++;
+        C.y = y;
+        if (!bounced && vy > 90) (bounced = 1), (vy = -vy * 0.28), (vx *= 0.5);
+        else (rest = !0), (vy = 0), (restT = t);
+      } else C.y = ny;
+      t > 1.2 && !rest && ((rest = !0), (restT = t));
+      if (solid(sc, C.x, C.y - 2)) C.x -= vx * dt, vx = 0; // 벽에 박히지 않게
+    }
+    const fadeAt = Math.max(0.75, restT + 0.45);
+    C.P.al = rest ? 1 - seg(t, fadeAt, fadeAt + 0.3) : 1;
+    rest && t > fadeAt + 0.3 && (C.dur = 0);
+  };
 }
 
 // 시간표: at(초)에 fn 한 번

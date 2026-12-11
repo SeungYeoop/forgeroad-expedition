@@ -41,7 +41,7 @@ export const DIFF_GRID = [
   [6.9, 4.0, 3.1, 2.4, 3.1, 4.0, 6.9],
   [9.2, 7.1, 5.4, 5.4, 5.4, 7.1, 9.2],
 ];
-export const DIFF_ALL = 0.5; // 모든 맵에 한 번 더 곱한다
+export const DIFF_ALL = 0.65; // 모든 맵에 한 번 더 곱한다
 // 세기 d를 체력·공격으로 나누기: 예전 단계 곡선 비율 그대로 (체력 ×1.4 : 공격 ×1.22 = 세기 ×1.307 한 단계)
 const STEP_D = Math.sqrt(1.4 * 1.22);
 // 그 맵의 바탕 단계 (띠·던전 가산 빼고)
@@ -72,9 +72,9 @@ export const SIZE_IV = { sd: 0.25, lo: 0.55, hi: 1.9, hp: 2, atk: 1.4, speed: -0
 export const SIZE_REWARD = { xp: 1.6, loot: 1.6 };
 export const sizeXp = (sz) => Math.pow(sz ?? 1, SIZE_REWARD.xp);
 export const sizeLoot = (sz) => Math.pow(sz ?? 1, SIZE_REWARD.loot);
-export function rollSize() {
+export function rollSize(add = 0) {
   const u = 1 - Math.random(), v = Math.random(), z = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
-  return Math.min(SIZE_IV.hi, Math.max(SIZE_IV.lo, 1 + z * SIZE_IV.sd));
+  return Math.min(SIZE_IV.hi, Math.max(SIZE_IV.lo, 1 + add + z * SIZE_IV.sd));
 }
 // 몬스터 색감 개체값 (12/10): 채널마다 정규분포 배율 → 가장 밝은 채널을 1로 맞춘 뒤 밝기 배율. 곱하기 tint라 원래 색 위에서 살짝 틀어진다
 export const TINT_IV = { sd: 0.07, lo: 0.78, bright: [0.9, 1] };
@@ -85,6 +85,14 @@ export function rollTint() {
   const ch = (x) => Math.round(Math.min(1, (x / m) * b) * 255);
   return (ch(c[0]) << 16) | (ch(c[1]) << 8) | ch(c[2]);
 }
+// 맵 안 깊이 (12/11): 거점 쪽 끝 0 → 반대쪽 끝 1. 체력·공격 배율 [0에서, 1에서] · 크기 개체값 더하기 · 정예는 eliteFrom 깊이부터만
+//   0.5에서 배율이 거의 1이라 구역 전체 평균 난이도는 그대로
+export const DEPTH_GRAD = { hp: [0.6, 1.4], atk: [0.72, 1.28], size: [-0.18, 0.18], eliteFrom: 0.4 };
+export const depthMul = (k, f) => { const [a, b] = DEPTH_GRAD[k]; return a + (b - a) * Math.max(0, Math.min(1, f)); };
+// 몬스터 투사체 (12/11, foeproj.js): 맞는 판정 반지름 배율 (그림이 커진 만큼)
+export const FOE_PROJ = { radius: 1.3 };
+// 정예 모습 (12/11): 몸은 늘 개체값 최대 크기(SIZE_IV.hi) · 능력치와 보상은 정예 배율만(크기 1로 셈) · 색은 색상 돌리기(도) + 채도 올림
+export const ELITE_LOOK = { scale: SIZE_IV.hi, hues: [130, 200, 265, -45, 300, 60], sat: 0.55, bright: 1.08 };
 export const BOSS = { hp: 40, atk: 1.5, gold: 60 };
 // ④ 구역 보스 흐름 (bossroom.js): 들어감 초(처음/다음) · 단계 전환 · 마지막 타 느려짐(초·배속) · 죽음 뒤 상자까지 · 무릎(피해 몫마다 · 초) · 기본 체력(보통 몬스터의 몇 배) · 공격 · 상자 등급
 export const BOSS_FLOW = { introFirst: 2.2, intro: 0.6, trans: 1.2, slowT: 0.5, slow: 0.3, dieT: 3.2, kneelEvery: 0.12, kneelT: 2.5, hp: 14, atk: 2.6, chestTier: 2, magic: 0.35, stones: 1, legend: 0, perchH: 40, perchT: 4, perchWarn: 0.9, perchDmg: 0.2 }; // perch*: 높은 곳(바닥 위 perchH px)에서 맞지 않고 perchT초 버티면 천장 돌(예고 perchWarn초 · 최대 체력의 perchDmg) // 보상: 철 상자 · 마법 35% · 융합석 1 · 전설 레시피 자리(0 = 아직 없음). 보스 재료는 11/25 재료 제거로 없음

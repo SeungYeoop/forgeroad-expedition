@@ -32,7 +32,7 @@ export class BootScene extends Phaser.Scene {
       this.makeVignette(),
       this.makeAnims(),
       console.info(`[boot] assets generated in ${(performance.now() - S).toFixed(0)}ms`),
-      (C = document.getElementById("loading")) == null || C.remove());
+      (C = document.getElementById("loading")) == null || (C.querySelector(".fill")?.style.setProperty("animation", "none"), C.querySelector(".fill")?.style.setProperty("transform", "scaleX(1)"), C.classList.add("out"), setTimeout(() => C.remove(), 480)));
     // 끊긴 탐험은 정산만 하고 '지난 탐험 이어보기'는 띄우지 않는다 (2026-11-29)
     // 탐험 중에 나간 저장(fr.snap)이 있으면 정산하지 않고 그 자리에서 이어 한다 (2026-12-02)
     save.data.fr?.snap ? (save.data.activeRun = null) : save.recoverInterruptedRun() && ((save.data.pendingResult = null), save.write());

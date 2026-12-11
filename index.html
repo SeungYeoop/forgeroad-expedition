@@ -17,13 +17,60 @@
     html, body { margin: 0; padding: 0; background: #0b0a10; height: 100%; overflow: hidden; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
     #game { width: 100vw; height: 100vh; height: 100dvh; display: flex; align-items: center; justify-content: center; }
     canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
-    #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-      color: #e8d9a8; font-family: Galmuri11, monospace; font-size: 20px; }
+    /* 시작 로딩 (12/11): 달밤의 요새 실루엣 · 금빛 제목 · 쇠테 진행 막대 · 오르는 불티 (글 안내 없음) */
+    #loading { position: absolute; inset: 0; overflow: hidden; z-index: 5; transition: opacity .45s ease;
+      background: radial-gradient(ellipse 60% 50% at 72% 22%, #2c3358 0%, rgba(30,34,62,0) 70%), linear-gradient(#0d0e1c 0%, #171a30 55%, #0b0a10 100%); }
+    #loading.out { opacity: 0; }
+    #loading .moon { position: absolute; left: 72%; top: 16%; width: 9vmin; height: 9vmin; margin: -4.5vmin; border-radius: 50%;
+      background: radial-gradient(circle at 40% 38%, #f6f0dc 0%, #e2dcc4 55%, #b8b29c 100%); box-shadow: 0 0 6vmin 1.5vmin rgba(220,226,255,.28), 0 0 22vmin 6vmin rgba(150,170,255,.12); }
+    #loading .stars { position: absolute; inset: 0 0 45% 0; background-image:
+      radial-gradient(1px 1px at 12% 18%, #dfe4ff 99%, transparent), radial-gradient(1px 1px at 28% 9%, #c8d0ff 99%, transparent), radial-gradient(1px 1px at 41% 27%, #fff 99%, transparent),
+      radial-gradient(1px 1px at 55% 12%, #cfd6ff 99%, transparent), radial-gradient(1px 1px at 86% 31%, #e8ecff 99%, transparent), radial-gradient(1px 1px at 93% 8%, #fff 99%, transparent),
+      radial-gradient(1px 1px at 6% 36%, #b8c0f0 99%, transparent), radial-gradient(1px 1px at 63% 33%, #dfe4ff 99%, transparent), radial-gradient(1px 1px at 20% 30%, #fff 99%, transparent); }
+    #loading svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 62%; image-rendering: pixelated; shape-rendering: crispEdges; }
+    #loading .mid { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); text-align: center; }
+    #loading .ttl { font-family: Galmuri14, Galmuri11, monospace; font-size: clamp(34px, 8vmin, 72px); letter-spacing: .12em; color: #ecd598;
+      text-shadow: 0 3px 0 #3a2410, 0 0 14px rgba(255,200,110,.35), 0 0 2px #000; }
+    #loading .orn { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px auto 0; width: clamp(200px, 44vmin, 420px); }
+    #loading .orn i { flex: 1; height: 2px; background: linear-gradient(90deg, transparent, #b08a48, #e8c878); }
+    #loading .orn i:last-child { background: linear-gradient(90deg, #e8c878, #b08a48, transparent); }
+    #loading .orn b { width: 9px; height: 9px; transform: rotate(45deg); background: #e8c878; box-shadow: 0 0 6px rgba(255,210,120,.6); border: 1px solid #5a3c18; }
+    #loading .bar { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); width: clamp(220px, 46vmin, 440px); height: 12px; padding: 3px;
+      background: linear-gradient(#3a3640, #1c1a22); border: 2px solid #0c0a10; box-shadow: inset 0 0 0 1px #6a6070, 0 0 0 1px #8a7040, 0 4px 10px rgba(0,0,0,.6); }
+    #loading .bar::before, #loading .bar::after { content: ""; position: absolute; top: 50%; width: 10px; height: 10px; margin-top: -5px; transform: rotate(45deg);
+      background: #c8a050; border: 2px solid #2a1a08; }
+    #loading .bar::before { left: -9px; } #loading .bar::after { right: -9px; }
+    #loading .fill { position: relative; height: 100%; overflow: hidden; transform-origin: 0 50%; transform: scaleX(.04);
+      background: linear-gradient(#ffe7a0 0%, #e8b450 45%, #a86a20 100%); animation: ldfill 7s cubic-bezier(.15,.7,.3,1) forwards; }
+    #loading .fill::after { content: ""; position: absolute; top: 0; bottom: 0; width: 30%; left: -30%; background: linear-gradient(90deg, transparent, rgba(255,255,235,.75), transparent); animation: ldshine 1.3s linear infinite; }
+    #loading .em { position: absolute; bottom: 14%; width: 2px; height: 2px; background: #ffc860; box-shadow: 0 0 4px #ff9a30; opacity: 0; animation: ldember 3.6s linear infinite; }
+    @keyframes ldfill { to { transform: scaleX(.94); } }
+    @keyframes ldshine { to { transform: translateX(440%); } }
+    @keyframes ldember { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(18px, -38vh); opacity: 0; } }
   </style>
   <script type="module" src="/src/main.js"></script>
 </head>
 <body>
-  <div id="loading">불러오는 중...</div>
+  <div id="loading">
+    <div class="stars"></div><div class="moon"></div>
+    <svg viewBox="0 0 320 120" preserveAspectRatio="xMidYMax slice">
+      <polygon fill="#1a1c33" points="0,70 22,52 40,60 64,38 86,55 104,44 128,62 150,40 176,58 198,36 222,54 246,42 270,60 296,46 320,58 320,120 0,120" />
+      <polygon fill="#121327" points="0,88 30,74 58,82 84,70 110,80 150,72 180,84 214,74 250,82 284,72 320,82 320,120 0,120" />
+      <g fill="#0b0b18">
+        <polygon points="0,104 40,94 90,98 120,90 150,86 196,88 236,96 280,92 320,100 320,120 0,120" />
+        <rect x="140" y="60" width="10" height="30" /><polygon points="138,60 145,50 152,60" />
+        <rect x="152" y="68" width="22" height="22" /><rect x="152" y="64" width="3" height="4" /><rect x="158" y="64" width="3" height="4" /><rect x="164" y="64" width="3" height="4" /><rect x="170" y="64" width="3" height="4" />
+        <rect x="174" y="56" width="12" height="34" /><polygon points="172,56 180,44 188,56" /><rect x="179" y="36" width="1" height="9" /><polygon points="180,36 187,38 180,40" fill="#3a1418" />
+        <rect x="128" y="72" width="12" height="18" /><polygon points="126,72 134,64 142,72" />
+        <rect x="186" y="74" width="16" height="16" /><polygon points="184,74 194,66 204,74" />
+      </g>
+      <g fill="#f0b850"><rect x="144" y="66" width="2" height="3" /><rect x="179" y="62" width="2" height="3" /><rect x="179" y="72" width="2" height="3" /><rect x="160" y="74" width="2" height="2" /><rect x="132" y="78" width="2" height="2" /><rect x="193" y="80" width="2" height="2" /></g>
+    </svg>
+    <div class="mid"><div class="ttl">에버홀트</div><div class="orn"><i></i><b></b><i></i></div></div>
+    <div class="bar"><div class="fill"></div></div>
+    <span class="em" style="left:42%;animation-delay:.2s"></span><span class="em" style="left:47%;animation-delay:1.4s"></span><span class="em" style="left:53%;animation-delay:.8s"></span>
+    <span class="em" style="left:58%;animation-delay:2.2s"></span><span class="em" style="left:50%;animation-delay:2.9s"></span><span class="em" style="left:45%;animation-delay:3.3s"></span>
+  </div>
   <div id="game"></div>
 </body>
 </html>

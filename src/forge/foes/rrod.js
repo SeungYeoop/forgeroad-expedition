@@ -11,7 +11,7 @@
 //   무릎: 일정 피해마다 무릎 꿇고 2.5초 (bossroom.js)
 import { register } from "./core.js";
 import { pxRod } from "./prod.js";
-import { DT, ready, cool } from "./bkit.js";
+import { DT, ready, cool, footwork } from "./bkit.js";
 import { BOSS_OF } from "../bossroom.js";
 
 const ID = "gb_rod";
@@ -364,9 +364,7 @@ register(ID, {
       else if (pick === "bash") (yield* bash(), cool(e, "bash", 6 * k, 8 * k));
       else if (pick === "hurl") (yield* hurl(), cool(e, "hurl", 7, 9));
       else {
-        if (d > 110) (A.play("move"), A.walk(Math.sign(A.dx) || 1, e.speed * (P() >= 1 ? 1.25 : 1)));
-        else (A.play("idle"), A.stop(0.3));
-        yield 0;
+        yield* footwork(e, A, { hi: 110, sp: (P() >= 1 ? 1.25 : 1) }); // 발놀림 (12/11)
         continue;
       }
       A.play("idle");

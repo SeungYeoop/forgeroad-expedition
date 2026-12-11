@@ -10,7 +10,7 @@
 //   모래 속에 있는 동안은 맞지 않음
 import { register } from "./core.js";
 import { pxSiana } from "./psiana.js";
-import { DT, ready, cool, CHILL } from "./bkit.js";
+import { DT, ready, cool, CHILL, footwork } from "./bkit.js";
 import { BOSS_OF } from "../bossroom.js";
 
 const ID = "gb_siana";
@@ -232,10 +232,7 @@ register(ID, {
       else if (pick === "burrow") (yield* burrow(), cool(e, "burrow", 9 * k, 12 * k));
       else if (pick === "bend") (yield* bend(), cool(e, "bend", 10 * k, 13 * k));
       else {
-        if (d > 170) (A.play("move"), A.walk(Math.sign(A.dx) || 1, e.speed));
-        else if (d < 90) (A.play("move"), A.walk(-Math.sign(A.dx) || 1, e.speed * 0.7));
-        else (A.play("idle"), A.stop(0.3));
-        yield 0;
+        yield* footwork(e, A, { hi: 170, lo: 90 }); // 발놀림 (12/11)
         continue;
       }
       A.play("idle");

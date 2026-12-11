@@ -11,7 +11,7 @@
 //   무릎: 일정 피해마다 무릎 꿇고 2.5초 (bossroom.js) · 박힘·무릎 중에는 공격하지 않는다
 import { register } from "./core.js";
 import { pxHarr } from "./pharr.js";
-import { DT, ready, cool, hop } from "./bkit.js";
+import { DT, ready, cool, hop, footwork } from "./bkit.js";
 import { BOSS_OF } from "../bossroom.js";
 
 const ID = "gb_harr";
@@ -355,9 +355,7 @@ register(ID, {
       else if (pick === "stomp") (yield* stomp(), cool(e, "stomp", 3.5, 5));
       else {
         // 다가가거나 숨 고르기
-        if (d > 90) (A.play("move"), A.walk(Math.sign(A.dx) || 1, e.speed * (P2() ? 1.25 : 1)));
-        else (A.play("idle"), A.stop(0.3));
-        yield 0;
+        yield* footwork(e, A, { hi: 90, sp: (P2() ? 1.25 : 1) }); // 발놀림 (12/11)
         continue;
       }
       // 공격 사이 숨: 노려봄

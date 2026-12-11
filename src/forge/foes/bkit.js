@@ -205,3 +205,43 @@ export const used = (e, name) => {
   L.push(name);
   L.length > 400 && L.shift();
 };
+// ── 싸움 중 발놀림 (12/11) ── 거리만 맞추고 우두커니 서 있지 않게: 한 번 부르면 한 장면(또는 짧은 뜀 하나)만 움직인다
+//   멀 때: 달려옴 · 몰아침(빠르게) · 살금살금 · 멈칫 · 뛰어듦   알맞은 거리: 버팀 · 앞뒤 스텝 · 속임(훅 들어왔다 빠짐) · 물러남 · 뒷걸음 뜀 · 슬금 다가감
+//   너무 가까우면 물러난다. o: { lo, hi(가로 거리 px), sp(속도 배율), move, idle(동작 이름) }
+const FW_FAR = [["run", 3, 0.5, 1.2], ["rush", 1.4, 0.3, 0.6], ["stalk", 1.4, 0.4, 0.9], ["pause", 0.6, 0.15, 0.35], ["leap", 0.7, 0, 0]];
+const FW_MID = [["hold", 1.3, 0.2, 0.6], ["shuffle", 2, 0.6, 1.2], ["feint", 1.2, 0.36, 0.36], ["back", 0.9, 0.3, 0.5], ["hopback", 0.45, 0, 0], ["creep", 1, 0.3, 0.6]];
+const pickW = (L) => { let r = Math.random() * L.reduce((s, x) => s + x[1], 0); for (const x of L) if ((r -= x[1]) <= 0) return x; return L[0]; };
+export function* footwork(e, A, o = {}) {
+  const M = e.fz.mem, F = (M.fw ??= { m: "", t: 0, k: 0 }), d = Math.abs(A.dx), hi = o.hi ?? 90, lo = o.lo ?? Math.max(16, hi - 60), sp = e.speed * (o.sp ?? 1);
+  const mv = o.move ?? "move", idle = o.idle ?? "idle", to = dirTo(A), far = d > hi;
+  if (d < lo) return void (A.play(mv), A.walk(-to, sp * 0.7), A.face(), yield 0);
+  F.t -= DT, (F.k += DT);
+  if (F.t <= 0 || F.far !== far) {
+    const [m, , a, b] = pickW(far ? FW_FAR : FW_MID);
+    (F.m = m), (F.t = a + Math.random() * (b - a)), (F.k = 0), (F.far = far);
+  }
+  const step = (dir, k, anim = mv) => (A.play(anim), A.walk(dir, sp * k), A.face(), 0);
+  switch (F.m) {
+    case "run": step(to, 1); break;
+    case "rush": step(to, 1.55); break;
+    case "stalk": step(to, 0.45); break;
+    case "creep": step(to, 0.3); break;
+    case "back": step(-to, 0.6); break;
+    case "shuffle": step(Math.floor(F.k / 0.2) % 2 ? -to : to, 0.45); break;
+    case "feint": F.k < 0.14 ? step(to, 1.5) : step(-to, 0.9); break;
+    case "leap":
+    case "hopback":
+      F.t = 0;
+      if (A.ground && !e.def.flying && !A.p?.dead) {
+        const fwd = F.m === "leap";
+        hop(e, fwd ? to : -to, sp * (fwd ? 1.6 : 1.3), fwd ? 230 : 190);
+        A.play(o.leap ?? mv), (e.facing = to);
+        yield* land(e, A, 1.2);
+        return;
+      }
+      A.play(idle), A.stop(0.3), A.face();
+      break;
+    default: A.play(idle), A.stop(0.3), A.face();
+  }
+  yield 0;
+}

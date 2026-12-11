@@ -27,7 +27,9 @@ import { audioSpace, bossSrc, devSrc, natAnimSrc, zoneOfPlayer } from "./zonesys
 
 // ── 매 프레임 ───────────────────────────────────────
 export function update(sc, dt) {
-  sc._frSkyZone = (zoneOfPlayer(sc)?.y ?? 0) < 0;
+  const zy = zoneOfPlayer(sc)?.y ?? 0;
+  sc._frSkyZone = zy < 0;
+  sc._frUnderZone = zy > 0;
   const fr = sc.fr;
   if (!fr || !sc.player) return;
   const p = sc.player;
@@ -221,6 +223,6 @@ export function shift(sc, T) {
     e.kind === "fx" && e.onShift?.(T);
     e.kind === "gfx" && e.gfx.x !== void 0 && (e.gfx.x -= T);
   }
-  for (const k of fr.pickups) ((k.x -= T), k.s.setX(k.x), k.b?.setX(k.x));
+  for (const k of fr.pickups) ((k.x -= T), k.s.setX(k.x), k.b?.setX(k.x), k.g?.setX(k.x));
   VFX.shiftVfx(sc, T);
 }

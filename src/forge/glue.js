@@ -164,8 +164,8 @@ export { ATTR, progOf, loadProg, saveProg, levelPoints, guard, chargeInput, make
 
 export { foeDef, foeThink, foeGoHome, projTex, foeSees, foeReady, inTerritory, leashTick, foeAnim, foeBlocks, foeDamage, foeDie, foeBoss, foeHurt, foeFlinch, foeBreak, dodgeHit, foeFrame, foeEnsure, foePreloadIds, foePreload, foeAlias, unstick, fixTraps, WORLD_SEED, worldSeed } from "./glue/foes.js";
 
-export { zoneStage, moonInstall, foeBal, foeXp, zoneEdge, zoneFirst, pocketChunk, pocketLast, sameZone, chunkSameZone, waystoneOk, chestRoll, zoneOfPlayer, zoneWalls, peakChunk, groundRepair, groundPeakChunk, ladderChunk, zoneGen, skyZone, shaftChunk, travel, loadGate, hubArrivalX, hubArrival, setHubDest, zoneBegin, seenCount, zoneObjs, zoneHudText, zoneProgress, devMove, NEW_BOSS, natDecorTex, zoneCam, planReady, ensurePlan } from "./glue/zonesys.js";
+export { zoneStage, moonInstall, foeBal, foeXp, zoneEdge, zoneFirst, pocketChunk, pocketLast, sameZone, chunkSameZone, waystoneOk, chestRoll, zoneOfPlayer, zoneWalls, peakChunk, groundRepair, groundPeakChunk, ladderChunk, zoneGen, skyZone, shaftChunk, travel, loadGate, hubArrivalX, hubArrival, setHubDest, zoneBegin, seenCount, zoneObjs, zoneHudText, zoneProgress, devMove, NEW_BOSS, natDecorTex, zoneCam, planReady, ensurePlan, depthFrac } from "./glue/zonesys.js";
 
 export { toggleDestiny, toggleMapHud, zoneNameOf } from "./glue/destiny.js";
 
-export { reactFx, foeProj, foeBoom, foeTrail, pxAnim } from "./glue/fxbridge.js";
+export { reactFx, foeProj, foeBoom, foeTrail, pxAnim, foeProjDress, foeProjTick, foeProjEnd } from "./glue/fxbridge.js";

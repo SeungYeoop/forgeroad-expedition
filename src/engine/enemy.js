@@ -61,7 +61,9 @@ export class Enemy {
     ((this.host = S),
       (this.def = MONSTER_BY_ID[T]),
       (this.opts = h),
-      (this.traits = h.traits ?? []),
+      // 맵 안 깊이 (거점 쪽 0 → 먼 쪽 1): 얕은 곳에서는 정예가 안 나온다
+      (this.depthF = h.grad ? FG.depthFrac(S, C, E) : null),
+      (this.traits = this.depthF != null && this.depthF < FG.BAL.DEPTH_GRAD.eliteFrom ? [] : h.traits ?? []),
       (this.isElite = this.traits.length > 0),
       (this.rare = this.traits.length > 1),
       (this.diff = zoneScaling(R)));
@@ -72,23 +74,26 @@ export class Enemy {
     // 세기는 balance.js가 구역 단계로 정한다 (불려 나온 것은 체력 0.7)
     const fb = FG.foeBal(T, R, MONSTER_BY_ID);
     // 개체값: 크기를 정규분포로 (보스·불려 나온 것은 1). 클수록 체력·공격↑ 속도↓ — 숫자는 balance.js SIZE_IV
-    const IV = FG.BAL.SIZE_IV, ivOn = !(h.boss || h.summoned || m.boss), sz = (this.size = ivOn ? FG.BAL.rollSize() : 1);
-    ((this.maxHp = Math.max(1, Math.round(fb.hp * a * (h.summoned ? 0.7 : 1) * Math.pow(sz, IV.hp)))),
+    const IV = FG.BAL.SIZE_IV, ivOn = !(h.boss || h.summoned || m.boss), sz = (this.size = ivOn && !this.isElite ? FG.BAL.rollSize(this.depthF != null ? FG.BAL.depthMul("size", this.depthF) : 0) : 1);
+    const dg = (k) => (this.depthF != null ? FG.BAL.depthMul(k, this.depthF) : 1);
+    ((this.maxHp = Math.max(1, Math.round(fb.hp * a * (h.summoned ? 0.7 : 1) * Math.pow(sz, IV.hp) * dg("hp")))),
       (this.hp = Math.max(1, Math.round(this.maxHp * (h.hpRatio ?? 1)))),
-      (this.atk = fb.atk * (this.isElite ? 1.35 : 1) * Math.pow(sz, IV.atk)),
+      (this.atk = fb.atk * (this.isElite ? 1.35 : 1) * Math.pow(sz, IV.atk) * dg("atk")),
       (this.baseDef = fb.def + (this.traits.includes("armored") ? 30 : 0)),
       (this.speed = m.speed * t.speedMult * (this.traits.includes("frenzy") ? 1.4 : 1) * Math.pow(sz, IV.speed)),
       (this.windup = m.windup * t.windupMult * (this.traits.includes("frenzy") ? 0.85 : 1)),
       (this.cooldown = m.cooldown * (this.traits.includes("frenzy") ? 0.7 : 1)),
       (this.heavy = this.traits.includes("armored") ? 1 : (m.heavy ?? 0)));
-    const v = (this.isElite ? 1.25 : 1) * (m.frScale ?? 1) * sz;
+    // 정예는 늘 최대 크기 (balance.js ELITE_LOOK) — 능력치 · 보상은 크기 1로 셈
+    const v = (this.isElite ? FG.BAL.ELITE_LOOK.scale : sz) * (m.frScale ?? 1);
     if (
       ((this.body = makeBody(C, E, m.w * v, m.h * v)),
       (this.homeX = C),
       (this._hy = E),
       (FG.foeEnsure(S, T), (this.sprite = S.add.sprite(C, E, `e_${T}`, 0).setOrigin(0.5, 1).setDepth(10).setScale(v))),
       // 색감 개체값: 기본 색을 개체 tint로. 번쩍임·얼음 등이 clearTint를 불러도 개체 색으로 돌아온다
-      ivOn && ((this.ivTint = FG.BAL.rollTint()), ((sp, c, clr) => ((sp.clearTint = () => (clr.call(sp), sp.setTint(c), sp)), sp.setTint(c)))(this.sprite, this.ivTint, this.sprite.clearTint)),
+      this.isElite && this.eliteLook(),
+      ivOn && !this.isElite && ((this.ivTint = FG.BAL.rollTint()), ((sp, c, clr) => ((sp.clearTint = () => (clr.call(sp), sp.setTint(c), sp)), sp.setTint(c)))(this.sprite, this.ivTint, this.sprite.clearTint)),
       (this.cd = 0.5 + Math.random() * this.cooldown),
       // 옛 엔진의 숨기·땅속 상태는 옛 적만: 새 몬스터(foe)는 행동 스크립트가 직접 숨는다.
       //   (새 몬스터에 붙으면 상태가 영영 안 바뀌어 "맞지도 않고 알아채지도 않는" 몬스터가 됐다 — 2026-11-29)
@@ -153,8 +158,7 @@ export class Enemy {
       (this.hp -= S),
       (this.sinceHit = 0),
       (this.aggro = !0),
-      (this.flashT = 0.07),
-      this.sprite.setTintFill(16777215),
+      // 2026-12-11: 맞아도 몸을 하얗게 번쩍이지 않는다
       this.state === "hidden" && this.reveal());
     // 공격 중인 새 몬스터(fz.armorT): 밀림·버팀 깎임이 줄어든다 — 휘두르는 적을 툭 쳐서 끊을 수 없다
     const armd = this.def.foe && this.fz?.armorT > 0 ? 0.35 : 1;
@@ -201,19 +205,22 @@ export class Enemy {
       (C = this.hpFg) == null || C.setVisible(!1),
       dead
         ? this.host.time.delayedCall(260, () => this.remove())
-        : (S.burst("chunk", this.cx, this.cy, this.isElite ? 20 : 10, 16777215),
-          S.burst("glow", this.cx, this.cy, 8, this.isElite ? AFFIXES[this.traits[0]].color : 16769216),
-          this.sprite.setTintFill(16777215),
-          this.host.tweens.add({
-            targets: this.sprite,
-            alpha: 0,
-            scaleX: this.sprite.scaleX * 1.3,
-            scaleY: this.sprite.scaleY * 0.3,
-            duration: 260,
-            onComplete: () => this.remove(),
-          })),
+        : (void S, // 그림이 없을 때: 효과 없이 조용히 사라짐
+          this.host.tweens.add({ targets: this.sprite, alpha: 0, duration: 260, onComplete: () => this.remove() })),
       (E = this.label) == null || E.destroy(),
       (this.label = void 0));
+  }
+  // 정예 색: 색상을 크게 돌리고 채도 · 밝기를 올린다 (WebGL 색 행렬 · 캔버스면 진한 tint로 대신)
+  eliteLook() {
+    const L = FG.BAL.ELITE_LOOK, sp = this.sprite, k = (this.def.id + this.traits.join("")).split("").reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+    const hue = L.hues[(k + Math.floor(Math.random() * 2)) % L.hues.length];
+    this.eliteHue = hue;
+    try {
+      const cm = sp.postFX?.addColorMatrix?.();
+      if (cm) return cm.hue(hue), cm.saturate(L.sat, !0), cm.brightness(L.bright, !0);
+    } catch {}
+    const c = [0x70ff90, 0x80c8ff, 0xc890ff, 0xff9060, 0xff80c0, 0xffe070][L.hues.indexOf(hue)] ?? 0xffa0a0;
+    ((clr) => ((sp.clearTint = () => (clr.call(sp), sp.setTint(c), sp)), sp.setTint(c)))(sp.clearTint);
   }
   remove() {
     var S, T, C;

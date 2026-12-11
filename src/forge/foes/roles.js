@@ -8,7 +8,7 @@
 //   }
 //   공격 블록(K.*)은 늘 예고(최소 0.32초) → 짧은 판정(기본 0.12초) → 빈틈. 판정은 모두 playerInRect (측정 봇이 피할 수 있게, 사람도 같은 상자)
 import { SPECS } from "./core.js";
-import { DT, read, choose, ready, cool, used, turn, free, dirTo, armor, hop, land, wander, hover, notice, menace, groundY, hitFoes, live, summon as bSummon } from "./bkit.js";
+import { DT, read, choose, ready, cool, used, turn, free, dirTo, armor, hop, land, wander, hover, notice, menace, groundY, hitFoes, live, footwork, summon as bSummon } from "./bkit.js";
 
 // 그림에 있는 첫 동작 이름 (없으면 마지막 것)
 export const an = (e, ...names) => {
@@ -401,14 +401,15 @@ export function* duel(e, A, C) {
     // 거리 잡기
     const [lo, hi] = C.keep ?? [0, 40];
     if (C.fly) {
-      M.ph = (M.ph ?? 0) + DT;
-      const side = Math.sign(e.cx - A.p.cx) || 1;
+      // 나는 것: 맴돌기 빠르기 · 반지름이 개체마다 · 가끔 훅 파고들었다 빠지기 · 높이 바꾸기 (12/11)
+      M.ph = (M.ph ?? Math.random() * 6) + DT * (M.phK ??= 0.7 + Math.random() * 0.8);
+      (M.dartT = (M.dartT ?? 1 + Math.random() * 2) - DT) <= 0 && ((M.dartT = 1.6 + Math.random() * 2.4), (M.dart = 0.28), (M.altO = (Math.random() - 0.5) * 50));
+      const side = Math.sign(e.cx - A.p.cx) || 1, dart = (M.dart = Math.max(0, (M.dart ?? 0) - DT)) > 0;
       A.play(an(e, "move", "idle"));
-      A.flyTo(A.p.cx + side * ((lo + hi) / 2) + Math.sin(M.ph * 1.3) * 22, A.p.body.y - (C.alt ?? 80) + Math.cos(M.ph * 2) * 10, e.speed);
+      if (dart) A.flyTo(A.p.cx + side * lo * 0.6, A.p.body.y - (C.alt ?? 80) * 0.6, e.speed * 2);
+      else A.flyTo(A.p.cx + side * ((lo + hi) / 2 + Math.sin(M.ph * 0.7) * 26) + Math.sin(M.ph * 1.3) * 22, A.p.body.y - (C.alt ?? 80) - (M.altO ?? 0) + Math.cos(M.ph * 2) * 12, e.speed * (0.8 + Math.sin(M.ph * 0.9) * 0.3));
       A.face();
-    } else if (c.d > hi) A.play(an(e, C.stance, "move")), A.walk(dirTo(A), e.speed);
-    else if (c.d < lo) A.play(an(e, C.stance, "move")), A.walk(-dirTo(A), e.speed * 0.7), A.face();
-    else A.play(an(e, C.stance, "idle")), A.stop(), A.face();
-    yield 0;
+      yield 0;
+    } else yield* footwork(e, A, { lo, hi, move: an(e, C.stance, "move"), idle: an(e, C.stance, "idle"), leap: an(e, "leap", C.stance, "move") });
   }
 }

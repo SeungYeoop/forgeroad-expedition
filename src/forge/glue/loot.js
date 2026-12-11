@@ -29,14 +29,15 @@ const CHEST_LOOT = [
 //   움직이거나 맞거나 F를 놓으면 끊긴다. 열리면 상자 창에서 골라 가져간다 — 남은 건 상자에 그대로 (다시 F로 연다)
 //   o.camp: 지키는 무리 — 그 무리가 살아 있는 동안 사슬로 잠겨 있다
 const CHEST_T = [1.5, 3, 5, 8];
+const CHEST_SCALE = [0.8, 1.25, 1.8, 2.6];
 
 export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
   tier = Math.max(0, Math.min(3, tier | 0));
   const col = CHS.TIER_COLOR[tier], name = CHS.TIER_NAME[tier];
   const ADD = R.Phaser.BlendModes.ADD;
-  // 상자 크기 1.5배 (2026-11-30)
-  const CS = 1.25; // 상자 크기 (2026-11-30: 1.5 → 1.25)
-  const glow = sc.add.image(x, y - 18, "vx_glow").setTint(col).setBlendMode(ADD).setDepth(5).setAlpha(0).setScale((0.7 + tier * 0.18) * CS);
+  // 상자 크기: 등급마다 크게 다르다 (12/11 — 나무 작은 궤 → 전설 큰 궤)
+  const CS = CHEST_SCALE[tier], RW = 44 * Math.max(1, CS / 1.25), BY = Math.round(14 + 21 * CS);
+  const glow = sc.add.image(x, y - 14 * CS, "vx_glow").setTint(col).setBlendMode(ADD).setDepth(5).setAlpha(0).setScale((0.7 + tier * 0.18) * CS);
   const spr = sc.add.sprite(x, y + 1, `fr_chest${tier}`, st.opened ? 3 : 0).setOrigin(0.5, 1).setScale(CS).setDepth(6);
   const bar = sc.add.graphics().setDepth(40);
   const v = { chunk: null, x, y, sprites: [spr, glow, bar], alive: !0 };
@@ -65,16 +66,16 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
     // 여는 중: F를 쥐고 · 가까이 · 안 맞고 · 안 움직여야
     if (ch) {
       const p = sc.player;
-      if (!p || p.dead || !sc.frPickHeld || Math.abs(p.cx - ch.px) > 6 || Math.abs(p.cx - x) > 44 || p.hp < ch.hp) return void (stop(), R.sound.play("error", 0.4));
+      if (!p || p.dead || !sc.frPickHeld || Math.abs(p.cx - ch.px) > 6 || Math.abs(p.cx - x) > RW || p.hp < ch.hp) return void (stop(), R.sound.play("error", 0.4));
       ch.t += dt;
       p.chestT = 0.15; // 주인공 상자 여는 동작 (hero.js)
       const f = Math.min(1, ch.t / ch.dur), W = 34;
       bar.clear();
-      bar.fillStyle(0x0a0808, 0.85).fillRect(x - W / 2 - 1, y - 40, W + 2, 5);
-      bar.fillStyle(col, 1).fillRect(x - W / 2, y - 39, W * f, 3);
-      bar.fillStyle(0xffffff, 0.4).fillRect(x - W / 2, y - 39, W * f, 1);
+      bar.fillStyle(0x0a0808, 0.85).fillRect(x - W / 2 - 1, y - BY, W + 2, 5);
+      bar.fillStyle(col, 1).fillRect(x - W / 2, y - BY + 1, W * f, 3);
+      bar.fillStyle(0xffffff, 0.4).fillRect(x - W / 2, y - BY + 1, W * f, 1);
       // 상자가 덜컹거리고 빛이 점점 세진다
-      spr.setPosition(x + (Math.random() - 0.5) * (1 + f * 2), y + 1);
+      spr.setPosition(x + (Math.random() - 0.5) * (1 + f * 2) * Math.max(1, CS / 1.5), y + 1);
       glow.setAlpha(0.2 + f * 0.6);
       (ch.tick -= dt) <= 0 && ((ch.tick = 0.45 - f * 0.25), R.sound.play("click", 0.3 + f * 0.4), sc.fx.burst("glow", x + (Math.random() - 0.5) * 18, y - 8 - Math.random() * 10, 2, col));
       if (ch.t >= ch.dur) (stop(), openNow());
@@ -96,7 +97,7 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
     !sealed && glow.setTint(col);
     if ((fxT -= dt) <= 0 && !sealed) {
       fxT = 0.5 / (1 + tier);
-      sc.fx.burst("glow", x + (Math.random() - 0.5) * 22, y - 6 - Math.random() * 14, 1, col);
+      sc.fx.burst("glow", x + (Math.random() - 0.5) * 18 * CS, y - 5 * CS - Math.random() * 11 * CS, 1, col);
       tier === 3 && sc.fx.burst("rise", x + (Math.random() - 0.5) * 18, y - 4, 1, 0x7af0ff);
     }
   };
@@ -108,7 +109,7 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
     tier >= 2 && R.sound.play("magic", 0.6);
     sc.fx.burst("glow", x, y - 12, 18 + tier * 10, col);
     tier >= 2 && sc.fx.shake?.(tier === 3 ? 3 : 1.5);
-    const beam = sc.add.image(x, y - 6, "fr_beam").setOrigin(0.5, 1).setTint(col).setDepth(23).setBlendMode(ADD).setAlpha(0.9).setScale(0.6 + tier * 0.35, 0.3);
+    const beam = sc.add.image(x, y - 5 * CS, "fr_beam").setOrigin(0.5, 1).setTint(col).setDepth(23).setBlendMode(ADD).setAlpha(0.9).setScale((0.6 + tier * 0.35) * Math.max(1, CS / 1.25), 0.3);
     sc.tweens.add({ targets: beam, scaleY: 1.4 + tier * 0.5, alpha: 0, duration: 900 + tier * 250, ease: "Cubic.easeOut", onComplete: () => beam.destroy() });
     st.contents = rollChest(sc, tier);
     // 알비온식: 상자는 내용물만 (옛 유물 고르기 카드 · 축복은 띄우지 않는다)
@@ -264,9 +265,30 @@ export function dropItem(sc, x, y, item, stone = !1) {
   k.w = w, k.rar = rar;
   // 희귀 이상: 은은한 빛 · 영웅: 빛기둥
   if (rar === "rare" || rar === "epic") k.b = sc.add.image(x, y, "fr_beam").setOrigin(0.5, 1).setTint(col).setDepth(23).setBlendMode(ADD).setAlpha(rar === "epic" ? 0.85 : 0.45).setScale(rar === "epic" ? 1.1 : 0.6, rar === "epic" ? 1.6 : 0.55);
+  // 잘 보이게 (12/11): 모든 물건에 티어 색 빛무리 + 가끔 네 갈래 별이 반짝
+  k.g = sc.add.image(x, y, "vx_soft").setDepth(23.5).setBlendMode(ADD).setTint(col).setAlpha(0.4).setScale(0.55);
+  k.col = col, k.spT = rnd(0.1, 0.6);
   sc.fr.pickups.push(k);
   rar !== "common" && sc.fx.burst("glow", x, y, rar === "epic" ? 16 : rar === "rare" ? 9 : 4, col);
   rar === "epic" ? (R.sound.play("magic", 0.7), sc.fx.anim?.("ring", x, y, { scale: 1.2, tint: col })) : rar === "rare" && R.sound.play("coin", 0.8);
+}
+
+// 네 갈래 흰 별 한 번 반짝 (커졌다 작아짐)
+function glintTex(sc) {
+  if (sc.textures.exists("lt_glint")) return "lt_glint";
+  const c = document.createElement("canvas");
+  c.width = c.height = 9;
+  const g = c.getContext("2d");
+  g.fillStyle = "#fff8e0";
+  g.fillRect(4, 0, 1, 9), g.fillRect(0, 4, 9, 1), g.fillRect(3, 3, 3, 3);
+  g.fillStyle = "#ffffff";
+  g.fillRect(4, 2, 1, 5), g.fillRect(2, 4, 5, 1);
+  sc.textures.addCanvas("lt_glint", c);
+  return "lt_glint";
+}
+function glint(sc, x, y, col) {
+  const s = sc.add.image(Math.round(x), Math.round(y), glintTex(sc)).setDepth(24.5).setBlendMode(R.Phaser.BlendModes.ADD).setTint(0xffffff, 0xffffff, col, col).setScale(0.1).setAngle(Math.random() < 0.5 ? 0 : 45);
+  sc.tweens.add({ targets: s, scale: 1, duration: 140, yoyo: !0, hold: 60, ease: "Quad.easeOut", onComplete: () => s.destroy() });
 }
 
 export function gainStoneDrop(sc, x, y) {
@@ -330,6 +352,8 @@ export function updatePickups(sc, dt) {
     }
     k.s.setPosition(k.x, k.y).setRotation(k.rot);
     k.b && k.b.setPosition(k.x, k.y + 7).setAlpha((k.rar === "epic" ? 0.7 : 0.35) + Math.sin(k.t * 4) * 0.15);
+    k.g && k.g.setPosition(k.x, k.y).setAlpha(0.3 + Math.sin(k.t * 3.2) * 0.12);
+    if ((k.spT -= dt) <= 0) (k.spT = rnd(0.55, 1.1)), glint(sc, k.x + rnd(-6, 6), k.y + rnd(-6, 4), k.col);
     // 희귀 이상: 바닥에서 가끔 반짝
     k.ground && (k.rar === "rare" || k.rar === "epic") && Math.random() < dt * 2 && sc.fx.burst("glow", k.x + rnd(-5, 5), k.y + rnd(-5, 3), 1, LT.RAR_COL[k.rar]);
     const d = dist2(k.x, k.y, p.cx, p.cy - 4);
@@ -362,7 +386,7 @@ function pickUp(sc, k) {
   fr.pickups.splice(i, 1);
   // 손으로 빨려 들어가는 짧은 연출
   const s = k.s, b = k.b;
-  b?.destroy();
+  b?.destroy(), k.g?.destroy();
   sc.tweens.add({ targets: s, x: p.cx, y: p.cy - 6, scale: 0.3, alpha: 0.4, duration: 120, onComplete: () => s.destroy() });
   k.stone ? gainStone(sc, 1) : gain(sc, k.item);
 }

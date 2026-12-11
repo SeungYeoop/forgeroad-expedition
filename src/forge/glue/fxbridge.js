@@ -4,6 +4,12 @@ import * as SKF from "../skillfx.js";
 import * as PFX from "../pfx.js";
 import * as HF from "../hitfeel.js";
 import { groundY } from "./cast.js";
+import * as FP from "../foeproj.js";
+
+// 몬스터 투사체 고급화 (12/11): 발사 · 날기 · 끝 (foeproj.js)
+export const foeProjDress = (host, E, key, ehit, radius) => { try { FP.dress(host, E, key, ehit, radius); } catch (e) { E.fp = null; console.warn("[투사체]", e); } };
+export const foeProjTick = (host, E, dt) => FP.tick(host, E, dt);
+export const foeProjEnd = (host, E) => FP.end(host, E);
 
 // ── 원소 반응 연출 (② 2-7) ── 옛 explode · iceburst 덧칠 애니 대신 도트 묶음. 반응마다 다른 그림:
 //   증기 폭발 = 증기 전용 터짐(큰) + 흙먼지 · 과부하 = 플라스마 터짐 + 땅 충격 · 초전도 = 결정 터짐 · 부식 = 독 터짐 + 끓는 방울

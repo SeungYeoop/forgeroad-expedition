@@ -11,7 +11,7 @@
 //   2단계 (50%): 할멈이 내려서 따로 싸움(단지 · 인형) — 두꺼비는 더 자주 뛰어 깔기
 import { register } from "./core.js";
 import { pxBog, pxHag, pxDoll } from "./pbog.js";
-import { DT, ready, cool, CHILL, POIS } from "./bkit.js";
+import { DT, ready, cool, CHILL, POIS, footwork } from "./bkit.js";
 import { BOSS_OF } from "../bossroom.js";
 
 const ID = "gb_bog", HAG = "gb_boghag", DOLL = "gb_bogdoll";
@@ -325,10 +325,7 @@ register(ID, {
       else if (pick === "pot") (A.stop(1), yield* potThrow(e, A, e, "throw"), cool(e, "pot", 5, 6.5));
       else if (pick === "doll") (A.stop(1), yield* dollPlant(e, A, e, "doll"), cool(e, "doll", 14, 17));
       else {
-        if (d > 190) (A.play(an("move")), A.walk(Math.sign(A.dx) || 1, e.speed));
-        else if (d < 90) (A.play(an("move")), A.walk(-Math.sign(A.dx) || 1, e.speed * 0.7));
-        else (A.play(an("idle")), A.stop(0.3));
-        yield 0;
+        yield* footwork(e, A, { hi: 190, lo: 90, move: an("move"), idle: an("idle") }); // 발놀림 (12/11)
         continue;
       }
       A.play(an("idle"));

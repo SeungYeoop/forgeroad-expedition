@@ -71,8 +71,7 @@ export class Boss {
       ? 0
       : ((S = Math.max(1, Math.round(S))),
         (this.hp -= S),
-        (this.flashT = 0.06),
-        this.sprite.setTintFill(16777215),
+        // 2026-12-11: 맞아도 하얗게 번쩍이지 않음
         (this.poise += C.stagger * (C.heavy ? 1.6 : 1) + (S / this.maxHp) * 2),
         this.poise > 4 &&
           this.staggerT <= 0 &&
@@ -117,7 +116,7 @@ export class Boss {
         sound.play("explosion"),
         this.host.time.delayedCall(140, C));
     };
-    (this.sprite.setTintFill(16777215), C());
+    C();
   }
   wait(S) {
     return new Promise((T) => this.waiters.push({ t: S / this.speedMul, res: T }));

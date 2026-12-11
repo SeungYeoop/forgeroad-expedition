@@ -9,7 +9,7 @@
 //   2단계 (50%): 되감기가 두 번 이어짐 · 모래 칼 초승달
 import { register } from "./core.js";
 import { pxAmor } from "./pamor.js";
-import { DT, ready, cool, CHILL } from "./bkit.js";
+import { DT, ready, cool, CHILL, footwork } from "./bkit.js";
 import { BOSS_OF } from "../bossroom.js";
 
 const ID = "gb_amor";
@@ -192,10 +192,7 @@ register(ID, {
       else if (pick === "rew") { yield* rewind(); cool(e, "rew", 9 * k, 12 * k); }
       else if (pick === "flip") { yield* flip(); cool(e, "flip", 20, 24); }
       else {
-        if (d > 160) (A.play("move"), A.walk(Math.sign(A.dx) || 1, e.speed));
-        else if (d < 70) (A.play("move"), A.walk(-Math.sign(A.dx) || 1, e.speed * 0.7));
-        else (A.play("idle"), A.stop(0.3));
-        yield 0;
+        yield* footwork(e, A, { hi: 160, lo: 70 }); // 발놀림 (12/11)
         continue;
       }
       A.play("idle");

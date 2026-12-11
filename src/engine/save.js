@@ -34,7 +34,7 @@ function newSaveData() {
     lastSettledRun: null,
     pendingResult: null,
     recentRuns: [],
-    settings: { music: 0.5, sfx: 0.7, amb: 0.7, shake: !0, damageNumbers: !1, autoPause: !0, enemyHpBars: !0, foreground: !1, react: !0, shadows: !0, def1211: !0 },
+    settings: { music: 0.5, sfx: 0.7, amb: 0.7, shake: !0, damageNumbers: !1, autoPause: !0, enemyHpBars: !0, foreground: !1, react: !0, shadows: !0 },
     tutorialDone: !1,
     achievements: [],
     fr: FG.saveDefaults(),
@@ -87,7 +87,7 @@ function migrateSave(A) {
     (C.equip.skills = C.equip.skills.map((E) => (E && E in C.skills ? E : null))),
     (C.gold = Math.max(0, Math.floor(C.gold))),
     // 2026-12-11 기본값 바꿈(피해 숫자 · 앞 배경 끔)을 옛 저장에도 한 번만 적용
-    C.settings.def1211 || ((C.settings.damageNumbers = !1), (C.settings.foreground = !1), (C.settings.def1211 = !0)),
+    C.settings.def1211b || ((C.settings.damageNumbers = !1), (C.settings.foreground = !1), (C.settings.def1211b = !0)),
     (C.achievements = C.achievements.filter((E) => typeof E == "string")),
     C
   );

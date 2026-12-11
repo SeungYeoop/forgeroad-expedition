@@ -9,7 +9,7 @@
 //   2단계 (50%): 분신이 둘까지 · 더 자주 · 예고가 조금 짧아짐
 import { register } from "./core.js";
 import { pxIre, pxMirror } from "./pire.js";
-import { DT, ready, cool } from "./bkit.js";
+import { DT, ready, cool, footwork } from "./bkit.js";
 import { BOSS_OF } from "../bossroom.js";
 import { weaponArch } from "../items.js";
 
@@ -368,10 +368,7 @@ register(ID, {
       else if (pick === "rain") (yield* rain(), cool(e, "rain", 10 * k, 13 * k));
       else {
         const want = f === "bw" ? 260 : f === "sp" ? 180 : 140;
-        if (d > want + 30) (A.play("move"), A.walk(Math.sign(A.dx) || 1, e.speed));
-        else if (d < want - 90) (A.play("move"), A.walk(-Math.sign(A.dx) || 1, e.speed * 0.7));
-        else (A.play("idle"), A.stop(0.3));
-        yield 0;
+        yield* footwork(e, A, { hi: want + 30, lo: want - 90 }); // 발놀림 (12/11)
         continue;
       }
       A.play("idle");

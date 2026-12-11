@@ -12,8 +12,8 @@ export const ACTIONS = [
   ["jump", "점프", ["Space", "KeyW"], "이동"],
   ["dash", "회피", ["ShiftLeft", "ShiftRight"], "전투"],
   ["guard", "막기", ["ArrowDown", "KeyS"], "전투"],
-  ["attack", "공격", ["Mouse0", null], "전투"],
-  ["special", "특수 동작", ["Mouse2", null], "전투"],
+  ["attack", "공격", ["Mouse0", "KeyJ"], "전투"],
+  ["special", "특수 동작", ["Mouse2", "KeyK"], "전투"],
   ["skill1", "기술 1", ["KeyQ", null], "전투"],
   ["skill2", "기술 2", ["KeyE", null], "전투"],
   ["skill3", "마법", ["KeyR", null], "전투"],
@@ -28,7 +28,7 @@ export const ACTIONS = [
   ["map", "지도", ["KeyM", null], "창"],
   ["destiny", "운명 보드", ["KeyV", null], "창"],
   ["recall", "귀환", ["KeyB", null], "창"],
-  ["quest", "의뢰 목록", ["KeyJ", null], "창"],
+  ["quest", "의뢰 목록", ["KeyL", null], "창"],
 ].map(([id, name, def, group]) => ({ id, name, def, group }));
 const BY = Object.fromEntries(ACTIONS.map((a) => [a.id, a]));
 export const FIXED = new Set(["Escape"]);
@@ -39,11 +39,19 @@ function load() {
   const m = Object.fromEntries(ACTIONS.map((a) => [a.id, [...a.def]]));
   try {
     const s = JSON.parse(localStorage.getItem(STORE) ?? "null");
-    if (s && typeof s === "object") for (const a of ACTIONS) Array.isArray(s[a.id]) && (m[a.id] = [s[a.id][0] ?? null, s[a.id][1] ?? null]);
+    if (s && typeof s === "object") {
+      for (const a of ACTIONS) Array.isArray(s[a.id]) && (m[a.id] = [s[a.id][0] ?? null, s[a.id][1] ?? null]);
+      // 2026-12-11: 공격 J · 특수 K 보조 키 추가 (의뢰 목록 J → L). 옛 저장 키 표에 한 번만, 빈 자리 · 안 쓰는 키일 때만
+      if (!s.v1211) {
+        const used = (c) => ACTIONS.some((a) => m[a.id].includes(c));
+        m.quest?.[0] === "KeyJ" && !used("KeyL") && (m.quest[0] = "KeyL");
+        for (const [id, c] of [["attack", "KeyJ"], ["special", "KeyK"]]) m[id][1] === null && !used(c) && (m[id][1] = c);
+      }
+    }
   } catch {}
   return m;
 }
-const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(MAP)); } catch {} };
+const persist = () => { try { localStorage.setItem(STORE, JSON.stringify({ ...MAP, v1211: 1 })); } catch {} };
 export const binding = (id) => MAP[id] ?? [null, null];
 export const isDefault = () => ACTIONS.every((a) => a.def[0] === MAP[a.id][0] && a.def[1] === MAP[a.id][1]);
 const listeners = new Set();

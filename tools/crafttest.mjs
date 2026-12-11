@@ -15,6 +15,15 @@ const ev = async (e) => { const r = await send("Runtime.evaluate", { expression:
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const shot = async (n) => { const s = await send("Page.captureScreenshot", { format: "png" }); fs.writeFileSync(`${out}/${n}.png`, Buffer.from(s.result.data, "base64")); };
 const R = {};
+// 시설이 있는 층으로 옮겨 간다 (거점 세 층, 2026-12-11)
+const goFac = async (fid) => {
+  for (const fl of ["sky", "under", "ground"]) {
+    if (await ev(`!!window.__hub.facilities.find((q) => q.id === "${fid}")`)) return;
+    await ev(`window.__hub.goFloor("${fl}")`);
+    for (let i = 0; i < 60 && !(await ev(`window.__hub && window.__hub.hubFloor === "${fl}" && !!window.__hub.player && !window.__hub.leaving`)); i++) await sleep(300);
+    await sleep(1200);
+  }
+};
 try {
   await send("Runtime.enable");
   await send("Page.bringToFront");
@@ -27,12 +36,14 @@ try {
   R.facs = await ev("window.__hub.facilities.map((f) => f.id + '@' + f.x).join(' ')");
   // 제작 거리 풍경 (시설 앞으로 순간 이동)
   for (const [n, fid] of [["street1", "smelt"], ["street2", "tan"], ["street3", "apoth"], ["street4", "kitchen"]]) {
+    await goFac(fid);
     await ev(`(() => { const h = window.__hub, f = h.facilities.find((q) => q.id === "${fid}"); h.player.body.x = f.x - 40; h.player.body.vx = 0; h.cameras.main.centerOn(f.x, h.cameras.main.midPoint.y); })()`);
     await sleep(1200);
     await shot(n);
   }
   // 재료: 원자재 · 정제품 넉넉히 (창고에도 조금) + 골드
   await ev(`(() => { const d = window.__save.data.fr, add = (k) => d.bag.push(k); d.bag = d.bag.filter((k) => !String(k).startsWith("LT:gd.")); for (const f of ["ore", "stone", "wood", "hide", "fiber", "herb", "fish"]) for (const t of [${T - 1}, ${T}]) t > 0 && add("LT:gd.r." + f + "." + t + "*30"); for (const f of ["ore", "stone", "wood", "hide", "fiber"]) for (const t of [${T - 1}, ${T}]) t > 0 && add("LT:gd.f." + f + "." + t + "*12"); d.owned.push("LT:gd.r.ore.${T}*5"); window.__save.data.gold += 500000; window.__save.write(); return d.bag.length; })()`);
+  await goFac(ST);
   const f = await ev(`(() => { const h = window.__hub, f = h.facilities.find((q) => q.id === "${ST}"); h.player.body.x = f.x - 10; h.panelOpen = f.open(); if (h.panelOpen.constructor.name === "FrShop") { const P0 = h.panelOpen; P0.close(); h.panelOpen = new (window.__FG.panels().Craft)(h, () => h.onPanelClose(), "${ST}", P0.title); } const P = h.panelOpen; P.grade = ${T}; P.sel = ${SEL}; P.render(); return !!P; })()`);
   R.opened = f;
   await sleep(600);

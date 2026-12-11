@@ -197,7 +197,7 @@ export function packSize(def, rng) {
   return 1;
 }
 
-export const buildHub = (sc, gy) => HUB4.buildHub(sc, { ...R, HUBW: HUB4.HUB_W }, gy);
+export const buildHub = (sc, gy, floor = "ground") => HUB4.buildHub(sc, { ...R, HUBW: HUB4.HUB_W }, gy, floor);
 
 export const hubParallax = (sc, h2) => HUB4.hubParallax(sc, h2);
 
@@ -388,3 +388,6 @@ export function settleLoot(sc, safe) {
   R.save.write();
 }
 export const HUB_W = HUB4.HUB_W;
+// 거점 세 층 (2026-12-11)
+export const hubFloorW = (floor) => HUB4.FLOOR_W[floor] ?? HUB4.HUB_W;
+export const facPath = (sc, id) => HUB4.facPath(sc.facilities, sc.hubFloor, id);

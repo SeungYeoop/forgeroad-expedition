@@ -325,6 +325,8 @@ let HUB_DEST = "R", HUB_ARRIVE = null;
 
 // 거점에 들어올 때 설 자리: 돌아온 방향의 문 앞 (서쪽 구역에서 오면 서문, 위에서 오면 하늘 승강장 …), 그 밖엔 광장
 export const hubArrivalX = (def) => { const k = HUB_ARRIVE; HUB_ARRIVE = null; return HUB4.ARRIVE_X[k] ?? def; };
+// 돌아온 방향 → [층, x] (위로 나갔다 오면 하늘 정원, 아래면 지하 공방) · 한 번 읽으면 지운다
+export const hubArrival = () => { const k = HUB_ARRIVE; HUB_ARRIVE = null; return HUB4.ARRIVE[k] ?? null; };
 
 export const setHubDest = (d) => (HUB_DEST = HUB_DIR[d] ? d : "R");
 

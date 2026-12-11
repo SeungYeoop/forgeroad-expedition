@@ -539,3 +539,6 @@ export function hallFront() {
   }
   return { c: B.toCanvas(), w: W, h: H, lights };
 }
+
+// 시설 건물 3판(hubpaint4.js)에서 함께 쓰는 붓
+export { roof, beam, diaWin, ivy, rect, DARK, OAK, IRON, PLASTER, SLATE, GOLD, BLUE, RED, GREEN, LIME };

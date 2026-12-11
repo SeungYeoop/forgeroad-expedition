@@ -66,7 +66,16 @@ export async function runGame({ url = "http://localhost:5173/", port = 9333, sho
     await T.sleep(5000);
     await cp("hub", { save: await T.ev("__guard.save()"), player: await T.ev("__guard.prims(window.__hub.player)"), facilities: await T.ev("window.__hub.facilities.map(f => f.id + '@' + Math.round(f.x))") });
     // 시설 창 하나씩: 거점 안 시설만 (출구 · 길드 회관 출입 빼고)
-    const fac = await T.ev("window.__hub.facilities.filter(f => !/^exit|^guild$|^hallExit$/.test(f.id)).map(f => f.id)");
+    // 세 층 (2026-12-11): 마을 광장 → 하늘 정원 → 지하 공방 → 다시 광장
+    for (const fl of ["ground", "sky", "under"]) {
+    if (fl !== "ground") {
+      T.stage = "floor_" + fl;
+      await T.ev(`window.__hub.goFloor("${fl}")`);
+      if (!(await T.until(`window.__hub && window.__hub.hubFloor === "${fl}" && window.__hub.player && !window.__hub.leaving`, 30000))) throw new Error(fl + " 층으로 안 감");
+      await T.sleep(2500);
+      await cp("floor_" + fl, { facilities: await T.ev("window.__hub.facilities.map(f => f.id + '@' + Math.round(f.x))") });
+    }
+    const fac = await T.ev("window.__hub.facilities.filter(f => !/^exit|^guild$|^hallExit$|^to[A-Z]/.test(f.id)).map(f => f.id)");
     for (const id of fac) {
       T.stage = "fac_" + id;
       await T.ev(`(() => { const h = window.__hub, f = h.facilities.find(q => q.id === "${id}"); h.player.x = f.x; h.panelOpen = f.open(); })()`);
@@ -78,6 +87,10 @@ export async function runGame({ url = "http://localhost:5173/", port = 9333, sho
       await T.ev("window.__hub.panelOpen && window.__hub.panelOpen.close && window.__hub.panelOpen.close(), window.__hub.panelOpen = null");
       await T.sleep(400);
     }
+    }
+    await T.ev(`window.__hub.goFloor("ground")`);
+    await T.until(`window.__hub && window.__hub.hubFloor === "ground" && window.__hub.player && !window.__hub.leaving`, 30000);
+    await T.sleep(1500);
     // ── 탐험 ──
     T.stage = "run_load";
     t0 = Date.now();

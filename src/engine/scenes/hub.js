@@ -104,7 +104,11 @@ export class HubScene extends Phaser.Scene {
   create(DATA) {
     var n;
     const HALL = !!DATA?.hall; this.sys.settings.data = {};
-    hubWidth = HALL ? FG.HALL_W : FG.HUB_W;
+    // 세 층 (2026-12-11): DATA.floor로 오거나, 탐험에서 돌아온 방향(위 = 하늘 정원 · 아래 = 지하 공방)으로 정한다
+    const ARR = HALL || DATA?.floor || DATA?.from ? null : FG.hubArrival();
+    const FLOOR = HALL ? null : DATA?.floor ?? ARR?.[0] ?? "ground";
+    this.hubFloor = FLOOR;
+    hubWidth = HALL ? FG.HALL_W : FG.hubFloorW(FLOOR);
     ((this.leaving = !1),
       (this.panelOpen = null),
       (this.bg = []),
@@ -113,10 +117,10 @@ export class HubScene extends Phaser.Scene {
       (this.pad = new InputPad(this)),
       (this.mouseT = mouseTracker(this)));
     // 새 거점: 불씨 마을
-    const H2 = HALL ? FG.buildHall(this, HUB_FLOOR_Y) : FG.buildHub(this, HUB_FLOOR_Y);
+    const H2 = HALL ? FG.buildHall(this, HUB_FLOOR_Y) : FG.buildHub(this, HUB_FLOOR_Y, FLOOR);
     ((this.h2 = H2), (this.fx = new Fx(this)), (this.projectiles = new Projectiles(this)));
     const dz = H2.facilities.find((f) => f.dummyX);
-    this.dummy = new TrainingDummy(this, dz ? dz.dummyX : HALL ? -400 : 760);
+    this.dummy = new TrainingDummy(this, dz ? dz.dummyX : -400);
     const P = () => FG.panels(),
       cl = () => this.onPanelClose(),
       OPEN = {
@@ -151,6 +155,10 @@ export class HubScene extends Phaser.Scene {
         guildYard: () => FG.openGuildYard(this, cl),
         guildPlates: () => FG.openGuildPlates(this, cl),
         exit: () => (this.startRun(), null),
+        // 층 사이 (승강기 · 계단): 짧게 어두워졌다가 그 층의 돌아오는 문 앞으로
+        toSky: () => (this.goFloor("sky"), null),
+        toUnder: () => (this.goFloor("under"), null),
+        toGround: () => (this.goFloor("ground"), null),
         // 갈림길 요새: 네 갈래 출구 (그 방향 이웃 구역에서 탐험 시작)
         exitL: () => (FG.setHubDest("L"), this.startRun(), null),
         exitR: () => (FG.setHubDest("R"), this.startRun(), null),
@@ -166,7 +174,7 @@ export class HubScene extends Phaser.Scene {
     K.onPress(this, "bag", () => FG.tabHub(this));
     const t = (i, e, r) => null;
     const a = FG.hubStats(this);
-    ((this.player = new Player(this, a, HALL ? (DATA.at ? FG.hallAt(DATA.at) : FG.hallAt("door") + 40) : DATA?.from === "G" ? FG.guildDoorX : FG.hubArrivalX(1500), HUB_FLOOR_Y)),
+    ((this.player = new Player(this, a, HALL ? (DATA.at ? FG.hallAt(DATA.at) : FG.hallAt("door") + 40) : DATA?.from === "G" ? FG.guildDoorX : DATA?.floor ? this.floorDoorX(H2, DATA.back) : ARR ? ARR[1] : 1150, HUB_FLOOR_Y)),
       (this.player.facing = HALL ? 1 : -1),
       // 왼쪽 위 돈·기록 라벨은 쓰지 않는다 (2026-11-28 · 돈은 가방[Tab]에서)
       mkPanel(this, 4, 4, 150, 34, "ui_hud_gold").setScrollFactor(0).setDepth(100).setVisible(!1),
@@ -301,6 +309,18 @@ export class HubScene extends Phaser.Scene {
       sound.play("thud", 0.5),
       this.cameras.main.fadeOut(260, 0, 0, 0),
       this.time.delayedCall(280, () => this.scene.restart(d)));
+  }
+  // 층 옮기기: 가는 층에서 내가 온 층으로 돌아가는 문 앞에 선다
+  goFloor(to) {
+    this.leaving ||
+      ((this.leaving = !0),
+      sound.play(to === "sky" ? "dash" : "thud", 0.5),
+      this.cameras.main.fadeOut(260, 0, 0, 0),
+      this.time.delayedCall(280, () => this.scene.restart({ floor: to, back: this.hubFloor })));
+  }
+  floorDoorX(H2, back) {
+    const want = this.hubFloor === "ground" ? (back === "sky" ? "toSky" : "toUnder") : "toGround", d = H2.facilities.find((f) => f.id === want);
+    return d ? d.x + (d.x > hubWidth / 2 ? -46 : 46) : hubWidth / 2;
   }
   startRun() {
     this.leaving ||

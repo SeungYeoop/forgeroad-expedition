@@ -7,6 +7,7 @@ import * as QA from "./questart.js";
 import { preloadRegion, ensure } from "./foes/core.js";
 import * as KEYS from "./keys.js";
 import * as GO from "./goals.js";
+import { facPath } from "./hub4.js";
 
 const PX = 7, PY = 5;
 const KCOL = { hunt: 0xd04a2c, deliver: 0xd8a83a, retrieve: 0x9ad0a0, survey: 0x8ab8f0, bounty: 0xe04a3a, outlaw: 0xb04a6a, urgent: 0xff7a30 };
@@ -131,7 +132,7 @@ export function trackRun(sc, list, goal) {
 }
 // 거점 · 홀 목표
 export function trackHub(sc, list, goal) {
-  const F = (id) => sc.facilities?.find((f) => f.id === id), p = sc.player, mk = (f, row, label) => f && { x: f.x, y: null, d: Math.abs(f.x - p.x), row, label };
+  const F = (id) => (sc.hubFloor ? facPath(sc.facilities, sc.hubFloor, id) : sc.facilities?.find((f) => f.id === id)), p = sc.player, mk = (f, row, label) => f && { x: f.x, y: null, d: Math.abs(f.x - p.x), row, label };
   if (!list.length) {
     if (!goal?.at) return null;
     if (GO.HUB_SPOT[goal.at]) return F("hallExit") ? mk(F("hallExit"), GOAL_ROW, "거점") : mk(F(goal.at), GOAL_ROW, GO.HUB_SPOT[goal.at]);

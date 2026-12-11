@@ -23,7 +23,7 @@ import { closeDestiny } from "./destiny.js";
 // ── 모험가 길드 (2026-11-30) ──
 export const HALL_W = GH.HALL_W;
 
-export const guildDoorX = 1826;
+export const guildDoorX = 870; // hub4 GUILD_X (마을 광장 층)
 
 export const buildHall = (sc, gy) => {
   // 게시판 · 맡은 의뢰의 몬스터 그림을 미리 (게시판을 열 때 비어 보이지 않게)

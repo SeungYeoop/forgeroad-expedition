@@ -9,9 +9,9 @@ import * as ALB from "../albkit.js";
 import * as LT from "../loot.js";
 import * as GU from "../guild.js";
 import { R, elColor, sd } from "./base.js";
-import { albIcon, isStone, itemIcon, rarityColor, rarityDeco, stackIn, stackable } from "./icons.js";
+import { albIcon, isStone, itemIcon, rarityColor, rarityDeco, sameStack, stackIn, stackable } from "./icons.js";
 import { applyLoadout } from "./runstate.js";
-import { albChestWin, pullWaiting, rarCss, stoneCount } from "./loot.js";
+import { albChestWin, dropItem, pullWaiting, rarCss, stoneCount } from "./loot.js";
 import { goldHave } from "./recall.js";
 import { SLOT_KEYS, SLOT_KO } from "./bag.js";
 import { backToBag, bagGold, bagGoldNow, bagReplace, bagSlots, closeBag, entItem, forgeResult, held, hubSync, sameEnt } from "./guild.js";
@@ -24,11 +24,20 @@ import { progOf } from "./combat.js";
 import { zoneNameOf } from "./destiny.js";
 
 // ── 끌어다 놓기 ──
-function dragStart(h, ent, p) {
+// split: 우클릭 끌기 = 쌓인 것의 절반만 집는다 (마인크래프트식). 끌지 않고 놓으면 우클릭 바로 하기
+function dragStart(h, ent, p, split = 0) {
   const B = h.frBag;
   const it = ent.where === "forge" ? entItem(B.sc.fr, B.forge[ent.key]) : entItem(B.sc.fr, ent);
   if (!it) return;
-  B.drag = { ent, it, x0: p.x, y0: p.y, ghost: null };
+  B.drag = { ent, it, x0: p.x, y0: p.y, ghost: null, split };
+}
+// 나누기 · 버리기를 할 수 있는 칸 (가방 · 창고에 든 쌓이는 물건)
+const canSplit = (e, it) => (e.where === "bag" || e.where === "stash") && stackable(it) && (it.count ?? 1) > 1;
+// 바닥에 버릴 수 있나: 탐험 중 · 가방 창만 열려 있을 때 · 가방 창 밖
+function groundOk(B, p) {
+  const sc = B.sc, o = B.opts, w = B.albWin;
+  if (o.hub || o.stash || o.sell || o.fuse || o.enh || o.chest || o.appraise || !sc.player || sc.player.dead || !sc.fr?.pickups || !w) return !1;
+  return p.x < w.WX - 2 || p.x > w.WX + w.WW + 2 || p.y < w.WY - 2 || p.y > w.WY + w.WH + 2;
 }
 
 export function dragMove(h, p) {
@@ -41,11 +50,17 @@ export function dragMove(h, p) {
     B.hover = null;
     hideTip(h);
     D.ghost = h.add.image(p.x, p.y, (B.alb ? albIcon(B.sc, D.it) : itemIcon(B.sc, D.it))).setDepth(99).setScale(B.alb ? 1 : 1.6).setAlpha(0.9);
+    // 집은 개수 (나누기면 절반)
+    const n = D.split || (stackable(D.it) ? D.it.count ?? 1 : 0);
+    n > 1 && (D.gtxt = R.mkText(h, p.x + 12, p.y + 6, `${n}`, "tiny", "#f4ecd8", { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(1, 0).setDepth(99.5));
     R.sound.play("click");
     renderBag(h);
   }
   if (D.ghost) {
     D.ghost.setPosition(p.x, p.y);
+    D.gtxt?.setPosition(p.x + 12, p.y + 6);
+    // 창 밖(버리기 자리)이면 흐리게
+    D.ghost.setAlpha(groundOk(B, p) ? 0.55 : 0.9);
     const t = hitAt(B, p.x, p.y);
     const k = t ? `${t.type}:${t.key}` : "";
     if (k !== B.hl) {
@@ -74,14 +89,64 @@ export function dragEnd(h, p) {
   B.hlImg?.setVisible(!1);
   B.hlBox?.setVisible(!1);
   if (!D.ghost) {
+    if (D.split) return void quickAction(h, D.ent, !1); // 우클릭만 (끌지 않음)
     B.pin = D.ent.where === "forge" ? B.forge[D.ent.key] : D.ent;
     R.sound.play("click");
     return void renderBag(h);
   }
   D.ghost.destroy();
+  D.gtxt?.destroy();
   B.hover = null;
-  dropOn(h, D.ent, hitAt(B, p.x, p.y));
+  const tgt = hitAt(B, p.x, p.y);
+  if (!tgt && groundOk(B, p)) dropGround(h, D.ent, D.split);
+  else if (D.split) splitOn(h, D.ent, tgt, D.split);
+  else dropOn(h, D.ent, tgt);
   h.frBag && renderBag(h);
+}
+
+// 바닥에 버리기: 주인공 앞으로 던진다 (n = 나눈 개수, 0이면 통째로). 다시 F로 주울 수 있다
+function dropGround(h, src, n = 0) {
+  const B = h.frBag, sc = B.sc, fr = sc.fr, p = sc.player;
+  if (src.where !== "bag" && src.where !== "eq") return;
+  const it = entItem(fr, src);
+  if (!it) return;
+  let out = it;
+  if (n && n < (it.count ?? 1)) (it.count -= n), (out = { ...it, count: n, uid: it.uid ? `${it.uid}_s${Date.now() % 1e6}` : void 0 });
+  else takeOut(fr, src);
+  const f = p.facing || 1;
+  dropItem(sc, p.cx + f * 6, p.cy - 8, out);
+  const k = fr.pickups[fr.pickups.length - 1];
+  k && k.item === out && ((k.vx = f * (70 + Math.random() * 40)), (k.vy = -150 - Math.random() * 40), (k.t = -0.6)); // 바로 다시 줍지 않게
+  B.pin = null;
+  B.msg = `버림: ${out.name ?? ""}${(out.count ?? 1) > 1 ? ` ×${out.count}` : ""}`;
+  src.where === "eq" && applyLoadout(sc);
+  R.sound.play("land", 0.4);
+}
+
+// 나눈 묶음 놓기: 빈 가방 칸 = 새 묶음 · 같은 물건 = 합침 · 창고 칸 = 창고로
+function splitOn(h, src, tgt, n) {
+  const B = h.frBag, fr = B.sc.fr, it = entItem(fr, src);
+  const fail = (m) => ((B.msg = m), R.sound.play("error"));
+  if (!it || !tgt || n < 1 || n >= (it.count ?? 1)) return;
+  const part = () => ((it.count -= n), { ...it, count: n, uid: it.uid ? `${it.uid}_s${Date.now() % 1e6}` : void 0 });
+  if (tgt.type === "bag") {
+    const P = bagSlots(fr), there = P[tgt.key];
+    if (there === it) return;
+    if (there) {
+      if (!sameStack(there, it)) return fail("다른 물건 위에는 나눌 수 없습니다");
+      return void ((it.count -= n), (there.count = (there.count ?? 1) + n), R.sound.play("click"));
+    }
+    if (fr.bag.length >= fr.bagMax) return fail("가방이 가득 찼습니다");
+    const q = part();
+    fr.bag.push(q), (P[tgt.key] = q);
+    return void R.sound.play("click");
+  }
+  if (tgt.type === "stash" && fr.stash && src.where === "bag") {
+    const q = part(), sst = stackIn(fr.stash, q);
+    sst ? (sst.count += n) : fr.stash.push(q);
+    return void ((B.msg = `창고에 넣음: ${it.name} ×${n}`), R.sound.play("click"));
+  }
+  fail("거기에는 나눌 수 없습니다");
 }
 
 function dropOn(h, src, tgt) {
@@ -227,6 +292,16 @@ function dropOn(h, src, tgt) {
     const there = P[i] ?? null;
     if (src.where === "bag") {
       if (src.key === i) return;
+      // 같은 물건끼리는 합친다 (한 묶음 한도 안에서)
+      if (there && there !== it && sameStack(there, it)) {
+        const cap = isStone(it) ? 1e9 : LT.STACK_MAX, mv = Math.min(it.count ?? 1, cap - (there.count ?? 1));
+        if (mv > 0) {
+          there.count = (there.count ?? 1) + mv;
+          it.count = (it.count ?? 1) - mv;
+          it.count <= 0 && takeOut(fr, src);
+          return void R.sound.play("click");
+        }
+      }
       ((P[src.key] = there), (P[i] = it));
       return changed();
     }
@@ -333,6 +408,8 @@ function quickAction(h, e, toForge) {
     } else dropOn(h, e, { type: "stash", key: 0 });
     return void renderBag(h);
   }
+  // 전리품 · 재료는 장착할 곳이 없다 (우클릭해도 아무 일 없음)
+  if (e.where === "bag" && (LT.isLoot(it) || isStone(it))) return;
   if (e.where === "eq") {
     const i = bagSlots(fr).indexOf(null);
     if (i < 0) return void ((B.msg = "가방이 가득 찼습니다"), R.sound.play("error"), renderBag(h));
@@ -411,7 +488,7 @@ export function renderBag(h) {
     B.hits.push({ x: x - sw / 2, y: y - shh / 2, w: sw, h: shh, ...tgt });
     bg.on("pointerdown", (p) => {
       if (!it) return;
-      if (p.rightButtonDown()) return void quickAction(h, e, !1);
+      if (p.rightButtonDown()) return void (canSplit(e, it) ? dragStart(h, e, p, Math.ceil((it.count ?? 1) / 2)) : quickAction(h, e, !1));
       if (p.event?.shiftKey) return void quickAction(h, e, !0);
       dragStart(h, e, p);
     });

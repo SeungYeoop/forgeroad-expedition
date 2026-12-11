@@ -80,9 +80,10 @@ export class Enemy {
       (this.hp = Math.max(1, Math.round(this.maxHp * (h.hpRatio ?? 1)))),
       (this.atk = fb.atk * (this.isElite ? 1.35 : 1) * Math.pow(sz, IV.atk) * dg("atk")),
       (this.baseDef = fb.def + (this.traits.includes("armored") ? 30 : 0)),
-      (this.speed = m.speed * t.speedMult * (this.traits.includes("frenzy") ? 1.4 : 1) * Math.pow(sz, IV.speed)),
-      (this.windup = m.windup * t.windupMult * (this.traits.includes("frenzy") ? 0.85 : 1)),
-      (this.cooldown = m.cooldown * (this.traits.includes("frenzy") ? 0.7 : 1)),
+      // 템포 (balance.js FOE_TEMPO): 이동 빠르게 · 옛 틀 몬스터의 예고 · 대기도 짧게
+      (this.speed = m.speed * t.speedMult * (this.traits.includes("frenzy") ? 1.4 : 1) * Math.pow(sz, IV.speed) * FG.BAL.FOE_TEMPO.move),
+      (this.windup = (m.windup * t.windupMult * (this.traits.includes("frenzy") ? 0.85 : 1)) / FG.BAL.FOE_TEMPO.act),
+      (this.cooldown = (m.cooldown * (this.traits.includes("frenzy") ? 0.7 : 1)) * FG.BAL.FOE_TEMPO.cd),
       (this.heavy = this.traits.includes("armored") ? 1 : (m.heavy ?? 0)));
     // 정예는 늘 최대 크기 (balance.js ELITE_LOOK) — 능력치 · 보상은 크기 1로 셈
     const v = (this.isElite ? FG.BAL.ELITE_LOOK.scale : sz) * (m.frScale ?? 1);

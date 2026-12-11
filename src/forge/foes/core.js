@@ -10,6 +10,7 @@ export const bindFoes = (r) => (R = r);
 export const SPECS = {};
 import { foesOf } from "../bestiary.js";
 import * as SND from "../sndgame.js";
+import { FOE_TEMPO } from "../balance.js";
 export const register = (id, spec) => (SPECS[id] = spec);
 // 그림·행동이 다 갖춰진 몬스터인가
 export const hasSpec = (id) => !!(SPECS[id]?.px || SPECS[id]?.model);
@@ -525,7 +526,7 @@ export function think(e, dt) {
   e._flinchT > 0 && (e._flinchT -= dt);
   e._brk && e.stunT <= 0 && (e._brk = null);
   // 군기 근처: 행동이 30% 빨라진다
-  const ts = e._rallyT > 0 ? 1.3 : 1;
+  const ts = (e._rallyT > 0 ? 1.3 : 1) * FOE_TEMPO.act; // 템포 (balance.js FOE_TEMPO)
   e._rallyT > 0 && (e._rallyT -= dt);
   fz.anim.t += dt * ts;
   fz.teleT > 0 && (fz.teleT -= dt);

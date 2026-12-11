@@ -89,6 +89,8 @@ export function rollTint() {
 //   0.5에서 배율이 거의 1이라 구역 전체 평균 난이도는 그대로
 export const DEPTH_GRAD = { hp: [0.6, 1.4], atk: [0.72, 1.28], size: [-0.18, 0.18], eliteFrom: 0.4 };
 export const depthMul = (k, f) => { const [a, b] = DEPTH_GRAD[k]; return a + (b - a) * Math.max(0, Math.min(1, f)); };
+// 몬스터 템포 (12/11): act = 생각 · 예고 · 빈틈 · 동작 그림 빠르기 배율 · cd = 기술 재사용 대기 배율 · move = 이동 속도 배율 (보스 포함 모든 몬스터)
+export const FOE_TEMPO = { act: 1.25, cd: 0.75, move: 1.12 };
 // 몬스터 투사체 (12/11, foeproj.js): 맞는 판정 반지름 배율 (그림이 커진 만큼)
 export const FOE_PROJ = { radius: 1.3 };
 // 정예 모습 (12/11): 몸은 늘 개체값 최대 크기(SIZE_IV.hi) · 능력치와 보상은 정예 배율만(크기 1로 셈) · 색은 색상 돌리기(도) + 채도 올림

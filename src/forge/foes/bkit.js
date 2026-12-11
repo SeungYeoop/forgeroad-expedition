@@ -1,5 +1,6 @@
 // 새 지역 몬스터 행동 도구 — 생성기(brain)가 조합해서 쓴다. 공격은 늘 예고(wind) → 타격(atk) → 여운(rec)
 //   e: 엔진 적 · A: core.js 행동 도구 (walk·stop·flyTo·play·once·tele·melee·shoot·zone·fxSlash·fxHeavy·burst·shake·sound·afflict)
+import { FOE_TEMPO } from "../balance.js";
 export const DT = 1 / 60;
 export const now = (e) => e.life;
 export const POIS = (p = 0.15, d = 3) => ({ type: "poison", chance: 1, dur: d, power: p });
@@ -11,7 +12,7 @@ export const hop = (e, dir, vx, vy) => ((e.body.vy = -vy), (e.body.vx = dir * vx
 export const dirTo = (A) => Math.sign(A.dx) || 1;
 // 쿨다운 (M[k]가 지났는가 / 다시 걸기)
 export const ready = (e, k) => now(e) >= (e.fz.mem[k] ?? 0);
-export const cool = (e, k, a, b = a) => (e.fz.mem[k] = now(e) + a + Math.random() * (b - a));
+export const cool = (e, k, a, b = a) => (e.fz.mem[k] = now(e) + (a + Math.random() * (b - a)) * FOE_TEMPO.cd); // 템포: 재사용 대기 줄임
 // 착지까지 기다리기
 export function* land(e, A, maxT = 2) {
   yield 0.06;

@@ -92,7 +92,7 @@ export function bind(refs) {
   SHADOWS.bindShadows(R);
   SND.bind(R.sound);
   DEV.bindDevices(R);
-  BR.bindBossRoom(R, { bal: () => BAL.BOSS_FLOW, spec: (e) => FOES.SPECS[e.def.id], onKill: (sc, e) => (onBossKilled(sc, e), sc.fr && (sc.fr.restPending = 0)), preload: (sc, id) => FOES.preloadRegion(sc, -1, [id]), ensure: (sc, id) => FOES.ensure(sc, id), stats: (sc, e, zid, D) => bossStats(e, zid, D) });
+  BR.bindBossRoom(R, { bal: () => BAL.BOSS_FLOW, spec: (e) => FOES.SPECS[e.def.id], onKill: (sc, e) => (onBossKilled(sc, e), sc.fr && (sc.fr.restPending = 0)), preload: (sc, id) => FOES.preloadRegion(sc, -1, Object.keys(FOES.SPECS).filter((k) => k === id || k.startsWith(id))), pending: (id) => FOES.isPending(id), ensure: (sc, id) => FOES.ensure(sc, id), stats: (sc, e, zid, D) => bossStats(e, zid, D) });
   DEPTH.bindDepth(R);
   FOES.bindFoes(R);
   PK.bindPassives(R, sd), HM.bindHumans(R.PixelCanvas);

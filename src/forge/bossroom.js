@@ -4,7 +4,7 @@
 //   - 잠금: 보스가 살아 있는 구역에서 방 안으로 들어서면 두 문이 떨어져 닫힌다 → 보스가 쓰러지면 올라간다
 //   - 잠긴 동안: 문은 움직이는 장치 충돌 사각형(world.dyn)으로 막고, 귀환은 안 된다 (glue recall이 sc.bossLock을 본다)
 //   보스 정의(BOSS_OF)는 4-3부터 구역마다 채운다. 정의가 없는 방은 잠기지 않는다 (개발: window.__bossLock = 1 이면 잠금만 시험)
-// ④ 4-2 흐름: 들어감(처음 2.2초 · 다음 0.6초, 카메라가 보스로, 이름 한 줄) → 싸움(아래 가운데 체력바 · 단계 눈금 · 늦게 따라오는 잃은 몫)
+// ④ 4-2 흐름: 들어감(처음 2.2초 · 다음 0.6초, 카메라가 보스로, 이름 한 줄) → 싸움(위 가운데 체력바 · 단계 눈금 · 늦게 따라오는 잃은 몫)
 //   → 단계 전환 1.2초(보스·주인공 무적, 방이 바뀜) → 마지막 타 0.5초 느려짐 · 음악 끊김 → 고유 죽음 → 죽은 자리에 보스 상자(글 없음)
 //   버팀: 막대는 안 보이고, 일정 피해마다 무릎 꿇고 2.5초 빈틈. 숫자는 balance.js BOSS_FLOW
 //   저장: 탐험 기록 run.bossIds → 탐험이 끝날 때 보스별 처치 수(bossKills)에만 더한다. 한 탐험에 한 번(fr.bossDone)
@@ -126,7 +126,8 @@ export function lock(sc) {
   for (const d of S.doors) sc.tweens.add({ targets: d, open: 0, duration: 320, ease: "Quad.easeIn", onComplete: () => (sc.cameras.main.shake(140, 0.004), R?.sound.play("thud")) });
   R?.sound.play("block");
   const D = defOf(S.zid);
-  D && start(sc, S, D);
+  // 그림을 아직 뒤에서 굽는 중이면 문만 닫고 기다린다 (다 구워지면 update가 start)
+  D && (K.pending?.(D.id) ? ((S.mode = "load"), (S.loadD = D)) : start(sc, S, D));
 }
 export function unlock(sc) {
   const S = sc._br;
@@ -154,11 +155,12 @@ export function update(sc, dt, s) {
     d.spr.setPosition(Math.round(s.ox + d.x), Math.round(yC + (yO - yC) * d.open));
     if (d.open < 0.6 && W) (W.dyn ??= []).push({ on: 1, x0: s.gx0 + d.x - DOOR_W / 2, x1: s.gx0 + d.x + DOOR_W / 2, y0: b.y - S.rm.dh, y1: b.y });
   }
-  // 보스마다 방 손잡이 (돌담 등) · 방에 가까워지면 그림을 뒤에서 미리 굽는다
+  // 보스마다 방 손잡이 (돌담 등) · 구역에 들어오자마자 보스와 딸린 것(gb_maw → gb_mawbrazier …) 그림을 뒤에서 미리 굽는다
   const D = S.def ?? defOf(S.zid);
   D?.tick?.(sc, S, dt);
-  D && !S.pre && Math.abs(px - b.x0) < 1600 && ((S.pre = 1), K.preload?.(sc, D.id));
-  S.mode !== "wait" && S.mode !== "done" && flow(sc, S, dt);
+  D && !S.pre && ((S.pre = 1), K.preload?.(sc, D.id));
+  S.mode === "load" && !K.pending?.(S.loadD.id) && start(sc, S, S.loadD);
+  S.mode !== "wait" && S.mode !== "done" && S.mode !== "load" && flow(sc, S, dt);
 }
 
 // ── 흐름 ──────────────────────────────────────────────
@@ -169,11 +171,12 @@ const killedBefore = (id) => (R?.save?.data?.bossKills?.[id] ?? 0) > 0;
 function start(sc, S, D) {
   const b = S.rm.b, ox = S.ox ?? 0, F = BF();
   K.ensure?.(sc, D.id); // 그림이 아직 없으면 지금 굽는다 (없으면 엔진이 다른 몬스터로 바꿔 부른다)
-  const e = sc.spawnEnemy(D.id, Math.round(ox + b.x1 - (D.spawnIn ?? 200)), b.y - 2, { boss: S.zid, noGold: !0 });
+  // 보스는 입구 반대쪽 끝에 (방이 왼쪽 끝이면 b.dir < 0: 입구가 오른쪽)
+  const fl = (b.dir ?? 1) < 0, e = sc.spawnEnemy(D.id, Math.round(fl ? ox + b.x0 + (D.spawnIn ?? 200) : ox + b.x1 - (D.spawnIn ?? 200)), b.y - 2, { boss: S.zid, noGold: !0 });
   // 못 불렀으면 문을 다시 연다 (갇히지 않게)
   if (!e || e.def.id !== D.id) return void (e && e.remove(), unlock(sc));
   e.isBoss = !0;
-  e.facing = -1;
+  e.facing = fl ? 1 : -1;
   e.heavy = 1; // 밀리지 않는다
   K.stats?.(sc, e, S.zid, D);
   S.boss = e;
@@ -253,8 +256,38 @@ function flow(sc, S, dt) {
   } else if (S.mode === "dying") {
     S.t <= 0 && reward(sc, S);
   }
+  S.mode === "fight" && perch(sc, S, dt);
   S.hp0 = e.hp;
   hudDraw(sc, S, dt);
+}
+// 날먹 막기 (2026-12-11): 높은 자리(발판·담·기둥 위)에 서서 보스에게 안 맞고 오래 버티면 그 자리로 천장 돌이 떨어진다
+//   예고(먼지가 떨어짐) 뒤 떨어지므로 비키면 안 맞는다. 맞거나 바닥으로 내려오면 시계가 줄어든다. 숫자는 BOSS_FLOW perch*
+function perch(sc, S, dt) {
+  const p = sc.player, b = S.rm.b, F = BF(), ox = S.ox ?? 0, e = S.boss;
+  if (!p || p.dead || !e) return;
+  // 높음 = 보스 발보다 높이 섰을 때 (다리 위에서 싸우는 오른 · 나는 보스는 걸리지 않는다). 물이 찬 동안(늪할멈 · 노크)은 올라가는 게 정답이라 뺀다
+  const wet = (S.bog?.wl ?? 0) > 0.3 || S.nok?.tide === "high";
+  const high = !wet && p.body.onGround && Math.min(b.y, e.body.y) - p.body.y > (F.perchH ?? 40) && p.x > ox + b.x0 && p.x < ox + b.x1;
+  p.hp < (S.php ?? p.hp) && (S.perchT = 0);
+  S.php = p.hp;
+  S.perchT = high ? (S.perchT ?? 0) + dt : Math.max(0, (S.perchT ?? 0) - dt * 2);
+  if (!S.rock && S.perchT > (F.perchT ?? 4)) {
+    S.perchT = 0;
+    S.rock = { x: p.x, y: p.body.y, t: F.perchWarn ?? 0.9, k: 0 };
+    R?.sound.play("thud", 0.6);
+  }
+  const r = S.rock;
+  if (!r) return;
+  r.t -= dt;
+  // 예고: 그 자리 위에서 흙먼지 · 잔돌이 떨어진다
+  (r.k -= dt) <= 0 && ((r.k = 0.08), sc.fx?.burst?.("dust", r.x + (Math.random() - 0.5) * 20, r.y - 150 - Math.random() * 40, 2, 0x968a7a));
+  if (r.t > 0) return;
+  S.rock = null;
+  sc.fx?.burst?.("chunk", r.x, r.y - 6, 10, 0x7a6f62);
+  sc.fx?.burst?.("dust", r.x, r.y - 4, 12, 0x968a7a);
+  sc.cameras.main.shake(160, 0.006);
+  R?.sound.play("thud");
+  Math.abs(p.x - r.x) < 22 && Math.abs(p.body.y - r.y) < 48 && p.hurt({ dmg: Math.max(4, Math.round(p.maxHp * (F.perchDmg ?? 0.2))), element: "phys", dir: p.x < r.x ? -1 : 1, knock: 1 });
 }
 function final(sc, S) {
   const e = S.boss, F = BF();
@@ -307,18 +340,18 @@ export function cam(sc) {
     const gap = ex - p.x, far = Math.abs(gap) > W - 140;
     x = far ? p.x + Math.sign(gap) * (W / 2 - 70) : p.x + gap * 0.5;
     y = p.body.y + (ey - p.body.y) * 0.25;
-    // 높이 뜬 보스(새 등): 머리가 화면 위 끝 30px 안에 들게 올리되, 주인공 발은 아래 끝 60px 안에 (체력바 위)
+    // 높이 뜬 보스(새 등): 머리가 화면 위 체력바 아래에 들게 올리되, 주인공 발은 아래 끝 44px 안에
     const H = R?.GAME_H ?? 360;
     const top = e.body.y - Math.max(e.body.h ?? 60, (e.sprite?.displayHeight ?? 0) * 0.8);
-    y = Math.max(p.body.y - H / 2 + 60, Math.min(y, top - 16 + H / 2));
+    y = Math.max(p.body.y - H / 2 + 44, Math.min(y, top - 44 + H / 2));
   }
   // 방 양 끝 밖이 덜 보이게
   x = Math.max(ox + b.x0 - 60 + W / 2, Math.min(ox + b.x1 + 60 - W / 2, x));
   return { x, y };
 }
 
-// ── 체력바: 아래 가운데 (왼쪽 HUD와 미니맵 사이). 이름 · 단계 눈금 · 늦게 따라오는 잃은 몫 ──
-const BAR = { cx: 374, y: 343, w: 284, h: 6 };
+// ── 체력바: 화면 위 가운데 (2026-12-11 아래에서 옮김). 이름 · 단계 눈금 · 늦게 따라오는 잃은 몫 ──
+const BAR = { cx: 320, y: 24, w: 300, h: 6 };
 function hudOn(sc, S) {
   const hud = sc.hud?.();
   if (!hud || S.hud) return;

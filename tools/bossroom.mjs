@@ -38,15 +38,22 @@ for (const id of ids) {
   const hmin = b.y - b.top;
   hmin < 300 && bad.push("천장 낮음 " + hmin);
   // 방에 장치·적 자리가 남았나
-  const inB = (x, y) => x > b.L && y > b.top - 40 && y < b.y + 40;
+  const BB = bossBox(P), inB = (x, y) => x > BB.x0 && x < BB.x1 && y > b.top - 40 && y < b.y + 40;
   const sp = (P.spots ?? []).filter((p) => inB(p.x, p.y)).length, sx = (P.spec ?? []).filter((r) => inB((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2)).length;
   sp && bad.push("적 자리 " + sp);
   sx && bad.push("장치 " + sx);
+  // 거점에서 먼 쪽인가 (동 = 오른쪽 · 서 = 왼쪽 · 위/아래 = 문이 방 끝 칸 안)
+  const zx = Math.sign(z.x), sy = Math.sign(z.y), mid = (b.x0 + b.x1) / 2;
+  zx > 0 && mid < P.WP * 0.75 && bad.push("동쪽인데 방이 오른쪽 끝 아님");
+  zx < 0 && mid > P.WP * 0.25 && bad.push("서쪽인데 방이 왼쪽 끝 아님");
+  const door = sy < 0 ? P.peak : sy > 0 ? P.deep : null;
+  sy && !(door && door.y === b.y && door.x > BB.x0 && door.x < BB.x1) && bad.push("문이 방 끝 칸에 없음 " + JSON.stringify(door));
+  sy && door && A && (() => { let ok = 0; for (let n = 0; n < A.NN; n++) if (A.reach[n] && Math.abs(A.nC[n] * 8 + 4 - door.x) < 24 && Math.abs(A.nY[n] - door.y) < 8) ok = 1; ok || bad.push("문에 못 닿음"); })();
   // 방을 넣기 전보다 닿는 자리가 줄었나 (방·껍질 둘레 밖에서)
   if (!process.env.FAST) {
     const o = { seed: Number(process.env.SEED ?? 1), Ft: 528, up: upChunk(z), down: downChunk(z), fe: 1, ze: 0 };
     const P0 = makePlan(z, { ...o, noBoss: 1 }, P.attempt), A0 = P0.A, bx = bossBox(P);
-    const out = (x, y) => !(x > bx.x0 - 40 && y > bx.y0 - 300 && y < bx.y1 + 40);
+    const out = (x, y) => !(x > bx.x0 - 40 && x < bx.x1 + 40 && y > bx.y0 - 300 && y < bx.y1 + 40);
     let r0 = 0, r1 = 0;
     for (let n = 0; n < A0.NN; n++) A0.reach[n] && out(A0.nC[n] * 8 + 4, A0.nY[n]) && r0++;
     for (let n = 0; n < A.NN; n++) A.reach[n] && out(A.nC[n] * 8 + 4, A.nY[n]) && r1++;
@@ -55,9 +62,9 @@ for (const id of ids) {
     b.lost = lost;
   }
   bad.length && fails++;
-  console.log(id.padEnd(7), z.name.padEnd(6), P.kind.padEnd(6), `${ms}ms`, `${b.roof} 높이 ${hmin} 턱 ${b.shelves.length} 복도 ${b.L}/${b.a}~ 단 ${b.steps.length}(${b.yA - b.y})${b.lost != null ? ' 잃음 ' + (b.lost * 100).toFixed(1) + '%' : ''}`, bad.length ? "✗ " + bad.join(" · ") : "✓");
+  console.log(id.padEnd(7), z.name.padEnd(6), P.kind.padEnd(6), `${ms}ms`, `방 ${b.x0}~${b.x1} 바닥 ${b.y}${b.door ? ' 문' + b.door : ''} ${b.roof} 높이 ${hmin} 턱 ${b.shelves.length} 복도 ${b.L}/${b.a}~ 단 ${b.steps.length}(${b.yA - b.y})${b.lost != null ? ' 잃음 ' + (b.lost * 100).toFixed(1) + '%' : ''}`, bad.length ? "✗ " + bad.join(" · ") : "✓");
   if (OUT) {
-    const ox = b.L - 200, oy = Math.min(b.top, b.yA - 140) - 300, cw = P.WP - ox, chh = Math.max(b.y, b.yA) + 200 - oy, D = 2;
+    const ox = Math.max(0, BB.x0 - 200), oy = Math.min(b.top, b.yA - 140) - 300, cw = Math.min(P.WP, BB.x1 + 200) - ox, chh = Math.max(b.y, b.yA) + 200 - oy, D = 2;
     const W = Math.ceil(cw / D), H = Math.ceil(chh / D), img = new Uint8Array(W * H * 4);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const k = (y * W + x) * 4, s = F.solid(ox + x * D + 1, oy + y * D + 1);

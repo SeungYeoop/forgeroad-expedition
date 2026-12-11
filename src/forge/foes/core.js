@@ -3,7 +3,7 @@
 // - 생성기(function*) 스크립트로 쓰는 AI: 생각 → 예고 → 공격 → 빈틈. 맞아서 경직되면 생각부터 다시
 // - 예고 연출(느낌표·붉은 번쩍임·바닥 경고·무기 빛), 적 쪽 위험 지대(불길 등)
 import { prims, ramp5 } from "../props3d.js";
-import { renderSheet } from "./sheet.js";
+import { renderSheet, sheetLayout, putFrame } from "./sheet.js";
 
 let R = null;
 export const bindFoes = (r) => (R = r);
@@ -196,23 +196,36 @@ function install(scene, key, spec, sh) {
 const BUILT = new Set(), PENDING = new Set();
 let WK = null;
 const keyOf = (id) => (SPECS[id]?.boss ? `b_${id}` : `e_${id}`);
+// 뒤 스레드 여러 개 (2026-12-11): 보스 그림 한 장이 한 스레드로 7~30초 걸려 방에 들어설 때 멈췄다 → 프레임을 나눠 굽는다
+//   JOB[id] = { L, buf, left, parts } — 조각이 다 오면 붙여서 텍스처로
+const JOB = new Map();
 function worker(scene) {
   if (WK !== null) return WK;
   try {
-    WK = new Worker(new URL("./foeworker.js", import.meta.url), { type: "module" });
-    WK.onmessage = (ev) => {
-      const d = ev.data;
-      PENDING.delete(d.id);
-      const spec = SPECS[d.id];
-      if (!spec || d.error || BUILT.has(d.id)) return;
-      spec._id = d.id;
-      const sc = WK._scene;
-      sc?.sys?.textures && install(sc, keyOf(d.id), spec, d);
-    };
+    const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency ?? 4) - 2));
+    WK = Array.from({ length: n }, () => {
+      const w = new Worker(new URL("./foeworker.js", import.meta.url), { type: "module" });
+      w.onmessage = (ev) => done(ev.data);
+      return w;
+    });
   } catch (e) {
     WK = !1;
   }
   return WK;
+}
+function done(d) {
+  const J = JOB.get(d.id), spec = SPECS[d.id];
+  if (!J) return;
+  if (d.error || !spec) return void (JOB.delete(d.id), PENDING.delete(d.id));
+  const n = J.L.fw * J.L.fh;
+  d.idx.forEach((f, i) => putFrame(J.L, J.buf, f, d.buf.subarray(i * n, i * n + n)));
+  if (--J.left > 0) return;
+  JOB.delete(d.id);
+  PENDING.delete(d.id);
+  if (BUILT.has(d.id)) return;
+  spec._id = d.id;
+  const sc = J.scene;
+  sc?.sys?.textures && install(sc, keyOf(d.id), spec, { ...J.L, buf: J.buf });
 }
 // 몬스터가 생기기 직전: 아직 없으면 지금 바로 만든다
 export function ensure(scene, id) {
@@ -235,11 +248,14 @@ export function preloadRegion(scene, ri, list = null) {
       ensure(scene, id);
       continue;
     }
-    w._scene = scene;
+    const L = sheetLayout(SPECS[id]), parts = Math.min(w.length, L.total);
+    JOB.set(id, { L, buf: new Uint32Array(L.W * L.H), left: parts, scene });
     PENDING.add(id);
-    w.postMessage({ id });
+    for (let p = 0; p < parts; p++) w[p].postMessage({ id, part: p, parts });
   }
 }
+// 뒤 스레드에서 굽는 중인지 (보스 방: 다 구워질 때까지 기다렸다가 나온다 — 그 자리에서 다시 구우면 몇 초씩 멈춤)
+export const isPending = (id) => PENDING.has(id);
 // 진짜 그림이 다 만들어졌는지 (임시 그림과 구별)
 export const isBuilt = (scene, id) => !(SPECS[id]?.model || SPECS[id]?.px) || (BUILT.has(id) && scene.textures.exists(keyOf(id)));
 export const frameOf = (id, name, k = 0) => {

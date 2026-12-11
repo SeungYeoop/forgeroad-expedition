@@ -87,7 +87,7 @@ export function rollTint() {
 }
 export const BOSS = { hp: 40, atk: 1.5, gold: 60 };
 // ④ 구역 보스 흐름 (bossroom.js): 들어감 초(처음/다음) · 단계 전환 · 마지막 타 느려짐(초·배속) · 죽음 뒤 상자까지 · 무릎(피해 몫마다 · 초) · 기본 체력(보통 몬스터의 몇 배) · 공격 · 상자 등급
-export const BOSS_FLOW = { introFirst: 2.2, intro: 0.6, trans: 1.2, slowT: 0.5, slow: 0.3, dieT: 3.2, kneelEvery: 0.12, kneelT: 2.5, hp: 14, atk: 2.6, chestTier: 2, magic: 0.35, stones: 1, legend: 0 }; // 보상: 철 상자 · 마법 35% · 융합석 1 · 전설 레시피 자리(0 = 아직 없음). 보스 재료는 11/25 재료 제거로 없음
+export const BOSS_FLOW = { introFirst: 2.2, intro: 0.6, trans: 1.2, slowT: 0.5, slow: 0.3, dieT: 3.2, kneelEvery: 0.12, kneelT: 2.5, hp: 14, atk: 2.6, chestTier: 2, magic: 0.35, stones: 1, legend: 0, perchH: 40, perchT: 4, perchWarn: 0.9, perchDmg: 0.2 }; // perch*: 높은 곳(바닥 위 perchH px)에서 맞지 않고 perchT초 버티면 천장 돌(예고 perchWarn초 · 최대 체력의 perchDmg) // 보상: 철 상자 · 마법 35% · 융합석 1 · 전설 레시피 자리(0 = 아직 없음). 보스 재료는 11/25 재료 제거로 없음
 export const LAIR = { hp: 17 }; // 던전 주인
 export const HUNTED = { hp: 12.5 }; // 현상수배
 export const defAdd = (s) => Math.round((s - 1) * 3);

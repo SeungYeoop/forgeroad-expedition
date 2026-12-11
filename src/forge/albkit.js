@@ -600,24 +600,146 @@ export function gaugeKey(scene, w, frac) {
   });
   return put(scene, k, c);
 }
-// 스크롤 홈 (높이 hh)
-export function railKey(scene, hh) {
-  const k = `alb_rail_${hh}`;
+// ── 목록 부품 (2026-12-11 고급판): 장부 줄 · 금박 선택 줄 · 가죽 열 머리 · 가죽 띠 머리 · 놋쇠 스크롤 ──
+// 목록 줄 (w×h): kind "a" = 맨 종이 + 잉크 줄 · "b" = 옅은 얼룩 씻김 + 잉크 줄 · "sel" = 금박 테 · 모서리 꺾쇠 · 왼쪽 책갈피 · 따뜻한 빛
+//   "da" / "db" / "dsel" = 어두운 창(설정)용: 얇은 쇠줄 · 금박 테
+export function rowKey(scene, w, h, kind = "a", seed = 1) {
+  const k = `alb_row_${w}x${h}_${kind}_${seed}`;
   if (scene.textures.exists(k)) return k;
-  return put(scene, k, cv(5, hh, (r) => {
-    r(0, 0, 5, hh, 0x0c0d12);
-    r(1, 0, 1, hh, 0x8a8e9a);
-    r(2, 0, 2, hh, 0x1a1c26);
-    r(3, 0, 1, hh, 0x3a3e4a);
+  const dark = kind[0] === "d", kd = dark ? kind.slice(1) : kind;
+  const c = cv(w, h, (r) => {
+    // 바닥 씻김 (b): 종이 결을 따라 얼룩진 옅은 갈색
+    if (kd === "b")
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+          const n = VN(x, y, 9, seed) * 0.6 + VN(x, y, 3, seed + 7) * 0.4;
+          dark ? r(x, y, 1, 1, 0xfff0d8, 0.025 + n * 0.03) : r(x, y, 1, 1, 0x7a5232, 0.045 + n * 0.05);
+        }
+    if (kd === "sel") {
+      // 안쪽: 위가 밝은 따뜻한 빛 (가장자리로 갈수록 진함)
+      for (let y = 2; y < h - 2; y++)
+        for (let x = 2; x < w - 2; x++) {
+          const e = Math.min(x - 2, y - 2, w - 3 - x, h - 3 - y), t = y / h;
+          const glow = Math.max(0, 1 - e / 6);
+          dark
+            ? r(x, y, 1, 1, mix(0x5a4420, 0x2a1e10, t), 0.55 + glow * 0.25)
+            : r(x, y, 1, 1, mix(0xfff4d4, 0xf0d49a, t), 0.5 + glow * 0.3 + VN(x, y, 7, seed) * 0.08);
+        }
+      // 금박 테: 바깥 어두운 1px · 금 1px(빛이 왼쪽 위에서) · 안쪽 그늘 1px
+      for (let x = 0; x < w; x++) (r(x, 0, 1, 1, 0x2a1a0a, 0.85), r(x, h - 1, 1, 1, 0x2a1a0a, 0.85));
+      for (let y = 0; y < h; y++) (r(0, y, 1, 1, 0x2a1a0a, 0.85), r(w - 1, y, 1, 1, 0x2a1a0a, 0.85));
+      const gold = (x, y) => mix(0xfff0a8, 0x8a5a18, (x / w) * 0.45 + (y / h) * 0.55 + (H(x, y, seed) - 0.5) * 0.18);
+      for (let x = 1; x < w - 1; x++) (r(x, 1, 1, 1, gold(x, 0)), r(x, h - 2, 1, 1, gold(x, h)));
+      for (let y = 1; y < h - 1; y++) (r(1, y, 1, 1, gold(0, y)), r(w - 2, y, 1, 1, gold(w, y)));
+      for (let x = 2; x < w - 2; x++) r(x, 2, 1, 1, 0x6a4410, 0.35);
+      // 모서리 꺾쇠 (금 3px L) + 리벳
+      for (const [cx, cy, dx, dy] of [[2, 2, 1, 1], [w - 3, 2, -1, 1], [2, h - 3, 1, -1], [w - 3, h - 3, -1, -1]]) {
+        for (let i = 0; i < 4; i++) (r(cx + dx * i, cy, 1, 1, 0xf8dc80), r(cx, cy + dy * i, 1, 1, 0xd8a840));
+        r(cx + dx, cy + dy, 1, 1, 0xfff6d0);
+      }
+      // 왼쪽 책갈피: 진홍 비단 띠 (끝이 제비꼬리)
+      const bx = 3;
+      for (let y = 3; y < h - 3; y++) for (let x = bx; x < bx + 3; x++) r(x, y, 1, 1, mix(0xd04050, 0x6a1220, (x - bx) / 3 + (y / h) * 0.3));
+      r(bx + 1, h - 4, 1, 1, 0x3a0810);
+    } else {
+      // 잉크 줄: 손으로 그은 듯 아주 약하게 흔들리는 아래 줄 + 그 아래 밝은 각인 1px
+      for (let x = 0; x < w; x++) {
+        const fade = Math.min(1, x / 10, (w - 1 - x) / 10), a = (0.28 + H(x, 3, seed) * 0.12) * fade;
+        dark ? (r(x, h - 2, 1, 1, 0x000000, 0.45 * fade), r(x, h - 1, 1, 1, 0x8a7a68, 0.22 * fade)) : (r(x, h - 2, 1, 1, 0x5a3a22, a), r(x, h - 1, 1, 1, 0xfff6e4, 0.4 * fade));
+      }
+      // 왼쪽 여백의 작은 잉크 점 (장부 표시)
+      dark || (r(1, Math.floor(h / 2) - 1, 1, 2, 0x7a5232, 0.25));
+    }
+  });
+  return put(scene, k, c);
+}
+// 열 머리: 무두질한 가죽 띠 (on = 밝은 황갈 가죽, 나머지 짙은 가죽) · 양 끝 바늘땀 · 위 빛 · 아래 그늘
+export function headKey(scene, w, hh, on = 0) {
+  const k = `alb_head_${w}x${hh}_${on ? 1 : 0}`;
+  if (scene.textures.exists(k)) return k;
+  const top = on ? 0xd8b078 : 0x6a4630, bot = on ? 0x9a6c3a : 0x3a2414;
+  const c = cv(w, hh, (r) => {
+    for (let y = 0; y < hh; y++)
+      for (let x = 0; x < w; x++) {
+        const e = edgeRR(x, y, w, hh, 2);
+        if (e < 0) continue;
+        if (e === 0) { r(x, y, 1, 1, on ? 0x3a2410 : 0x140a06); continue; }
+        let col = mix(top, bot, (y - 1) / (hh - 2));
+        const g = VN(x, y, 4, 11) * 0.7 + H(x, y, 5) * 0.3; // 가죽 결
+        col = sh(col, (g - 0.5) * 0.16);
+        e === 1 && y < hh / 2 && (col = sh(col, 0.22));
+        e === 1 && y >= hh - 2 && (col = sh(col, -0.3));
+        r(x, y, 1, 1, col);
+      }
+    // 양 끝 바늘땀 (세로 점선)
+    const st = on ? 0x5a3618 : 0xc8a070;
+    for (const sx of [3, w - 4]) for (let y = 2; y < hh - 2; y += 2) r(sx, y, 1, 1, st, 0.8);
+  });
+  return put(scene, k, c);
+}
+// 칸 머리 띠 (기록 게시판 secHead): 짙은 가죽 + 위아래 금줄 + 오른쪽 제비꼬리 + 왼쪽 금 마름모
+export function ribbonKey(scene, w, hh = 14) {
+  const k = `alb_ribbon_${w}x${hh}`;
+  if (scene.textures.exists(k)) return k;
+  const W = w + 7;
+  const c = cv(W, hh, (r) => {
+    const mid = (hh - 1) / 2;
+    for (let y = 0; y < hh; y++)
+      for (let x = 0; x < W; x++) {
+        const tail = x >= w ? Math.abs(y - mid) * 1.0 > mid - (x - w) * 1.0 ? 0 : 1 : 1; // 끝: 안으로 파인 제비꼬리 대신 화살촉
+        if (!tail) continue;
+        let col = mix(0x4a3022, 0x24160e, y / hh);
+        col = sh(col, (VN(x, y, 5, 3) - 0.5) * 0.14);
+        y === 0 || y === hh - 1 ? (col = 0x120a06) : y === 1 ? (col = mix(0xf0d080, 0x8a6020, x / W)) : y === hh - 2 && (col = mix(0xb88a3a, 0x5a3a14, x / W));
+        r(x, y, 1, 1, col);
+      }
+    // 왼쪽 금 마름모 장식
+    const cy = Math.round(mid);
+    for (let d = -2; d <= 2; d++) for (let e = -(2 - Math.abs(d)); e <= 2 - Math.abs(d); e++) r(4 + e, cy + d, 1, 1, Math.abs(d) + Math.abs(e) === 2 - 0 && d < 0 ? 0xfff0b0 : 0xd8a840);
+    r(4, cy, 1, 1, 0x6a4010);
+  });
+  return put(scene, k, c);
+}
+// 키 자판: 두드려 편 쇠판 — 위 빛 · 아래 두꺼운 그늘(눌리는 깊이) · 네 모서리 작은 못
+export function keycapKey(scene, w, hh) {
+  const k = `alb_keycap_${w}x${hh}`;
+  if (scene.textures.exists(k)) return k;
+  return put(scene, k, cv(w, hh, (r) => {
+    for (let y = 0; y < hh; y++)
+      for (let x = 0; x < w; x++) {
+        const e = edgeRR(x, y, w, hh, 2);
+        if (e < 0) continue;
+        if (e === 0) { r(x, y, 1, 1, 0x050506); continue; }
+        let col = y >= hh - 3 ? mix(0x24201c, 0x121010, (y - hh + 3) / 3) : mix(0x4a4440, 0x2a2622, y / (hh - 3));
+        col = sh(col, (VN(x, y, 3, 21) - 0.5) * 0.18);
+        e === 1 && y <= 1 && (col = 0x8a827a);
+        e === 1 && x <= 1 && y < hh - 3 && (col = sh(col, 0.25));
+        r(x, y, 1, 1, col);
+      }
+    for (const [x, y] of [[2, 2], [w - 3, 2]]) (r(x, y, 1, 1, 0xb8a888), r(x, y + 1, 1, 1, 0x1a1614));
   }));
 }
-export function thumbKey(scene, hh) {
-  const k = `alb_thumb_${hh}`;
+// 스크롤 홈 (높이 hh): 쇠 홈 안에 놋쇠 막대 + 위아래 둥근 마개
+export function railKey(scene, hh) {
+  const k = `alb_rail2_${hh}`;
   if (scene.textures.exists(k)) return k;
   return put(scene, k, cv(5, hh, (r) => {
-    r(0, 0, 5, hh, 0x0c0d12);
-    for (let y = 1; y < hh - 1; y++) r(1, y, 3, 1, mix(0xd0d4e0, 0x6a6e7c, y / hh));
-    r(1, Math.floor(hh / 2), 3, 1, 0x3a3e4a);
+    r(0, 0, 5, hh, 0x140c08);
+    r(1, 1, 3, hh - 2, 0x2a1c12);
+    for (let y = 3; y < hh - 3; y++) r(2, y, 1, 1, mix(0xb08a48, 0x6a4a20, (y % 9) / 9 * 0.4 + 0.3));
+    for (const y of [0, hh - 3]) (r(0, y, 5, 3, 0x3a2410), r(1, y + 1, 3, 1, 0xd8b060), r(2, y + 1, 1, 1, 0xfff0b8));
+  }));
+}
+// 스크롤 손잡이: 놋쇠 판 + 가운데 리벳 · 빛은 왼쪽 위에서
+export function thumbKey(scene, hh) {
+  const k = `alb_thumb2_${hh}`;
+  if (scene.textures.exists(k)) return k;
+  return put(scene, k, cv(5, hh, (r) => {
+    r(0, 0, 5, hh, 0x2a1808);
+    for (let y = 1; y < hh - 1; y++) for (let x = 1; x < 4; x++) r(x, y, 1, 1, mix(0xf8dc90, 0x8a5a1a, (x - 1) * 0.25 + (y / hh) * 0.6));
+    r(1, 1, 3, 1, 0xfff4c8);
+    const m = Math.floor(hh / 2);
+    (r(1, m - 1, 3, 3, 0x5a3a10), r(2, m, 1, 1, 0xfff0b8));
   }));
 }
 // 홈 구분선 (어두운 1px + 밝은 1px)

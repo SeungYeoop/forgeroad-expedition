@@ -78,7 +78,11 @@ export class Fx {
       }));
   }
   number(S, T, C, E = "#ffffff", R = !1) {
-    if (!save.data.settings.damageNumbers && E !== "#ffd84a" && E !== "#7be36a") return;
+    // 피해 숫자를 끄면 회복(초록)만 숫자로 · 치명타는 숫자 대신 금빛 별 효과
+    if (!save.data.settings.damageNumbers) {
+      if (R) return this.critMark(S, T);
+      if (E !== "#7be36a") return;
+    }
     let h = this.nums.find((m) => !m.active);
     (h || (h = this.nums.reduce((m, t) => (m.life < t.life ? m : t))),
       (h.active = !0),
@@ -94,6 +98,20 @@ export class Fx {
         .setFontFamily(R ? FONT_BODY : FONT_SMALL)
         .setFontSize(R ? 14 : 11)
         .setScale(R ? 1.3 : 1));
+  }
+  // 치명타 표시(숫자 끔일 때): 네 갈래 금빛 별이 번쩍 커지며 사라짐 + 작은 고리
+  critMark(x, y) {
+    const sc = this.scene, g = sc.add.graphics().setDepth(60).setPosition(x, y - 4).setBlendMode(Phaser.BlendModes.ADD);
+    const star = (r, w, c, a) => {
+      g.fillStyle(c, a);
+      g.fillTriangle(-w, 0, w, 0, 0, -r); g.fillTriangle(-w, 0, w, 0, 0, r);
+      g.fillTriangle(0, -w, 0, w, -r, 0); g.fillTriangle(0, -w, 0, w, r, 0);
+    };
+    star(16, 3, 0xffb030, 0.55); star(11, 2, 0xffe070, 0.9); star(6, 1.5, 0xffffff, 1);
+    g.lineStyle(1, 0xffd84a, 0.8).strokeCircle(0, 0, 7);
+    g.setScale(0.4).setRotation(Math.random() * 0.4 - 0.2);
+    sc.tweens.add({ targets: g, scale: 1.25, rotation: g.rotation + 0.5, duration: 140, ease: "Quad.easeOut" });
+    sc.tweens.add({ targets: g, alpha: 0, delay: 120, duration: 220, onComplete: () => g.destroy() });
   }
   text(S, T, C, E = "#ffffff") {
     let R = this.nums.find((h) => !h.active) ?? this.nums[0];

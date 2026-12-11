@@ -591,7 +591,8 @@ function darkRow(h, add, x, y, w, text, fn, d = 92) {
   const objs = [], add0 = add;
   add = (o) => (objs.push(o), (o._y0 = o.y), add0(o));
   const band = add(h.add.rectangle(x - 4, y - 2, w + 8, 16, 0xffffff, 0.001).setOrigin(0).setDepth(d - 0.2).setInteractive({ useHandCursor: !0 }));
-  const hl = add(h.add.rectangle(x - 4, y - 2, w + 8, 16, 0xf0c860, 0.08).setOrigin(0).setDepth(d - 0.1).setStrokeStyle(1, 0x8a7040, 0.6).setVisible(!1));
+  add(h.add.image(x - 8, y - 2, ALB.rowKey(h, w + 12, 17, "da", 1)).setOrigin(0).setDepth(d - 0.3));
+  const hl = add(h.add.image(x - 8, y - 2, ALB.rowKey(h, w + 12, 17, "dsel", 1)).setOrigin(0).setDepth(d - 0.1).setVisible(!1));
   const lt = add(R.mkText(h, x, y + 1, a, "tiny", APRI, ALB.darkStyle).setDepth(d + 0.5));
   const on = (v) => v === "켜짐" || /%$/.test(v) && v !== "0%";
   const pw = 52, px = x + w - pw;
@@ -732,10 +733,10 @@ export function settingsBuild(P) {
   const rx = px + 240, rw = PW - 240 - 16;
   keyRows().forEach(([a, b], k) => {
     const y = py + 40 + k * 16;
-    k % 2 || add(h.add.rectangle(rx - 2, y - 1, rw + 4, 15, 0xffffff, 0.035).setOrigin(0).setDepth(203));
+    add(h.add.image(rx - 2, y - 1, ALB.rowKey(h, rw + 4, 16, k % 2 ? "da" : "db", 1 + (k % 3))).setOrigin(0).setDepth(203));
     add(R.mkText(h, rx + 2, y + 2, a, "tiny", APRI, ALB.darkStyle).setDepth(205));
-    const kt = R.mkText(h, rx + rw - 6, y + 2, b, "tiny", "#f4e6d0", ALB.darkStyle).setOrigin(1, 0).setDepth(206);
-    add(h.add.rectangle(rx + rw - kt.width - 10, y, kt.width + 8, 12, 0x060607, 0.7).setOrigin(0).setDepth(205).setStrokeStyle(1, 0x5a5048));
+    const kt = R.mkText(h, rx + rw - 7, y + 1, b, "tiny", "#f4e6d0", ALB.darkStyle).setOrigin(1, 0).setDepth(206);
+    add(h.add.image(rx + rw - kt.width - 12, y - 1, ALB.keycapKey(h, Math.round(kt.width) + 10, 14)).setOrigin(0).setDepth(205));
     add(kt);
   });
 }

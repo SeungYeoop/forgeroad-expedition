@@ -1,17 +1,17 @@
 {
  "ok": true,
- "ms": 33366,
+ "ms": 37520,
  "sizes": {
   "audio.js": 79545,
   "bgworker.js": 72791,
   "foeworker.js": 966235,
   "lab.js": 5385,
-  "main.js": 5314158,
+  "main.js": 5313920,
   "natworker.js": 633887,
   "sound.js": 7887,
   "terrworker.js": 234382,
   "world.js": 159541,
   "worldmap_worker.js": 13043,
-  "zones.js": 911144
+  "zones.js": 914417
  }
 }

@@ -134,7 +134,7 @@ export function drawZoneCodex(P, K) {
   ];
   info.forEach(([a, b], k) => {
     const y = iy + k * 12;
-    k % 2 || rect(lx, y, LW, 12, 0x5a3a22, 0.07, 203.5);
+    H.rowBg(lx, y, LW, 12, k % 2 ? "a" : "b", k);
     H.at(lx + 4, y + 2, a, "tiny", ALB_LABEL);
     H.bold(lx + LW - 4, y + 2, b, "tiny").setOrigin(1, 0);
   });
@@ -207,7 +207,7 @@ export function drawZoneCodex(P, K) {
     : [["체력", n ? `${m.hp}` : "?"], ["무리", `${m.pack[0]}${m.pack[1] > m.pack[0] ? `~${m.pack[1]}` : ""}마리`], ["사는 곳", `${Z.name} · ${BAND_KO[m.band] ?? m.band}`], ["처치", n ? `${n}마리` : "아직"]];
   rows.forEach(([a, b], k) => {
     const yy = y + k * 12;
-    k % 2 || rect(rx, yy, RW, 12, 0x5a3a22, 0.07, 203.5);
+    H.rowBg(rx, yy, RW, 12, k % 2 ? "a" : "b", k);
     H.at(rx + 4, yy + 2, a, "tiny", ALB_LABEL);
     H.bold(rx + RW - 4, yy + 2, b, "tiny").setOrigin(1, 0);
   });

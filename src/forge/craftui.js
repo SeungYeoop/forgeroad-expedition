@@ -24,7 +24,7 @@ const WORK_SND = { smelt: "block", mason: "breakHit", lumber: "thud", tan: "spla
 export function makeCraftUI(R, D, K) {
   const { Panel, save: SAVE, sound, fmtNum } = R;
   const { IT, sd, STARTER, kindOf, BAG_MAX = 50 } = D;
-  const { A, win, aslot, abtn, colHead, vline, inset, grooveP, at, bold, shopTabs, swapPanel } = K;
+  const { A, win, aslot, abtn, colHead, vline, rowBg, inset, grooveP, at, bold, shopTabs, swapPanel } = K;
   const gkey = (id, g) => (g > 1 ? `${id}@${g}` : id);
 
   // 시설에서 만드는 것: { key, name(t), icon(t) 아이템, rec(t), have(t) }
@@ -57,10 +57,10 @@ export function makeCraftUI(R, D, K) {
     vline(P, lx + 147, ty, VR * RH), vline(P, lx + 187, ty, VR * RH);
     for (let k = 0; k < VR; k++) {
       const i = P.off + k, q = L[i], y0 = ty + k * RH;
-      k % 2 && A(P, sc.add.rectangle(lx, y0, 246, RH, 0x5a3a22, 0.05).setOrigin(0), 203.5);
+      rowBg(P, lx, y0, 246, RH, k % 2 ? "b" : "a", k);
       if (!q) continue;
       const on = i === P.sel, it = q.item(t), m = maxTimes(q.rec(t).need);
-      on && A(P, sc.add.rectangle(lx, y0, 246, RH, 0xfff0c8, 0.4).setOrigin(0).setStrokeStyle(1, 0xc8a050), 204);
+      on && rowBg(P, lx, y0, 246, RH, "sel");
       aslot(P, lx + 15, y0 + 15, it, { hi: on, grade: t });
       at(P, lx + 34, y0 + 5, q.name(t), "small", ALB.C.ink);
       at(P, lx + 34, y0 + 18, q.gear ? IT.KIND_KO[IT.BASE[q.gear].kind] : catKo(q.key), "tiny", ALB.C.label);

@@ -531,9 +531,12 @@ export function makeScreens(R, D) {
     }
     return bg;
   }
-  // 표 머리 (선택 열은 종이색, 나머지 회색 금속)
-  const colHead = (P, x, y, w, label, on) => (A(P, P.scene.add.image(x, y, ALB.pillKey(P.scene, w, 11, on ? "paper" : "steel")).setOrigin(0), 205), P.t(x + 6, y + 1, label, "tiny", on ? ALB.C.ink : "#f4f0e8", on ? ALB.inkStyle : ALB.darkStyle).setDepth(206));
-  const vline = (P, x, y, h) => A(P, P.scene.add.rectangle(x, y, 1, h, 0x9a7a62, 0.55).setOrigin(0), 204);
+  // 표 머리: 가죽 띠 (첫 열은 밝은 황갈 가죽, 나머지 짙은 가죽) — 2026-12-11 고급판
+  const colHead = (P, x, y, w, label, on) => (A(P, P.scene.add.image(x, y, ALB.headKey(P.scene, Math.round(w), 11, on)).setOrigin(0), 205), P.t(x + 7, y + 1, label, "tiny", on ? "#2a1808" : "#f0dcb0", on ? ALB.inkStyle : ALB.darkStyle).setDepth(206));
+  // 세로 구분: 잉크 줄 + 밝은 각인 줄
+  const vline = (P, x, y, h) => (A(P, P.scene.add.rectangle(x, y, 1, h, 0x6a4a30, 0.45).setOrigin(0), 204), A(P, P.scene.add.rectangle(x + 1, y, 1, h, 0xfff4e0, 0.35).setOrigin(0), 204));
+  // 목록 줄 바탕: "a" 맨 종이 · "b" 얼룩 씻김 (둘 다 잉크 밑줄) · "sel" 금박 선택 줄
+  const rowBg = (P, x, y, w, h, kind, k = 0) => A(P, P.scene.add.image(Math.round(x), Math.round(y), ALB.rowKey(P.scene, Math.round(w), Math.round(h), kind, 1 + (k % 3))).setOrigin(0), kind === "sel" || kind === "dsel" ? 204 : 203.5);
   const inset = (P, x, y, w, h, seed = 1) => A(P, P.scene.add.image(x, y, ALB.insetKey(P.scene, Math.round(w), Math.round(h), seed)).setOrigin(0), 203);
   const grooveP = (P, x, y, w) => ALB.groove(P.scene, x, y, w, 205).forEach((o) => A(P, o, 205));
   // 창: 나무 머리띠 + 종이 몸통. 몸통 영역을 돌려준다
@@ -605,14 +608,14 @@ export function makeScreens(R, D) {
     vline(this, lx + 147, ty, VR * RH), vline(this, lx + 187, ty, VR * RH);
     for (let r = 0; r < VR; r++) {
       const i = this.off + r, row = L[i], y0 = ty + r * RH;
-      r % 2 && A(this, sc.add.rectangle(lx, y0, 246, RH, 0x5a3a22, 0.05).setOrigin(0), 203.5);
+      rowBg(this, lx, y0, 246, RH, r % 2 ? "b" : "a", r);
       if (!row) {
         aslot(this, lx + 15, y0 + 15, null);
         at(this, lx + 34, y0 + 10, "빈 진열대", "tiny", "#a8886c");
         continue;
       }
       const [rid, rprice] = row, it = mkItem(rid), on = i === this.sel, n = countOf(rid);
-      on && A(this, sc.add.rectangle(lx, y0, 246, RH, 0xfff0c8, 0.4).setOrigin(0).setStrokeStyle(1, 0xc8a050), 204);
+      on && rowBg(this, lx, y0, 246, RH, "sel");
       aslot(this, lx + 15, y0 + 15, it, { hi: on, grade: this.grade });
       at(this, lx + 34, y0 + 5, it.name, "small", rarInk(it));
       at(this, lx + 34, y0 + 18, `${it.el ? IT.elName(it.el) + " " : ""}${KO[this.kind]}`, "tiny", ALB.C.label);
@@ -655,7 +658,7 @@ export function makeScreens(R, D) {
     colHead(this, dx + 6, tTop, 30, "티어", !0), colHead(this, dx + 38, tTop, 44, "위력"), colHead(this, dx + 84, tTop, dw - 96, "값");
     for (let g = 1; g <= IT.GRADE_MAX; g++) {
       const y = tTop + 12 + (g - 1) * RT, on = g === this.grade, ok = FREE.has(id) || IT.canEquip({ id: bid, grade: g });
-      on && A(this, sc.add.rectangle(dx + 6, y, dw - 18, RT, 0xfff0c8, 0.5).setOrigin(0).setStrokeStyle(1, 0xc8a050), 204);
+      on && rowBg(this, dx + 6, y, dw - 18, RT, "sel");
       at(this, dx + 10, y + 1, IT.GRADE_ROMAN[g], "tiny", on ? ALB.C.ink : ALB.C.label);
       at(this, dx + 42, y + 1, `×${IT.GRADE_MULT[g]}`, "tiny", ALB.C.ink);
       const pr = g === 1 && FREE.has(bid) ? "무료" : `${fmtNum(shopPrice(bid, g))}G`, mc2 = matCost(g);
@@ -725,7 +728,7 @@ export function makeScreens(R, D) {
     rows.forEach(([a, b], k) => {
       const y = t0 + k * 12;
       if (y + 11 > by - 2) return;
-      k % 2 || A(this, sc.add.rectangle(dx + 6, y, dw - 12, 12, 0x5a3a22, 0.06).setOrigin(0), 204);
+      rowBg(this, dx + 6, y, dw - 12, 12, k % 2 ? "a" : "b", k);
       at(this, dx + 10, y + 2, a, "tiny", ALB.C.label);
       at(this, dx + dw - 10, y + 2, b, "tiny", ALB.C.ink).setOrigin(1, 0);
     });
@@ -752,8 +755,8 @@ export function makeScreens(R, D) {
     vline(this, lx + 119, ty, R.TRAININGS.length * RH), vline(this, lx + 225, ty, R.TRAININGS.length * RH), vline(this, lx + 337, ty, R.TRAININGS.length * RH);
     R.TRAININGS.forEach((C, i) => {
       const y0 = ty + i * RH, lv = S.training[C.id] ?? 0, max = lv >= C.maxLevel, cost = R.trainCost(C.id, lv), on = i === this.sel;
-      i % 2 && A(this, sc.add.rectangle(lx, y0, 420, RH, 0x5a3a22, 0.05).setOrigin(0), 203.5);
-      on && A(this, sc.add.rectangle(lx, y0, 420, RH, 0xfff0c8, 0.4).setOrigin(0).setStrokeStyle(1, 0xc8a050), 204);
+      rowBg(this, lx, y0, 420, RH, i % 2 ? "b" : "a", i);
+      on && rowBg(this, lx, y0, 420, RH, "sel");
       A(this, sc.add.image(lx + 2, y0 + 2, ALB.iconMedalKey(sc, 19, `icon_st_${C.id}`, lv > 0 ? 1 : 0)).setOrigin(0), 205);
       at(this, lx + 26, y0 + 6, C.name, "small", ALB.C.ink);
       A(this, sc.add.image(lx + 124, y0 + 9, ALB.gaugeKey(sc, 56, lv / C.maxLevel)).setOrigin(0), 205);
@@ -773,14 +776,12 @@ export function makeScreens(R, D) {
   //   탭: 기록(통계·최근 탐험·세계 정복·지역 보스) · 도감 · 업적(진행 막대) · 융합 속성(8×8 반응표)
   const secHead = (P, x, y, w, label, right) => {
     const sc = P.scene;
-    A(P, sc.add.rectangle(x, y, w, 13, 0x3a302a).setOrigin(0), 204);
-    A(P, sc.add.rectangle(x, y, w, 1, 0x7a6a58).setOrigin(0), 204.5);
-    A(P, sc.add.rectangle(x, y + 13, w, 1, 0xfff0d8, 0.3).setOrigin(0), 204.5);
-    A(P, sc.add.triangle(x + w, y, 0, 0, 6, 6.5, 0, 13, 0x3a302a).setOrigin(0), 204);
-    dt(P, x + 6, y + 2, label, "tiny", "#f6e4c8");
+    A(P, sc.add.image(x, y, ALB.ribbonKey(sc, Math.round(w), 14)).setOrigin(0), 204);
+    A(P, sc.add.rectangle(x + 1, y + 14, w, 1, 0x000000, 0.18).setOrigin(0), 203.9);
+    dt(P, x + 11, y + 2, label, "tiny", "#f6e4c8");
     right && dt(P, x + w - 6, y + 2, right, "tiny", "#c8b49a").setOrigin(1, 0);
   };
-  const stripe = (P, x, y, w, h, k) => k % 2 || A(P, P.scene.add.rectangle(x, y, w, h, 0x5a3a22, 0.07).setOrigin(0), 203.5);
+  const stripe = (P, x, y, w, h, k) => rowBg(P, x, y, w, h, k % 2 ? "a" : "b", k);
   const ago = (t) => {
     const m = Math.max(0, Math.floor((Date.now() - (t ?? Date.now())) / 60000));
     return m < 1 ? "방금" : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`;
@@ -814,7 +815,7 @@ export function makeScreens(R, D) {
     else if (this.tab === 1) {
       // 새 도감: 지금 세계(48구역 · 24곳 몬스터 288종 · 보스 12) 기준 (2026-11-28)
       const P = this;
-      const H = { secHead: (...a) => secHead(P, ...a), at: (...a) => at(P, ...a), bold: (...a) => bold(P, ...a), dt: (...a) => dt(P, ...a), inset: (...a) => inset(P, ...a) };
+      const H = { secHead: (...a) => secHead(P, ...a), at: (...a) => at(P, ...a), bold: (...a) => bold(P, ...a), dt: (...a) => dt(P, ...a), inset: (...a) => inset(P, ...a), rowBg: (...a) => rowBg(P, ...a), colHead: (...a) => colHead(P, ...a) };
       drawZoneCodex(this, { A, R, j: sound, SAVE, ...this.bd, ZN, seen: sd().seen ?? {}, H });
     } else if (this.tab === 2) this.albAchieve(T, B, live, done);
     else this.albElems(B);
@@ -910,7 +911,7 @@ export function makeScreens(R, D) {
       if (y + RH > B.by + B.bh + 4) return;
       const ok = T.achievements.includes(a.id);
       stripe(this, x, y, CW, RH - 2, r);
-      ok && A(this, sc.add.rectangle(x, y, CW, RH - 2, 0xfff0c8, 0.35).setOrigin(0).setStrokeStyle(1, 0xc8a050, 0.8), 204);
+      ok && rowBg(this, x, y, CW, RH - 2, "sel");
       A(this, sc.add.image(x + 4, y + 5, ALB.iconMedalKey(sc, 22, ok ? "icon_check" : null, ok ? 1 : 0)).setOrigin(0), 206);
       bold(this, x + 32, y + 2, a.name, "small", ok ? ALB.C.ink : ALB.C.ink2);
       at(this, x + 32, y + 14, a.desc, "tiny", ALB.C.label);
@@ -993,6 +994,6 @@ export function makeScreens(R, D) {
     enh && (T.push(["강화", 2]), (x -= 48));
     T.forEach(([ko, m], k) => abtn(P, x + k * 48, y, 46, ko, () => m !== on && (sound.play("click"), m === 2 ? (P.close(), P.scene.openEnh?.()) : cb()), { style: m === on ? "paper" : "navy", h: 13 }));
   }
-  const KC = makeCraftUI(R, D, { A, win, aslot, abtn, colHead, vline, inset, grooveP, at, bold, shopTabs, swapPanel, shop: (sc, cl, st, title) => new FrShop(sc, cl, [st === "forge" ? "weapon" : "armor"], title) });
+  const KC = makeCraftUI(R, D, { A, win, aslot, abtn, colHead, vline, rowBg, inset, grooveP, at, bold, shopTabs, swapPanel, shop: (sc, cl, st, title) => new FrShop(sc, cl, [st === "forge" ? "weapon" : "armor"], title) });
   return { FrShop, FrLoadout, Training, Board, Craft: KC.Craft };
 }

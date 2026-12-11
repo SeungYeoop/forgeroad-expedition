@@ -6,7 +6,7 @@ export class StatusEffects {
     defField(this, "map", new Map());
   }
   apply(S, T, C = 0) {
-    if (Math.random() > S.chance) return !1;
+    if (this.immune > 0 || Math.random() > S.chance) return !1; // 해독약: 잠깐 안 걸린다 (2026-12-11)
     const E = S.dur * (1 - C * 0.5),
       R = this.map.get(S.type),
       h = (S.power ?? 0) * T;

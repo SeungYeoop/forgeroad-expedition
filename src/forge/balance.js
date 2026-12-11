@@ -552,3 +552,50 @@ export const TIER_DROP = [[-1, 0.2], [0, 0.7], [1, 0.09], [2, 0.01]];
 export const TIER_BONUS = { elite: { 1: 3 }, boss: { 1: 5, 2: 5 }, chest: { 1: 4 } };
 export const LOOT_TIER_OFS = { common: 0, uncommon: 1, rare: 2, epic: 3 };
 export const tierClamp = (t) => Math.max(1, Math.min(TIER_MAX, t | 0 || 1));
+
+// ══ 3단계 (2026-12-11): 채집 · 정제 · 제작 ══
+// 원자재 하나 값(판매소). 정제품 = 원자재 값 × 정제에 든 수 × REFINED_V, 소모품 · 도구 = 재료 값 합 × MADE_V
+export const RES_VALUE = [0, 2, 5, 11, 24, 50, 105, 220, 460, 950];
+export const REFINED_V = 1.35;
+export const MADE_V = 1.3;
+// 정제: 정제품 하나 = 원자재 REFINE_RAW[t]개 + 한 티어 아래 정제품 1개(T2부터, 알비온식 — 아래 티어 자원도 계속 쓸모 있게)
+export const REFINE_RAW = [0, 1, 2, 2, 3, 3, 4, 4, 5, 5];
+// 제작 수수료(골드): 시설 주인에게. 티어마다
+export const CRAFT_FEE = [0, 2, 6, 15, 35, 80, 170, 360, 760, 1600];
+export const CRAFT_TIME = 1.1; // 만들기 동작 시간(초)
+// 채집: 꾹 누르는 시간 · 도구 티어가 노드보다 높으면 빨라짐 · 한 노드에 몇 번 · 한 번에 몇 개
+export const GATHER = {
+  hold: 1.2, // 도구 없이(또는 같은 티어 - 1 도구) 한 번 캐는 시간(초)
+  toolFast: 0.16, // 도구 티어가 노드 티어 - 1보다 하나 높을 때마다 시간 × (1 - 0.16)
+  minHold: 0.45,
+  charges: [3, 5], // 노드 하나를 캐는 횟수
+  bonusP: 0.22, // 도구 티어 여분 하나마다 한 번에 하나 더 나올 확률
+  needTool: 1, // 노드 티어 - needTool 이상의 도구가 있어야 캔다 (T1 노드는 맨손)
+  gap: 600, // 같은 자원이 이 거리(px) 안에 다시 나오지 않는다
+  perScreen: [2, 4], // 한 화면(640px)에 노드 수
+  deepPlus: 1, // 깊은 층(하늘 높은 띠 · 지하 아랫층)은 노드 티어 +1
+  hideP: 0.7, // 가죽칼이 있을 때 짐승형 몬스터에서 날가죽이 나올 확률
+};
+// 소모품 효과 (티어 t): 값 = a + b × (t - 1)
+export const CONSUME = {
+  heal: { pct: [0.3, 0.04] }, // 최대 체력 비율 즉시 회복
+  regen: { pct: [0.5, 0.05], dur: 10 }, // 최대 체력 비율을 dur초 동안 나눠서
+  mana: { pct: [0.4, 0.05] },
+  cure: { dur: 6 }, // 상태이상을 지우고 dur초 막는다
+  might: { atk: [0.1, 0.02], dur: 60 },
+  stone: { def: [0.1, 0.02], dur: 60 }, // 받는 피해 감소
+  wind: { spd: [0.12, 0.015], dur: 60 },
+  hawk: { crit: [0.08, 0.015], dur: 60 },
+  stew: { hp: [0.08, 0.015], dur: 600 }, // 음식: 최대 체력
+  smoked: { gather: [0.2, 0.03], dur: 600 }, // 채집 속도
+  soup: { xp: [0.1, 0.02], dur: 600 }, // 경험치
+  bomb: { dmg: 0.55, r: 46 }, // 피해 = 그 티어 몬스터 체력(hpOf) × dmg
+  poison: { dps: 0.09, dur: 5, r: 40 },
+  smoke: { dur: 4, r: 60 }, // 연기 속 몬스터는 나를 놓친다
+  trap: { dmg: 0.3, root: 2.5, life: 30 },
+};
+export const consumeVal = (k, key, t) => { const v = CONSUME[k]?.[key]; return Array.isArray(v) ? v[0] + v[1] * (Math.max(1, t) - 1) : v; };
+export const POTION_CD = 18; // 같은 종류 소모품 다시 쓰기까지(초)
+export const USE_CD = { food: 3, throw: 1.4, place: 2 }; // 음식 · 던지기 · 놓기의 다시 쓰기 대기(초)
+export const SHOP_CONSUME_MAX = 2; // 상점 회복약 · 도구는 T2까지만 판다
+export const SHOP_CONSUME_MUL = 2.2; // 상점에서 사면 재료 값의 몇 배

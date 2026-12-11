@@ -2,7 +2,7 @@
 import { canvasOf, PAL } from "./hubpaint.js";
 
 // 그림 문자: k 테두리 · i/I 쇠(어둠/밝음) · w/W 나무 · g 금 · . 비움
-const COL = { k: 0x1c1410, i: 0x6a6a74, I: 0xb4b8c4, w: 0x7a5636, W: 0xb48c5a, g: 0xd8a83a };
+const COL = { k: 0x1c1410, i: 0x6a6a74, I: 0xb4b8c4, w: 0x7a5636, W: 0xb48c5a, g: 0xd8a83a, r: 0xa8342a, R: 0xd85a3a, G: 0x4a8a34, L: 0x8ac85a, o: 0xe07a2a, c: 0xd8c0a0, C: 0x9a7a58, s: 0x8a8a90, S: 0xc8c8cc };
 const ICON = {
   // 대장간: 모루 위 망치
   forge: [
@@ -66,6 +66,105 @@ const ICON = {
     "..kwk......kwk..",
     ".kwk........kwk.",
     ".kk..........kk.",
+  ],
+  // 제련소: 주괴 셋
+  smelt: [
+    "....kkkkkkkk....",
+    "...kggggggggk...",
+    "..koooooooooook.",
+    "..kkkkkkkkkkkkk.",
+    ".kkkkkkk.kkkkkkk",
+    "kIIIIIIk.kIIIIIk",
+    "kiiiiiiik.kiiiik",
+    "kkkkkkkkk.kkkkkk",
+  ],
+  // 석공장: 다듬은 돌 + 정
+  mason: [
+    "..........kk....",
+    ".........kIk....",
+    "........kIk.....",
+    ".......kik......",
+    "......kWk.......",
+    ".....kWk........",
+    ".kkkkwkkkkkk....",
+    ".kSSSSSSSSSk....",
+    ".kSsssssssSk....",
+    ".kSsssssssSk....",
+    ".kssssssssss....",
+    ".kkkkkkkkkkk....",
+  ],
+  // 제재소: 통나무 끝 (나이테)
+  lumber: [
+    ".....kkkkkk.....",
+    "...kkWWWWWWkk...",
+    "..kWWwwwwwwWWk..",
+    ".kWwwWWWWWWwwWk.",
+    ".kWwWwwwwwwWwWk.",
+    ".kWwWwWWWWwWwWk.",
+    ".kWwWwWkkWwWwWk.",
+    ".kWwWwWWWWwWwWk.",
+    ".kWwWwwwwwwWwWk.",
+    ".kWwwWWWWWWwwWk.",
+    "..kWWwwwwwwWWk..",
+    "...kkWWWWWWkk...",
+    ".....kkkkkk.....",
+  ],
+  // 무두질터: 펼쳐 건 가죽
+  tan: [
+    "kkkkkkkkkkkkkkkk",
+    "kw..kkkkkkkk..wk",
+    "kw.kcccccccck.wk",
+    "kwkccCccccCcckwk",
+    "kw.kcccccccck.wk",
+    "kw..kcccccck..wk",
+    "kw..kcccccck..wk",
+    "kw.kccCccCcck.wk",
+    "kw.kcccccccck.wk",
+    "kw..kkkcckkk..wk",
+    "kw.....kk.....wk",
+  ],
+  // 베틀: 실패와 실
+  loom: [
+    "...kkkkkkkkkk...",
+    "...kWWWWWWWWk...",
+    "....kkkkkkkk....",
+    ".....kRRRRk.....",
+    ".....krrrrk.....",
+    ".....kRRRRk.....",
+    ".....krrrrk.....",
+    ".....kRRRRk.....",
+    "....kkkkkkkk....",
+    "...kWWWWWWWWk...",
+    "...kkkkkkkkkkr..",
+    "..............r.",
+  ],
+  // 약방: 약병
+  apoth: [
+    "......kkkk......",
+    "......kWWk......",
+    ".......kk.......",
+    "......kIIk......",
+    ".....kI..ik.....",
+    "....kI....ik....",
+    "...kILLLLLLik...",
+    "...kGLGGGGGGk...",
+    "...kGGGGGGLGk...",
+    "....kGGGGGGk....",
+    ".....kkkkkk.....",
+  ],
+  // 부엌 화덕: 김 나는 솥
+  kitchen: [
+    "....c...c...c...",
+    ".....c...c...c..",
+    "....c...c...c...",
+    "..kkkkkkkkkkkk..",
+    ".kIIIIIIIIIIIIk.",
+    "kkiiiiiiiiiiiikk",
+    "..kiiiiiiiiiik..",
+    "..kiiiiiiiiiik..",
+    "...kkkkkkkkkk...",
+    "....o.R..R.o....",
+    "...kokRookRok...",
   ],
 };
 

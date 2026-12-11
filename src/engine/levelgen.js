@@ -401,6 +401,7 @@ export class LevelGen {
       fine,
       gy,
       flat,
+      nodes: zg?.nodes ?? [],
     };
   }
 

@@ -104,7 +104,7 @@ export class HubScene extends Phaser.Scene {
   create(DATA) {
     var n;
     const HALL = !!DATA?.hall; this.sys.settings.data = {};
-    hubWidth = HALL ? FG.HALL_W : 3370;
+    hubWidth = HALL ? FG.HALL_W : FG.HUB_W;
     ((this.leaving = !1),
       (this.panelOpen = null),
       (this.bg = []),
@@ -122,6 +122,14 @@ export class HubScene extends Phaser.Scene {
       OPEN = {
         forge: () => new (P().FrShop)(this, cl, ["weapon"], "대장간"),
         armory: () => new (P().FrShop)(this, cl, ["armor"], "방어구 상점 · 방어구"),
+        // 제작 거리 (2026-12-11): 정제 · 약 · 음식
+        smelt: () => new (P().Craft)(this, cl, "smelt"),
+        mason: () => new (P().Craft)(this, cl, "mason"),
+        lumber: () => new (P().Craft)(this, cl, "lumber"),
+        tan: () => new (P().Craft)(this, cl, "tan"),
+        loom: () => new (P().Craft)(this, cl, "loom"),
+        apoth: () => new (P().Craft)(this, cl, "apoth"),
+        kitchen: () => new (P().Craft)(this, cl, "kitchen"),
         destiny: () => (FG.toggleDestiny(this), null),
         dojo: () => new (P().FrShop)(this, cl, ["skill"], "기술 도장 · 스킬"),
         lab: () => new (P().FrShop)(this, cl, ["magic"], "마법 연구소 · 마법"),

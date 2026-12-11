@@ -387,3 +387,4 @@ export function settleLoot(sc, safe) {
   sc.run.frDeath = safe ? null : deathSummary(sc);
   R.save.write();
 }
+export const HUB_W = HUB4.HUB_W;

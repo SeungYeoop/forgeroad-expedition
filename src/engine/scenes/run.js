@@ -846,6 +846,7 @@ export class RunScene extends Phaser.Scene {
   }
   gainXp(T) {
     var E;
+    T *= 1 + (this.frBuff?.xp ?? 0); // 약초 수프 (2026-12-11)
     const up = this.build.addXp(T) > 0;
     FG.saveProg(this);
     if (up) {
@@ -1159,6 +1160,7 @@ export class RunScene extends Phaser.Scene {
       (R.surface.quicksand = this.surfaceFlags.quicksand),
       (this.surfaceFlags.ice = !1),
       (this.surfaceFlags.quicksand = !1));
+    FG.consumeTick(this, E);
     const h = R.buffVal("regen");
     if (h > 0 && ((R.regenAcc += R.maxHp * h * E), R.regenAcc >= 1)) {
       const n = Math.floor(R.regenAcc);

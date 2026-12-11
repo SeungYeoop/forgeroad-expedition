@@ -5,6 +5,7 @@
 import { BESTIARY } from "./bestiary.js";
 import * as BAL from "./balance.js";
 import { drawLoot } from "./icons/lootart.js";
+import { drawGood } from "./icons/goodsart.js";
 
 export const RAR_KO = { common: "흔함", uncommon: "고급", rare: "희귀", epic: "영웅" };
 export const RAR_COL = { common: 0xc8c0b0, uncommon: 0x7ad860, rare: 0x6ab8ff, epic: 0xc58aff };
@@ -13,7 +14,7 @@ const RAR_MULT = { common: 1, uncommon: 2.5, rare: 6, epic: 15 };
 export const DROP_P = { common: 0.55, uncommon: 0.22, rare: 0.06, epic: 0.015 };
 export const STACK_MAX = 99;
 // 아이템 티어 (2026-12-10): 전리품 = 나온 지역 단계 + 희귀도(balance.js LOOT_TIER_OFS) · 장비 = grade · 융합석 = 0(티어 없음)
-export const lootTier = (lid) => { const L = LOOT[lid]; return L ? BAL.tierClamp(BAL.tierOf(L.zid) + (BAL.LOOT_TIER_OFS[L.rar] ?? 0)) : 1; };
+export const lootTier = (lid) => { const L = LOOT[lid]; return L?.good ? L.good.t : L ? BAL.tierClamp(BAL.tierOf(L.zid) + (BAL.LOOT_TIER_OFS[L.rar] ?? 0)) : 1; };
 export const tierOfItem = (it) => (!it || it.kind === "stone" || it.id === "STONE" ? 0 : it.kind === "loot" ? (LOOT[it.lid]?.pouch ? 0 : lootTier(it.lid)) : BAL.tierClamp(it.grade ?? 1));
 
 const hs = (s) => { let h = 2166136261 >>> 0; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995) >>> 0; return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
@@ -138,7 +139,7 @@ export function lootIcon(scene, lid) {
   const key = `lt_${lid}`;
   if (scene.textures.exists(key)) return key;
   // 2단계 2-3: 부위마다 실물 그림 + 그 몬스터의 색 · 무늬 (icons/lootart.js). 금화 주머니만 옛 그림
-  const art = LOOT[lid] && !LOOT[lid].pouch ? drawLoot(LOOT[lid]) : null;
+  const art = LOOT[lid]?.good ? drawGood(LOOT[lid]) : LOOT[lid] && !LOOT[lid].pouch ? drawLoot(LOOT[lid]) : null;
   if (art) {
     const cv = scene.textures.createCanvas(key, 22, 22), c = cv.getContext(), img = c.createImageData(22, 22), d = new Uint32Array(img.data.buffer);
     for (let i = 0; i < art.length; i++) art[i] >= 0 && (d[i] = ((255 << 24) | ((art[i] & 255) << 16) | (art[i] & 0xff00) | ((art[i] >> 16) & 255)) >>> 0);

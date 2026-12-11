@@ -2,6 +2,7 @@ import * as UK from "./uikit.js";
 // 거점 창: 진짜 상점(진열장+계산대), 진짜 게시판(코르크판), 진짜 훈련소(돌벽 현판), 장비 관리소(옷장+궤짝)
 import * as PAPER from "./paper.js";
 import * as ALB from "./albkit.js";
+import { makeCraftUI } from "./craftui.js";
 import * as ZN from "./zones.js";
 import "./world.js";
 import { ZONE_BOSSES } from "./bestiary.js";
@@ -589,6 +590,8 @@ export function makeScreens(R, D) {
     // ── 왼쪽: 진열 목록 ──
     const lx = B.bx, ly = B.by, VR = 7, RH = 30;
     bold(this, lx + 2, ly + 1, "진열 물건", "small");
+    const cst = this.kind === "weapon" ? "forge" : this.kind === "armor" ? "armory" : null;
+    cst && shopTabs(this, lx + 150, ly, 0, () => swapPanel(this, (cl) => new KC.Craft(this.scene, cl, cst, this.title)));
     const hy = ly + 16;
     colHead(this, lx, hy, 146, "물건", !0), colHead(this, lx + 148, hy, 38, "보유"), colHead(this, lx + 188, hy, 58, `값 (${IT.GRADE_ROMAN[this.grade]})`);
     this.off = Math.max(0, Math.min(this.off ?? 0, L.length - VR));
@@ -979,5 +982,14 @@ export function makeScreens(R, D) {
     grooveP(this, dx + 6, dy + dh - 48, dw - 12);
     at(this, dx + 8, dy + dh - 42, pure ? "같은 적에게 다시 터지려면 1.2초" : "같은 적에게 다시 터지려면 0.9초", "tiny", ALB.C.label);
   };
-  return { FrShop, FrLoadout, Training, Board };
+  // 대장간 · 갑옷 공방: 사기 / 만들기 탭 (창을 바꿔 연다, 2026-12-11)
+  function swapPanel(P, mk) {
+    const sc = P.scene, cl = P.onClose;
+    P.closed || (P.close(), (sc.panelOpen = mk(cl)));
+  }
+  function shopTabs(P, x, y, on, cb) {
+    [["사기", 0], ["만들기", 1]].forEach(([ko, m], k) => abtn(P, x + k * 48, y, 46, ko, () => m !== on && (sound.play("click"), cb()), { style: m === on ? "paper" : "navy", h: 13 }));
+  }
+  const KC = makeCraftUI(R, D, { A, win, aslot, abtn, colHead, vline, inset, grooveP, at, bold, shopTabs, swapPanel, shop: (sc, cl, st, title) => new FrShop(sc, cl, [st === "forge" ? "weapon" : "armor"], title) });
+  return { FrShop, FrLoadout, Training, Board, Craft: KC.Craft };
 }

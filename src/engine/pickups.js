@@ -149,6 +149,8 @@ export class RunEvents {
       const o = this.chest(`${S.index}:c${k}`, T + c.x * TILE + 8, c.py ?? c.row * TILE, tr, void 0, { camp: c.camp });
       ((o.chunk = S.index), this.objs.push(o));
     });
+    // 채집 노드 (3단계): 생성기가 고른 자리 (n.ox = 조각 왼쪽 끝에서 px)
+    for (const n of S.nodes ?? []) this.objs.push(FG.nodeObj(this, S.index, n, T + n.ox));
   }
   onChunkUnload(S) {
     for (const T of this.objs) T.chunk === S.index && this.kill(T);

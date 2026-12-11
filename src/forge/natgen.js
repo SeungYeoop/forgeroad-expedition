@@ -21,6 +21,7 @@ import { propSize, propHangs } from "./natprops.js";
 import { profileOf, profileKey } from "./terrprof.js";
 import { BLUEPRINTS } from "./natbp.js";
 import * as BAL from "./balance.js";
+import { planNodes } from "./nodekits.js";
 
 export const Q = 4; // 격자 간격 (px)
 const TS = 16;
@@ -4737,6 +4738,12 @@ export function drawChunk(P, z, S, r, l, s, o) {
         }
       }
     }
+  }
+  // 채집 노드 (3단계): 구역 하나를 탐험마다 한 번 짜고 이 조각 몫만 (보스 방 · 문 둘레 · 입구 앞은 planNodes가 뺀다)
+  if (!o.arena) {
+    const rs = (o.runSeed ?? 0) >>> 0;
+    P.nodePlan?.rs === rs || (P.nodePlan = { rs, list: planNodes(P, z, rs, layerAt, bossBox) });
+    out.nodes = P.nodePlan.list.filter((n) => inC(n.x)).map((n) => ({ ...n, ox: n.x - x0 }));
   }
   // ④ 보스 방·복도에는 적·상자·함정을 두지 않는다 (보스가 따로 나온다)
   if (P.boss) {

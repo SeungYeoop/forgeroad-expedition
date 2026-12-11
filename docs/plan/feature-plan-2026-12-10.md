@@ -366,6 +366,16 @@
   - 융합 아이템 새 그림은 5단계(융합 재정비)에서
 - 1-3 남은 것: "T○ 무기/방어구 마련" — 낀 장비 티어 < 등급의 의뢰 구역 단계(balance.js `RANK_TIER`) - 1 → 대장간 · 갑옷 공방을 가리킴(홀에서는 거점 출구). T1은 목표로 세우지 않음
 
+### 3단계 (2026-12-11 끝)
+- 상점 칸 = 티어 색 · 티어 표시는 로마 숫자 I~IX(balance.js `TIER_ROMAN`, albkit 알약 배지) · 티어별 값 `TIER_PRICE` [1,3,7,15,32,70,150,320,700]
+- 자원 · 정제품 · 도구 · 소모품 = 전리품 표(LOOT)에 `gd.r/f/t/u.<갈래>.<티어>`로 등록(goods.js) → 쌓기 · 저장 · 팔기 · 가방 · 정보가 그대로 돈다. 그림 icons/goodsart.js
+- 채집: natgen이 구역마다 노드 계획(nodekits.js — 층 · 지역 가중 · 간격 · 물웅덩이 낚시 · 깊을수록 티어+1) → 청크 nodes → pickups → glue/gather.js(F 꾹 · 도구 티어 ≥ 노드-1 · 남은 횟수 · 다 캔 모습 · 구역 다시 오면 다시 생김). 짐승 잡으면 가죽칼로 가죽(`skinDrop`)
+- 거점 제작 거리(hub4.js, 너비 4880): 제련소 · 석공장 · 제재소 · 무두질터 · 베틀 · 약방 · 부엌 화덕 — 집 + 작업장 소품 + 걸린 간판(hubsigns.js 그림 7) + NPC
+- 제작 창 craftui.js(상점과 같은 알비온 틀): 목록 · 티어 단추 · 재료(가방+창고, glue/craftinv.js) · 수수료 · 개수 · 만드는 시간(`CRAFT_TIME`). 대장간 · 갑옷 공방 = 사기/만들기 탭(도구 · 던지는 것 · 무기 · 방어구). 회복약 · 도구 II까지는 그 자리에서 사기(`SHOP_CONSUME_*`)
+- 소모품 glue/consume.js: Z X C G(keys.js use1~4) = 가방 앞 소모품 넷, HUD 칸 · 수 · 대기 그늘. 물약 8(엔진 버프 atk · dmgReduce · speed · crit · regen 재사용) · 음식 3(하나만, 최대 체력 · 채집 빠르기 · 경험치) · 폭탄 · 독병 · 연막탄 · 곰덫. 수치 balance.js `CONSUME` · `POTION_CD` · `USE_CD`
+- 값: 제작 장비 = 상점가의 약 20~85%(재료를 직접 캐면 더 쌈). 시험 도구 tools/gathertest.mjs · crafttest.mjs · usetest.mjs
+- 남은 것: 보석 정제(강화석)는 4단계에서
+
 ## 위험과 대책
 | 위험 | 대책 |
 |---|---|

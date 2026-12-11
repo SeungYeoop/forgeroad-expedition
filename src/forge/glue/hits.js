@@ -21,6 +21,7 @@ import { dropItem, dropMat, dropPouches, gainStoneDrop, randomItem } from "./loo
 import { guildKill } from "./guild.js";
 import { brokenMult } from "./foes.js";
 import { killStage, killWeight } from "./zonesys.js";
+import { skinDrop } from "./gather.js";
 import { reactFx } from "./fxbridge.js";
 
 // ── 명중 시 (속성·각인) ─────────────────────────────
@@ -463,6 +464,8 @@ export function onKill(sc, T) {
       const cnt = Math.floor(ex) + (Math.random() < ex % 1 ? 1 : 0);
       for (let c = 0; c < cnt; c++) (nDrop++, sc.time.delayedCall(nDrop * 70, () => sc.fr && dropItem(sc, x, y - 8, LT.makeLoot(lid, 1))));
     }
+    // 가죽칼이 가방에 있으면 짐승에서 날가죽 (3단계)
+    sc.time.delayedCall((nDrop + 1) * 70, () => sc.fr && skinDrop(sc, T, x, y - 8));
   }
   fameOnKill(sc, T, killWeight(T));
   const luck = 1 + (wm.luck ?? 0);

@@ -18,11 +18,18 @@ try {
   for (let i = 0; i < 160 && !(await ev("!!(window.__game && window.__game.textures.exists('alb_slot_t1'))")); i++) await sleep(500);
   await sleep(1500);
   const res = await ev(`(async () => {
-    const IT = await import("/src/forge/items.js"), LT = await import("/src/forge/loot.js"), ICN = await import("/src/forge/glue/icons.js"), BAL = await import("/src/forge/balance.js");
-    const ICON = await import("/src/forge/icons.js");
+    // 게임이 불러온 그 모듈(고친 파일은 ?t= 꼬리가 붙는다)을 써야 같은 표를 본다
+    const imp = (p) => import(performance.getEntriesByType("resource").map((e) => e.name).find((n) => n.split("?")[0].endsWith(p)) ?? p);
+    const IT = await imp("/src/forge/items.js"), LT = await imp("/src/forge/loot.js"), ICN = await imp("/src/forge/glue/icons.js"), BAL = await imp("/src/forge/balance.js");
+    const ICON = await imp("/src/forge/icons.js");
     const g = window.__game, sc = g.scene.getScenes(true)[0], T = g.textures, Z = ${Z}, KIND = ${JSON.stringify(kind)};
     let list = [];
-    if (KIND.startsWith("loot")) {
+    if (KIND.startsWith("goods")) {
+      await import("/src/forge/goods.js");
+      const q = KIND.split(":")[1];
+      const bases = [...new Set(Object.keys(LT.LOOT).filter((k) => k.startsWith("gd.")).map((k) => k.split(".").slice(0, -1).join(".")))].filter((b) => !q || q.split(",").some((w) => b.includes(w)));
+      for (const b of bases) for (let t = 1; t <= 9; t++) list.push({ it: LT.makeLoot(b + "." + t, 1), t, name: t === 1 ? LT.LOOT[b + "." + t].name : "" });
+    } else if (KIND.startsWith("loot")) {
       const q = KIND.startsWith("lootq:") ? KIND.slice(6).split(",") : null;
       const ids = Object.keys(LT.LOOT).filter((k) => !LT.LOOT[k].pouch && (!q || q.some((w) => LT.LOOT[k].name.endsWith(w))));
       const page = q ? 0 : Number(KIND.slice(4) || 0), per = q ? 60 : 300;
@@ -32,7 +39,7 @@ try {
     } else {
       list = Object.keys(IT.BASE).filter((k) => IT.BASE[k].kind === KIND).map((k) => ({ it: IT.makeBase(k, 4), t: 4, name: IT.BASE[k].name }));
     }
-    const cols = KIND.startsWith("tiers") ? 9 : KIND.startsWith("loot") ? 20 : 8, cw = 26 * Z + 8, ch = 26 * Z + (KIND.startsWith("loot") ? 18 : 22);
+    const cols = KIND.startsWith("tiers") || KIND.startsWith("goods") ? 9 : KIND.startsWith("loot") ? 20 : 8, cw = 26 * Z + 8, ch = 26 * Z + (KIND.startsWith("loot") ? 18 : 22);
     const cv = document.createElement("canvas");
     cv.width = cols * cw + 8; cv.height = Math.ceil(list.length / cols) * ch + 8;
     const c = cv.getContext("2d");

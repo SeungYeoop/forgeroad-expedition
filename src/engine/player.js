@@ -110,7 +110,7 @@ export class Player {
       this.afterimages.push(R.add.image(0, 0, `hero_${T.armorId}_full`, FG.HERO.AFTER_FRAME).setOrigin(0.5, 1).setDepth(19).setVisible(!1));
   }
   get maxHp() {
-    return Math.max(1, Math.round(this.stats.maxHp * Math.max(0.2, 1 + this.run.maxHpPct)));
+    return Math.max(1, Math.round(this.stats.maxHp * Math.max(0.2, 1 + this.run.maxHpPct + this.buffVal("foodHp"))));
   }
   get x() {
     return this.body.x;

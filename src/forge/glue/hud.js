@@ -14,6 +14,7 @@ import { hubBagOpen } from "./bag.js";
 import { tabKey } from "./guild.js";
 import { exitPos, toggleMap, zoneOfPlayer } from "./zonesys.js";
 import { toggleDestiny } from "./destiny.js";
+import { useBarCreate, useBarUpdate } from "./consume.js";
 
 // ── HUD ──────────────────────────────────────────────
 export function hudCreate(hud) {
@@ -50,6 +51,7 @@ export function hudCreate(hud) {
   K.onPress(hud, "recall", () => toggleRecall(hud.run));
   K.onPress(hud, "destiny", () => toggleDestiny(hud));
   K.onPress(hud, "map", () => toggleMap(hud));
+  useBarCreate(hud, K);
   WM.warmMap();
   hud.events.once("shutdown", () => (hud.frMap = null));
 }
@@ -78,6 +80,7 @@ export function hudUpdate(hud) {
   const f = hud.sSlots[3];
   if (f) for (const k of ["bg", "icon", "cd", "cdText", "key", "lock"]) f[k]?.setVisible?.(!1);
   miniUpdate(hud);
+  useBarUpdate(hud);
   const p = sc.player, hideQ = !!(hud.frBag || hud.frMap || hud.frDestiny || hud.modalOpen || sc.frLoad || sc.frDuel || sc.dying || p?.dead);
   hud.frQuest?.update(hideQ, () => QH.rows(sc), (L, G) => QH.trackRun(sc, L, G), sc.cameras.main, { x: p?.cx ?? 0, y: (p?.body?.y ?? 0) - 14 }, hud.game.loop.delta / 1000);
 }

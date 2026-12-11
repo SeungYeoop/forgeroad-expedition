@@ -135,6 +135,8 @@ export { update, hubSkillTick, shift } from "./glue/tick.js";
 export { HUMANS, perkCrit, perkDmg, perkLs, perkDash, perkSteady, onHit, dmgTakenMult, applyEl, bigNotice, fameOnKill, onKill } from "./glue/hits.js";
 
 export { chestObj, randomItem, dropPouches, pickNear, stoneCount, gainStone, gain } from "./glue/loot.js";
+export { nodeObj, skinDrop } from "./glue/gather.js";
+export { useSlot, useSlots, consumeTick } from "./glue/consume.js";
 
 export { hookBuild, bossCam, onBossKilled } from "./glue/cards.js";
 
@@ -152,7 +154,7 @@ export { itemInfo, drawInfoRows } from "./glue/iteminfo.js";
 
 export { bagOpen, closeBagHud, panels } from "./glue/stash.js";
 
-export { panelFrame, makeHubPanels, regionFx, parallax, packSize, buildHub, hubParallax, buildTitle, titleUpdate, bootLate, tiles, mkItem, snapFound, shopPrice, matCost, hubSellPrice, settleLoot } from "./glue/shops.js";
+export { panelFrame, makeHubPanels, regionFx, parallax, packSize, buildHub, HUB_W, hubParallax, buildTitle, titleUpdate, bootLate, tiles, mkItem, snapFound, shopPrice, matCost, hubSellPrice, settleLoot } from "./glue/shops.js";
 export { nearMark as hubNearMark, nearTick as hubNearTick } from "./hubsigns.js";
 export { openKeyEditor } from "./glue/keyedit.js";
 

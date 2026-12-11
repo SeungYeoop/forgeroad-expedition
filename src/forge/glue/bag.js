@@ -1,9 +1,10 @@
 // 가방 열기 · 거점 가방 · 창고 상태
+import * as IT from "../items.js";
 import * as MOON from "../moon.js";
 import * as K from "../keys.js";
 import { R, sd } from "./base.js";
 import { closeBag, openBag, openBagOn } from "./guild.js";
-import { FREE_KEYS, mkItem } from "./shops.js";
+import { FREE_KEYS, itemKey, mkItem, snapItem } from "./shops.js";
 import { progOf } from "./combat.js";
 
 // ── 가방·융합 화면 ─────────────────────────────────
@@ -35,6 +36,18 @@ export function hubFrOf() {
     const n = d.stones + (i >= 0 ? Number(String(d.bag[i]).split("*")[1]) || 1 : 0);
     i >= 0 ? (d.bag[i] = `STONE*${n}`) : d.bag.length < BAG_MAX ? d.bag.push(`STONE*${n}`) : d.owned.push(`STONE*${n}`);
     d.stones = 0;
+  }
+  // 5단계 융합 견본 6종을 시험해 보도록 한 번 넣어 준다 (12/12 사용자 요청) — 가방이 차면 창고로
+  if (!d.fzSample1212) {
+    d.fzSample1212 = 1;
+    d.items ??= {};
+    for (const [a, b] of [["W01", "M01"], ["W05", "M11"], ["W07", "M07"], ["S01", "M14"], ["A03", "A09"], ["M01", "M05"]]) {
+      const it = IT.fuse1(IT.makeBase(a, 3), IT.makeBase(b, 3)).item;
+      if (!it) continue;
+      const k = itemKey(it);
+      d.items[k] = snapItem(it);
+      d.bag.length < BAG_MAX ? d.bag.push(k) : (d.owned ??= []).push(k);
+    }
   }
   const mk = (k) => (k ? mkItem(k) : null), eq = {};
   for (const k of SLOT_KEYS) eq[k] = mk(d.equip[k]);

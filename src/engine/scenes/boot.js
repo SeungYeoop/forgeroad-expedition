@@ -21,6 +21,7 @@ const REST = [(s) => bakeEnemyTex(s), (s) => bakeBossTex(s), (s) => FG.bootMobs(
 let restAt = 0;
 const restDone = () => { if (globalThis.__frRestDone) return; globalThis.__frRestDone = 1; for (const f of globalThis.__frRestQ?.splice(0) ?? []) f(); };
 export function bootRest(scene) {
+  window.__ldHandoff?.(300); // 타이틀을 거치지 않고 거점 · 탐험으로 바로 갔으면 시작 로딩을 여기서 치운다
   for (; restAt < REST.length; restAt++) REST[restAt](scene);
   restDone();
 }

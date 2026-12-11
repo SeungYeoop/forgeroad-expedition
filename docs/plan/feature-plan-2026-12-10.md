@@ -401,7 +401,7 @@
 ### 12/11 이어서 (가방 · 로딩 · 템포 · 시체 · 렉 · 상자)
 - 가방: 우클릭 끌기 = 절반 나누기 · 같은 물건 합치기 · 창 밖에 놓으면 바닥에 버림(탐험 중) · 정렬하면 나뉜 묶음 합침(가방 · 창고, icons.js `mergeStacks`)
 - 몬스터 템포 balance.js `FOE_TEMPO` (생각·예고 ×1.25 · 재사용 대기 ×0.75 · 이동 ×1.12)
-- 시작 로딩: 검은 바탕 초승달 회전 → 준비되면 타이틀 보름달 자리(640×360 기준 (320,46) 지름 88)로 떠올라 차오름 → 타이틀 어둠이 걷히는 1.9초 동안 겹쳐 사라짐 (index.html `__ldDone`·`__ldHandoff`, boot.js · title2.js)
+- 시작 로딩: 검은 바탕에 초승달만 회전 → 준비되면 바로 타이틀, 타이틀 어둠이 걷히기 시작할 때 0.5초에 사라짐 (12/12 사용자 요청으로 보름달 변신 뺌 · index.html `__ldDone`·`__ldHandoff`)
 - 시작 시간: 타이틀에 필요 없는 굽기(옛 몬스터 · 보스 그림 · makeMobs · 아이템 아이콘)를 타이틀 연출 뒤로 (boot.js `bootRest`/`bootRestSoon`, 거점 · 탐험 · 게시판 열 때 남은 것 마저). 새 몬스터 그림 붙이기는 그 뒤로 미룸(덮어쓰기 방지). 부팅 굽기 3.5초 → 0.35초
 - 시체(death.js, balance.js `CORPSE`): 맞은 쪽으로 튕겨 구르며 넘어짐 · 비탈을 따라 구름 · 벽 튕김 · 걸어 밀기 · 무기로 치기(weaponset hitRect → `kickCorpsesRect`) · 22초 · 동시 10개
 - 렉: fasttex.js — Phaser addCanvas/createCanvas가 그림 전체를 getImageData로 다시 읽던 것 없앰 · 띠 RenderTexture 18장 미리 만들기(world.js) · 출구 자리 기억(미니맵이 먼 조각을 다시 생성하던 것)

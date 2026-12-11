@@ -57,7 +57,7 @@ export class BootScene extends Phaser.Scene {
     // 탐험 중에 나간 저장(fr.snap)이 있으면 정산하지 않고 그 자리에서 이어 한다 (2026-12-02)
     save.data.fr?.snap ? (save.data.activeRun = null) : save.recoverInterruptedRun() && ((save.data.pendingResult = null), save.write());
     navigator.storage?.persist?.().catch(() => {}); // 브라우저가 저장을 지우지 않게
-    // 시작 로딩의 초승달이 보름달 자리로 떠오른 뒤 타이틀로 (index.html __ldDone)
+    // 타이틀로 (index.html __ldDone — 시작 로딩의 초승달은 타이틀 어둠이 걷힐 때 사라진다)
     const go = () => this.scene.start("Title", { recovered: null });
     window.__ldDone ? window.__ldDone(go) : go();
   }

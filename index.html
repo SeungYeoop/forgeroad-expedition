@@ -17,35 +17,27 @@
     html, body { margin: 0; padding: 0; background: #0b0a10; height: 100%; overflow: hidden; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
     #game { width: 100vw; height: 100vh; height: 100dvh; } /* 가운데 맞춤은 Phaser(CENTER_BOTH)가 여백으로 한다 — flex까지 겹치면 넓은 창에서 오른쪽으로 치우쳤다 */
     canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
-    /* 시작 로딩 (12/11 3판): 검은 바탕에 초승달이 돌며 기다림 → 준비가 끝나면 달이 타이틀 보름달 자리로 떠올라 차오르고,
-       타이틀 어둠이 걷히는 동안 진짜 달과 겹쳐 사라진다 (window.__ldDone · __ldHandoff, boot.js · title2.js가 부른다) */
+    /* 시작 로딩 (12/12 4판): 검은 바탕에 초승달만 돌며 기다림 → 타이틀 어둠이 걷히기 시작하면 바탕을 치우고 달은 짧게 옅어짐
+       (window.__ldDone · __ldHandoff, boot.js · title2.js가 부른다) */
     #loading { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; pointer-events: none; }
     #loading .st { position: relative; width: min(100vw, calc(100dvh * 16 / 9)); aspect-ratio: 16 / 9; }
     #loading .bg { position: fixed; inset: 0; background: #000; }
-    #loading .moon { position: absolute; left: 50%; top: 50%; width: 4.6%; aspect-ratio: 1; transform: translate(-50%, -50%);
-      transition: left 1s cubic-bezier(.45,0,.2,1), top 1s cubic-bezier(.45,0,.2,1), width 1s cubic-bezier(.45,0,.2,1); }
-    #loading .cres, #loading .lit, #loading .glow { position: absolute; inset: 0; border-radius: 50%; }
-    #loading .cres { box-shadow: inset -.32em .06em 0 0 #eef3ff; font-size: min(1.25vw, 2.2dvh); filter: drop-shadow(0 0 5px rgba(180,205,255,.75));
-      animation: ldspin 1.15s cubic-bezier(.55,.15,.45,.85) infinite; transition: opacity .8s ease; }
-    #loading .lit { opacity: 0; background: radial-gradient(circle at 42% 38%, #fbfbf4 0%, #e8e6dc 50%, #c4c4c8 100%);
-      box-shadow: 0 0 1.2vw .2vw rgba(225,232,255,.45); transition: opacity .9s ease .15s; }
-    #loading .glow { inset: -120%; opacity: 0; background: radial-gradient(closest-side, rgba(160,180,255,.28), transparent); transition: opacity 1s ease .2s; }
-    #loading.done .moon { left: 50%; top: 12.8%; width: 13.75%; }
-    #loading.done .cres { opacity: 0; animation-play-state: paused; }
-    #loading.done .lit, #loading.done .glow { opacity: 1; }
+    #loading .moon { position: absolute; left: 50%; top: 50%; width: 4.6%; aspect-ratio: 1; transform: translate(-50%, -50%); }
+    #loading .cres { position: absolute; inset: 0; border-radius: 50%; box-shadow: inset -.32em .06em 0 0 #eef3ff; font-size: min(1.25vw, 2.2dvh);
+      filter: drop-shadow(0 0 5px rgba(180,205,255,.75)); animation: ldspin 1.15s cubic-bezier(.55,.15,.45,.85) infinite; }
     #loading.hand .bg { display: none; }
-    #loading.hand .moon { opacity: 0; transition: opacity var(--hand, 1.9s) linear; }
+    #loading.hand .moon { opacity: 0; transition: opacity var(--hand, .5s) ease; }
     @keyframes ldspin { to { transform: rotate(360deg); } }
   </style>
   <script type="module" src="/src/main.js"></script>
 </head>
 <body>
-  <div id="loading"><div class="bg"></div><div class="st"><div class="moon"><div class="glow"></div><div class="lit"></div><div class="cres"></div></div></div></div>
+  <div id="loading"><div class="bg"></div><div class="st"><div class="moon"><div class="cres"></div></div></div></div>
   <script>
-    // 준비 끝: 달이 보름달 자리로 (1초) → cb(타이틀 시작)
-    window.__ldDone = (cb) => { const L = document.getElementById("loading"); if (!L) return cb(); L.classList.add("done"); setTimeout(cb, 1000); };
-    // 타이틀 어둠이 걷히기 시작: 검은 바탕은 바로 치우고(아래 타이틀도 아직 검다) 달만 ms 동안 옅어짐
-    window.__ldHandoff = (ms = 1900) => { const L = document.getElementById("loading"); if (!L) return; L.style.setProperty("--hand", ms + "ms"); L.classList.add("hand"); setTimeout(() => L.remove(), ms + 100); };
+    // 준비 끝: 바로 타이틀 시작 (초승달은 타이틀 어둠이 걷힐 때 사라진다)
+    window.__ldDone = (cb) => cb();
+    // 타이틀 어둠이 걷히기 시작: 검은 바탕은 바로 치우고(아래 타이틀도 아직 검다) 초승달은 짧게 옅어짐
+    window.__ldHandoff = (ms = 500) => { const L = document.getElementById("loading"); if (!L) return; L.style.setProperty("--hand", ms + "ms"); L.classList.add("hand"); setTimeout(() => L.remove(), ms + 100); };
   </script>
   <div id="game"></div>
 </body>

@@ -96,8 +96,8 @@ export const CORPSE = { life: 22, max: 10, fadeT: 0.8, kick: [70, 150], pop: [14
 export const FOE_TEMPO = { act: 1.25, cd: 0.75, move: 1.12 };
 // 몬스터 투사체 (12/11, foeproj.js): 맞는 판정 반지름 배율 (그림이 커진 만큼)
 export const FOE_PROJ = { radius: 1.3 };
-// 정예 모습 (12/11): 몸은 늘 개체값 최대 크기(SIZE_IV.hi) · 능력치와 보상은 정예 배율만(크기 1로 셈) · 색은 색상 돌리기(도) + 채도 올림
-export const ELITE_LOOK = { scale: SIZE_IV.hi, hues: [130, 200, 265, -45, 300, 60], sat: 0.55, bright: 1.08 };
+// 정예 모습 (12/11 2판): 몸은 늘 이 크기(보통 몬스터의 몇 배) · 능력치와 보상은 정예 배율만(크기 1로 셈) · 색은 보통 몬스터처럼(개체 색감 그대로)
+export const ELITE_LOOK = { scale: 1.35 };
 export const BOSS = { hp: 40, atk: 1.5, gold: 60 };
 // ④ 구역 보스 흐름 (bossroom.js): 들어감 초(처음/다음) · 단계 전환 · 마지막 타 느려짐(초·배속) · 죽음 뒤 상자까지 · 무릎(피해 몫마다 · 초) · 기본 체력(보통 몬스터의 몇 배) · 공격 · 상자 등급
 export const BOSS_FLOW = { introFirst: 2.2, intro: 0.6, trans: 1.2, slowT: 0.5, slow: 0.3, dieT: 3.2, kneelEvery: 0.12, kneelT: 2.5, hp: 14, atk: 2.6, chestTier: 2, magic: 0.35, stones: 1, legend: 0, perchH: 40, perchT: 4, perchWarn: 0.9, perchDmg: 0.2 }; // perch*: 높은 곳(바닥 위 perchH px)에서 맞지 않고 perchT초 버티면 천장 돌(예고 perchWarn초 · 최대 체력의 perchDmg) // 보상: 철 상자 · 마법 35% · 융합석 1 · 전설 레시피 자리(0 = 아직 없음). 보스 재료는 11/25 재료 제거로 없음

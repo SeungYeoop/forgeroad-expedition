@@ -111,6 +111,8 @@ export function update(sc, dt, src) {
   const on = shadowsOn() && src && sc.collider?.solidAtPx && sc.player?.body && sc._na?.lights;
   if (!on) { S?.img?.scene && S.shown && (S.img.setVisible(false), (S.shown = !1)); return; }
   const T = ensure(sc);
+  // 두 프레임에 한 번만 다시 계산 (12/11 렉 줄이기: 지하는 빛이 많아 매 프레임 계산 + 텍스처 올리기가 무거웠다). 그림자 그림은 월드에 고정이라 티가 나지 않는다
+  if ((T.odd = !T.odd)) return;
   const t0 = performance.now();
   const cam = sc.cameras.main, vw = cam.width / cam.zoom, vh = cam.height / cam.zoom;
   const bx = Math.floor(cam.scrollX / CELL) * CELL, by = Math.floor(cam.scrollY / CELL) * CELL, ox = src.ox ?? 0, p = sc.player;

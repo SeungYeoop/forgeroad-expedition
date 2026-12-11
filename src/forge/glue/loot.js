@@ -36,7 +36,7 @@ export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
   const col = CHS.TIER_COLOR[tier], name = CHS.TIER_NAME[tier];
   const ADD = R.Phaser.BlendModes.ADD;
   // 상자 크기: 등급마다 크게 다르다 (12/11 — 나무 작은 궤 → 전설 큰 궤)
-  const CS = CHEST_SCALE[tier], VS = [0.8, 1.25, 1.8, 2.6][tier], RW = 44 * Math.max(1, VS / 1.25), BY = Math.round(14 + 21 * VS);
+  const CS = CHEST_SCALE[tier], VS = [0.8, 1.25, 1.8, 2.2][tier], RW = 44 * Math.max(1, VS / 1.25), BY = Math.round(14 + 21 * VS);
   const glow = sc.add.image(x, y - 14 * VS, "vx_glow").setTint(col).setBlendMode(ADD).setDepth(5).setAlpha(0).setScale((0.7 + tier * 0.18) * VS);
   const spr = sc.add.sprite(x, y + 1, `fr_chest${tier}`, st.opened ? 3 : 0).setOrigin(0.5, 1).setScale(CS).setDepth(6);
   const bar = sc.add.graphics().setDepth(40);

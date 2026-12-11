@@ -1,5 +1,5 @@
 // 황금 · 전설 상자 큰 그림 (12/11): 작은 32×28 그림을 늘리면 픽셀이 굵어져 어색했다 → 보이는 크기 그대로 다시 찍는다
-//   황금 58×50 · 전설 84×72, 프레임 5장(0 닫힘 · 1 틈 · 2 열림+보물 · 3 빈 상자 · 4 사슬 잠김) — chests.js와 같은 순서
+//   황금 58×50 · 전설 70×60, 프레임 5장(0 닫힘 · 1 틈 · 2 열림+보물 · 3 빈 상자 · 4 사슬 잠김) — chests.js와 같은 순서
 //   황금: 붉은 칠 나무판 · 금도금 띠와 덩굴 모서리 장식 · 둥근 뚜껑 · 에메랄드 자물쇠판
 //   전설: 흑자색 흑단 · 두꺼운 금 틀 · 앞면과 뚜껑에 빛나는 청록 룬 · 뚜껑 위 왕관 문장과 자수정 · 짐승 발 다리
 const hh = (a, b, c = 0) => { let x = (a * 374761393 + b * 668265263 + c * 1274126177) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
@@ -7,7 +7,7 @@ const mix = (a, b, t) => { t = Math.max(0, Math.min(1, t)); const g = (k) => Mat
 
 export const BIG = {
   2: { W: 58, H: 50, wood: [0x3e0e16, 0x6a1a24, 0x8e2a32, 0xb04448], grain: 0x4e1219, gold: [0x5a3a0c, 0x9a6a18, 0xd8a432, 0xf6dc7a, 0xfff6cc], gem: [0x0e4a2a, 0x1e8a50, 0x58e898, 0xd8fff0], glow: 0xfff0a8, o: 0x160406, coin: [0xa87418, 0xf0c040, 0xfff2a0] },
-  3: { W: 84, H: 72, wood: [0x140a22, 0x24143c, 0x382258, 0x4e3478], grain: 0x1c0f30, gold: [0x5a3a0c, 0x9a6a18, 0xd8a432, 0xf6dc7a, 0xfff6cc], gem: [0x3a0a6a, 0x7a2ab8, 0xd070ff, 0xf8e0ff], glow: 0xf0d0ff, o: 0x08040e, rune: [0x1a6a7a, 0x3ad0e8, 0xb8fcff], coin: [0xa87418, 0xf0c040, 0xfff2a0] },
+  3: { W: 70, H: 60, wood: [0x140a22, 0x24143c, 0x382258, 0x4e3478], grain: 0x1c0f30, gold: [0x5a3a0c, 0x9a6a18, 0xd8a432, 0xf6dc7a, 0xfff6cc], gem: [0x3a0a6a, 0x7a2ab8, 0xd070ff, 0xf8e0ff], glow: 0xf0d0ff, o: 0x08040e, rune: [0x1a6a7a, 0x3ad0e8, 0xb8fcff], coin: [0xa87418, 0xf0c040, 0xfff2a0] },
 };
 
 function draw(t, f) {

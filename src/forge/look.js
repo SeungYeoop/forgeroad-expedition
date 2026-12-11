@@ -84,10 +84,14 @@ export function update(sc, dt) {
   const vx = cam.worldView.x, vy = cam.worldView.y, z = cam.zoom || 1;
   // 0) 하늘 너머: 높이 올라갈수록 하늘이 짙은 남색이 되고 별이 뜬다
   if (!L.alt) {
-    const g = sc.add.graphics().setScrollFactor(0).setDepth(-96);
-    for (let i = 0; i < 36; i++) g.fillStyle(0x0a1240 + i * 0x010102, 1).fillRect(0, i * 10, W, 10);
-    for (let i = 0; i < 90; i++) g.fillStyle(0xffffff, Math.random() * 0.8 + 0.2).fillRect(Math.random() * W, Math.random() * H * 0.8, Math.random() < 0.15 ? 2 : 1, Math.random() < 0.15 ? 2 : 1);
-    L.alt = g.setAlpha(0);
+    // 한 장 그림으로 구워 둔다 (Graphics는 명령 1천여 개를 매 프레임 다시 그린다 — 12/11 렉 줄이기)
+    if (!sc.textures.exists("lk_alt")) {
+      const g = sc.make.graphics({}, !1);
+      for (let i = 0; i < 36; i++) g.fillStyle(0x0a1240 + i * 0x010102, 1).fillRect(0, i * 10, W, 10);
+      for (let i = 0; i < 90; i++) g.fillStyle(0xffffff, Math.random() * 0.8 + 0.2).fillRect(Math.random() * W, Math.random() * H * 0.8, Math.random() < 0.15 ? 2 : 1, Math.random() < 0.15 ? 2 : 1);
+      g.generateTexture("lk_alt", W, H), g.destroy();
+    }
+    L.alt = sc.add.image(0, 0, "lk_alt").setOrigin(0).setScrollFactor(0).setDepth(-96).setAlpha(0);
   }
   const maxY = (R.WORLD_PX_H ?? 896) - H;
   const up = Math.max(0, Math.min(1, (maxY - cam.scrollY) / Math.max(1, maxY)));

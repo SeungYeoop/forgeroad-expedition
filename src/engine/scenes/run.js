@@ -1178,7 +1178,8 @@ export class RunScene extends Phaser.Scene {
     m !== 0 && this.rebase(m);
     for (const n of this.enemies)
       n.dead ||
-        (Math.abs(n.cx - R.x) > 760 && !n.aggro) ||
+        // 멀리 있는(가로 760 · 세로 480 밖) 쉬는 몬스터는 건너뜀 — 세로는 12/11 추가(지하처럼 층이 쌓인 맵에서 다른 층 몬스터까지 돌던 것)
+        ((Math.abs(n.cx - R.x) > 760 || Math.abs(n.body.y - R.body.y) > 480) && !n.aggro) ||
         (n.update(E), n.dead || FG.unstick(this.world, n.body), n.opts.homeChunk === void 0 && !n.dead && Math.abs(n.cx - R.x) > 1100 && n.remove());
     if (
       (this.enemies.length > 0 && Math.random() < 0.1 && (this.enemies = this.enemies.filter((n) => !n.removed)),

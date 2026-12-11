@@ -93,8 +93,7 @@ export class Enemy {
       (this._hy = E),
       (FG.foeEnsure(S, T), (this.sprite = S.add.sprite(C, E, `e_${T}`, 0).setOrigin(0.5, 1).setDepth(10).setScale(v))),
       // 색감 개체값: 기본 색을 개체 tint로. 번쩍임·얼음 등이 clearTint를 불러도 개체 색으로 돌아온다
-      this.isElite && this.eliteLook(),
-      ivOn && !this.isElite && ((this.ivTint = FG.BAL.rollTint()), ((sp, c, clr) => ((sp.clearTint = () => (clr.call(sp), sp.setTint(c), sp)), sp.setTint(c)))(this.sprite, this.ivTint, this.sprite.clearTint)),
+      ivOn && ((this.ivTint = FG.BAL.rollTint()), ((sp, c, clr) => ((sp.clearTint = () => (clr.call(sp), sp.setTint(c), sp)), sp.setTint(c)))(this.sprite, this.ivTint, this.sprite.clearTint)),
       (this.cd = 0.5 + Math.random() * this.cooldown),
       // 옛 엔진의 숨기·땅속 상태는 옛 적만: 새 몬스터(foe)는 행동 스크립트가 직접 숨는다.
       //   (새 몬스터에 붙으면 상태가 영영 안 바뀌어 "맞지도 않고 알아채지도 않는" 몬스터가 됐다 — 2026-11-29)
@@ -210,18 +209,6 @@ export class Enemy {
           this.host.tweens.add({ targets: this.sprite, alpha: 0, duration: 260, onComplete: () => this.remove() })),
       (E = this.label) == null || E.destroy(),
       (this.label = void 0));
-  }
-  // 정예 색: 색상을 크게 돌리고 채도 · 밝기를 올린다 (WebGL 색 행렬 · 캔버스면 진한 tint로 대신)
-  eliteLook() {
-    const L = FG.BAL.ELITE_LOOK, sp = this.sprite, k = (this.def.id + this.traits.join("")).split("").reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-    const hue = L.hues[(k + Math.floor(Math.random() * 2)) % L.hues.length];
-    this.eliteHue = hue;
-    try {
-      const cm = sp.postFX?.addColorMatrix?.();
-      if (cm) return cm.hue(hue), cm.saturate(L.sat, !0), cm.brightness(L.bright, !0);
-    } catch {}
-    const c = [0x70ff90, 0x80c8ff, 0xc890ff, 0xff9060, 0xff80c0, 0xffe070][L.hues.indexOf(hue)] ?? 0xffa0a0;
-    ((clr) => ((sp.clearTint = () => (clr.call(sp), sp.setTint(c), sp)), sp.setTint(c)))(sp.clearTint);
   }
   remove() {
     var S, T, C;

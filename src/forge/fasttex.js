@@ -18,6 +18,16 @@ export function installFastCanvasTex(Phaser) {
       getContext: () => ctx,
       getCanvas: () => source,
       refresh() { this.source[0].update(); return this; },
+      // 크기 바꾸기 (CanvasTexture.setSize와 같게: 캔버스 · 원본 · 기본 프레임 크기를 맞추고 다시 올림) — 맨주먹 그림 등이 쓴다
+      setSize(w, h = w) {
+        if (w === source.width && h === source.height) return this;
+        source.width = w, source.height = h;
+        const S = this.source[0];
+        S.width = w, S.height = h, S.isPowerOf2 = !(w & (w - 1)) && !(h & (h - 1));
+        this.width = w, this.height = h;
+        this.frames.__BASE?.setSize(w, h, 0, 0);
+        return this.refresh();
+      },
     });
     skipCache || (this.emit(EV.ADD, key, tex), this.emit(EV.ADD_KEY + key, tex));
     return tex;

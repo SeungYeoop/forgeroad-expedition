@@ -1,4 +1,5 @@
 // 거점 상점·장비 관리 · 상점 등록 · 값 · 탐험 끝 정산
+import { FUSE_DEFS } from "../fusion/defs.js";
 import * as IT from "../items.js";
 import * as BAL from "../balance.js";
 import * as ATMO from "../atmo.js";
@@ -275,6 +276,8 @@ export function mkItem(id) {
   if (!sv) return null;
   const it = { ...JSON.parse(JSON.stringify(sv)), uid: `sv_${id.replace(/[^\w]/g, "_")}` };
   it.name = IT.stripGrade(it.name);
+  // 5단계 새 융합: 이름 · 설명은 늘 지금 정의를 따른다 (정의를 고치면 저장된 것도 바뀜)
+  if (it.fz && FUSE_DEFS[it.fz]) (it.name = FUSE_DEFS[it.fz].name), (it.desc = FUSE_DEFS[it.fz].desc);
   return it;
 }
 

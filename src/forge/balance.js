@@ -92,6 +92,20 @@ export const depthMul = (k, f) => { const [a, b] = DEPTH_GRAD[k]; return a + (b 
 // 시체 (12/11, death.js): 남는 초 · 동시에 남는 수 · 옅어지는 초 · 튕겨 나가는 가로 · 위로 · 도는 빠르기(도/초) · 중력 · 최대 낙하
 //   튀는 비율 · 튀는 최소 속도 · 벽 튕김 · 바닥 마찰 · 비탈 가속 · 걸어 미는 힘 · 공격으로 치는 힘
 export const CORPSE = { life: 22, max: 10, fadeT: 0.8, kick: [70, 150], pop: [140, 230], spin: [260, 540], g: 900, maxFall: 620, bounce: 0.38, bounceMin: 110, wall: 0.45, fric: 2.6, slope: 520, pushK: 0.9, hitKick: 170 };
+// 5단계 융합 동작 수치 (fusion/run.js) — 피해는 무기 한 타 위력 배수. 바탕 무기보다 "조금" 센 정도 (벨붕 금지)
+//   ember: 화구 참도 좌클릭 — 베인 자리 불씨가 delay초 뒤 터짐 (dmg + per×겹, 겹 최대 max, 반지름 r + rPer×겹, 둘레 적은 side배)
+//   fireball: 우클릭 — 누르는 동안 불덩이를 키워(maxT초) 쳐서 날림 (dmg ~ dmgMax, 폭발 r ~ rMax, 날아가며 grow배까지 커짐)
+//   arc: 뇌전 꿰창 좌클릭 — 꿰뚫은 찌르기가 번개로 꺾여 다음 적에게 (jumps명 · range px · 한 번 튈 때마다 decay배)
+//   storm: 우클릭 — 내리꽂은 뒤 적 사이를 번개로 튀며 찌름 (hops명 · range px · dmg · gap초 · 끝에 지나온 길이 final배로 다시 터짐)
+//   frost: 서리 성벽 망치 좌클릭 둔화 · wall: 우클릭 — 앞으로 n개 얼음 기둥(간격 gap · life초) · 솟을 때 rise · 부술 때 파편 shard
+export const FUSE_FX = {
+  ember: { delay: 0.5, dmg: 0.2, per: 0.09, max: 3, r: 14, rPer: 5, side: 0.5 },
+  fireball: { maxT: 1.0, dmg: 1.2, dmgMax: 2.6, r: 26, rMax: 52, speed: 250, grow: 1.5 },
+  arc: { jumps: 2, range: 90, decay: 0.5 },
+  storm: { hops: 6, range: 130, dmg: 0.75, gap: 0.075, final: 0.45 },
+  frost: { power: 0.3, dur: 1.5 },
+  wall: { n: 4, gap: 26, life: 4, rise: 0.6, shard: 0.45 },
+};
 // 몬스터 템포 (12/11): act = 생각 · 예고 · 빈틈 · 동작 그림 빠르기 배율 · cd = 기술 재사용 대기 배율 · move = 이동 속도 배율 (보스 포함 모든 몬스터)
 export const FOE_TEMPO = { act: 1.25, cd: 0.75, move: 1.12 };
 // 몬스터 투사체 (12/11, foeproj.js): 맞는 판정 반지름 배율 (그림이 커진 만큼)

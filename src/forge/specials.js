@@ -8,6 +8,7 @@
 import * as VFX from "./vfx.js";
 import { SPECIAL as SB } from "./balance.js";
 import { artOf, baseArtOf } from "./weaponart.js";
+import { fzSpecial } from "./fusion/run.js";
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -880,4 +881,5 @@ S.W16 = {
 };
 
 // 이 무기의 특수 (없으면 null → 옛 특수)
-export const get = (def) => S[baseArtOf(def)] ?? null;
+// 5단계 융합 무기는 바탕 특수를 혼이 바꾼 것 (fusion/run.js fzSpecial)
+export const get = (def) => fzSpecial(def, S[baseArtOf(def)] ?? null);

@@ -5,6 +5,7 @@
 import { FUSE_DEFS, fuseDefOf } from "./defs.js";
 import * as FX from "./fxart.js";
 import * as PFX from "../pfx.js";
+import { FUSE_FX } from "../balance.js";
 
 import { R } from "../glue/base.js";
 const now = () => performance.now();
@@ -20,105 +21,108 @@ function zap(sc, x0, y0, x1, y1, w = 1) {
   sc.tweens.add({ targets: g, alpha: 0, duration: 150, onComplete: () => g.destroy() });
 }
 
-// ══ 무기 ══
+// ══ 무기 ══ (좌클릭 = 바탕 콤보 그대로 + 혼의 성질 하나 · 우클릭 = 바탕 특수를 혼이 바꾼 큰 한 방 — 수치 balance.js FUSE_FX)
 const W = {
-  // 장검 + 화염구: 궤적이 불길로 굳어 날아감 · 열 3단 · 마지막 베기는 말린 불덩이
-  flameArc: {
-    strike(K, C) {
-      const { ws, p, sc, st } = K, dir = C.dir, last = C.idx === ws.def.combo.length - 1;
-      st.heat = Math.min(3, (st.heat ?? 0) + 1), (st.lt = now());
-      const h = st.heat, P = sc.projectiles, x = p.cx + dir * 14, y = p.cy - 3;
-      if (!last) {
-        FX.flameArc(sc);
-        P.spawn({ sprite: "fz_flamearc", speed: 300 + h * 45, life: 0.3 + h * 0.07, radius: 11 + h * 2, pierce: 99, trail: 0 }, x, y, dir > 0 ? 0 : Math.PI, "player",
-          { hit: { ...ws.hitParams(0.42 + h * 0.14, C.step, dir), element: "fire", status: { type: "burn", chance: 0.35, dur: 2, power: 0.12 } } }, { scale: 0.85 + h * 0.14 });
-      } else {
-        FX.fireBall(sc);
-        P.spawn({ sprite: "fz_fireball", speed: 260, life: 0.9, radius: 12, pierce: 0, aoe: 30 + h * 9, trail: 0 }, x, y, dir > 0 ? 0 : Math.PI, "player",
-          { hit: { ...ws.hitParams(0.8 + h * 0.3, C.step, dir), element: "fire", status: { type: "burn", chance: 1, dur: 3, power: 0.18 } } }, { scale: 0.8 + h * 0.15 });
-        st.heat = 0;
-        R?.sound.play("explosion", 0.35);
-      }
-      sc.fx.burst("rise", x, y, 3 + h * 2, 0xff9a40);
-    },
-    tick(K, dt) {
-      const { p, sc, st } = K;
-      st.heat > 0 && now() - (st.lt ?? 0) > 1300 && (st.heat = Math.max(0, st.heat - dt * 2));
-      // 달아오른 칼에서 이는 불티 (열만큼)
-      if ((st.heat ?? 0) > 0.2 && (st.et = (st.et ?? 0) - dt) <= 0) {
-        st.et = 0.12 / st.heat;
-        sc.fx.burst("rise", p.cx + p.facing * rnd(6, 20), p.cy - rnd(2, 10), 1, st.heat > 2 ? 0xffe0a0 : 0xff7a30);
-      }
-    },
-  },
-  // 창 + 연쇄 번개: 꿰인 적 = 전도체(4초) · 전도체끼리 번개가 이어져 탐 · 마지막 찌르기로 전도체를 꿰면 한꺼번에 방전
-  conductor: {
-    strike(K, C) {
-      const { p, sc } = K, tip = p.cx + C.dir * ((C.step.range ?? 50) * 0.85);
-      sc.fx.anim?.("ring", tip, p.cy - 2, { scale: 0.55, tint: 0xfff6a0 });
-      R?.sound.play("lightning", 0.25);
-    },
+  // 장검 + 화염구 — 좌: 베인 자리에 불씨가 박혀 부풀다 터짐(겹칠수록 큼) · 우: 칼끝 불덩이를 키워 쳐 날림, 지나는 길의 불씨 상처를 함께 터뜨림
+  emberBlade: {
     hit(K, t, C) {
-      const { ws, sc } = K, last = C && C.idx === ws.def.combo.length - 1, was = (t._fzCond ?? 0) > now();
-      t._fzCond = now() + 4000;
-      if (last && was) {
-        const L = foes(sc).filter((o) => (o._fzCond ?? 0) > now() && Math.hypot(o.cx - t.cx, o.body.y - t.body.y) < 260);
-        for (const o of L) {
-          zap(sc, t.cx, t.body.y - t.body.h / 2, o.cx, o.body.y - o.body.h / 2, 2);
-          sc.hitTarget(o, { ...ws.hitParams(0.9, C.step, C.dir), element: "lightning", source: "aoe", noReact: o !== t, status: { type: "stun", chance: 1, dur: 0.35 } });
-          o._fzCond = 0;
-        }
-        PFX.play(sc, "lightning", "burst", 1, t.cx, t.body.y - t.body.h / 2);
-        sc.fx.shake(3), R?.sound.play("lightning", 0.6);
-      }
+      const E = FUSE_FX.ember, m = (t._fzEm ??= { n: 0 });
+      m.n = Math.min(E.max, m.n + 1), (m.at = now() + E.delay * 1000), (m.step = C?.step ?? K.ws.def.combo[0]), (m.dir = C?.dir ?? K.p.facing);
+      if (!m.o?.active) { FX.fireBall(K.sc); m.o = K.sc.add.sprite(t.cx, t.cy, "fz_fireball", 0).setDepth(24).play("fz_fireball_anim").setScale(0.2); }
+      (K.st.em ??= new Set()).add(t);
     },
     tick(K, dt) {
-      const { ws, sc, st } = K, L = foes(sc).filter((o) => (o._fzCond ?? 0) > now());
-      if (!L.length) return;
-      // 머금은 번개: 몸 둘레 잔 불티
-      if ((st.ct = (st.ct ?? 0) - dt) <= 0) {
-        st.ct = 0.12;
-        for (const o of L) { const y = o.body.y - o.body.h * rnd(0.2, 0.9), x = o.cx + rnd(-o.body.w, o.body.w) * 0.6; zap(sc, x, y, x + rnd(-6, 6), y + rnd(-6, 6), 0); }
+      const { ws, sc, st } = K, E = FUSE_FX.ember, F = FUSE_FX.fireball;
+      // 날아가는 불덩이: 커지고, 지나는 길의 불씨 상처를 바로 터뜨림
+      for (const pr of sc.projectiles?.list ?? []) {
+        if (!pr.active || pr.owner !== "player" || pr.sprite.texture.key !== "fz_fireball" || !pr.fzG) continue;
+        pr.fzS = Math.min(pr.fzG, (pr.fzS ?? pr.sprite.scaleX) + dt * 0.9);
+        pr.sprite.setScale(pr.fzS), (pr.radius = pr.fzR * pr.fzS), (pr.aoe = pr.fzA * pr.fzS);
+        for (const t of st.em ?? []) alive(t) && Math.hypot(t.cx - pr.x, t.cy - pr.y) < 40 * pr.fzS && t._fzEm && (t._fzEm.at = 0);
       }
-      // 전도체끼리 이어짐 (0.6초마다)
-      if ((st.lt = (st.lt ?? 0) - dt) <= 0) {
-        st.lt = 0.6;
-        const step = ws.def.combo[0];
-        for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
-          const a = L[i], b = L[j];
-          if (Math.hypot(a.cx - b.cx, a.body.y - b.body.y) > 170) continue;
-          zap(sc, a.cx, a.body.y - a.body.h / 2, b.cx, b.body.y - b.body.h / 2, 1);
-          for (const o of [a, b]) sc.hitTarget(o, { ...ws.hitParams(0.22, step, Math.sign(o.cx - a.cx) || 1), element: "lightning", source: "aoe", noReact: !0 });
+      for (const t of [...(st.em ?? [])]) {
+        const m = t._fzEm;
+        if (!m || !alive(t)) { m?.o?.destroy(); st.em.delete(t); continue; }
+        const u = Math.max(0, 1 - (m.at - now()) / (E.delay * 1000));
+        m.o.setPosition(t.cx, t.cy).setScale(0.18 + m.n * 0.08 + u * 0.12);
+        if (now() < m.at) continue;
+        // 터짐: 그 적 + 둘레
+        const r = E.r + E.rPer * m.n, k = E.dmg + E.per * m.n;
+        PFX.play(sc, "fire", "burst", m.n >= 3 ? 1 : 0, t.cx, t.cy);
+        for (const o of foes(sc)) {
+          const d = Math.hypot(o.cx - t.cx, o.cy - t.cy);
+          (o === t || d < r + o.body.w / 2) && sc.hitTarget(o, { ...ws.hitParams(o === t ? k : k * E.side, m.step, m.dir), element: "fire", source: "aoe", noReact: !0 });
         }
+        m.o.destroy(), (t._fzEm = null), st.em.delete(t);
       }
     },
+    cleanup(K) { for (const t of K.st.em ?? []) t._fzEm?.o?.destroy(), t && (t._fzEm = null); },
+    // 우클릭: 누르는 동안 칼끝 불덩이가 자람 → 떼면 휘둘러 쳐 날림
+    special: (base) => ({
+      dur: 2.6,
+      start(X, c) { c.ph = 0, c.ch = 0; FX.fireBall(X.sc); c.ball = X.sc.add.sprite(X.p.cx, X.p.cy, "fz_fireball", 0).setDepth(24).play("fz_fireball_anim").setScale(0.3); X.snd("magic", 0.5); },
+      move(X, c, dt) { const b = X.p.body; (b.vx *= 0.82), (b.vy = Math.min(400, b.vy + 1500 * dt)); return !0; },
+      tick(X, c, dt, I) {
+        const F = FUSE_FX.fireball, p = X.p, tipX = p.cx + c.dir * 18, tipY = p.body.y - 30;
+        if (c.ph === 0) {
+          c.ch = Math.min(F.maxT, c.t);
+          const u = c.ch / F.maxT;
+          c.ball.setPosition(tipX, tipY).setScale(0.3 + u * 0.6);
+          Math.random() < 0.4 && X.fx.burst("rise", tipX + rnd(-6, 6), tipY, 1, 0xff9a40);
+          if ((!I?.specialHeld && c.t > 0.15) || c.t >= F.maxT) {
+            c.ph = 1, (c.t1 = c.t), c.ball.destroy();
+            const pr = X.sc.projectiles.spawn({ sprite: "fz_fireball", speed: F.speed, life: 1.4, radius: 10, pierce: 0, aoe: F.r + (F.rMax - F.r) * u }, tipX, tipY, c.dir > 0 ? 0 : Math.PI, "player",
+              { hit: { ...X.W.hitParams((F.dmg + (F.dmgMax - F.dmg) * u) * X.scale(), { knockback: 200, stagger: 0.6, arc: "heavy" }, c.dir, "special"), element: "fire", status: { type: "burn", chance: 1, dur: 3, power: 0.15 } } }, { scale: 0.3 + u * 0.6 });
+            pr && ((pr.fzG = (0.3 + u * 0.6) * F.grow), (pr.fzR = 10 / (0.3 + u * 0.6)), (pr.fzA = (F.r + (F.rMax - F.r) * u) / (0.3 + u * 0.6)));
+            X.snd("swingHeavy"), X.fx.shake(2);
+          }
+        } else c.t - c.t1 > 0.28 && (c.done = !0);
+      },
+      end(X, c) { c.ball?.active && c.ball.destroy(); },
+      pose: (F, c) => (c.ph === 0 ? F.charge?.[0] ?? F.special?.[0] : (F.hits?.[2] ?? F.hits?.[0])?.[3] ?? F.special?.[1]),
+    }),
   },
-  // 전투망치 + 빙벽: 마지막 내려찍기 자리에 얼음 기둥(벽, 최대 2 · 4초) · 다음 타로 벽을 부수면 파편이 앞으로 쏟아짐
+  // 창 + 연쇄 번개 — 좌: 꿰뚫은 찌르기가 번개로 꺾여 가까운 다음 적에게 옮겨 붙음 · 우: 내리꽂은 뒤 몸째 번개가 되어 적 사이를 튀며 찌름
+  chainSpear: {
+    hit(K, t, C) {
+      if (!C || C._fzArc) return;
+      C._fzArc = 1;
+      const A = FUSE_FX.arc, { ws, sc } = K;
+      let from = t, k = 1;
+      const done = new Set([t, ...(C.hits ?? [])]);
+      for (let j = 0; j < A.jumps; j++) {
+        const nx = foes(sc).filter((o) => !done.has(o) && Math.hypot(o.cx - from.cx, o.cy - from.cy) < A.range).sort((a, b) => Math.hypot(a.cx - from.cx, a.cy - from.cy) - Math.hypot(b.cx - from.cx, b.cy - from.cy))[0];
+        if (!nx) break;
+        k *= A.decay, done.add(nx), C.hits?.add(nx);
+        zap(sc, from.cx, from.cy, nx.cx, nx.cy, 1);
+        sc.hitTarget(nx, { ...ws.hitParams((C.step.power ?? 1) * k, C.step, Math.sign(nx.cx - from.cx) || 1), element: "lightning", source: "aoe" });
+        from = nx;
+      }
+      j0Sound(K);
+    },
+    special: (base) => ({
+      ...base,
+      tick(X, c, dt, I) {
+        const ph0 = c.ph;
+        base.tick(X, c, dt, I);
+        if (ph0 !== 3 && c.ph === 3) stormHops(X, c);
+      },
+    }),
+  },
+  // 전투망치 + 빙벽 — 좌: 서리로 둔하게 · 휘두름이 얼음 기둥에 닿으면 부서져 파편 · 우: 내려찍으면 앞으로 얼음 기둥이 줄지어 솟아 성벽
   iceWall: {
     strike(K, C) {
-      const { ws, p, sc, st } = K, dir = C.dir, last = C.idx === ws.def.combo.length - 1, reach = C.step.range ?? 50;
+      const { p, st } = K, dir = C.dir, reach = C.step.range ?? 50;
       st.walls = (st.walls ?? []).filter((w) => w.o.active);
-      // 부수기: 휘두름 범위 안의 벽
       const x0 = dir > 0 ? p.cx : p.cx - reach - 8, x1 = dir > 0 ? p.cx + reach + 8 : p.cx;
-      const hitW = st.walls.find((w) => w.x > x0 && w.x < x1 && Math.abs(w.y - p.body.y) < 60);
-      if (hitW) return void shatter(K, hitW, dir, C);
-      if (!last) return;
-      const gx = p.cx + dir * reach * 0.8, gy = groundAt(sc, gx, p.body.y);
-      FX.iceWall(sc);
-      const o = sc.add.image(gx, gy + 2, "fz_icewall").setOrigin(0.5, 1).setDepth(9.5).setScale(1, 0.05);
-      sc.tweens.add({ targets: o, scaleY: 1, duration: 160, ease: "Back.easeOut" });
-      PFX.play(sc, "ice", "burst", 1, gx, gy - 10);
-      R?.sound.play("ice", 0.6), sc.fx.shake(2);
-      const w = { o, x: gx, y: gy, t: now() };
-      st.walls.push(w);
-      st.walls.length > 2 && crumble(sc, st.walls.shift());
+      for (const w of st.walls.filter((w) => w.x > x0 && w.x < x1 && Math.abs(w.y - p.body.y) < 60)) shatter(K, w, dir, C);
     },
+    hit(K, t) { const F = FUSE_FX.frost; t.statuses?.has?.("chill") || t.statuses?.apply({ type: "chill", chance: 1, dur: F.dur, power: F.power }, 0); }, // 이미 둔하면 다시 안 걸어 상태 글자가 겹치지 않게
     tick(K) {
-      const { sc, st } = K;
+      const { sc, st } = K, L = FUSE_FX.wall.life * 1000;
       for (const w of st.walls ?? []) {
         if (!w.o.active) continue;
-        if (now() - w.t > 4000) { crumble(sc, w); continue; }
-        // 적 · 적 투사체를 막는다
+        if (now() - w.t > L) { crumble(sc, w); continue; }
         for (const e of foes(sc)) {
           const b = e.body;
           if (Math.abs(e.cx - w.x) < 10 + b.w / 2 && b.y > w.y - 46 && b.y - b.h < w.y) (b.x = w.x + (e.cx < w.x ? -1 : 1) * (11 + b.w / 2)), (b.vx = 0);
@@ -128,8 +132,62 @@ const W = {
       st.walls = (st.walls ?? []).filter((w) => w.o.active);
     },
     cleanup(K) { for (const w of K.st.walls ?? []) w.o.active && w.o.destroy(); K.st.walls = []; },
+    // 우클릭: 지진 강타 몸동작 그대로, 솟는 것이 바위 대신 얼음 기둥(성벽)
+    special: (base) => ({
+      ...base,
+      tick(X, c, dt, I) {
+        const p = X.p, b = p.body;
+        if (c.ph === 1 && b.onGround) {
+          c.ph = 2, (c.t2 = c.t);
+          const Wl = FUSE_FX.wall, gy = b.y, x0 = p.cx + c.dir * 18, k = K(X.W);
+          X.W.hitRadius(x0, gy - 10, 40, new Set(), { ...X.W.hitParams(1 * X.scale(), { knockback: 200, stagger: 0.9, arc: "smash" }, c.dir, "special"), element: "ice", knockUp: 160 });
+          PFX.play(X.sc, "ice", "burst", 1, x0, gy - 8), X.fx.shake(5), X.fx.stop(0.07), X.snd("thud", 1);
+          for (let i = 0; i < Wl.n; i++) X.sc.time.delayedCall(70 * (i + 1), () => k && !X.p.dead && raiseWall(k, x0 + c.dir * (22 + i * Wl.gap), gy, c.dir));
+        }
+        c.ph === 2 && c.t - c.t2 > 0.3 && (c.done = !0);
+      },
+    }),
   },
 };
+const j0Sound = (K) => R?.sound.play("lightning", 0.3);
+// 뇌전 꿰창 우클릭: 착지점에서 가까운 적부터 번개로 튀며 찌름, 주인공도 따라 옮겨 감 · 끝나면 지나온 길이 한 번 더 터짐
+function stormHops(X, c) {
+  const S = FUSE_FX.storm, sc = X.h, p = X.p, done = new Set(), path = [[p.cx, p.cy]];
+  let at = { x: p.cx, y: p.cy };
+  const hop = (i) => {
+    if (p.dead || i >= S.hops) return finish();
+    const nx = foes(sc).filter((o) => !done.has(o) && Math.hypot(o.cx - at.x, o.cy - at.y) < S.range).sort((a, b) => Math.hypot(a.cx - at.x, a.cy - at.y) - Math.hypot(b.cx - at.x, b.cy - at.y))[0];
+    if (!nx) return finish();
+    done.add(nx);
+    zap(sc, at.x, at.y, nx.cx, nx.cy, 2);
+    sc.hitTarget(nx, { ...X.W.hitParams(S.dmg * X.scale(), { knockback: 80, stagger: 0.5 }, Math.sign(nx.cx - at.x) || 1, "special"), element: "lightning", status: { type: "stun", chance: 0.5, dur: 0.3 } });
+    // 몸째 번개: 그 적 옆으로
+    const side = Math.sign(nx.cx - at.x) || 1;
+    p.body.x = nx.cx - side * (nx.body.w / 2 + 8), (p.body.vx = 0), (p.facing = side), (p.iframes = Math.max(p.iframes, 0.2));
+    at = { x: nx.cx, y: nx.cy }, path.push([at.x, at.y]);
+    R?.sound.play("lightning", 0.4);
+    sc.time.delayedCall(S.gap * 1000, () => hop(i + 1));
+  };
+  const finish = () => {
+    if (path.length < 2) return;
+    sc.time.delayedCall(120, () => {
+      for (let i = 1; i < path.length; i++) zap(sc, ...path[i - 1], ...path[i], 3);
+      for (const t of done) alive(t) && sc.hitTarget(t, { ...X.W.hitParams(S.final * X.scale(), { knockback: 60, stagger: 0.3 }, 1, "special"), element: "lightning", source: "aoe", noReact: !0 });
+      PFX.play(sc, "lightning", "burst", 1, ...path[path.length - 1]), sc.fx.shake(3);
+    });
+  };
+  hop(0);
+}
+function raiseWall(K, gx, gy0, dir) {
+  const { sc, st, ws } = K, Wl = FUSE_FX.wall, gy = groundAt(sc, gx, gy0);
+  FX.iceWall(sc);
+  const o = sc.add.image(gx, gy + 2, "fz_icewall").setOrigin(0.5, 1).setDepth(9.5).setScale(1, 0.05);
+  sc.tweens.add({ targets: o, scaleY: 1, duration: 150, ease: "Back.easeOut" });
+  PFX.play(sc, "ice", "burst", 0, gx, gy - 10), R?.sound.play("ice", 0.5);
+  for (const e of foes(sc)) Math.abs(e.cx - gx) < 14 + e.body.w / 2 && Math.abs(e.body.y - gy) < 30 && sc.hitTarget(e, { ...ws.hitParams(Wl.rise, ws.def.combo[0], dir, "special"), element: "ice", knockUp: 260, source: "aoe" });
+  (st.walls ??= []).push({ o, x: gx, y: gy, t: now() });
+  while (st.walls.length > Wl.n) crumble(sc, st.walls.shift());
+}
 function groundAt(sc, x, y) {
   const s = (px, py) => sc.collider?.solidAtPx?.(px, py);
   for (let yy = Math.round(y - 30); yy < y + 80; yy++) if (s(x, yy)) return yy;
@@ -140,13 +198,14 @@ function crumble(sc, w) {
   PFX.play(sc, "ice", "burst", 0, w.x, w.y - 20);
   sc.tweens.add({ targets: w.o, alpha: 0, scaleY: 0.2, duration: 200, onComplete: () => w.o.destroy() });
 }
+// 기둥을 휘둘러 부숨: 파편이 앞으로 쏟아짐 (얼리는 건 가운데 파편만 — 상태 글자가 겹겹이 뜨지 않게)
 function shatter(K, w, dir, C) {
   const { ws, sc } = K;
   FX.iceShard(sc);
   for (let i = 0; i < 7; i++) {
     const a = (dir > 0 ? 0 : Math.PI) + (i - 3) * 0.13 + rnd(-0.04, 0.04);
     sc.projectiles.spawn({ sprite: "fz_shard", speed: rnd(340, 420), life: 0.45, radius: 6, pierce: 2, gravity: 200 }, w.x, w.y - 10 - i * 4, a, "player",
-      { hit: { ...ws.hitParams(0.6, C.step, dir), element: "ice", status: i === 3 ? { type: "chill", chance: 1, dur: 2.2, power: 0.45 } : void 0 } }, {}); // 얼리는 건 가운데 파편만 (상태 글자가 겹겹이 뜨지 않게)
+      { hit: { ...ws.hitParams(FUSE_FX.wall.shard, C.step, dir), element: "ice", status: i === 3 ? { type: "chill", chance: 1, dur: 2.2, power: 0.45 } : void 0 } }, {});
   }
   PFX.play(sc, "ice", "burst", 2, w.x, w.y - 22);
   R?.sound.play("ice", 0.9), sc.fx.shake(3);
@@ -164,6 +223,14 @@ export const fzSwing = (ws, C) => { const k = K(ws); k?.beh.swing?.(k, C); };
 export const fzStrike = (ws, C) => { const k = K(ws); k?.beh.strike?.(k, C); };
 export const fzHit = (ws, t) => { const k = K(ws); k?.beh.hit?.(k, t, ws.cur); };
 export const fzTick = (ws, dt) => { const k = K(ws); k?.beh.tick?.(k, dt); };
+// 우클릭: 바탕 특수(specials.js)를 혼이 바꾼 것 — 몸동작 · 자세는 바탕 것을 쓴다
+const SPC = new Map();
+export function fzSpecial(def, base) {
+  const k = def?.fuse, beh = k && W[FUSE_DEFS[k]?.beh];
+  if (!beh?.special || !base) return base;
+  SPC.has(k) || SPC.set(k, beh.special(base));
+  return SPC.get(k);
+}
 
 // ══ 스킬 ══ (S = skills.js 스킬 도구)
 const SKILL = {

@@ -71,6 +71,8 @@ const STEEL = new Set(["W", "1", "2", "3", "4", "5"]);
 // 원형(엔진 무기 id) → 아이템이 없을 때 그릴 기본 아이템 그림
 export const BASE_ART = { sword: "W01", greatsword: "W02", dual: "W03", spear: "W05", hammer: "W07", scythe: "W08", gauntlet: "W10", bow: "W11", crossbow: "W12", staff: "W14" };
 export const artOf = (A) => (A?.art && WGRID[A.art] ? A.art : BASE_ART[A?.id] ?? "W01");
+// 융합 무기 그림(F_바탕+혼)이면 바탕 무기 id — 그림이 아닌 것(특수기 · 동작 갈래)을 찾을 때 (12/12: 융합 창 우클릭이 옛 특수로 떨어지던 것)
+export const baseArtOf = (A) => { const a = artOf(A); return a.startsWith("F_") ? a.slice(2).split("+")[0] : a; };
 // 휘두름 궤적 색 (품질 계획 ② 2-5): 날 재질마다 [테두리, 심] — 아이템 그림의 날 재질을 따른다
 const BLADE_MAT = {
   steel: [0x9eb4c8, 0xfff6e8], bronze: [0xc8903a, 0xffe0a0], bone: [0xc4b494, 0xfff4dc], leather: [0x9a6c44, 0xe8c8a0],

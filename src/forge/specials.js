@@ -7,7 +7,7 @@
 //   빨간 범위 표시 · 글 띄우기 없음
 import * as VFX from "./vfx.js";
 import { SPECIAL as SB } from "./balance.js";
-import { artOf } from "./weaponart.js";
+import { artOf, baseArtOf } from "./weaponart.js";
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -880,4 +880,4 @@ S.W16 = {
 };
 
 // 이 무기의 특수 (없으면 null → 옛 특수)
-export const get = (def) => S[artOf(def)] ?? null;
+export const get = (def) => S[baseArtOf(def)] ?? null;

@@ -947,7 +947,7 @@ export class WeaponSet {
         .setPosition(Math.round(v), Math.round(o))
         .setRotation(f(a))
         // 대낫: 쉴 때 · 겨눌 때는 날을 뒤집어 날이 얼굴 앞으로 늘어지지 않게 (멘 때 = 날이 등 뒤로 · 겨눌 때 = 날이 앞쪽 아래로)
-        .setFlipY((T < 0) !== (C === "scythe" && !d && !this.sp && !AP && this.def?.art !== "W09"))
+        .setFlipY((T < 0) !== (C === "scythe" && !d && !this.sp && !AP && FG.baseArtOf(this.def) !== "W09"))
         .setDepth(n ? 19 : 20.4), // 몸(20)과 앞팔(20.7) 사이: 손가락이 손잡이를 감싼다
       l)
     ) {

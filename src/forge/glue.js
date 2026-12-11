@@ -70,7 +70,7 @@ export { HOOKS };
 export { HERO, SKF, PFX, IT, SND };
 
  // IT · PFX: 사진 도구가 빌드 묶음에서도 씀
-export { isBowArt } from "./weaponart.js";
+export { isBowArt, baseArtOf } from "./weaponart.js";
 
 export const ORIG_W = {};
 

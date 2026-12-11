@@ -1,4 +1,5 @@
 // 아이템·재료 아이콘
+import { fuseDefOf } from "../fusion/defs.js";
 import * as GATES from "../gates.js";
 import * as IT from "../items.js";
 import * as VFX from "../vfx.js";
@@ -134,6 +135,7 @@ export function itemIcon(scene, it) {
   if (isStone(it)) return (stoneIconTex(scene), "fz_stone_ic2");
   if (LT.isLoot(it)) return LT.lootIcon(scene, it.lid);
   if (it.tier === 0 && scene.textures.exists(`fi_${it.id}`)) return ICON.tierIcon(scene, it.id, it.grade, !1);
+  { const FD = fuseDefOf(it); if (FD) return ICON.fusedIcon(scene, it, FD); }
   const key = `fr_ic_${it.uid}`;
   if (!scene.textures.exists(key)) makeSlotIcon(scene, key, it);
   return key;
@@ -145,6 +147,9 @@ export function albIcon(scene, it) {
   if (LT.isLoot(it)) return LT.lootIcon(scene, it.lid);
   if (it.tier === 0 && scene.textures.exists(`fa_${it.id}`)) return ICON.tierIcon(scene, it.id, it.grade, !0);
   if (it.tier === 0 || !it.primary) return itemIcon(scene, it);
+  // 5단계 새 융합: 한 물건 그림 (fusion/defs.js)
+  const FD = fuseDefOf(it);
+  if (FD) return ICON.fusedIcon(scene, it, FD);
   return ICON.composeBare(scene, `fr_ab_${it.uid}`, it, elColor);
 }
 

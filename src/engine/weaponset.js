@@ -150,7 +150,7 @@ export class WeaponSet {
       if (v.dead || R.has(v) || a >= m) continue;
       const o = v.body;
       rectsOverlap(S, T, C, E, o.x - o.w / 2, o.y - o.h, o.w, o.h) &&
-        (R.add(v), a++, t.hitTarget(v, { ...h, dir: o.x < this.p.cx ? -1 : 1 }));
+        (R.add(v), a++, t.hitTarget(v, { ...h, dir: o.x < this.p.cx ? -1 : 1 }), FG.fzHit(this, v));
     }
     kickCorpsesRect(t, S, T, C, E, this.p.cx, R); // 시체도 맞아 날아간다 (death.js)
     return a;
@@ -169,7 +169,7 @@ export class WeaponSet {
   }
   update(S, T) {
     const C = this.p;
-    ((this.cd -= S), (this.comboTimer -= S), this.comboTimer <= 0 && (this.combo = 0));
+    ((this.cd -= S), (this.comboTimer -= S), this.comboTimer <= 0 && (this.combo = 0), FG.fzTick(this, S));
     for (const E of Object.keys(this.specialCd)) this.specialCd[E] = Math.max(0, this.specialCd[E] - S);
     if (this.sp) {
       this.updateSpecial(S, T);
@@ -268,7 +268,8 @@ export class WeaponSet {
         { hit: this.hitParams(1, E, h) },
         { scale: 1.1, tint: 13166847 },
       ),
-      FG.SND.swing(this.id, E)); // 소리 2단계: 무기 무게별 휘두름
+      FG.SND.swing(this.id, E), // 소리 2단계: 무기 무게별 휘두름
+      FG.fzSwing(this, this.cur)); // 융합 동작 (5단계)
   }
   updateAttack(S) {
     const T = this.p,
@@ -288,7 +289,7 @@ export class WeaponSet {
       (!C.fired && C.t >= h && ((C.fired = !0), this.fireProjectile(C, E)), C.t > h + 0.12 && (this.cur = null));
       return;
     }
-    if ((C.t >= h && !C.fxDone && ((C.fxDone = !0), this.strikeFx(C)), C.t >= h && C.t <= h + m)) {
+    if ((C.t >= h && !C.fxDone && ((C.fxDone = !0), this.strikeFx(C), FG.fzStrike(this, C)), C.t >= h && C.t <= h + m)) {
       const t = E.range * (1 + this.mods.range) * (this.evolved("spear") ? 1.4 : 1),
         a = E.back ?? 0,
         v = C.dir > 0 ? T.cx - a : T.cx - t,

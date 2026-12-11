@@ -1,4 +1,6 @@
 // 무기·방어구 원형 덮어쓰기 · 장비 칸 능력치
+import { fuseDefOf } from "../fusion/defs.js";
+import { fusedWeaponGrid } from "../fusion/art.js";
 import * as IT from "../items.js";
 import { interp } from "../interp.js";
 import * as HUBART from "../hubart.js";
@@ -36,7 +38,7 @@ function buildWeaponDef(item) {
   const sp = spd * (1 + (mods.spd ?? 0));
   const rng = 1 + (mods.range ?? 0) + (mods.size ?? 0);
   let P = pows.slice();
-  const WSP = item.tier > 0 ? interp(item) : null;
+  const WSP = item.tier > 0 && !fuseDefOf(item) ? interp(item) : null; // 새 융합은 설명 해석(덧붙이기) 안 씀
   if (item.same) P = [...P, Math.max(...P) * 1.2];
   if (item.cat === "WW" && !item.same) {
     const b = IT.weaponArch([item.primary, item.secondary].find((x) => x !== pid) ?? pid)[1];
@@ -113,7 +115,10 @@ function overlay(equip, scene) {
     const wd = buildWeaponDef(w);
     arch = IT.weaponArch(weaponPrimary(w))[0];
     Object.assign(R.WEAPON_BY_ID[arch], wd);
-    R.WEAPON_BY_ID[arch].art = weaponPrimary(w); // 손에 든 그림 = 그 아이템 고유 그림 (weaponart.js)
+    // 손에 든 그림 = 그 아이템 고유 그림 (weaponart.js) · 5단계 새 융합이면 융합 그림 + 융합 동작 키 (fusion/)
+    const FD = fuseDefOf(w);
+    R.WEAPON_BY_ID[arch].art = FD ? fusedWeaponGrid(FD.key, FD.key.split("+")[0], FD.art) : weaponPrimary(w);
+    R.WEAPON_BY_ID[arch].fuse = FD?.beh ? FD.key : null;
     R.WEAPON_BY_ID[arch].tier = w.tier ?? 0; // 융합 단계 (휘두름 속성 잔광 — hero.js drawSmear)
     try {
       scene?.textures && redrawTex(scene, `w_${arch}`, HUBART.polishWeapon(R.weaponPix(R.WEAPON_BY_ID[arch])));
@@ -126,6 +131,7 @@ function overlay(equip, scene) {
     o.combo = o.combo.map((s) => ({ ...s, power: s.power * 0.6 }));
     o.special = { ...o.special, power: o.special.power * 0.6 };
     Object.assign(R.WEAPON_BY_ID.gauntlet, o);
+    R.WEAPON_BY_ID.gauntlet.fuse = null;
     try {
       scene?.textures && redrawTex(scene, "w_gauntlet", fistBuf());
     } catch (e) {}

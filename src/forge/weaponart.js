@@ -35,6 +35,8 @@ const PAL = {
   P: 0xf0dcff, p: 0xa878e0, j: 0x5a3890,
   T: 0xc8f4e0, t: 0x5ac0a0, h: 0x2a7a68,
   s: 0xc8bca4,
+  // 번개 (12/12 융합 무기): 흰 노랑 · 금빛 · 보랏빛 그늘
+  Y: 0xfffbd0, G: 0xf0c840, V: 0x6a4ab8,
 };
 // 티어 재질 (2단계 2-3, 알비온식): 같은 실루엣을 티어마다 다른 재질로 칠한다 — T3 = 위 PAL 그대로
 //   쇠(W 1~5) · 장식(x y z) · 감개 가죽(a b c d) · 자루 나무(e f) · 뼈(k l m). 빛나는 재질(쇳물 · 서리 · 마력 · 폭풍)은 아이템 고유라 그대로
@@ -73,9 +75,12 @@ export const artOf = (A) => (A?.art && WGRID[A.art] ? A.art : BASE_ART[A?.id] ??
 const BLADE_MAT = {
   steel: [0x9eb4c8, 0xfff6e8], bronze: [0xc8903a, 0xffe0a0], bone: [0xc4b494, 0xfff4dc], leather: [0x9a6c44, 0xe8c8a0],
   molten: [0xff7030, 0xffe0a0], frost: [0x6ab0d8, 0xe8f8ff], storm: [0x5ac0a0, 0xe0fff0], violet: [0xa878e0, 0xf0dcff],
+  lightning: [0xc8a0ff, 0xfffbd0],
 };
 const BLADE_OF = { W09: "leather", W13: "bronze", B01: "molten", B10: "storm", W14: "violet", W15: "violet" };
 export const bladeColors = (A) => BLADE_MAT[BLADE_OF[artOf(A)] ?? "steel"];
+// 융합 무기 그림의 날 재질 등록 (fusion/art.js)
+export const setBladeOf = (id, mat) => (BLADE_OF[id] = mat);
 // 활 그림인가 (시위를 선으로 다시 그릴지) — 차크람처럼 활 동작을 빌린 무기는 아니다
 export const isBowArt = (A) => !!WGRID[artOf(A)]?.bow;
 // 닳은 자국: 몇 칸을 조금 어둡게 (캐릭터의 재질 얼룩과 같은 느낌, 밝은 빛 칸은 건드리지 않음)

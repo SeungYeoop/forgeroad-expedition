@@ -1,4 +1,5 @@
 // 탐험 시작 · 탐험 중 저장(이어 하기) · 피격 보정
+import { fzHurt } from "../fusion/run.js";
 import * as IT from "../items.js";
 import * as VFX from "../vfx.js";
 import * as SP from "../spells.js";
@@ -167,6 +168,7 @@ export function hurtMod(player, S, C) {
     fx.blockStun && S.attacker && !S.attacker.dead && S.attacker.statuses.apply({ type: "stun", chance: 1, dur: 0.8 }, 0);
   }
   fx.dodge && Math.random() < fx.dodge && ((C = 0), sc.fx.text(player.cx, player.body.y - 34, "회피", "#c8ffe0"));
+  C = fzHurt(sc, player, S, C); // 5단계 융합 방어구 (가시 판금 등)
   C = guardHurt(sc, player, S, C);
   C = SP.hurtHook(sc, player, S, C);
   fx.manaOnHurt && (fr.mana = Math.min(fr.maxMana, fr.mana + fx.manaOnHurt));

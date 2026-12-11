@@ -6,11 +6,15 @@ import { mkA } from "./spells.js";
 import { SBOOK1 } from "./sbook1.js";
 import { SBOOK2 } from "./sbook2.js";
 import { runSM } from "./smagic.js";
+import { fzSkill } from "./fusion/run.js";
 
 const PI = Math.PI;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const BOOK = { ...SBOOK1, ...SBOOK2 };
 export function skillOf(it) {
+  // 5단계 새 융합 스킬 (fusion/run.js)
+  const fz = fzSkill(it);
+  if (fz) return fz;
   if (it?.cat === "SM" && it.primary?.startsWith("S") && it.secondary?.startsWith("M")) return (S) => runSM(S, it);
   if (!it || (it.cat !== "SS" && it.cat !== "SA")) return null;
   return BOOK[[it.primary, it.secondary].join("+")] ?? BOOK[[it.secondary, it.primary].join("+")] ?? null;

@@ -4,6 +4,7 @@ import { PAL } from "./vfx.js";
 import { hasWeaponArt, drawWeaponIcon } from "./weaponart.js";
 import { drawArmorIcon } from "./icons/armorart.js";
 import { polishIcon, drawRuneTablet, carveGlyph } from "./icons/polish.js";
+import { fusedWeaponGrid } from "./fusion/art.js";
 
 export const KIND_COL = { weapon: 0xe8743a, skill: 0x3aa0ff, magic: 0xb060ff, armor: 0x4ac46a, rune: 0xf0c040 };
 export const KIND_CSS = { weapon: "#ff9a5a", skill: "#6ab8ff", magic: "#c890ff", armor: "#7ae09a", rune: "#ffd860" };
@@ -377,5 +378,73 @@ export function composeIcon(scene, key, it, elColor, size = 24) {
     g.strokeRect(18.5, 0.5, 5, 5);
   }
   tex.addCanvas(key, c);
+  return key;
+}
+
+// ── 5단계 융합 아이콘: 겹치기 없이 한 물건 · 한 장면으로 (fusion/defs.js art · fusion/art.js) ──
+//   무기 = 바탕 칸 그림을 혼의 재질 · 특징으로 다시 새긴 그림 · 방어구 = 바탕 갑옷에 혼의 장식(가시 등)을 몸에 붙여 그림
+//   스킬 = 바탕 동작 문양 안에 혼의 모양(회오리 등) · 마법 = 두 마법이 한 순간으로 섞인 장면
+const rgbOf = (v) => ((v & 255) << 16) | (((v >> 8) & 255) << 8) | ((v >> 16) & 255);
+function armorSpikes() {
+  const W = 24, H = 24, solid = (x, y) => (B.get(x, y) >>> 24) > 120;
+  const S0 = 0x3a3e48, S1 = 0x8c94a6, S2 = 0xd4dce8, TIP = 0xffffff;
+  // 바깥 가장자리 칸 중 몸 가운데(12, 13)에서 본 바깥쪽이 비어 있는 곳 → 그 방향으로 가시 (어깨 · 옆구리 · 목둘레), 4칸마다
+  const edge = [];
+  for (let y = 1; y < 17; y++) for (let x = 1; x < W - 1; x++) {
+    if (!solid(x, y)) continue;
+    const dx = x - 12, dy = y - 13, L = Math.hypot(dx, dy) || 1, ux = Math.round(dx / L), uy = Math.round(dy / L);
+    (ux || uy) && !solid(x + ux, y + uy) && edge.push([x, y, ux, uy, Math.atan2(dy, dx)]);
+  }
+  edge.sort((a, b) => a[4] - b[4]);
+  let last = -9;
+  for (const [x, y, ux, uy, a] of edge) {
+    if (a - last < 0.5) continue;
+    last = a;
+    // 굵은 가시: 밑동 두 칸(밝은 쪽 · 그늘 쪽) → 가운데 → 끝
+    for (let k = 1; k <= 3; k++) { const px = x + ux * k, py = y + uy * k; solid(px, py) || B.px(px, py, k === 3 ? S2 : S1); }
+    const sx = x + ux - uy, sy = y + uy + ux; solid(sx, sy) || B.px(sx, sy, S0);
+    const tx = x + ux + uy, ty = y + uy - ux; solid(tx, ty) || B.px(tx, ty, S2);
+    B.px(x + ux * 3, y + uy * 3, TIP, 200);
+  }
+  // 몸판 위: 판마다 일어선 짧은 가시 뿌리
+  for (let y = 6; y < 19; y += 5) for (let x = 7; x < 18; x += 5) solid(x, y) && solid(x, y - 1) && solid(x, y + 1) && (B.px(x, y - 1, S2), B.px(x, y, S1), B.px(x, y + 1, S0));
+  B.outline(0x0c0a10);
+}
+function vortexOver() {
+  const P = PAL.wind;
+  // 회전베기 둘레에 감기는 바람 소용돌이 세 갈래 (안쪽은 밝게)
+  for (let k = 0; k < 3; k++) for (let t = 0; t <= 1; t += 0.02) {
+    const a = k * 2.1 + t * 4.2, r = 3 + t * 8;
+    B.px(12 + Math.cos(a) * r, 12 + Math.sin(a) * r * 0.9, t < 0.35 ? P[0] : t < 0.7 ? P[1] : P[2], 230);
+  }
+  // 빨려 드는 작은 잎 · 먼지
+  for (const [x, y] of [[3, 5], [20, 4], [21, 19], [4, 20]]) (B.px(x, y, P[2]), B.px(x + 1, y, P[3]));
+}
+function steamLance() {
+  const F = PAL.fire, I = PAL.ice;
+  // 불덩이 (가운데 조금 아래 왼쪽)
+  B.circle(10, 14, 6, F[3], 160), B.circle(10, 14, 4.8, F[2]), B.circle(9, 13, 3, F[1]), B.circle(8, 12, 1.4, F[0]);
+  // 얼음 창이 불덩이를 꿰뚫고 오른쪽 위로 (불덩이 안쪽은 녹아 빨갛게 달아 있다)
+  B.poly([[2, 22], [17, 6], [21, 3], [19, 8]], I[2]);
+  B.line(3, 21, 20, 4, I[1]);
+  B.line(4, 21, 20, 5, I[3]);
+  for (let i = 0; i < 6; i++) B.px(7 + i, 16 - i, i % 2 ? F[1] : 0xffd0b0); // 불 속을 지나는 창대가 달아오름
+  B.poly([[17, 6], [22, 2], [19, 8]], I[0]);
+  // 맞닿은 곳에서 끓어 터지는 증기
+  for (const [x, y, r] of [[14, 9, 2.4], [16, 12, 1.8], [12, 7, 1.6], [18, 9, 1.4]]) (B.circle(x, y, r, 0xe8eef4, 200), B.circle(x - 0.5, y - 0.5, r * 0.5, 0xffffff, 230));
+  for (const [x, y] of [[13, 5], [19, 13], [15, 15]]) B.px(x, y, 0xffffff, 200);
+}
+export function fusedIcon(scene, it, D) {
+  const t = Math.max(1, Math.min(9, it.grade | 0 || 1)), key = `fu_${D.key}_t${t}`;
+  if (scene.textures.exists(key) || !HT) return key;
+  const a = D.key.split("+")[0], A = D.art ?? {};
+  const G = (B = new HT(24, 24));
+  try {
+    if (IT.BASE[a]?.kind === "weapon") (drawWeaponIcon(HT, fusedWeaponGrid(D.key, a, A), 24, B, t), A.mat && polishIcon(G, { glow: { molten: 0xff8a30, frost: 0x9ae0ff, lightning: 0xffe060 }[A.mat] ?? 0xffffff }));
+    else if (A.armor === "spikes") (drawArmorIcon(B, a, t), armorSpikes());
+    else if (A.skill === "vortex") ((SD[a] ?? SD.S01)(), vortexOver(), polishIcon(G, { glow: PAL.wind[2] }));
+    else if (A.magic === "steamLance") (orbBack("fire"), steamLance(), polishIcon(G, { glow: 0xc8e8ff }));
+  } catch (e) { console.warn("[융합 아이콘]", e); }
+  LTX(scene, key, G);
   return key;
 }

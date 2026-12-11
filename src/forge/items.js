@@ -1,4 +1,5 @@
 // 포지로드 아이템·속성·융합 규칙 (엔진 독립)
+import { FUSE_DEFS, fuseKey } from "./fusion/defs.js";
 import ITEMS from "./items.json";
 import FUSIONS from "./fusions.json";
 import * as BAL from "./balance.js";
@@ -515,8 +516,11 @@ function fuse1raw(a0, b0) {
   else el = ea || eb || null;
   const rec = recipeOf([a.id, b.id]);
   const same = a.id === b.id;
-  const name = rec ? rec.name : same ? `진화한 ${a.name}` : genName(cat, first, second, el);
-  const desc = rec ? rec.desc : same ? `${a.name}의 모든 능력이 강해진 진화형` : `${first.name}와 ${second.name}의 힘을 합친 ${CAT_KO[cat]}`;
+  // 5단계 새 융합 정의가 있으면 그것이 이름 · 설명 · 바탕/혼 순서를 정한다 (fusion/defs.js)
+  const fk = fuseKey(a.id, b.id), FD = fk ? FUSE_DEFS[fk] : null;
+  const name = FD ? FD.name : rec ? rec.name : same ? `진화한 ${a.name}` : genName(cat, first, second, el);
+  const desc = FD ? FD.desc : rec ? rec.desc : same ? `${a.name}의 모든 능력이 강해진 진화형` : `${first.name}와 ${second.name}의 힘을 합친 ${CAT_KO[cat]}`;
+  const [fb, fs] = FD ? fk.split("+") : [first.id, second.id];
   const magicLine = first.kind === "magic" || second.kind === "magic";
   const item = {
     uid: newUid(),
@@ -529,10 +533,11 @@ function fuse1raw(a0, b0) {
     el,
     tier: 1,
     mats: [a.id, b.id],
-    primary: first.id,
-    secondary: second.id,
+    primary: fb,
+    secondary: fs,
+    fz: fk || void 0, // 새 융합 정의 키
     traits: [...new Set([...(a.traits ?? []), ...(b.traits ?? [])])],
-    power: same ? 1.6 : rec && rec.id.startsWith("F") ? 1.5 : 1.4,
+    power: FD ? 1.6 : same ? 1.6 : rec && rec.id.startsWith("F") ? 1.5 : 1.4,
     magicLine,
     same,
     runes: [a, b].filter((x) => x.kind === "rune").map((x) => x.id),

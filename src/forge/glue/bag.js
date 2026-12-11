@@ -37,17 +37,21 @@ export function hubFrOf() {
     i >= 0 ? (d.bag[i] = `STONE*${n}`) : d.bag.length < BAG_MAX ? d.bag.push(`STONE*${n}`) : d.owned.push(`STONE*${n}`);
     d.stones = 0;
   }
-  // 5단계 융합 견본 6종을 시험해 보도록 한 번 넣어 준다 (12/12 사용자 요청) — 가방이 차면 창고로
-  if (!d.fzSample1212) {
-    d.fzSample1212 = 1;
+  // 5단계 융합 견본 6종을 시험해 보도록 한 번 넣어 준다 (12/12 사용자 요청) — 티어 I(바로 낄 수 있게) · 가방이 차면 창고로
+  //   처음 판(fzSample1212)은 티어 III이라 낄 수 없었다 → 그때 받은 것은 티어 I로 바꿔 준다
+  if (!d.fzSample1212b) {
+    d.fzSample1212b = 1;
     d.items ??= {};
     for (const [a, b] of [["W01", "M01"], ["W05", "M11"], ["W07", "M07"], ["S01", "M14"], ["A03", "A09"], ["M01", "M05"]]) {
-      const it = IT.fuse1(IT.makeBase(a, 3), IT.makeBase(b, 3)).item;
+      const it = IT.fuse1(IT.makeBase(a, 1), IT.makeBase(b, 1)).item;
       if (!it) continue;
-      const k = itemKey(it);
+      const k = itemKey(it), old = `${k}@3`;
       d.items[k] = snapItem(it);
+      const swap = (L) => { const i = L?.indexOf(old) ?? -1; return i >= 0 && ((L[i] = k), !0); };
+      if (d.fzSample1212 && (swap(d.bag) || swap(d.owned) || Object.keys(d.equip ?? {}).some((s2) => d.equip[s2] === old && (d.equip[s2] = k)))) continue;
       d.bag.length < BAG_MAX ? d.bag.push(k) : (d.owned ??= []).push(k);
     }
+    d.fzSample1212 = 1;
   }
   const mk = (k) => (k ? mkItem(k) : null), eq = {};
   for (const k of SLOT_KEYS) eq[k] = mk(d.equip[k]);

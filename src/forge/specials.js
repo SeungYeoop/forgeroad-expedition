@@ -8,7 +8,7 @@
 import * as VFX from "./vfx.js";
 import { SPECIAL as SB } from "./balance.js";
 import { artOf, baseArtOf } from "./weaponart.js";
-import { fzSpecial } from "./fusion/run.js";
+import { fzHit, fzSpecial } from "./fusion/run.js";
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -26,7 +26,7 @@ export function ctx(W, snd, origPower) {
 }
 // 피해 묶음: k = 기본 피해 배수
 const P = (X, k, o = {}, dir) => X.W.hitParams(k * X.scale(), { knockback: o.knock ?? 120, stagger: o.stagger ?? 0.3, arc: o.arc }, dir ?? X.p.facing, "special");
-const hit = (X, t, prm, extra = {}) => X.h.hitTarget(t, { ...prm, ...extra });
+const hit = (X, t, prm, extra = {}) => (X.h.hitTarget(t, { ...prm, ...extra }), fzHit(X.W, t)); // 융합 무기: 특수가 닿은 적에 혼 성질 (fusion/run.js)
 const alive = (X) => X.h.targets().filter((t) => !t.dead && t.kind !== "object");
 const isLight = (X, t) => !(t === X.h.boss || t.isElite || (t.heavy ?? 0) >= 0.5);
 const solid = (X, x, y) => X.h.collider.solidAtPx(x, y);
@@ -619,10 +619,10 @@ function backShot(key, gust) {
         const ang = X.W.aimAngle(c.I) + (c.n - (B.n + 1) / 2) * 0.05, last = c.n === B.n;
         const prm = P(X, B.arrow, { knock: 140, stagger: 0.3 }, c.dir);
         const pj = X.W.def.combo[0].projectile;
-        X.h.projectiles.spawn(pj, p.cx, b.y - 16, ang, "player", { hit: prm }, {
+        (c.prs ??= []).push(X.h.projectiles.spawn(pj, p.cx, b.y - 16, ang, "player", { hit: prm }, {
           pierce: 3, speedMul: 1.25,
           onDone: gust && last ? (t) => addItem(X, whirl(X, t.x, t.y, SB[key])) : void 0,
-        });
+        }));
         X.snd("bow", 1 + c.n * 0.08), streak(X.sc, p.cx, b.y - 16, p.cx + Math.cos(ang) * 26, b.y - 16 + Math.sin(ang) * 26, gust ? 0xc8f4e0 : 0xe8dcc0, 1, 120);
       }
       (c.t > 0.2 && b.onGround) && (c.done = !0);
@@ -664,6 +664,7 @@ S.W12 = {
     const p = X.p, B = SB.W12, ang = X.W.aimAngle(I), sx = p.cx, sy = p.body.y - 16;
     c.dir = Math.cos(ang) >= 0 ? 1 : -1, p.facing = c.dir;
     const hitW = ray(X, sx, sy, ang, B.reach), L = hitW ? hitW.d : B.reach, ex = sx + Math.cos(ang) * L, ey = sy + Math.sin(ang) * L;
+    Object.assign(c, { ang, sx, sy, ex, ey, stuck: !!hitW, wallish: !!hitW && Math.abs(Math.cos(ang)) > 0.35 }); // 융합 조합책이 읽음
     // 꿰뚫음
     const hs = new Set();
     for (const t of alive(X)) {
@@ -705,6 +706,7 @@ S.W13 = {
     c.dir = Math.cos(ang) >= 0 ? 1 : -1, p.facing = c.dir;
     const key = sc.textures.exists("w_bow") ? "w_bow" : "p_orb", img = sc.add.image(p.cx, p.body.y - 18, key).setDepth(21);
     let x = p.cx, y = p.body.y - 18, vx = Math.cos(ang) * 430, vy = Math.sin(ang) * 430, n = 0, back = !1, life = 2.4, hs = new Set();
+    const ck = (c.ck = { x, y, n: 0, back: !1, alive: !0 }); // 융합 조합책이 따라감 (튕김 수 · 돌아옴)
     X.snd("swing", 1.5);
     c.done = !0;
     addItem(X, {
@@ -728,11 +730,12 @@ S.W13 = {
           }
         }
         img.setPosition(x, y);
+        (ck.x = x), (ck.y = y), (ck.n = n), (ck.back = back), (ck.vx = vx), (ck.vy = vy);
         Math.random() < 0.5 && streak(X.sc, x - vx * 0.03, y - vy * 0.03, x, y, 0xd8d0c0, 1, 90);
         for (const t of alive(X)) !hs.has(t) && Math.abs(t.body.x - x) < t.body.w / 2 + 8 && y > t.body.y - t.body.h - 8 && y < t.body.y + 4 && (hs.add(t), hit(X, t, P(X, B.hit, { knock: 120, stagger: 0.4 }, Math.sign(vx) || 1)), sparks(X.sc, x, y, 3));
         return !0;
       },
-      kill() { img.destroy(); },
+      kill() { img.destroy(); ck.alive = !1; },
       shift(T) { x -= T; },
     });
   },
@@ -752,6 +755,7 @@ S.W14 = {
       const p = X.p, B = SB.W14, x = p.cx + c.dir * 10, y = p.body.y, R = 62, g = X.sc.add.graphics().setDepth(9.6).setBlendMode(1);
       dust(X.sc, x, y, 6), X.fx.shake(2), X.snd("thud", 1.6);
       let t = 0, k = 0, gx = x;
+      const rc = (c.circle = { x, y, R, alive: !0, k: 0 }); // 융합 조합책이 읽음 (맥박 수 k)
       addItem(X, {
         tick(dt) {
           t += dt;
@@ -772,9 +776,10 @@ S.W14 = {
             for (const e of alive(X)) Math.abs(e.body.x - gx) < R && Math.abs(e.body.y - y) < 30 && hit(X, e, { ...P(X, B.pulse, { knock: 0, stagger: 0.15 }), status: { type: "chill", chance: 1, dur: 1.2, power: 0.4 } });
             VFX.ring(X.sc, gx, y - 2, R * 0.9, 0xa878e0, 420);
           }
+          (rc.x = gx), (rc.k = k);
           return !0;
         },
-        kill() { g.destroy(); },
+        kill() { g.destroy(); rc.alive = !1; },
         shift(T) { gx -= T; },
       });
       c.done = !0;
@@ -794,18 +799,20 @@ S.W15 = {
     for (let i = 0; i < B.pages; i++) {
       const a = ang0 + (i - (B.pages - 1) / 2) * 0.14, sp = rnd(300, 360), img = sc.add.image(p.cx + c.dir * 10, p.body.y - 22, key).setDepth(21);
       let x = img.x, y = img.y, t = 0;
-      const hs = new Set(), ph = rnd(0, 6);
+      const hs = new Set(), ph = rnd(0, 6), pg = { x, y, alive: !0, hs };
+      (c.pages ??= []).push(pg); // 융합 조합책이 따라감
       addItem(X, {
         tick(dt) {
           t += dt;
           if (t > 0.9 || !img.scene) return !1;
           x += Math.cos(a) * sp * dt, y += Math.sin(a) * sp * dt + Math.sin(t * 18 + ph) * 1.2;
           img.setPosition(x, y).setRotation(Math.sin(t * 14 + ph) * 0.8).setAlpha(t > 0.7 ? (0.9 - t) / 0.2 : 1);
+          (pg.x = x), (pg.y = y);
           if (solid(X, x, y)) return !1;
           for (const e of alive(X)) !hs.has(e) && Math.abs(e.body.x - x) < e.body.w / 2 + 5 && y > e.body.y - e.body.h - 4 && y < e.body.y + 2 && (hs.add(e), hit(X, e, P(X, B.page, { knock: 60, stagger: 0.25 }, c.dir)), VFX.puff(X.sc, "star", "ice", x, y, 2));
           return !0;
         },
-        kill() { img.destroy(); },
+        kill() { img.destroy(); pg.alive = !1; },
         shift(T) { x -= T; },
       });
     }

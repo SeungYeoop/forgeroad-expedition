@@ -34,7 +34,7 @@ function newSaveData() {
     lastSettledRun: null,
     pendingResult: null,
     recentRuns: [],
-    settings: { music: 0.5, sfx: 0.7, amb: 0.7, shake: !0, damageNumbers: !1, autoPause: !0, enemyHpBars: !0, foreground: !1, react: !0, shadows: !0 },
+    settings: { music: 0.5, sfx: 0.7, amb: 0.7, shake: !0, damageNumbers: !1, autoPause: !0, enemyHpBars: !0, foreground: !1, react: !0, shadows: !0, elText: !1 },
     tutorialDone: !1,
     achievements: [],
     fr: FG.saveDefaults(),

@@ -65,6 +65,12 @@ export function settingsRows(A) {
       },
     },
     {
+      label: () => `원소 속성 글자: ${onOff(S.elText)}`,
+      apply: () => {
+        ((S.elText = !S.elText), save.touch());
+      },
+    },
+    {
       label: () => `적 체력 바: ${onOff(S.enemyHpBars)}`,
       apply: () => {
         ((S.enemyHpBars = !S.enemyHpBars), save.touch());

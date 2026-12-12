@@ -9,7 +9,7 @@ import * as SKF from "../skillfx.js";
 import * as PFX from "../pfx.js";
 import * as HF from "../hitfeel.js";
 import * as LFX from "../legendfx.js";
-import { R, dispEl, dist2, elColor, elCss, pick, rnd } from "./base.js";
+import { R, dispEl, dist2, elColor, elCss, elTxtOn, pick, rnd } from "./base.js";
 import { castMods, itemMana } from "./items.js";
 import { rarityColor } from "./icons.js";
 import { addZone } from "./fields.js";
@@ -1041,7 +1041,7 @@ export function runAction(sc, actId, it, o = {}) {
         a.p && H(t, a.p);
         const [x, y] = tc(t);
         ringFx(sc, x, y, 30, col);
-        sc.fx.text(x, t.body.y - t.body.h - 10, a.curse ? "저주" : "부패", elCss(el));
+        elTxtOn() && sc.fx.text(x, t.body.y - t.body.h - 10, a.curse ? "저주" : "부패", elCss(el));
       }
       R.sound.play("magic");
       break;

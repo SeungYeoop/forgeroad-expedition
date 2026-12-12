@@ -375,7 +375,7 @@ export class Projectiles {
                 this.kill(E);
                 break;
               }
-              if ((E.hitSet.add(h), T.hitTarget(h, { ...E.hit, dir: E.vx >= 0 ? 1 : -1 }), E.pierce <= 0)) {
+              if ((E.hitSet.add(h), T.hitTarget(h, { ...E.hit, dir: E.vx >= 0 ? 1 : -1 }), (E.hit.source === "weapon" || E.hit.source === "special") && FG.fzProjHit(T, h, E.hit), E.pierce <= 0)) {
                 this.kill(E);
                 break;
               }

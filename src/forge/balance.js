@@ -41,7 +41,7 @@ export const DIFF_GRID = [
   [6.9, 4.0, 3.1, 2.4, 3.1, 4.0, 6.9],
   [9.2, 7.1, 5.4, 5.4, 5.4, 7.1, 9.2],
 ];
-export const DIFF_ALL = 0.65; // 모든 맵에 한 번 더 곱한다
+export const DIFF_ALL = 0.7; // 모든 맵에 한 번 더 곱한다
 // 세기 d를 체력·공격으로 나누기: 예전 단계 곡선 비율 그대로 (체력 ×1.4 : 공격 ×1.22 = 세기 ×1.307 한 단계)
 const STEP_D = Math.sqrt(1.4 * 1.22);
 // 그 맵의 바탕 단계 (띠·던전 가산 빼고)
@@ -105,6 +105,13 @@ export const FUSE_FX = {
   storm: { hops: 6, range: 130, dmg: 0.75, gap: 0.075, final: 0.45 },
   frost: { power: 0.3, dur: 1.5 },
   wall: { n: 4, gap: 26, life: 4, rise: 0.6, shard: 0.45 },
+  // 혼 성질 34종 (fusion/souls.js) — 좌클릭 성질의 덤 피해는 작게(0.15~0.4), 특수 big은 그 무기 특수 한 번에 적마다 한 번
+  // 무기+마법 조합책 (fusion/wm/W*.js) — 피해는 무기 한 타(위력 1)를 1로 본 배수. 쌍마다 이 단계 중에서 고른다
+  //   좌클릭에 덧나오는 마법: tick 0.08 · lt 0.2 · md 0.35 · hv 0.6 / 키우거나 모은 것을 터뜨림: pop 0.9 (단계마다 + popPer)
+  //   우클릭 큰 마법: sp 1.0 · big 1.5 · huge 2.2 / 지속(장판 · 구름 한 번에): dot 0.12 · 자기 회복(최대 체력 비율): heal 0.01
+  wm: { tick: 0.08, lt: 0.2, md: 0.35, hv: 0.6, pop: 0.6, popPer: 0.3, sp: 1.0, big: 1.5, huge: 2.2, dot: 0.12, heal: 0.01, life: 4, cap: 6, elPer: 1.0 },
+  soul: { big: 1.1, ember: 0.2, ring: 0.3, line: 0.25, meteor: 0.7, nova: 0.35, pierce: 0.35, bolt: 0.8, chain: 0.45, spark: 0.15, bump: 0.25, air: 0.2,
+    spike: 0.3, quake: 0.35, burst: 0.5, pillar: 0.85, echo: 0.3, heal: 0.01, drain: 0.008, curse: 0.06 },
 };
 // 몬스터 템포 (12/11): act = 생각 · 예고 · 빈틈 · 동작 그림 빠르기 배율 · cd = 기술 재사용 대기 배율 · move = 이동 속도 배율 (보스 포함 모든 몬스터)
 export const FOE_TEMPO = { act: 1.25, cd: 0.75, move: 1.12 };

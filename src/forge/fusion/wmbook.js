@@ -1,0 +1,20 @@
+// 무기+마법 조합책 모음: 무기 줄마다 fusion/wm/W*.js · B*.js — run.js W.book이 쌍 열쇠로 찾는다
+import { W01 } from "./wm/W01.js";
+import { W02 } from "./wm/W02.js";
+import { W03 } from "./wm/W03.js";
+import { W04 } from "./wm/W04.js";
+import { W05 } from "./wm/W05.js";
+import { W06 } from "./wm/W06.js";
+import { W07 } from "./wm/W07.js";
+import { W08 } from "./wm/W08.js";
+import { W09 } from "./wm/W09.js";
+import { W10 } from "./wm/W10.js";
+import { W11 } from "./wm/W11.js";
+import { W12 } from "./wm/W12.js";
+import { W13 } from "./wm/W13.js";
+import { W14 } from "./wm/W14.js";
+import { W15 } from "./wm/W15.js";
+import { W16 } from "./wm/W16.js";
+import { B01 } from "./wm/B01.js";
+import { B10 } from "./wm/B10.js";
+export const WMBOOK = { ...W01, ...W02, ...W03, ...W04, ...W05, ...W06, ...W07, ...W08, ...W09, ...W10, ...W11, ...W12, ...W13, ...W14, ...W15, ...W16, ...B01, ...B10 };

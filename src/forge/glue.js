@@ -169,4 +169,4 @@ export { zoneStage, moonInstall, foeBal, foeXp, zoneEdge, zoneFirst, pocketChunk
 export { toggleDestiny, toggleMapHud, zoneNameOf } from "./glue/destiny.js";
 
 export { reactFx, foeProj, foeBoom, foeTrail, pxAnim, foeProjDress, foeProjTick, foeProjEnd } from "./glue/fxbridge.js";
-export { fzSwing, fzStrike, fzHit, fzTick } from "./fusion/run.js"; // 5단계 융합 동작 고리
+export { fzSwing, fzStrike, fzHit, fzTick, fzProjHit, fzShot } from "./fusion/run.js"; // 5단계 융합 동작 고리

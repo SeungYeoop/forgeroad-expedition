@@ -11,6 +11,11 @@ const MAT = {
   molten: { W: "O", 1: "O", 2: "o", 3: "o", 4: "n", 5: "n" },
   frost: { W: "B", 1: "B", 2: "v", 3: "v", 4: "u", 5: "u" },
   lightning: { W: "Y", 1: "Y", 2: "G", 3: "G", 4: "V", 5: "V" },
+  storm: { W: "T", 1: "T", 2: "t", 3: "t", 4: "h", 5: "h" },
+  stone: { W: "Q", 1: "Q", 2: "U", 3: "U", 4: "X", 5: "X" },
+  venom: { W: "N", 1: "N", 2: "S", 3: "S", 4: "Z", 5: "Z" },
+  radiant: { W: "A", 1: "A", 2: "C", 3: "C", 4: "D", 5: "D" },
+  shadow: { W: "P", 1: "P", 2: "p", 3: "p", 4: "j", 5: "j" },
 };
 const STEEL = new Set(["W", "1", "2", "3", "4", "5"]);
 const WOOD = new Set(["a", "b", "c", "d", "e", "f"]);
@@ -72,6 +77,34 @@ export function fusedWeaponGrid(key, baseId, art) {
       }
     }
     for (let k = 0; k < 6; k++) { const x = tipX - Math.floor(hs(k, 1, seed) * 10), y = Math.floor(hs(k, 2, seed) * H); at(x, y) === "." && isBlade(x, y + 1) === !1 && put(x, y, k % 2 ? "Y" : "G"); }
+  }
+  // 4b) 독 방울 (아래로 맺혀 떨어짐) · 바람 결 (날 둘레로 휘는 청록 줄) · 빛살 (끝에서 뻗는 금빛) · 바위 돌기 (윗면 모난 돌) · 어둠 연기 (위로 피는 보라)
+  if (art.drips) for (const [x, y] of steel) {
+    if (at(x, y + 1) !== ".") continue;
+    const r = hs(x, y, seed + 5);
+    r < 0.4 && (put(x, y + 1, "S"), r < 0.18 && (put(x, y + 2, "N"), r < 0.07 && put(x, y + 4, "S")));
+  }
+  if (art.wisps) for (const [x, y] of steel) {
+    const r = hs(x, y, seed + 6);
+    if (r > 0.22) continue;
+    const up = at(x, y - 1) === "." ? -1 : at(x, y + 1) === "." ? 1 : 0;
+    up && (put(x, y + up, "t"), put(x - 1, y + up * 2, "T"), r < 0.08 && put(x - 2, y + up * 3, "t"));
+  }
+  if (art.rays) {
+    let tx = 0, ty = 0;
+    for (const [x, y] of steel) x > tx && ((tx = x), (ty = y));
+    for (const [dx, dy] of [[1, 0], [2, 0], [1, -1], [2, -2], [1, 1], [2, 2], [0, -2], [0, 2]]) at(tx + dx, ty + dy) === "." && put(tx + dx, ty + dy, Math.abs(dx) + Math.abs(dy) > 2 ? "C" : "A");
+    for (const [x, y] of steel) at(x, y - 1) === "." && hs(x, y, seed + 7) < 0.12 && put(x, y - 1, "A");
+  }
+  if (art.rocks) for (const [x, y] of steel) {
+    if (at(x, y - 1) !== ".") continue;
+    const r = hs(x, y, seed + 8);
+    r < 0.25 && (put(x, y - 1, "U"), r < 0.12 && (put(x, y - 2, "Q"), put(x + 1, y - 1, "X")));
+  }
+  if (art.smoke) for (const [x, y] of steel) {
+    if (at(x, y - 1) !== ".") continue;
+    const r = hs(x, y, seed + 9);
+    r < 0.3 && (put(x, y - 1, "j"), r < 0.16 && put(x + (r < 0.08 ? -1 : 1), y - 2, "p"), r < 0.06 && put(x, y - 3, "P"));
   }
   // 5) 코등이 속 불씨 보석: 손잡이 오른쪽 가까운 청동 칸 하나
   if (art.gem) {

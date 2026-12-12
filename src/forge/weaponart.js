@@ -37,6 +37,10 @@ const PAL = {
   s: 0xc8bca4,
   // 번개 (12/12 융합 무기): 흰 노랑 · 금빛 · 보랏빛 그늘
   Y: 0xfffbd0, G: 0xf0c840, V: 0x6a4ab8,
+  // 대지(모래돌) · 독(독초 초록) · 빛(금빛 흰) — 융합 무기 재질
+  Q: 0xe0c48c, U: 0xa07a48, X: 0x5e4428,
+  N: 0xd8f498, S: 0x84c03c, Z: 0x3e6a24,
+  A: 0xfffbe0, C: 0xf4cc60, D: 0xb08428,
 };
 // 티어 재질 (2단계 2-3, 알비온식): 같은 실루엣을 티어마다 다른 재질로 칠한다 — T3 = 위 PAL 그대로
 //   쇠(W 1~5) · 장식(x y z) · 감개 가죽(a b c d) · 자루 나무(e f) · 뼈(k l m). 빛나는 재질(쇳물 · 서리 · 마력 · 폭풍)은 아이템 고유라 그대로
@@ -78,6 +82,7 @@ const BLADE_MAT = {
   steel: [0x9eb4c8, 0xfff6e8], bronze: [0xc8903a, 0xffe0a0], bone: [0xc4b494, 0xfff4dc], leather: [0x9a6c44, 0xe8c8a0],
   molten: [0xff7030, 0xffe0a0], frost: [0x6ab0d8, 0xe8f8ff], storm: [0x5ac0a0, 0xe0fff0], violet: [0xa878e0, 0xf0dcff],
   lightning: [0xc8a0ff, 0xfffbd0],
+  stone: [0xa07a48, 0xf0dcb0], venom: [0x5aa02c, 0xe0ffb0], radiant: [0xf0c050, 0xfffbe8], shadow: [0x6a3ab0, 0xe8d0ff],
 };
 const BLADE_OF = { W09: "leather", W13: "bronze", B01: "molten", B10: "storm", W14: "violet", W15: "violet" };
 export const bladeColors = (A) => BLADE_MAT[BLADE_OF[artOf(A)] ?? "steel"];

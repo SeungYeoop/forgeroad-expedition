@@ -1,6 +1,9 @@
 // 융합 대개편(5단계) 조합 정의 — 이름 · 설명 · 그림 방식 · 동작 이름 (엔진 독립: 노드에서도 열린다)
 //   키 = "바탕id+혼id" (순서 상관없이 찾는다). 바탕 = 몸과 쓰임새가 남는 쪽, 혼 = 바탕의 동작을 바꾸는 쪽
 //   art: 그림 생성 방식 (fusion/art.js) · beh: 동작 (fusion/run.js) — 설명은 "덧붙이기" 문형(N타에 · 맞으면 발사)을 쓰지 않는다
+import { SOUL_INFO, WEAPON_INFO } from "./soulinfo.js";
+import { WMBOOK } from "./wmbook.js";
+
 export const FUSE_DEFS = {
   // ── 견본 6종 (5-5 ②) ──
   "W01+M01": {
@@ -40,6 +43,16 @@ export const FUSE_DEFS = {
     beh: null, // 동작은 지금 마법+마법 주문(spells.js) 그대로 — 그림만 새로
   },
 };
+// ── 무기 + 마법 (WM) 512쌍: 바탕 무기 18 × 혼 마법 34 — 혼마다 성질 한 벌(fusion/souls.js), 손본 조합(위)은 그대로 ──
+//   이름 = 혼 앞말 + 무기 뒷말 (조합마다 고정) · 설명 = 좌클릭 성질 + 우클릭 특수가 바뀐 모습
+const hn = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+for (const [w, Wi] of Object.entries(WEAPON_INFO)) for (const [m, Si] of Object.entries(SOUL_INFO)) {
+  const key = `${w}+${m}`;
+  if (FUSE_DEFS[key]) continue;
+  const h = hn(key);
+  const B = WMBOOK[key];
+  FUSE_DEFS[key] = B ? { name: B.n, desc: B.d, art: Si.art, beh: "book" } : { name: `${Si.nm[h % Si.nm.length]} ${Wi.nn[(h >>> 3) % Wi.nn.length]}`, desc: `${Si.lt}. 특수 「${Wi.sp}」: ${Si.bg}`, art: Si.art, beh: "book" };
+}
 export const fuseKey = (a, b) => (FUSE_DEFS[`${a}+${b}`] ? `${a}+${b}` : FUSE_DEFS[`${b}+${a}`] ? `${b}+${a}` : null);
 export const fuseDefOf = (it) => {
   if (!it || !it.primary || !it.secondary) return null;

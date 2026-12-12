@@ -53,6 +53,20 @@ export function hubFrOf() {
     }
     d.fzSample1212 = 1;
   }
+  // 5단계 무기+마법 612쌍 다시 짠 뒤 무기마다 대표 견본 둘씩 (12/13 사용자 요청) — 티어 I · 가방이 차면 창고로 · 한 번만
+  if (!d.fzSample1213) {
+    d.fzSample1213 = 1;
+    d.items ??= {};
+    const PICK = [["W01", "M13"], ["W01", "M17"], ["W02", "M04"], ["W02", "M18"], ["W03", "M29"], ["W03", "M10"], ["W04", "M01"], ["W04", "M12"], ["W05", "M01"], ["W05", "B04"], ["W06", "M04"], ["W06", "M12"], ["W07", "M10"], ["W07", "M17"], ["W08", "M07"], ["W08", "M13"], ["W09", "M07"], ["W09", "M05"], ["W10", "M01"], ["W10", "M17"], ["W11", "M10"], ["W11", "M07"], ["W12", "M01"], ["W12", "M14"], ["W13", "M09"], ["W13", "M02"], ["W14", "M05"], ["W14", "M13"], ["W15", "B05"], ["W15", "M09"], ["W16", "M04"], ["W16", "M17"], ["B01", "M05"], ["B01", "M17"], ["B10", "M14"], ["B10", "M09"]];
+    for (const [a, b] of PICK) {
+      const it = IT.fuse1(IT.makeBase(a, 1), IT.makeBase(b, 1)).item;
+      if (!it) continue;
+      const k = itemKey(it);
+      if (d.bag.includes(k) || d.owned?.includes(k)) continue;
+      d.items[k] = snapItem(it);
+      d.bag.length < BAG_MAX ? d.bag.push(k) : (d.owned ??= []).push(k);
+    }
+  }
   const mk = (k) => (k ? mkItem(k) : null), eq = {};
   for (const k of SLOT_KEYS) eq[k] = mk(d.equip[k]);
   return { hub: 1, equip: eq, bag: d.bag.map(mk).filter(Boolean), bagMax: BAG_MAX, fused: 0, mats: d.mats ?? {}, pickups: [], chain: {}, sp: progOf().sp, attr: { ...progOf().attr }, ents: [], zones: [] };

@@ -185,6 +185,7 @@ export function mkA(K) {
     o.up && (ex.knockUp = o.up);
     o.true && (ex.frTrue = !0);
     o.hel !== void 0 && (ex.el = o.hel);
+    o.elCh !== void 0 && (ex.frElChance = o.elCh); // 속성 상태 확률 (융합 잔타격은 낮게)
     o.dir && (ex.dir = o.dir);
     o.heavy && (ex.heavy = !0);
     o.noCrit && (ex.noCrit = !0);

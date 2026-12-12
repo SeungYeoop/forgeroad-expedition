@@ -8,6 +8,10 @@ import * as PFX from "../pfx.js";
 import { FUSE_FX } from "../balance.js";
 
 import { R } from "../glue/base.js";
+import { WMBOOK } from "./wmbook.js";
+import * as KIT from "./wmkit.js";
+import { mkA } from "../spells.js";
+import { makeK } from "../glue/cast.js";
 const now = () => performance.now();
 const rnd = (a, b) => a + Math.random() * (b - a);
 const alive = (t) => t && !t.dead && !t.removed;
@@ -213,6 +217,85 @@ function shatter(K, w, dir, C) {
 }
 
 // 엔진 고리 — 무기 묶음(ws)마다 상태
+// 무기+마법 조합책 (fusion/wm/W*.js): 쌍마다 { n, d, swing, strike, L, shot, tick, sp: { start, ph, tick, hit, end, move } } — 부품 fusion/wmkit.js
+//   주문 도구 A = 마법 융합과 같은 spells.js mkA (장비한 무기 아이템으로 만든 K) — 0.8초마다 · 방향이 바뀌면 새로 (능력치 반영)
+// 융합 마법의 타격은 속성 상태(빙결 · 기절 · 빛 표식 …)를 타격 세기에 비례한 확률로만 붙인다
+//   — 자잘한 타격이 무기 원래 타격 위에 겹겹이 쌓여 빙결 · 기절 글자가 화면을 덮지 않게 (한 대 세기 1 이상이면 언제나)
+function elSoft(A) {
+  const h = A.hit;
+  A.hit = (t, m = 1, o = {}) => h(t, m, o.elCh === void 0 ? { ...o, elCh: Math.min(1, m * FUSE_FX.wm.elPer) } : o);
+  // 회오리: 달밤 배경에 묻히지 않게 흰 바람 고리를 덧그린다 (융합 도구에서만)
+  const tor = A.tornado;
+  A.tornado = (x, o = {}) => {
+    const e = tor(x, o), sc = A.sc, g = sc.add.graphics().setDepth(27.5), sz = o.scale ?? 1;
+    A.K.ent({ dur: (o.dur ?? 2.8) + 0.2, upd: (q) => {
+      if (!(e.t > 0) || e.gy === void 0) return void g.clear();
+      g.clear();
+      const T = sc.time.now / 1000;
+      for (let k = 0; k < 8; k++) {
+        const u = k / 8, w = 5 + u * 20 * sz, y = e.gy - u * e.H, a0 = T * 9 + k * 0.7;
+        for (let j = 0; j < 9; j++) { const a = a0 + j * 0.26; g.fillStyle(j < 3 ? 0xffffff : 0xd8f4ea, 0.85 - u * 0.35).fillRect(Math.round(e.x + Math.cos(a) * w), Math.round(y + Math.sin(a) * w * 0.22), 2, 1); }
+      }
+      Math.random() < 0.4 && A.puff("smoke", e.x + rnd(-10, 10) * sz, e.gy - 2, 1, "earth");
+    }, end: () => g.destroy() });
+    return e;
+  };
+  return A;
+}
+function toolOf(K) {
+  const it = K.ws.def.frItem, z = K.st;
+  if (!z.A || now() - z.At > 800 || z.Ait !== it || z.Ad !== K.p.facing) (z.A = elSoft(mkA(makeK(K.sc, it, { mult: 1, el: it?.el ?? null }, !1)))), (z.At = now()), (z.Ait = it), (z.Ad = K.p.facing);
+  return z.A;
+}
+const bookOf = (K) => WMBOOK[K.ws.def.fuse];
+W.book = {
+  swing(K, C) { const B = bookOf(K); B?.swing?.(toolOf(K), K, C); },
+  strike(K, C) {
+    const B = bookOf(K);
+    if (!B) return;
+    const A = toolOf(K);
+    if (K.st.props?.length) { const [x0, x1, y0, y1] = KIT.swingBox(K, C); KIT.strikeProps(A, K, x0, x1, y0, y1, C.dir, C); }
+    B.strike?.(A, K, C);
+  },
+  hit(K, t, C, src, hp) {
+    const B = bookOf(K);
+    if (!B || !t) return;
+    const A = toolOf(K);
+    hp?.fzRide && hp.fzRide.pr?._fzTok === hp.fzRide.tok && hp.fzRide.onHit(t);
+    if (K.ws.sp || src === "special") {
+      const seen = K.ws.sp ? (K.ws.sp._fzSeen ??= new Set()) : (K.st.pSeen = now() - (K.st.pT ?? 0) > 1500 ? new Set() : K.st.pSeen ?? new Set());
+      K.ws.sp || (K.st.pT = now());
+      if (seen.has(t) || seen.size >= 8) return;
+      seen.add(t);
+      return void B.sp?.hit?.(A, K, t, K.ws.sp ?? {});
+    }
+    B.L?.(A, t, C ?? {}, K);
+  },
+  shot(K, C, pr) { const B = bookOf(K); B?.shot?.(toolOf(K), K, C, pr); },
+  tick(K, dt) { const B = bookOf(K); B?.tick && B.tick(toolOf(K), K, dt); },
+  cleanup(K) { for (const P of [...(K.st.props ?? [])]) P.kill("swap"); for (const k of Object.keys(K.st)) K.st[k]?.gone === !1 && K.st[k].drop(); },
+  // 우클릭: 바탕 특수 몸동작 그대로 + 단계가 바뀔 때마다(ph) 그 쌍의 마법
+  special: (base, key) => {
+    const E = WMBOOK[key]?.sp;
+    if (!E) return base;
+    const ctx = (X) => { const k = K(X.W); return [k ? toolOf(k) : null, k]; };
+    return {
+      ...base,
+      dur: E.dur ?? base.dur,
+      start(X, c, I) { base.start(X, c, I); c._ph = c.ph; const [A, k] = ctx(X); A && E.start?.(A, k, c, X, I); },
+      move: E.move ? (X, c, dt) => E.move(X, c, dt) ?? base.move(X, c, dt) : base.move,
+      tick(X, c, dt, I) {
+        base.tick(X, c, dt, I);
+        const [A, k] = ctx(X);
+        if (!A) return;
+        if (c.ph !== c._ph) (c._ph = c.ph), E.ph?.(A, k, c, c.ph, X);
+        E.tick?.(A, k, c, dt, X, I);
+      },
+      end(X, c) { base.end?.(X, c); const [A, k] = ctx(X); A && E.end?.(A, k, c, X); },
+      pose: E.pose ? (F, c, p) => E.pose(F, c, p) ?? base.pose(F, c, p) : base.pose,
+    };
+  },
+};
 function K(ws) {
   const k = ws.def?.fuse, beh = k && W[FUSE_DEFS[k]?.beh];
   const z = (ws._fz ??= { key: null, st: {} });
@@ -222,13 +305,17 @@ function K(ws) {
 export const fzSwing = (ws, C) => { const k = K(ws); k?.beh.swing?.(k, C); };
 export const fzStrike = (ws, C) => { const k = K(ws); k?.beh.strike?.(k, C); };
 export const fzHit = (ws, t) => { const k = K(ws); k?.beh.hit?.(k, t, ws.cur); };
+// 무기 · 특수 투사체가 맞힘 (활 · 석궁 · 지팡이 · 차크람 …) — 혼이 만든 투사체(fzNo)는 다시 부르지 않는다
+export const fzProjHit = (sc, t, hit) => { const ws = sc.player?.weapons; if (!ws || hit?.fzNo) return; const k = K(ws); k?.beh.hit?.(k, t, null, hit?.source, hit); };
+// 원거리 무기가 쏜 투사체 하나 (활 · 석궁 · 지팡이 · 마도서 · 차크람) — 조합책이 그 투사체에 마법을 싣는다
+export const fzShot = (ws, C, pr) => { const k = K(ws); k?.beh.shot?.(k, C, pr); };
 export const fzTick = (ws, dt) => { const k = K(ws); k?.beh.tick?.(k, dt); };
 // 우클릭: 바탕 특수(specials.js)를 혼이 바꾼 것 — 몸동작 · 자세는 바탕 것을 쓴다
 const SPC = new Map();
 export function fzSpecial(def, base) {
   const k = def?.fuse, beh = k && W[FUSE_DEFS[k]?.beh];
   if (!beh?.special || !base) return base;
-  SPC.has(k) || SPC.set(k, beh.special(base));
+  SPC.has(k) || SPC.set(k, beh.special(base, k));
   return SPC.get(k);
 }
 

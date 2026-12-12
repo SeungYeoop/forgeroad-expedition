@@ -150,7 +150,7 @@ export class WeaponSet {
       if (v.dead || R.has(v) || a >= m) continue;
       const o = v.body;
       rectsOverlap(S, T, C, E, o.x - o.w / 2, o.y - o.h, o.w, o.h) &&
-        (R.add(v), a++, t.hitTarget(v, { ...h, dir: o.x < this.p.cx ? -1 : 1 }), FG.fzHit(this, v));
+        (R.add(v), a++, t.hitTarget(v, { ...h, dir: o.x < this.p.cx ? -1 : 1 }), h.fzNo || FG.fzHit(this, v));
     }
     kickCorpsesRect(t, S, T, C, E, this.p.cx, R); // 시체도 맞아 날아간다 (death.js)
     return a;
@@ -163,7 +163,7 @@ export class WeaponSet {
       const a = t.body,
         v = clamp(S, a.x - a.w / 2, a.x + a.w / 2),
         o = clamp(T, a.y - a.h, a.y);
-      Math.hypot(v - S, o - T) <= C && (E == null || E.add(t), m++, h.hitTarget(t, { ...R, dir: a.x < S ? -1 : 1 }));
+      Math.hypot(v - S, o - T) <= C && (E == null || E.add(t), m++, h.hitTarget(t, { ...R, dir: a.x < S ? -1 : 1 }), R.fzNo || FG.fzHit(this, t));
     }
     return m;
   }
@@ -345,7 +345,7 @@ export class WeaponSet {
     const a = this.evolved("crossbow");
     for (let v = 0; v < t; v++) {
       const o = S.angle + (v - (t - 1) / 2) * 0.12;
-      C.host.projectiles.spawn(
+      FG.fzShot(this, S, C.host.projectiles.spawn(
         E,
         R,
         h,
@@ -370,7 +370,7 @@ export class WeaponSet {
               }
             : void 0,
         },
-      );
+      )); // 융합: 쏜 투사체에 마법 싣기 (5단계)
     }
     (this.id === "staff" && C.host.fx.burst("glow", R, h, 4, 16752704),
       this.id === "crossbow" && ((C.body.vx -= S.dir * 60), C.host.fx.shake(1)));

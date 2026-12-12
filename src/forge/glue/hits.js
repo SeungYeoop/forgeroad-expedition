@@ -12,7 +12,7 @@ import * as PK from "../passives.js";
 import * as HM from "../foes/human.js";
 import * as BAL from "../balance.js";
 import * as GF2 from "../guildfield.js";
-import { R, dispEl, rnd } from "./base.js";
+import { R, dispEl, elTxtOn, rnd } from "./base.js";
 import { itemIcon } from "./icons.js";
 import { applyLoadout } from "./runstate.js";
 import { applyMods, boom, flashLine, groundY, makeK, nearest, params, ringFx, runAction, skyPillar, spirit, targetsIn, targetsRect, tc } from "./cast.js";
@@ -23,6 +23,7 @@ import { brokenMult } from "./foes.js";
 import { killStage, killWeight } from "./zonesys.js";
 import { skinDrop } from "./gather.js";
 import { reactFx } from "./fxbridge.js";
+import { WMBOOK } from "../fusion/wmbook.js";
 
 // ── 명중 시 (속성·각인) ─────────────────────────────
 export const HUMANS = HM.HUMANS;
@@ -84,7 +85,8 @@ export function onHit(sc, T, C, dealt) {
       applyMods(sc, T, { ...WS.m, knockup: 0, pull: WS.m.pull && Math.random() < 0.3, stun: 0, exec: WS.m.exec }, dealt, C.dmg);
       WS.m.every && fr.hits % WS.m.every === 0 && T.statuses.apply({ type: "stun", chance: 1, dur: WS.m.stun ?? 1 }, 0);
       const mid = WS.emit;
-      if (mid && (w.cat === "WM" || w.cat === "LG")) {
+      // 조합책(fusion/wm)에 있는 무기+마법 쌍은 옛 자동 마법을 내지 않는다 — 그 쌍의 마법이 직접 나온다
+      if (mid && (w.cat === "WM" || w.cat === "LG") && !WMBOOK[p.weapons.def?.fuse]) {
         const len = Math.max(1, p.weapons.def?.combo?.length ?? 3);
         let go = !1, at = "hand";
         if (WS.when === "swing") (go = fr.emCd <= 0) && (fr.emCd = 0.35);
@@ -139,6 +141,14 @@ export function applyEl(sc, T, el, dmg, chance = 1, stacks = 0) {
   }
 }
 
+// 상태 글자(빙결 · 기절 · 석화)는 같은 적에게 2초에 한 번만 — 연타 무기에서 글자가 겹겹이 쌓여 화면을 덮지 않게 (효과는 그대로)
+function stTxt(sc, T, s, col) {
+  if (!elTxtOn()) return; // 설정 「원소 속성 글자」(기본 끔)
+  const now = sc.time.now;
+  if ((T._frTxt ?? -1e9) > now) return;
+  T._frTxt = now + 2000;
+  sc.fx.text(T.body.x, T.body.y - T.body.h - 10, s, col);
+}
 function baseStatus(sc, T, k, dmg, pm, stacks) {
   const st = T.statuses;
   switch (k) {
@@ -152,7 +162,7 @@ function baseStatus(sc, T, k, dmg, pm, stacks) {
         T._frIce = 0;
         st.apply({ type: "freeze", chance: 1, dur: 1.5 * pm }, 0);
         PFX.play(sc, "ice", "burst", 1, T.body.x, T.body.y - T.body.h / 2);
-        sc.fx.text(T.body.x, T.body.y - T.body.h - 10, "빙결", "#90e0ff");
+        stTxt(sc, T, "빙결", "#90e0ff");
       }
       break;
     case "lightning":
@@ -170,7 +180,7 @@ function baseStatus(sc, T, k, dmg, pm, stacks) {
         T._frEarth = 0;
         st.apply({ type: "stun", chance: 1, dur: pm > 1 ? 2 : 1 }, 0);
         pm > 1 && (T._frPetrify = 2);
-        sc.fx.text(T.body.x, T.body.y - T.body.h - 10, pm > 1 ? "석화" : "기절", "#e0b878");
+        stTxt(sc, T, pm > 1 ? "석화" : "기절", "#e0b878");
       }
       break;
     case "poison":
@@ -195,7 +205,7 @@ function baseStatus(sc, T, k, dmg, pm, stacks) {
 
 function pureBurst(sc, T, E, dmg) {
   const [x, y] = tc(T);
-  sc.fx.text(x, T.body.y - T.body.h - 16, `${E.name}!`, E.css);
+  elTxtOn() && (T._frRx ?? -1e9) < sc.time.now && ((T._frRx = sc.time.now + 2500), sc.fx.text(x, T.body.y - T.body.h - 16, `${E.name}!`, E.css)); // 반응 글자도 같은 적에게 2.5초에 한 번
   boom(sc, x, y, 48, dmg * 1.5, E.id, null, 2);
 }
 
@@ -205,7 +215,7 @@ function reaction(sc, T, E, dmg) {
   const p = sc.player;
   const D = Math.max(dmg, p.stats.atk * p.atkMult()) * (1 + (p.host.fr.wmods?.reactDmg ?? 0));
   const c = E.color;
-  sc.fx.text(x, T.body.y - T.body.h - 16, `${E.name}!`, E.css);
+  elTxtOn() && (T._frRx ?? -1e9) < sc.time.now && ((T._frRx = sc.time.now + 2500), sc.fx.text(x, T.body.y - T.body.h - 16, `${E.name}!`, E.css)); // 반응 글자도 같은 적에게 2.5초에 한 번
   PFX.MIX[E.id] ? PFX.playMix(sc, E.id, 1, x, y) : PFX.play(sc, PFX.PAL5[E.base ?? E.parts[0]] ? E.base ?? E.parts[0] : "arcane", "burst", 1, x, y);
   const prm = (m, extra = {}) => params(sc, null, D * m, { el: null, element: dispEl(E.id), knock: 160, stagger: 0.4, source: "aoe", noReact: !0, ...extra });
   const area = (r, m, extra) => {

@@ -44,6 +44,9 @@ const leather = (r, x0, y0, w, h, base, rad, seed) => {
 };
 
 export function makeInvArt(scene) {
+  // 한 번 만든 뒤에는 곧장 돌아간다 — 아래 add(키, cv(...))는 캔버스를 먼저 칠하고 나서 있는지 보므로,
+  // 가방을 다시 그릴 때마다(스크롤 · 끌기) 가죽 그림 수십 장을 새로 칠해 한 번에 100ms 가까이 끊겼다 (12/13)
+  if (scene.textures.exists("inv_crate")) return;
   const add = (k, c) => scene.textures.exists(k) || scene.textures.addCanvas(k, c);
   // 배낭 (윗덮개가 젖혀진 가죽 가방)
   add("inv_pack", cv(200, 190, (r) => {

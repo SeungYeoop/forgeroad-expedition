@@ -150,9 +150,10 @@ export function kickCorpses(sc, x, y, r, dir, power = 1) {
 }
 // 무기 휘두름 판정 사각형 (weaponset hitRect): 한 휘두름에 시체마다 한 번 (set으로 표시)
 export function kickCorpsesRect(sc, x, y, w, h, px, set) {
+  const seen = set ? (set._fzCorpse ??= new Set()) : null; // 무기 판정 목록(적만 든다)과 따로 — 시체를 넣으면 특수가 적으로 읽다 터졌다
   for (const C of sc.__death?.list ?? []) {
-    if (!C.corpse || !C.push || set?.has(C) || C.x < x || C.x > x + w || C.y < y - 8 || C.y > y + h + 8) continue;
-    set?.add(C);
+    if (!C.corpse || !C.push || seen?.has(C) || C.x < x || C.x > x + w || C.y < y - 8 || C.y > y + h + 8) continue;
+    seen?.add(C);
     C.push((C.x < px ? -1 : 1) * CORPSE.hitKick);
   }
 }

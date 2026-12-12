@@ -67,6 +67,18 @@ export function hubFrOf() {
       d.bag.length < BAG_MAX ? d.bag.push(k) : (d.owned ??= []).push(k);
     }
   }
+  // 5단계 다음 묶음 견본 (12/13): 무기+무기 · 무기+스킬 · 스킬+마법 · 방어구+마법 둘씩 — 한 번만
+  if (!d.fzSample1213b) {
+    d.fzSample1213b = 1;
+    d.items ??= {};
+    for (const [a, b] of [["W01", "W05"], ["W07", "W13"], ["W07", "S05"], ["W01", "S01"], ["S14", "M07"], ["S02", "M09"], ["A03", "M07"], ["A08", "M07"]]) {
+      const it = IT.fuse1(IT.makeBase(a, 1), IT.makeBase(b, 1)).item;
+      if (!it) continue;
+      const k = itemKey(it);
+      d.items[k] = snapItem(it);
+      d.bag.length < BAG_MAX ? d.bag.push(k) : (d.owned ??= []).push(k);
+    }
+  }
   const mk = (k) => (k ? mkItem(k) : null), eq = {};
   for (const k of SLOT_KEYS) eq[k] = mk(d.equip[k]);
   return { hub: 1, equip: eq, bag: d.bag.map(mk).filter(Boolean), bagMax: BAG_MAX, fused: 0, mats: d.mats ?? {}, pickups: [], chain: {}, sp: progOf().sp, attr: { ...progOf().attr }, ents: [], zones: [] };

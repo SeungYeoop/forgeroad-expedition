@@ -167,3 +167,4 @@ for (const w of WEAPONS) for (const [s, S] of Object.entries(SKILL)) {
   WSBOOK[key] = E;
 }
 void rnd;
+export { SKILL }; // 방어구+스킬(fusion/as.js)도 같은 기술 동작을 쓴다

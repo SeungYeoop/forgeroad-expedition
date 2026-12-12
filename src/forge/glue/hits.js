@@ -24,6 +24,7 @@ import { killStage, killWeight } from "./zonesys.js";
 import { skinDrop } from "./gather.js";
 import { reactFx } from "./fxbridge.js";
 import { WMBOOK } from "../fusion/wmbook.js";
+import { fzDash } from "../fusion/run.js";
 
 // ── 명중 시 (속성·각인) ─────────────────────────────
 export const HUMANS = HM.HUMANS;
@@ -34,7 +35,7 @@ export const perkDmg = (sc, T, C) => (sc.fr ? PK.dmgMult(sc, T, C) * GF2.dmgMult
 
 export const perkLs = (sc) => PK.lifesteal(sc);
 
-export const perkDash = (sc) => PK.onDash(sc);
+export const perkDash = (sc) => (PK.onDash(sc), fzDash(sc)); // 방어구+마법 대시 (fusion/am.js)
 
 export const perkSteady = (p) => !!p.host?.run && PK.kbImmune(p);
 

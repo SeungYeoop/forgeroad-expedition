@@ -17,7 +17,7 @@ export function wspr(A, id, x, y, ang, o = {}) {
 }
 const after = (A, s, ms) => A.sc.tweens.add({ targets: s, alpha: 0, duration: ms, onComplete: () => s.destroy() });
 // 지나간 자리 잔상 (무기 그림이 남기는 흐린 그림자 몇 장)
-function ghostTrail(A, s, n = 1) { for (let i = 0; i < n; i++) { const g = A.sc.add.image(s.x, s.y, s.texture.key).setDepth(s.depth - 0.1).setScale(s.scaleX).setRotation(s.rotation).setAlpha(0.35).setTint(0xd8e0f0); after(A, g, 160); } }
+function ghostTrail(A, s, n = 1) { if ((s._g = (s._g ?? 0) + 1) % 2) return; for (let i = 0; i < n; i++) { const g = A.sc.add.image(s.x, s.y, s.texture.key).setDepth(s.depth - 0.1).setScale(s.scaleX).setRotation(s.rotation).setAlpha(0.35).setTint(0xd8e0f0); after(A, g, 160); } }
 // 타격 (같은 적은 한 번)
 const hitIn = (A, x, y, r, m, o, seen) => A.K.tin(x, y, r).forEach((t) => { if (seen?.has(t)) return; seen?.add(t); A.hit(t, m, o); o.each?.(t); });
 

@@ -9,6 +9,7 @@ import { FUSE_FX } from "../balance.js";
 
 import { R } from "../glue/base.js";
 import { WMBOOK } from "./wmbook.js";
+import { AMBOOK, armorHurt, armorDash } from "./am.js";
 import * as KIT from "./wmkit.js";
 import { mkA } from "../spells.js";
 import { makeK } from "../glue/cast.js";
@@ -350,6 +351,10 @@ export function fzSkill(it) {
 }
 
 // ══ 방어구 ══
+// 방어구+마법: 대시 (engine run.js → FG.perkDash → hits.js)
+export function fzDash(sc) { const D = fuseDefOf(sc.fr?.equip?.armor); D && AMBOOK[D.key] && armorDash(armorTool(sc), armorK(sc), D.key); }
+const armorK = (sc) => ({ p: sc.player, sc, ws: sc.player.weapons, st: (sc.__amSt ??= {}) });
+const armorTool = (sc) => elSoft(mkA(makeK(sc, sc.fr.equip.armor, { mult: 1, el: sc.fr.equip.armor?.el ?? null }, !1)));
 const ARMOR = {
   // 판금 + 가시 방패: 막는 순간 판이 일어서 가시 — 때린 적 찌르고 밀침 · 투사체는 튕겨 돌려보냄 · 안 막아도 세게 맞으면 가끔
   spikePlate(sc, p, S, C) {
@@ -378,5 +383,6 @@ function bristle(sc, p) {
 }
 export function fzHurt(sc, p, S, C) {
   const D = fuseDefOf(sc.fr?.equip?.armor), f = D && ARMOR[D.beh];
+  D && AMBOOK[D.key] && armorHurt(armorTool(sc), armorK(sc), D.key, S, !!sc.fr?.guard); // 방어구+마법 (fusion/am.js)
   return f ? f(sc, p, S, C) : C;
 }

@@ -106,3 +106,4 @@ for (const [s, Gs] of Object.entries(SKG)) for (const [m, Mg] of Object.entries(
   };
 }
 void gy; void ART;
+export { MAG }; // 방어구+마법(fusion/am.js)도 같은 마법 물건을 쓴다

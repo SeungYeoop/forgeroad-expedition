@@ -44,7 +44,7 @@ export const mixc = (a, b, t) => {
 
 export const rnd = (a, b) => a + Math.random() * (b - a);
 // 설정 「원소 속성 글자」(빙결 · 기절 · 반응 이름 …) — 기본 끔, 설정 창에서 켬
-export const elTxtOn = () => !!R.save?.data?.settings?.elText;
+export const elTxtOn = () => R?.save?.data?.settings?.elText === !0;
 
 export const pick = (a) => a[Math.floor(Math.random() * a.length)];
 

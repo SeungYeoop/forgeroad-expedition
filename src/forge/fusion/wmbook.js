@@ -17,4 +17,6 @@ import { W15 } from "./wm/W15.js";
 import { W16 } from "./wm/W16.js";
 import { B01 } from "./wm/B01.js";
 import { B10 } from "./wm/B10.js";
-export const WMBOOK = { ...W01, ...W02, ...W03, ...W04, ...W05, ...W06, ...W07, ...W08, ...W09, ...W10, ...W11, ...W12, ...W13, ...W14, ...W15, ...W16, ...B01, ...B10 };
+import { WWBOOK } from "./ww.js";
+import { WSBOOK } from "./ws.js";
+export const WMBOOK = { ...W01, ...W02, ...W03, ...W04, ...W05, ...W06, ...W07, ...W08, ...W09, ...W10, ...W11, ...W12, ...W13, ...W14, ...W15, ...W16, ...B01, ...B10, ...WWBOOK, ...WSBOOK };

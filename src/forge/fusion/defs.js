@@ -3,6 +3,7 @@
 //   art: 그림 생성 방식 (fusion/art.js) · beh: 동작 (fusion/run.js) — 설명은 "덧붙이기" 문형(N타에 · 맞으면 발사)을 쓰지 않는다
 import { SOUL_INFO, WEAPON_INFO } from "./soulinfo.js";
 import { WMBOOK } from "./wmbook.js";
+import { SMBOOK } from "./sm.js";
 
 export const FUSE_DEFS = {
   // ── 견본 6종 (5-5 ②) ──
@@ -53,6 +54,10 @@ for (const [w, Wi] of Object.entries(WEAPON_INFO)) for (const [m, Si] of Object.
   const B = WMBOOK[key];
   FUSE_DEFS[key] = B ? { name: B.n, desc: B.d, art: Si.art, beh: "book" } : { name: `${Si.nm[h % Si.nm.length]} ${Wi.nn[(h >>> 3) % Wi.nn.length]}`, desc: `${Si.lt}. 특수 「${Wi.sp}」: ${Si.bg}`, art: Si.art, beh: "book" };
 }
+// ── 무기 + 무기 (WW) 153쌍 · 무기 + 스킬 (WS) 432쌍: 조합책(fusion/ww.js · ws.js)에 있는 나머지 쌍 ──
+for (const [key, B] of Object.entries(WMBOOK)) FUSE_DEFS[key] ??= { name: B.n, desc: B.d, art: {}, beh: "book" };
+// ── 스킬 + 마법 (SM) 816쌍: 스킬 동작이 지나는 자리마다 그 마법 (fusion/sm.js · smagic.js runSM) — beh 없음(스킬 동작표에 없는 이름) ──
+for (const [key, B] of Object.entries(SMBOOK)) FUSE_DEFS[key] ??= { name: B.n, desc: B.d, art: { sm: key.split("+")[1] }, beh: "smbook" };
 export const fuseKey = (a, b) => (FUSE_DEFS[`${a}+${b}`] ? `${a}+${b}` : FUSE_DEFS[`${b}+${a}`] ? `${b}+${a}` : null);
 export const fuseDefOf = (it) => {
   if (!it || !it.primary || !it.secondary) return null;

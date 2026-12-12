@@ -65,7 +65,8 @@ export function onHit(sc, T, C, dealt) {
     wm.shieldEvery && fr.hits % 10 === 0 && p.buff("dmgReduce", 3, 0.3, "shield", "보호막");
     wm.awaken;
     // 기술 무기: 공격 횟수로 충전
-    if (w && (w.cat === "WS" || (w.legend && w.kind === "weapon"))) {
+    // 조합책(fusion/ws.js)에 있는 무기+스킬은 옛 "때린 횟수로 충전해 스킬 발동"을 하지 않는다 — 무기가 그 기술을 직접 펼친다
+    if (w && ((w.cat === "WS" && !WMBOOK[p.weapons.def?.fuse]) || (w.legend && w.kind === "weapon"))) {
       const sid = [w.secondary, w.third].find((x) => IT.BASE[x]?.kind === "skill");
       if (sid) {
         fr.charge++;

@@ -443,6 +443,7 @@ export function fusedIcon(scene, it, D) {
     if (IT.BASE[a]?.kind === "weapon") (drawWeaponIcon(HT, fusedWeaponGrid(D.key, a, A), 24, B, t), A.mat && polishIcon(G, { glow: { molten: 0xff8a30, frost: 0x9ae0ff, lightning: 0xffe060 }[A.mat] ?? 0xffffff }));
     else if (A.armor === "spikes") (drawArmorIcon(B, a, t), armorSpikes());
     else if (A.skill === "vortex") ((SD[a] ?? SD.S01)(), vortexOver(), polishIcon(G, { glow: PAL.wind[2] }));
+    else if (A.sm && IT.BASE[a]?.kind === "skill") ((SD[a] ?? SD.S01)(), polishIcon(G, { glow: PAL[IT.BASE[A.sm]?.el]?.[2] ?? 0xffffff })); // 스킬+마법: 스킬 그림 + 그 마법 속성 빛
     else if (A.magic === "steamLance") (orbBack("fire"), steamLance(), polishIcon(G, { glow: 0xc8e8ff }));
   } catch (e) { console.warn("[융합 아이콘]", e); }
   LTX(scene, key, G);

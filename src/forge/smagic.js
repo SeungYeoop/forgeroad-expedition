@@ -1,4 +1,5 @@
 // 마법 기술(스킬 + 마법) 768종: 스킬 동작에 설명이 말하는 순간·위치로 진짜 마법 모양을 얹는다.
+import { SMBOOK, bookHooks } from "./fusion/sm.js";
 const PI = Math.PI;
 const near = (S, x, y, r = 240) => S.T(1, r, x, y)[0];
 const angTo = (S, x, y, t) => (t ? Math.atan2(t.body.y - t.body.h / 2 - y, t.body.x - x) : S.p.facing > 0 ? 0 : PI);
@@ -56,6 +57,9 @@ function parse(d) {
 }
 
 export function runSM(S, it) {
+  // 5단계 조합책(fusion/sm.js): 스킬 동작이 지나는 실제 자리마다 그 마법의 물건 — 설명 해석 · 옛 분출 대신
+  const bk = `${it.primary}+${it.secondary}`, BH = SMBOOK[bk] && bookHooks(S, bk, { p: S.p, sc: S.sc, ws: S.p.weapons, st: (S.sc.__smSt ??= {}) });
+  if (BH) { const run = SKILL[it.primary]; return void (run ? run(S, BH) : BH.end(S.p.cx + S.p.facing * 30, S.p.cy)); }
   const mid = it.secondary, sid = it.primary;
   const E = EMIT[mid];
   const P = parse(it.desc ?? "");

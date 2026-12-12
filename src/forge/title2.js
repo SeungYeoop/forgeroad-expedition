@@ -144,7 +144,7 @@ export function buildTitle(sc, FG, o) {
     let P;
     if (m.primary) P = plate(sc, o, put, W / 2 - 78, PY + 12, 156, 34, m.label, "moon", "big", i);
     // 작은 단추 줄 (오른쪽 끝 92px): half 0 = 왼쪽 반 · 1 = 오른쪽 반 · 없으면 통째로
-    else if (m.small) P = m.half != null ? plate(sc, o, put, W - 104 + m.half * 47, cy, 45, 13, m.label, "steel", "tiny", i) : plate(sc, o, put, W - 104, cy, 92, 13, m.label, "steel", "tiny", i, m.armLabel);
+    else if (m.small) P = m.half != null ? plate(sc, o, put, W - 104 + m.half * 47, cy + (m.row ?? 0) * 15, 45, 13, m.label, "steel", "tiny", i) : plate(sc, o, put, W - 104, cy, 92, 13, m.label, "steel", "tiny", i, m.armLabel);
     else P = plate(sc, o, put, (m.col ?? 0) ? W / 2 + PW / 2 - 4 : W / 2 - PW / 2 + 4 - 100, cy - 3, 100, 18, m.label, "navy", "small", i);
     m.half != null && P.set(m.label); // 반쪽 단추: 글이 넘치면 폭에 맞게 줄인다
     menu.push(P);
@@ -173,7 +173,7 @@ export function buildTitle(sc, FG, o) {
   sc.tweens.add({ targets: bar, y: 0, delay: 2100, duration: 700, ease: "Cubic.easeOut", onComplete: () => (done = !0) });
   sc.tweens.add({ targets: verT, alpha: 1, delay: 2200, duration: 500 });
   // 가로 순서 (←→): 게시판 · 시작 · 설정 · 맵 갤러리 · 초기화
-  return { menu, sub, finish, isDone: () => done, order: menu.length > 4 ? [1, 0, 2, 4, 3] : [1, 0, 2, 3] };
+  return { menu, sub, finish, isDone: () => done, order: [1, 0, 2, ...(menu.length > 4 ? [4, 3] : [3]), ...(menu.length > 5 ? [5] : [])] };
 }
 // ── 타이틀 단추 (2026-11-29 고급판): 모서리를 깎은 쇠 판 · 금속 테 · 새긴 안쪽 선 · 유리 광택 ──
 //   s: 0 보통 · 1 마우스 올림(밝게) · 2 누름(어둡게, 광택 없음)

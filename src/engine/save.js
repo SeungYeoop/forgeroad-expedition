@@ -132,6 +132,7 @@ class SaveStore {
     this.dirty && S - this.lastWrite > 1e3 && this.write();
   }
   write() {
+    if (this.sandbox) return void (this.dirty = !1); // 테스트 모드: 진짜 저장에 쓰지 않는다
     try {
       const S = JSON.stringify(this.data);
       (localStorage.setItem(SAVE_KEY, S),
@@ -225,6 +226,18 @@ class SaveStore {
   recoverInterruptedRun() {
     const S = this.data.activeRun;
     return S ? this.settle(S, !1) : null;
+  }
+  // 테스트 모드 (타이틀 「테스트 모드」): 지금 저장을 복사해 놀이터로 — 나갈 때 진짜 저장을 다시 읽는다
+  enterSandbox() {
+    this.write();
+    this.sandbox = !0;
+    this.data = migrateSave(JSON.parse(JSON.stringify(this.data)));
+    return this.data;
+  }
+  exitSandbox() {
+    this.sandbox = !1;
+    this.dirty = !1;
+    return this.load();
   }
   reset() {
     ((this.data = newSaveData()), this.write());

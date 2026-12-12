@@ -37,59 +37,15 @@ export function hubFrOf() {
     i >= 0 ? (d.bag[i] = `STONE*${n}`) : d.bag.length < BAG_MAX ? d.bag.push(`STONE*${n}`) : d.owned.push(`STONE*${n}`);
     d.stones = 0;
   }
-  // 5단계 융합 견본 6종을 시험해 보도록 한 번 넣어 준다 (12/12 사용자 요청) — 티어 I(바로 낄 수 있게) · 가방이 차면 창고로
-  //   처음 판(fzSample1212)은 티어 III이라 낄 수 없었다 → 그때 받은 것은 티어 I로 바꿔 준다
-  if (!d.fzSample1212b) {
-    d.fzSample1212b = 1;
-    d.items ??= {};
-    for (const [a, b] of [["W01", "M01"], ["W05", "M11"], ["W07", "M07"], ["S01", "M14"], ["A03", "A09"], ["M01", "M05"]]) {
-      const it = IT.fuse1(IT.makeBase(a, 1), IT.makeBase(b, 1)).item;
-      if (!it) continue;
-      const k = itemKey(it), old = `${k}@3`;
-      d.items[k] = snapItem(it);
-      const swap = (L) => { const i = L?.indexOf(old) ?? -1; return i >= 0 && ((L[i] = k), !0); };
-      if (d.fzSample1212 && (swap(d.bag) || swap(d.owned) || Object.keys(d.equip ?? {}).some((s2) => d.equip[s2] === old && (d.equip[s2] = k)))) continue;
-      d.bag.length < BAG_MAX ? d.bag.push(k) : (d.owned ??= []).push(k);
-    }
-    d.fzSample1212 = 1;
-  }
-  // 5단계 무기+마법 612쌍 다시 짠 뒤 무기마다 대표 견본 둘씩 (12/13 사용자 요청) — 티어 I · 가방이 차면 창고로 · 한 번만
-  if (!d.fzSample1213) {
-    d.fzSample1213 = 1;
-    d.items ??= {};
-    const PICK = [["W01", "M13"], ["W01", "M17"], ["W02", "M04"], ["W02", "M18"], ["W03", "M29"], ["W03", "M10"], ["W04", "M01"], ["W04", "M12"], ["W05", "M01"], ["W05", "B04"], ["W06", "M04"], ["W06", "M12"], ["W07", "M10"], ["W07", "M17"], ["W08", "M07"], ["W08", "M13"], ["W09", "M07"], ["W09", "M05"], ["W10", "M01"], ["W10", "M17"], ["W11", "M10"], ["W11", "M07"], ["W12", "M01"], ["W12", "M14"], ["W13", "M09"], ["W13", "M02"], ["W14", "M05"], ["W14", "M13"], ["W15", "B05"], ["W15", "M09"], ["W16", "M04"], ["W16", "M17"], ["B01", "M05"], ["B01", "M17"], ["B10", "M14"], ["B10", "M09"]];
-    for (const [a, b] of PICK) {
-      const it = IT.fuse1(IT.makeBase(a, 1), IT.makeBase(b, 1)).item;
-      if (!it) continue;
-      const k = itemKey(it);
-      if (d.bag.includes(k) || d.owned?.includes(k)) continue;
-      d.items[k] = snapItem(it);
-      d.bag.length < BAG_MAX ? d.bag.push(k) : (d.owned ??= []).push(k);
-    }
-  }
-  // 5단계 스킬+스킬 · 방어구+방어구 견본 (12/14): 여섯씩 — 한 번만
-  if (!d.fzSample1214) {
-    d.fzSample1214 = 1;
-    d.items ??= {};
-    for (const [a, b] of [["S01", "S11"], ["S03", "S24"], ["S05", "S11"], ["S08", "S08"], ["S11", "S11"], ["S16", "S24"], ["A01", "A08"], ["A03", "A03"], ["A05", "A05"], ["A10", "A10"], ["A13", "A13"], ["A19", "A19"]]) {
-      const it = IT.fuse1(IT.makeBase(a, 1), IT.makeBase(b, 1)).item;
-      if (!it) continue;
-      const k = itemKey(it);
-      d.items[k] = snapItem(it);
-      d.bag.length < BAG_MAX ? d.bag.push(k) : (d.owned ??= []).push(k);
-    }
-  }
-  // 5단계 다음 묶음 견본 (12/13): 무기+무기 · 무기+스킬 · 스킬+마법 · 방어구+마법 둘씩 — 한 번만
-  if (!d.fzSample1213b) {
-    d.fzSample1213b = 1;
-    d.items ??= {};
-    for (const [a, b] of [["W01", "W05"], ["W07", "W13"], ["W07", "S05"], ["W01", "S01"], ["S14", "M07"], ["S02", "M09"], ["A03", "M07"], ["A08", "M07"]]) {
-      const it = IT.fuse1(IT.makeBase(a, 1), IT.makeBase(b, 1)).item;
-      if (!it) continue;
-      const k = itemKey(it);
-      d.items[k] = snapItem(it);
-      d.bag.length < BAG_MAX ? d.bag.push(k) : (d.owned ??= []).push(k);
-    }
+  // 5단계 융합 견본 치우기 (12/14 사용자 요청): 전에 한 번씩 넣어 준 견본(62개)을 가방 · 창고 · 장비에서 뺀다 — 한 번만
+  if (!d.fzSampleGone) {
+    d.fzSampleGone = 1;
+    const SAMPLES = [["W01","M01"],["W05","M11"],["W07","M07"],["S01","M14"],["A03","A09"],["M01","M05"],["W01","M13"],["W01","M17"],["W02","M04"],["W02","M18"],["W03","M29"],["W03","M10"],["W04","M01"],["W04","M12"],["W05","M01"],["W05","B04"],["W06","M04"],["W06","M12"],["W07","M10"],["W07","M17"],["W08","M07"],["W08","M13"],["W09","M07"],["W09","M05"],["W10","M01"],["W10","M17"],["W11","M10"],["W11","M07"],["W12","M01"],["W12","M14"],["W13","M09"],["W13","M02"],["W14","M05"],["W14","M13"],["W15","B05"],["W15","M09"],["W16","M04"],["W16","M17"],["B01","M05"],["B01","M17"],["B10","M14"],["B10","M09"],["S01","S11"],["S03","S24"],["S05","S11"],["S08","S08"],["S11","S11"],["S16","S24"],["A01","A08"],["A03","A03"],["A05","A05"],["A10","A10"],["A13","A13"],["A19","A19"],["W01","W05"],["W07","W13"],["W07","S05"],["W01","S01"],["S14","M07"],["S02","M09"],["A03","M07"],["A08","M07"]];
+    const gone = new Set();
+    for (const [a, b] of SAMPLES) { const it = IT.fuse1(IT.makeBase(a, 1), IT.makeBase(b, 1)).item; if (it) { const k = itemKey(it); gone.add(k), gone.add(k + "@3"); } }
+    d.bag = d.bag.filter((k) => !gone.has(k));
+    d.owned && (d.owned = d.owned.filter((k) => !gone.has(k)));
+    for (const s2 of Object.keys(d.equip ?? {})) gone.has(d.equip[s2]) && (d.equip[s2] = null);
   }
   const mk = (k) => (k ? mkItem(k) : null), eq = {};
   for (const k of SLOT_KEYS) eq[k] = mk(d.equip[k]);

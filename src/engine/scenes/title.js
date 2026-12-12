@@ -33,7 +33,7 @@ export class TitleScene extends Phaser.Scene {
       { label: save.data.fr?.snap ? "이어 하기" : "모험 시작", sub: "", primary: true, act: () => this.go() },
       { label: "기록 게시판", sub: "", col: 0, act: () => this.openPanel(() => new (FG.panels().Board)(this, () => this.closePanel())) },
       { label: "설정", sub: "", col: 1, act: () => this.openPanel(() => new SettingsPanel(this, () => this.closePanel(), () => {})) },
-      { label: "초기화", sub: "", small: true, half: import.meta.env.DEV ? 1 : undefined,
+      { label: "초기화", sub: "", small: true, half: 1,
         act: () => {
           if (!this.wipeArmed) {
             this.wipeArmed = true;
@@ -46,8 +46,10 @@ export class TitleScene extends Phaser.Scene {
           this.scene.restart({ recovered: null });
         } },
     ];
-    // 맵 갤러리(모든 구역 지도 그림, 새 탭)는 개발 중에만 — 배포판 플레이어에게는 안 보임
-    import.meta.env.DEV && items.push({ label: "맵 갤러리", sub: "", small: true, half: 0, act: () => window.open("map-gallery.html", "_blank") });
+    // 테스트 모드: 저장을 복사한 놀이터 — 스탯 · 적 · 아이템을 마음대로 (forge/glue/testmode.js)
+    items.push({ label: "테스트 모드", sub: "", small: true, half: 0, act: () => this.testMode() });
+    // 맵 갤러리(모든 구역 지도 그림, 새 탭)는 개발 중에만 — 배포판 플레이어에게는 안 보임 · 작은 단추 아래 줄
+    import.meta.env.DEV && items.push({ label: "맵 갤러리", sub: "", small: true, half: 0, row: 1, act: () => window.open("map-gallery.html", "_blank") });
     const T2 = FG.buildTitle(this, {
       ground: HUB_FLOOR_Y,
       items,
@@ -107,6 +109,14 @@ export class TitleScene extends Phaser.Scene {
   }
   closePanel() {
     (this.panelOpen = null);
+  }
+  testMode() {
+    this.started ||
+      ((this.started = !0),
+      sound.resume(),
+      sound.play("portal"),
+      this.cameras.main.fadeOut(400),
+      this.time.delayedCall(420, () => (bootRest(this), FG.enterTestMode(this))));
   }
   go() {
     this.started ||

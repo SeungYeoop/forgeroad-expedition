@@ -559,7 +559,7 @@ export function* pixFine(ch, base, region, S) {
   }
   // ── 4b) 땅속에 박힌 것: 돌·뼈·화석·광맥·뿌리 (겉에서 4px 넘게 안쪽에만, 깊을수록 어둠에 묻힌다) ──
   yield;
-  DT.inclusions(X0, OY, X0 + PW, OY + PH, (cx, cy, get) => {
+  S.zid !== "d_arena" && DT.inclusions(X0, OY, X0 + PW, OY + PH, (cx, cy, get) => {
     const x0 = cx - X0, y0 = cy - OY;
     // 가운데가 바위 속이 아니면 건너뛴다 (화면 밖이면 걸친 부분만)
     if (x0 >= -MP && x0 < PW + MP && y0 >= 0 && y0 < PH && D[y0 * EW + x0 + MP] < 24) return;
@@ -1082,6 +1082,7 @@ export function* pixFine(ch, base, region, S) {
   };
   const BRK = [["rubble", 0], ["pot", 0], ["pebbles", 0], ["candles", 0], ["moss", 0]];
   const clutter = (x, ex, s, wx) => {
+    if (S.zid === "d_arena") return; // 시험장: 장식 없는 평지
     const cx = Math.floor(wx / 9), sw = s + OY;
     if (wx - cx * 9 !== Math.floor(H(cx, sw >> 4, 401) * 9)) return;
     const y = s - 1;
@@ -1102,6 +1103,7 @@ export function* pixFine(ch, base, region, S) {
     blit(A, x - A.ax, y - A.ay + 1, 1);
   };
   const hangers = (x, ex, e, wx) => {
+    if (S.zid === "d_arena") return;
     const cx = Math.floor(wx / 13), ew = e + OY;
     if (wx - cx * 13 !== Math.floor(H(cx, ew >> 4, 411) * 13)) return;
     // 하늘 바깥(뒷벽 없는 섬 밑면)은 드물게, 덮인 곳은 자주

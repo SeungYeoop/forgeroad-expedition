@@ -359,8 +359,8 @@ export function zoneBegin(sc) {
   HUB_DEST = "R";
   let zr = null;
   try { zr = resumeRun(sc); } catch (e) { console.warn("resume", e); }
-  const z0 = sc.frDuel ? ZN.BY_ID.d_duel : zr ?? c, rs = zr ? sc.frResume : null;
-  sc.frDuel && (side = "L");
+  const z0 = sc.frDuel ? ZN.BY_ID.d_duel : typeof window !== "undefined" && window.__testMode ? ZN.BY_ID.d_arena : zr ?? c, rs = zr ? sc.frResume : null;
+  (sc.frDuel || z0.arena) && (side = "L");
   // 첫 화면부터 로딩 화면으로 덮는다 (설계를 기다리는 동안 빈 시작 자리가 보이거나 움직이지 않게)
   const L = startLoad(sc, z0, () => arrive(sc, z0), { instant: 1 });
   ensurePlan(sc, z0).then(() => {

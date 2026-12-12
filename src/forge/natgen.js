@@ -227,8 +227,8 @@ export function makePlan(z, o, attempt) {
   relocateExits(P);
   P.kind === "ground" && P.h && clipWalls(P);
   patchWalls(P);
-  placeDeco(P);
-  (P.bp || P.z.kind === "dungeon") && placeProps(P);
+  P.z.arena || placeDeco(P); // 시험장: 아무 장식 없는 평지
+  !P.z.arena && (P.bp || P.z.kind === "dungeon") && placeProps(P);
   // 결투장: 사람이 놓은 것만 (바위 · 종유석 · 이끼 없음)
   if (P.z.duel) P.props = (P.props ?? []).filter((p) => /brazier|rack|banner|torch/.test(p.k));
   propSupport(P);

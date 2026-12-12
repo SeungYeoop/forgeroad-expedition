@@ -117,6 +117,7 @@ const doneQ = (sc, q) => {
 export function onChunk(evm, S, T) {
   const sc = evm.s, z = ZN.zoneAtChunk(S.index);
   if (!z || !sc.fr) return;
+  if (z.arena) return; // 시험장: 아무것도 놓지 않음
   if (z.kind === "dungeon") return z.id === "d_duel" ? duelChunk(sc, z, S, T) : dungeonChunk(evm, sc, z, S, T);
   const g = st(), seen = (sc.fr.gs = sc.fr.gs ?? {});
   const here = (p) => p && Math.floor(p.x / 512) === S.index - z.c0;

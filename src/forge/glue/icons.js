@@ -135,7 +135,7 @@ export function itemIcon(scene, it) {
   if (isStone(it)) return (stoneIconTex(scene), "fz_stone_ic2");
   if (LT.isLoot(it)) return LT.lootIcon(scene, it.lid);
   if (it.tier === 0 && scene.textures.exists(`fi_${it.id}`)) return ICON.tierIcon(scene, it.id, it.grade, !1);
-  { const FD = fuseDefOf(it); if (FD) return ICON.fusedIcon(scene, it, FD); }
+  { const FD = fuseDefOf(it); if (FD && FD.beh !== "ssbook" && FD.beh !== "aabook") return ICON.fusedIcon(scene, it, FD); }
   const key = `fr_ic_${it.uid}`;
   if (!scene.textures.exists(key)) makeSlotIcon(scene, key, it);
   return key;
@@ -149,7 +149,7 @@ export function albIcon(scene, it) {
   if (it.tier === 0 || !it.primary) return itemIcon(scene, it);
   // 5단계 새 융합: 한 물건 그림 (fusion/defs.js)
   const FD = fuseDefOf(it);
-  if (FD) return ICON.fusedIcon(scene, it, FD);
+  if (FD && FD.beh !== "ssbook" && FD.beh !== "aabook") return ICON.fusedIcon(scene, it, FD); // 스킬+스킬 · 방어구+방어구는 두 기술 그림을 겹친 옛 그림 그대로
   return ICON.composeBare(scene, `fr_ab_${it.uid}`, it, elColor);
 }
 

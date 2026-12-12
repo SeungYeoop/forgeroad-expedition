@@ -24,7 +24,7 @@ import { killStage, killWeight } from "./zonesys.js";
 import { skinDrop } from "./gather.js";
 import { reactFx } from "./fxbridge.js";
 import { WMBOOK } from "../fusion/wmbook.js";
-import { fzDash } from "../fusion/run.js";
+import { fzDash, fzArmor } from "../fusion/run.js";
 
 // ── 명중 시 (속성·각인) ─────────────────────────────
 export const HUMANS = HM.HUMANS;
@@ -464,6 +464,7 @@ export function onKill(sc, T) {
   if (T.opts?.summoned) return;
   guildKill(sc, T);
   PK.onKill(sc, T);
+  fzArmor(sc, "kill", { x: T.body.x, y: T.body.y - T.body.h / 2, t: T, dir: Math.sign(T.body.x - (sc.player?.cx ?? T.body.x)) || 1 }); // 방어구+방어구 처치
   // 몬스터 전리품 (2026-11-29): 종마다 희귀도 확률로 (정예 · 엔진 정예 3배)
   {
     const lids = LT.lootOf(def.id), k = T.isElite || LT.LOOT[lids[0]]?.elite ? 3 : 1;

@@ -10,6 +10,8 @@ import { FUSE_FX } from "../balance.js";
 import { R } from "../glue/base.js";
 import { WMBOOK } from "./wmbook.js";
 import { AMBOOK, armorHurt, armorDash } from "./am.js";
+import { AABOOK } from "./aabook.js";
+import * as AX from "./aakit.js";
 import * as KIT from "./wmkit.js";
 import { mkA } from "../spells.js";
 import { makeK } from "../glue/cast.js";
@@ -352,7 +354,34 @@ export function fzSkill(it) {
 
 // ══ 방어구 ══
 // 방어구+마법: 대시 (engine run.js → FG.perkDash → hits.js)
-export function fzDash(sc) { const D = fuseDefOf(sc.fr?.equip?.armor); D && AMBOOK[D.key] && armorDash(armorTool(sc), armorK(sc), D.key); }
+export function fzDash(sc) {
+  const D = fuseDefOf(sc.fr?.equip?.armor);
+  D && AMBOOK[D.key] && armorDash(armorTool(sc), armorK(sc), D.key);
+  // 방어구+방어구: 대시 시작 · 끝 (fusion/aa*.js)
+  if (D && AABOOK[D.key] && sc.player) { const x0 = sc.player.cx; fzArmor(sc, "dashS", { x0 }); sc.time.delayedCall(AX.N.dashE * 1000, () => fzArmor(sc, "dashE", { x0 })); }
+}
+// 방어구+방어구: 그 쌍의 순간(ev)이면 동작 — 같은 방어구는 balance.js FUSE_FX.aa.cd 초마다 한 번
+export function fzArmor(sc, ev, c0 = {}) {
+  const p = sc.player, D = p && !p.dead && fuseDefOf(sc.fr?.equip?.armor), E = D && AABOOK[D.key];
+  if (!E || E.on !== ev) return;
+  const K = armorK(sc), now = sc.time.now;
+  if ((K.st._aaT ?? 0) > now) return;
+  K.st._aaT = now + (AX.N.cd[ev] ?? AX.N.cd.hurt) * 1000;
+  const c = { x: p.cx, y: p.cy, dir: p.facing, x0: p.cx };
+  for (const k in c0) c0[k] !== void 0 && (c[k] = c0[k]);
+  try { E.f(armorTool(sc), K, AX, c); } catch (e) { console.warn("[방어구 융합]", D.key, e); }
+}
+// 매 프레임: 착지(높은 데서) · 공중 점프 알아채기 (tick.js)
+export function fzArmorTick(sc) {
+  const p = sc.player;
+  if (!p || !p.body) return;
+  const D = fuseDefOf(sc.fr?.equip?.armor);
+  if (!D || !AABOOK[D.key]) return;
+  const st = (sc.__aaTk ??= { g: !0, vy: 0, aj: p.airJumps ?? 0 }), on = !!p.body.onGround;
+  on && !st.g && st.vy > AX.N.landVy && fzArmor(sc, "land");
+  !on && (p.airJumps ?? 0) < st.aj && fzArmor(sc, "jump");
+  st.g = on, st.vy = p.body.vy, st.aj = p.airJumps ?? 0;
+}
 const armorK = (sc) => ({ p: sc.player, sc, ws: sc.player.weapons, st: (sc.__amSt ??= {}) });
 const armorTool = (sc) => elSoft(mkA(makeK(sc, sc.fr.equip.armor, { mult: 1, el: sc.fr.equip.armor?.el ?? null }, !1)));
 const ARMOR = {
@@ -384,5 +413,10 @@ function bristle(sc, p) {
 export function fzHurt(sc, p, S, C) {
   const D = fuseDefOf(sc.fr?.equip?.armor), f = D && ARMOR[D.beh];
   D && AMBOOK[D.key] && armorHurt(armorTool(sc), armorK(sc), D.key, S, !!sc.fr?.guard); // 방어구+마법 (fusion/am.js)
+  if (D && AABOOK[D.key]) {
+    // 방어구+방어구: 막음 · 투사체에 맞음 · 맞음 (그 쌍이 고른 순간 하나)
+    const at = S?.attacker && alive(S.attacker) ? S.attacker : null, sx = S?.srcX ?? at?.cx, dir = sx != null ? Math.sign(sx - p.cx) || p.facing : p.facing, c = { dir, at };
+    sc.fr?.guard ? fzArmor(sc, "guard", c) : (S?.melee === !1 && fzArmor(sc, "shot", c), fzArmor(sc, "hurt", c));
+  }
   return f ? f(sc, p, S, C) : C;
 }

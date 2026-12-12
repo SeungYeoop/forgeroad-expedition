@@ -24,6 +24,7 @@ const BRONZE = new Set(["x", "y", "z"]);
 export function fusedWeaponGrid(key, baseId, art) {
   const id = `F_${key}`;
   if (WGRID[id]) return id;
+  if (art.ww) { const R = spliceWW(baseId, art.ww); if (R) return (WGRID[id] = { ...WGRID[baseId], ...R }), id; }
   const G = WGRID[baseId];
   if (!G) return baseId;
   const P = 3, w0 = G.rows[0].length, W = w0 + P * 2, H = G.rows.length + P * 2;
@@ -116,4 +117,44 @@ export function fusedWeaponGrid(key, baseId, art) {
   WGRID[id] = { rows: g.map((r) => r.join("")), hand: [G.hand[0] + P, G.hand[1] + P], ...(G.bow ? { bow: G.bow } : {}) };
   art.mat && setBladeOf(id, art.mat);
   return id;
+}
+
+// ── 무기 + 무기 (WW): 바탕의 머리(날 · 망치 머리 · 낫날 · 창끝 · 지팡이 머리)에 혼의 손잡이(자루 · 손잡이 · 끝장식)를 이어 한 자루로 ──
+//   손잡이 = 나무 · 가죽 칸(a~f) + 그보다 왼쪽의 끝장식 · 머리 = 나머지. 활 · 쇠뇌 · 건틀릿 · 원반은 손잡이가 따로 없어 바탕 그대로
+//   손잡이 칸: 기본은 나무 · 가죽(a~f) — 감개 · 손잡이 무늬가 다른 무기는 따로(max = 그 칸보다 왼쪽만)
+const GRIP_OF = { W02: ["Rrqxyz", 15], W03: ["klmxy", 7], W04: ["bc23xyz", 12] };
+const NO_SPLICE = new Set(["W09", "W10", "W11", "W12", "W13", "B10"]);
+const isGrip = (id, c, x) => { const g = GRIP_OF[id]; return g ? g[0].includes(c) && x < g[1] : "abcdef".includes(c); };
+function parts(G, id) {
+  const rows = G.rows, w = rows[0].length, h = rows.length;
+  let g0 = 1e9, g1 = -1, ys = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (isGrip(id, rows[y][x], x)) ((g0 = Math.min(g0, x)), (g1 = Math.max(g1, x)), ys.push(y));
+  if (g1 < 0) return null;
+  const cy = Math.round(ys.reduce((s, v) => s + v, 0) / ys.length);
+  const handle = [], head = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const c = rows[y][x];
+    if (c === ".") continue;
+    (isGrip(id, c, x) || x < g0 ? handle : head).push([x, y, c]);
+  }
+  return { g0, g1, cy, handle, head };
+}
+function spliceWW(baseId, soulId) {
+  if (NO_SPLICE.has(baseId) || NO_SPLICE.has(soulId)) return null;
+  const B = WGRID[baseId], Sg = WGRID[soulId];
+  if (!B || !Sg) return null;
+  const pb = parts(B, baseId), ps = parts(Sg, soulId);
+  if (!pb || !ps) return null;
+  // 혼 손잡이의 오른끝(g1)을 바탕 손잡이 오른끝에, 손잡이 가운데 줄을 바탕 손잡이 줄에 맞춤
+  let dx = pb.g1 - ps.g1, ox = 0;
+  const dy = pb.cy - ps.cy;
+  const minX = Math.min(...ps.handle.map(([x]) => x + dx), ...pb.head.map(([x]) => x));
+  minX < 1 && (ox = 1 - minX);
+  const pts = [...ps.handle.map(([x, y, c]) => [x + dx + ox, y + dy, c]), ...pb.head.map(([x, y, c]) => [x + ox, y, c])];
+  const minY = Math.min(...pts.map((p) => p[1])), oy = minY < 1 ? 1 - minY : 0;
+  const W = Math.max(...pts.map((p) => p[0])) + 2, H = Math.max(...pts.map((p) => p[1] + oy)) + 2;
+  const g = Array.from({ length: H }, () => Array(W).fill("."));
+  for (const [x, y, c] of pts) g[y + oy][x] = c;
+  const hand = Sg.hand ? [Sg.hand[0] + dx + ox, Sg.hand[1] + dy + oy] : B.hand;
+  return { rows: g.map((r) => r.join("")), hand };
 }

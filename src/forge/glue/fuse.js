@@ -197,7 +197,36 @@ function strikeAnvil(h, B, res, st, legend) {
         B.forge = [null, null, null, keep];
         B.hover = null;
         doFuse(h, res.item, live ?? st);
+        revealForged(h, B, fr.fzOut);
       });
     }
   });
+}
+
+// ── 첫 사용 연출 (5단계 5-3): 다 된 물건이 불 속에서 하얗게 달았다가 붉게, 다시 제 빛으로 식으며 모양을 드러내고 이름이 한 글자씩 새겨진다
+//   처음 만든 조합이면 길고 크게(김 · 망치 울림), 이미 만든 적 있으면 짧게 — 본 조합은 save.fzSeen
+const mixC = (a, b, t) => { const c = (s) => [(a >> s) & 255, (b >> s) & 255]; return [16, 8, 0].reduce((v, sh) => { const [x, y] = c(sh); return v | (Math.round(x + (y - x) * t) << sh); }, 0); };
+export function revealForged(h, B, it) {
+  if (!it || !B.altar || !h.frBag) return;
+  const sd = R.save?.data, seen = sd ? (sd.fzSeen ??= {}) : {}, key = it.fz ?? it.id, first = !seen[key];
+  seen[key] = 1;
+  const { x, y } = B.altar, T = first ? 1500 : 650, ADD = R.Phaser.BlendModes.ADD, sc = B.sc, objs = [];
+  const keep = (o) => (objs.push(o), o);
+  const ic = keep(h.add.image(x, y, albIcon(sc, it)).setDepth(136).setScale(first ? 1.7 : 1.25).setTint(0xff5a18));
+  const hot = keep(h.add.image(x, y, albIcon(sc, it)).setDepth(137).setScale(ic.scale).setTintFill(0xfff6d8).setBlendMode(ADD));
+  const glow = keep(h.add.image(x, y, "vx_glow").setDepth(135).setTint(0xff7a30).setBlendMode(ADD).setScale(first ? 3.2 : 2.2).setAlpha(0.8));
+  // 식으며 오르는 김
+  first && keep(h.add.particles(x, y - 6, "vx_px", { x: { min: -14, max: 14 }, speedY: { min: -40, max: -18 }, speedX: { min: -8, max: 8 }, lifespan: { min: 600, max: 1100 }, frequency: 45, scale: { start: 1.5, end: 3.5 }, alpha: { start: 0.55, end: 0 }, tint: [0xd8d8d8, 0xb8b8c0], duration: T * 0.8 }).setDepth(138));
+  R.sound.play("magic", first ? 0.5 : 0.3);
+  h.tweens.addCounter({ from: 0, to: 1, duration: T, ease: "Sine.easeOut", onUpdate: (tw) => {
+    const v = tw.getValue();
+    hot.active && hot.setAlpha(Math.max(0, 1 - v * 2.2));
+    ic.active && ic.setTint(mixC(0xff5a18, 0xffffff, Math.min(1, v * 1.15)));
+    glow.active && glow.setAlpha(0.8 * (1 - v)).setTint(mixC(0xff7a30, 0xffc890, v));
+  }, onComplete: () => ic.active && (ic.clearTint(), first && R.sound.play("block", 0.6)) });
+  // 이름 각인: 한 글자씩 금빛으로 (처음이면 글자마다 작은 망치 소리)
+  const name = String(it.name ?? ""), tx = keep(R.mkText(h, x, y + (first ? 56 : 50), "", first ? "body" : "small", "#ffe6a8", { ...ALB.darkStyle, stroke: "#1a0c04", strokeThickness: 4 }).setOrigin(0.5, 0).setDepth(139));
+  const step = first ? 70 : 30;
+  [...name].forEach((ch, i) => h.time.delayedCall(T * 0.45 + i * step, () => { if (!tx.active) return; tx.setText(name.slice(0, i + 1)); first && i % 2 === 0 && R.sound.play("block", 0.15); }));
+  h.time.delayedCall(T * 0.45 + name.length * step + (first ? 1100 : 500), () => objs.forEach((o) => o.active && h.tweens.add({ targets: o, alpha: 0, duration: 260, onComplete: () => o.destroy() })));
 }

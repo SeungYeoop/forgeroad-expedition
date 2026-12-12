@@ -5,6 +5,8 @@ import { SOUL_INFO, WEAPON_INFO } from "./soulinfo.js";
 import { WMBOOK } from "./wmbook.js";
 import { SMBOOK } from "./sm.js";
 import { AMBOOK } from "./am.js";
+import { SSBOOK } from "./ssbook.js";
+import { AABOOK } from "./aabook.js";
 
 export const FUSE_DEFS = {
   // ── 견본 6종 (5-5 ②) ──
@@ -56,11 +58,15 @@ for (const [w, Wi] of Object.entries(WEAPON_INFO)) for (const [m, Si] of Object.
   FUSE_DEFS[key] = B ? { name: B.n, desc: B.d, art: Si.art, beh: "book" } : { name: `${Si.nm[h % Si.nm.length]} ${Wi.nn[(h >>> 3) % Wi.nn.length]}`, desc: `${Si.lt}. 특수 「${Wi.sp}」: ${Si.bg}`, art: Si.art, beh: "book" };
 }
 // ── 무기 + 무기 (WW) 153쌍 · 무기 + 스킬 (WS) 432쌍: 조합책(fusion/ww.js · ws.js)에 있는 나머지 쌍 ──
-for (const [key, B] of Object.entries(WMBOOK)) FUSE_DEFS[key] ??= { name: B.n, desc: B.d, art: {}, beh: "book" };
+for (const [key, B] of Object.entries(WMBOOK)) { const soul = key.split("+")[1]; FUSE_DEFS[key] ??= { name: B.n, desc: B.d, art: /^(W\d\d|B01|B10)$/.test(soul) ? { ww: soul } : {}, beh: "book" }; } // 무기+무기 그림: 바탕 머리 + 혼 손잡이 (fusion/art.js spliceWW)
 // ── 스킬 + 마법 (SM) 816쌍: 스킬 동작이 지나는 자리마다 그 마법 (fusion/sm.js · smagic.js runSM) — beh 없음(스킬 동작표에 없는 이름) ──
 for (const [key, B] of Object.entries(SMBOOK)) FUSE_DEFS[key] ??= { name: B.n, desc: B.d, art: { sm: key.split("+")[1] }, beh: "smbook" };
 // ── 방어구 + 마법 (AM) 782쌍: 방어구 쓰임새대로 그 마법 (fusion/am.js · run.js fzHurt · fzDash) ──
 for (const [key, B] of Object.entries(AMBOOK)) FUSE_DEFS[key] ??= { name: B.n, desc: B.d, art: { am: B.mag }, beh: "ambook" };
+// ── 스킬 + 스킬 (SS) 300쌍: 한 기술의 동작이 다른 기술이 내놓는 것을 직접 다룸 (fusion/ss*.js · skills.js skillOf) ──
+for (const [key, B] of Object.entries(SSBOOK)) FUSE_DEFS[key] ??= { name: B.n, desc: B.d, art: { ss: key.split("+")[1] }, beh: "ssbook" };
+// ── 방어구 + 방어구 (AA) 275쌍: 한 방어구의 순간에 다른 방어구가 내놓는 것 (fusion/aa*.js · run.js fzArmor) — 판금+가시 방패 견본은 위 그대로 ──
+for (const [key, B] of Object.entries(AABOOK)) FUSE_DEFS[key] ??= { name: B.n, desc: B.d, art: { aa: key.split("+")[1] }, beh: "aabook" };
 export const fuseKey = (a, b) => (FUSE_DEFS[`${a}+${b}`] ? `${a}+${b}` : FUSE_DEFS[`${b}+${a}`] ? `${b}+${a}` : null);
 export const fuseDefOf = (it) => {
   if (!it || !it.primary || !it.secondary) return null;

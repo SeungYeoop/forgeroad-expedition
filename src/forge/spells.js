@@ -4,6 +4,7 @@ import * as V from "./vfx.js";
 import * as SKF from "./skillfx.js";
 import * as PFX from "./pfx.js";
 import * as IT from "./items.js";
+import { elTxtOn } from "./glue/base.js";
 import { BOOK1 } from "./book1.js";
 import { BOOK2 } from "./book2.js";
 import { BOOK3 } from "./book3.js";
@@ -272,7 +273,7 @@ export function mkA(K) {
   function fear(t, dur) {
     if (t.kind === "boss") return;
     t.statuses.apply({ type: "stun", chance: 1, dur }, 0);
-    A.text(t.body.x, t.body.y - t.body.h - 12, "공포", "#c090ff");
+    elTxtOn() && A.text(t.body.x, t.body.y - t.body.h - 12, "공포", "#c090ff"); // 상태 글자는 설정 「원소 속성 글자」를 켰을 때만
     const away = Math.sign(t.body.x - p.cx) || 1;
     K.ent({ dur, upd: () => (t.dead ? 0 : ((t.body.vx = away * 150), Math.random() < 0.3 && A.puff("wisp", t.body.x, t.body.y - t.body.h, 1, "dark"))) });
   }

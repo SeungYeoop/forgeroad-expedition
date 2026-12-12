@@ -7,6 +7,8 @@ import { SBOOK1 } from "./sbook1.js";
 import { SBOOK2 } from "./sbook2.js";
 import { runSM } from "./smagic.js";
 import { fzSkill } from "./fusion/run.js";
+import { SSBOOK, ssKey } from "./fusion/ssbook.js";
+import * as SX from "./fusion/sskit.js";
 
 const PI = Math.PI;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -15,6 +17,9 @@ export function skillOf(it) {
   // 5단계 새 융합 스킬 (fusion/run.js)
   const fz = fzSkill(it);
   if (fz) return fz;
+  // 5단계 스킬+스킬 조합책 (fusion/ss*.js)
+  const ss = it?.cat === "SS" && SSBOOK[ssKey(it.primary, it.secondary)];
+  if (ss) return (S) => ss.f(S, SX);
   if (it?.cat === "SM" && it.primary?.startsWith("S") && it.secondary?.startsWith("M")) return (S) => runSM(S, it);
   if (!it || (it.cat !== "SS" && it.cat !== "SA")) return null;
   return BOOK[[it.primary, it.secondary].join("+")] ?? BOOK[[it.secondary, it.primary].join("+")] ?? null;

@@ -110,6 +110,12 @@ export const FUSE_FX = {
   //   좌클릭에 덧나오는 마법: tick 0.08 · lt 0.2 · md 0.35 · hv 0.6 / 키우거나 모은 것을 터뜨림: pop 0.9 (단계마다 + popPer)
   //   우클릭 큰 마법: sp 1.0 · big 1.5 · huge 2.2 / 지속(장판 · 구름 한 번에): dot 0.12 · 자기 회복(최대 체력 비율): heal 0.01
   wm: { tick: 0.08, lt: 0.2, md: 0.35, hv: 0.6, pop: 0.6, popPer: 0.3, sp: 1.0, big: 1.5, huge: 2.2, dot: 0.12, heal: 0.01, life: 4, cap: 6, elPer: 1.0 },
+  // 스킬+스킬 조합책 (fusion/ss*.js) — 피해는 스킬 기준값(K.B)의 배수. 한 번 쓰는 데 적마다 합이 대략 3~5가 되게 이 단계에서 고른다
+  //   tick 0.25(여러 번 닿는 것) · lt 0.5 · md 0.9 · hv 1.5 · big 2.4 · huge 3.6 / 처형 문턱(체력 비율) exec 0.25(넓게 execHi 0.35) · 공포 fear 1 · 묶임 hold 2
+  ss: { tick: 0.25, lt: 0.5, md: 0.9, hv: 1.5, big: 2.4, huge: 3.6, exec: 0.25, execHi: 0.35, fear: 1, hold: 2 },
+  // 방어구+방어구 조합책 (fusion/aa*.js) — 피해는 방어구 도구 기준값의 배수 · heal = 최대 체력 비율 · mp = 최대 마나 비율 · red = 얼음 껍질 피해 감소
+  //   dashE = 대시 끝 순간(초) · landVy = 이 낙하 속도 넘게 떨어져 내려서면 "높은 데서 착지" · cd = 순간마다 다시 나올 때까지 초
+  aa: { tick: 0.12, lt: 0.3, md: 0.6, hv: 1.0, dot: 0.12, heal: 0.03, mp: 0.06, red: 0.35, dashE: 0.18, landVy: 420, cd: { hurt: 1, guard: 0.6, shot: 0.8, dashS: 0.5, dashE: 0.5, kill: 0.4, cast: 0.8, land: 0.6, jump: 0.4 } },
   soul: { big: 1.1, ember: 0.2, ring: 0.3, line: 0.25, meteor: 0.7, nova: 0.35, pierce: 0.35, bolt: 0.8, chain: 0.45, spark: 0.15, bump: 0.25, air: 0.2,
     spike: 0.3, quake: 0.35, burst: 0.5, pillar: 0.85, echo: 0.3, heal: 0.01, drain: 0.008, curse: 0.06 },
 };

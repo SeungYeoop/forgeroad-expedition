@@ -21,6 +21,7 @@ import { stats } from "./items.js";
 import { clearEnemyProj, params, targetsIn, windupTick } from "./cast.js";
 import { updateEnts, updateZones } from "./fields.js";
 import { updatePickups } from "./loot.js";
+import { fzArmorTick } from "../fusion/run.js";
 import { oxygenTick, recallTick } from "./recall.js";
 import { hubBagOpen, hubFrOf } from "./bag.js";
 import { audioSpace, bossSrc, devSrc, natAnimSrc, zoneOfPlayer } from "./zonesys.js";
@@ -36,6 +37,7 @@ export function update(sc, dt) {
   recallTick(sc, dt);
   oxygenTick(sc, dt);
   windupTick(sc, dt);
+  fzArmorTick(sc); // 방어구+방어구: 착지 · 공중 점프
   PK.update(sc, dt);
   GF2.update(sc, dt);
   FOES.updateZones(sc, dt);

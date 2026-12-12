@@ -15,6 +15,7 @@ import { rarityColor } from "./icons.js";
 import { addZone } from "./fields.js";
 import { hsSafe } from "./tick.js";
 import { applyEl } from "./hits.js";
+import { fzArmor } from "../fusion/run.js";
 
 // ── 시전 ─────────────────────────────────────────────
 export const isFr = (id) => typeof id == "string" && id.startsWith("fr");
@@ -300,6 +301,7 @@ function burstEl(sc, x, y, el, n = 12) {
 // ── 동작 ─────────────────────────────────────────────
 // 마법 시전 (vfx 모듈)
 export function magicCast(sc, ids, it, o = {}) {
+  fzArmor(sc, "cast"); // 방어구+방어구 주문
   ids = ids.filter((x) => VFX.MAGIC[x]);
   if (!ids.length) return;
   // 융합 마법: 설명대로 짠 전용 주문

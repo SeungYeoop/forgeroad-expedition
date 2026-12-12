@@ -67,6 +67,18 @@ export function hubFrOf() {
       d.bag.length < BAG_MAX ? d.bag.push(k) : (d.owned ??= []).push(k);
     }
   }
+  // 5단계 스킬+스킬 · 방어구+방어구 견본 (12/14): 여섯씩 — 한 번만
+  if (!d.fzSample1214) {
+    d.fzSample1214 = 1;
+    d.items ??= {};
+    for (const [a, b] of [["S01", "S11"], ["S03", "S24"], ["S05", "S11"], ["S08", "S08"], ["S11", "S11"], ["S16", "S24"], ["A01", "A08"], ["A03", "A03"], ["A05", "A05"], ["A10", "A10"], ["A13", "A13"], ["A19", "A19"]]) {
+      const it = IT.fuse1(IT.makeBase(a, 1), IT.makeBase(b, 1)).item;
+      if (!it) continue;
+      const k = itemKey(it);
+      d.items[k] = snapItem(it);
+      d.bag.length < BAG_MAX ? d.bag.push(k) : (d.owned ??= []).push(k);
+    }
+  }
   // 5단계 다음 묶음 견본 (12/13): 무기+무기 · 무기+스킬 · 스킬+마법 · 방어구+마법 둘씩 — 한 번만
   if (!d.fzSample1213b) {
     d.fzSample1213b = 1;

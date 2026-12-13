@@ -246,6 +246,21 @@ const STY = {
     counter: { v: "strings", o: { g: 0.09, a: 0.3 }, oct: 62, verb: 0.35, pan: 0.2 },
     drums: "rift", crash: 1, amb: "rift",
   },
+  // 시험장 (테스트 모드, 2026-12-13): 매트릭스풍 검은 평지 — 단조의 차가운 전자음. 낮은 톱니 패드 · 8분 맥박 베이스 ·
+  //   딜레이 걸린 칩 펼침(흘러내리는 글자) · 드문 종 선율 · 째깍이는 림과 쇳소리. 싸움을 거듭 시험해도 지치지 않게 담담하게
+  lab: {
+    tempo: 108, root: 50, scale: SC.AEO, gain: 1.1, plan: ["intro", "A", "B", "break", "A2", "B2"], introBars: 2,
+    progA: [[0, 0, 5, 6], [0, 5, 3, 4], [0, 6, 5, 6], [0, 3, 6, 4]],
+    progB: [[5, 6, 0, 0], [3, 4, 5, 4], [5, 3, 6, 6]],
+    pad: { v: "pad", o: { type: "sawtooth", cut: 900, wob: 14, a: 1.2, r: 1.6, g: 0.08 }, oct: 57, g: 0.8, verb: 0.45 },
+    pad2: { v: "drone", o: { g: 0.05 }, oct: 45, g: 0.6, verb: 0.3 },
+    bass: { v: "bass", o: { kind: "synth", g: 0.32 }, pat: "pulse8", oct: 38 },
+    arp: { v: "chip", o: { g: 0.06 }, pat: "ost16", brk: "broken8", oct: 64, g: 0.85, verb: 0.25, delay: 0.38, pan: -0.3 },
+    lead: { v: "bell", o: { ratio: 3.5, index: 1.2, decay: 1.1, g: 0.1 }, oct: 72, dens: 0.3, verb: 0.5, delay: 0.32, pan: 0.2 },
+    lead2: { v: "chip", o: { g: 0.07 }, oct: 74, dens: 0.4, legato: 1, verb: 0.35, delay: 0.25, pan: 0.15 },
+    counter: { v: "strings", o: { g: 0.06, a: 0.4 }, oct: 62, verb: 0.4, pan: -0.2 },
+    drums: "lab", drumG: 0.85, fill: "toms", crash: 1, amb: null,
+  },
 };
 // 타이틀: 녹음 곡(Rising Moon)이 있으면 그것, 없으면 거점 합성 음악 · 환경음은 없음
 STY.title = { ...STY.hub, amb: null };
@@ -260,6 +275,7 @@ export function styleKey(key, spec = {}) {
   if (key === "hub") return "hub";
   if (key === "title") return "title";
   if (key === "result") return "result";
+  if (key === "region_w_arena" || spec.region === "w_arena") return "lab";
   if (spec.boss || /^boss/.test(key)) return "boss";
   const id = spec.region ?? key.replace(/^region_/, "");
   if (REGION_STYLE[id]) return REGION_STYLE[id];
@@ -314,6 +330,7 @@ const DT = {
   epic: [null, { tk: "x.....x.x......." }, { k: "x.......x.......", s: "....x.......x...", tk: "x..x..x...x.x...", h: ".o.o.o.o.o.o.o.o" }, { k: "x..x..x.x..x..x.", s: "....x.......x...", tk: "x..x..x.x.x.x...", h: "-o-o-o-o-o-o-o-o" }],
   boss: [null, { k: "x.......x.......", tk: "x.....x.x......." }, { k: "x..x..x.x..x..x.", s: "....x.......x...", tk: "x.....x.....x...", h: "-o-o-o-o-o-o-o-o" }, { k: "x.xx..x.x.xx..x.", s: "....x..-....x.--", tk: "x..x..x.x..x.x..", h: "-o-o-o-o-o-o-o-o" }],
   hub: [null, { sh: "o-o-o-o-o-o-o-o-", k: "x.........x....." }, { k: "x.........x.....", rim: "....o.......o...", sh: "o-o-o-o-o-o-o-o-", anv: "..............................................................o." }, { k: "x.........x.....", rim: "....o.......o...", sh: "o-o-o-o-o-o-o-o-", h: "..-...-...-...-.", anv: "..............................................................o." }],
+  lab: [null, { rim: "x...o...x...o...", clk: "..........-....." }, { k: "x.......x.......", rim: "..o...o...o...o.", sh: "-.-.-.-.-.-.-.-.", clk: "......-.........x......." }, { k: "x.....o.x.......", clap: "....x.......x...", rim: "..o...o...o...o.", h: "-o-o-o-o-o-o-o-o", clk: "......-.........x......." }],
   rift: [null, { k: "x...x...x...x...", h: "..o...o...o...o." }, { k: "x...x...x...x...", clap: "....x.......x...", h: "-o-o-o-o-o-o-o-o" }, { k: "x...x...x...x.x.", clap: "....x.......x...", h: "-o-x-o-o-o-x-o-o", oh: "..............x." }],
 };
 // 구간 끝 채우기 (마디 뒤 절반)

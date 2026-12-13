@@ -175,7 +175,7 @@ function duel(K) {
   for (const x of [x0 + 4, x1 - 4]) K.prop(x, f - 34, "p_banner");
   K.tag(x0, f - 50, x1, f, "sanctum", { lair: 1 }), K.struct("결투장", "arena", x0, f - 50, x1, f);
 }
-// 시험장 (테스트 모드): 끝에서 끝까지 평평한 바닥 위로 하늘까지 트인 빈 자리 (배경은 testmode.js가 검은 우주로 덮는다)
+// 시험장 (테스트 모드): 끝에서 끝까지 평평한 바닥 위로 하늘까지 트인 빈 자리 — 매트릭스풍 검은 평지 (그림은 testlab.js가 검은 벽 · 검은 땅 + 초록 빛 몇 점으로 덮는다)
 function arena(K) {
   K.air(0, 14, 320, EN);
   K.tag(0, EN - 60, 320, EN, "sanctum", { lair: 1 }), K.struct("시험장", "arena", 0, EN - 60, 320, EN);

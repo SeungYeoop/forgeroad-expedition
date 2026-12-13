@@ -259,6 +259,8 @@ export class QuestHud {
   // 목록과 목표는 0.25초마다, 화살표는 매 프레임
   update(hide, getList, getTrack, cam, pos, dt) {
     if (this.dead) return;
+    // 시험장(테스트 모드)에서는 의뢰 창을 숨긴다
+    hide = hide || (typeof window !== "undefined" && !!window.__testMode);
     this.t -= dt;
     if (!hide && this.t <= 0) {
       this.t = 0.25;

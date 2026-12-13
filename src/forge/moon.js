@@ -135,6 +135,10 @@ export function grade(sc, ui = !1, cave = 0, exp = 1) {
     console.warn("moon", e);
   }
 }
+export function ungrade(sc) {
+  const cam = sc.cameras?.main;
+  try { for (const p of [...(cam?.postPipelines ?? [])]) (p.name === KEY || p instanceof CLS) && cam.removePostPipeline(p); } catch (e) { console.warn("moon", e); }
+}
 // 장면이 만들어질 때마다 건다 (main.js 게임 시작 직후 한 번 부른다). 타이틀은 자기 달밤이 따로 있다
 //   거점 창은 같은 장면에 그려지므로, 깊이 98부터는 보정 없는 둘째 카메라가 그린다 (마우스 판정이 어긋나지 않게 스크롤을 똑같이 맞춘다)
 const UI_DEPTH = 98;
@@ -381,6 +385,8 @@ export function clear(sc) {
 const PT = [[0xb0f4e4, 0xd8c8ff, 0xf0f4ff], [0xc8d8ff, 0xe8d0ff, 0xffffff], [0x9ae8f0, 0xb8b0ff, 0xd8fff0]];
 export function region(sc, reg) {
   const z = reg?.zone, y = z?.y ?? 0, h = hash(reg?.id), cave = y > 0 || z?.kind === "dungeon";
+  // 시험장(테스트 모드): 매트릭스풍 검은 평지 — 달밤 보정 · 안개 · 빛무리 없이 (testlab.js가 그린다)
+  if (z?.arena) return void (clear(sc), ungrade(sc));
   const mood = SCAPE.region(sc, reg);
   grade(sc, !1, cave ? 0.85 : 0, cave ? 1.12 : 1);
   if (cave) return void (scene(sc, { mood, id: reg.id, deep: 1, halo: 1, mist: [[H - 150, 4, 0.22, 2, -0.5], [H - 84, -5, 0.15, 2.6, 43]], fly: 300, tint: [0x70f0e8, 0xb09aff, 0x80b8ff] }), (sc.mnObjs.look = lookOf(mood, 1)), follow(sc, 1));

@@ -2,6 +2,7 @@
 import * as IT from "../items.js";
 import * as DEV from "../devices.js";
 import { showLoad } from "../loadscreen.js";
+import { testLoad } from "../testload.js";
 import { warmProps, prepaintStep } from "../terrain.js";
 import * as FOES from "../foes/core.js";
 import * as ZN from "../zones.js";
@@ -245,7 +246,7 @@ export function travel(sc, to, back) {
 // 로딩 화면 띄우기 (sc.frLoad 동안 게임 진행을 멈추고 지형만 불러 그린다)
 function startLoad(sc, z, onDone, o = {}) {
   sc.frLoad && sc.frLoad.destroy();
-  const L = showLoad(sc, z, { mkText: R.mkText, dangerOf: ZN.dangerOf, layerName: ZN.LAYER_NAME }, o);
+  const L = (z.arena ? testLoad : showLoad)(sc, z, { mkText: R.mkText, dangerOf: ZN.dangerOf, layerName: ZN.LAYER_NAME }, o);
   L.onDone = onDone;
   sc.frLoad = L;
   return L;

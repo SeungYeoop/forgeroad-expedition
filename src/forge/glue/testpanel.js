@@ -7,7 +7,7 @@
 import * as IT from "../items.js";
 import * as LT from "../loot.js";
 import { BESTIARY, ZONE_BOSSES } from "../bestiary.js";
-import { SPECS, preloadRegion, isBuilt } from "../foes/core.js";
+import { SPECS, preloadRegion, isBuilt, foeThumbAsync, foeThumbBump, foeThumbVer, foeArtHash, whenThumbsIdle } from "../foes/core.js";
 import { albIcon } from "./icons.js";
 
 let P = null; // { el, tip, api, … }
@@ -103,11 +103,19 @@ function thumb(sc, key, frame, box) {
 function thumb0(sc, key, frame, box) {
   try {
     if (!sc?.textures.exists(key)) return null;
-    const tex = sc.textures.get(key), f = tex.has?.(frame) ? tex.get(frame) : tex.get(), src = f.source.image;
-    const w = f.cutWidth, h = f.cutHeight, tmp = el("canvas");
+    const tex = sc.textures.get(key), f = tex.has?.(frame) ? tex.get(frame) : tex.get();
+    return fit(f.source.image, f.cutX, f.cutY, f.cutWidth, f.cutHeight, box);
+  } catch (e) {
+    return null;
+  }
+}
+// 그림 한 조각 → box 칸 (투명 둘레를 자르고 가운데 · 작으면 정수배로 키움)
+function fit(src, sx, sy, w, h, box) {
+  try {
+    const tmp = el("canvas");
     tmp.width = w, tmp.height = h;
     const g = tmp.getContext("2d", { willReadFrequently: !0 });
-    g.drawImage(src, f.cutX, f.cutY, w, h, 0, 0, w, h);
+    g.drawImage(src, sx, sy, w, h, 0, 0, w, h);
     const d = g.getImageData(0, 0, w, h).data;
     let x0 = w, y0 = h, x1 = -1, y1 = -1;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 8) (x < x0 && (x0 = x), x > x1 && (x1 = x), y < y0 && (y0 = y), y > y1 && (y1 = y));
@@ -125,9 +133,70 @@ function thumb0(sc, key, frame, box) {
   }
 }
 const foeKey = (id) => (SPECS[id]?.boss ? "b_" : "e_") + id;
+// 몬스터 썸네일: 시트가 이미 구워졌으면 거기서 · 아니면 브라우저에 기억해 둔 그림 · 그것도 없으면 대기 첫 장 한 장만 따로 굽는다 (시트 전체 굽기를 기다리지 않음)
+const FT_KEY = "fr_tmFoeThumbs", FT = new Map(), FTW = new Map();
+let FT_LS = null;
+const ftStore = () => {
+  if (FT_LS) return FT_LS;
+  try { FT_LS = JSON.parse(localStorage.getItem(FT_KEY) ?? "{}") ?? {}; } catch (e) { FT_LS = {}; }
+  return FT_LS;
+};
+let ftSave = 0;
+function ftRemember(id, c) {
+  try {
+    const S = ftStore();
+    S[id] = { v: foeThumbVer(id), d: c.toDataURL() };
+    clearTimeout(ftSave);
+    ftSave = setTimeout(() => { try { localStorage.setItem(FT_KEY, JSON.stringify(FT_LS)); } catch (e) { /* 저장소가 가득 차면 이번만 쓴다 */ } }, 800);
+  } catch (e) { /* 무시 */ }
+}
+const copyOf = (c) => { const o = el("canvas"); (o.width = c.width), (o.height = c.height); o.getContext("2d").drawImage(c, 0, 0); return o; };
 function foeThumb(sc, id, box = 36) {
-  if (!isBuilt(sc, id)) return null;
-  return thumb(sc, foeKey(id), SPECS[id]?._fi?.idle?.[0] ?? 0, box);
+  if (isBuilt(sc, id)) return thumb(sc, foeKey(id), SPECS[id]?._fi?.idle?.[0] ?? 0, box);
+  const k = id + "|" + box, hit = FT.get(k);
+  if (hit instanceof HTMLCanvasElement) return copyOf(hit);
+  return null;
+}
+// 빌드 때 구운 썸네일 한 장 (tools/foethumbs.mjs → public/foethumbs/) — 배포판은 같은 빌드라 그대로, dev는 그림 코드 지문이 같은 것만
+let ATL = null;
+function atlas() {
+  return (ATL ??= fetch("foethumbs/foethumbs.json").then((r) => (r.ok ? r.json() : null)).then((J) => J && new Promise((ok) => {
+    const im = new Image();
+    im.onload = () => ok({ ...J, im });
+    im.onerror = () => ok(null);
+    im.src = "foethumbs/foethumbs.png";
+  })).catch(() => null));
+}
+function fromAtlas(A, id, box) {
+  const m = A?.map?.[id];
+  if (!m || (!import.meta.env?.PROD && m[1] !== foeArtHash(id))) return null;
+  return fit(A.im, (m[0] % A.cols) * A.box, Math.floor(m[0] / A.cols) * A.box, A.box, A.box, box);
+}
+// 아직 없으면 준비를 건다: 빌드 때 구운 한 장 → 기억해 둔 그림 → 한 장 굽기(뒤 스레드) 차례 · 다 되면 done()
+let EP = 0; // 목록을 새로 그릴 때마다 +1 — 지금 보이는 탭의 썸네일이 먼저 구워진다
+function foeThumbLoad(id, box, done) {
+  const k = id + "|" + box;
+  if (FT.get(k) === "wait") return void (foeThumbBump(id, EP), (FTW.get(k) ?? FTW.set(k, []).get(k)).push(done));
+  if (FT.get(k)) return void (FT.get(k) !== "none" && done()); // none = 못 그림 (시트가 구워지면 150ms 되보기가 칠한다)
+  FT.set(k, "wait");
+  const put = (c) => { FT.set(k, c || "none"); const L = FTW.get(k) ?? []; FTW.delete(k); c && (done(), L.forEach((f) => f())); };
+  const ep = EP; // 부탁한 때의 차례 (뒤에 미리 굽는 것은 0)
+  atlas().then((A) => { const c = fromAtlas(A, id, box); c ? put(c) : foeThumbLocal(id, box, k, put, ep); });
+}
+function foeThumbLocal(id, box, k, put, ep) {
+  const S = ftStore()[id];
+  if (S && S.v === foeThumbVer(id)) {
+    const im = new Image();
+    im.onload = () => put(fit(im, 0, 0, im.width, im.height, box) ?? null);
+    im.onerror = () => (delete ftStore()[id], foeThumbLocal(id, box, k, put, ep));
+    im.src = S.d;
+    return;
+  }
+  foeThumbAsync(id, (c) => {
+    if (!c) return put(null);
+    ftRemember(id, c);
+    put(fit(c, 0, 0, c.width, c.height, box));
+  }, ep) || put(null);
 }
 // 미리보기 아이템: 칸마다 같은 uid (아이콘 텍스처를 한 번만 만든다)
 const PREV = new Map();
@@ -258,15 +327,20 @@ export function openPanel(api) {
     let cv = null;
     if (e.t === "foe" || e.t === "boss") {
       cv = foeThumb(s, e.id);
-      if (!cv) { node.classList.add("wait"); P.wait.add(node); isBuilt(s, e.id) || preloadRegion(s, -1, [e.id]); return; }
+      if (!cv) {
+        node.classList.add("wait");
+        P.wait.add(node); // 뒤 스레드를 못 쓰는 브라우저: 시트가 다 구워지면 150ms마다 다시 보는 쪽이 칠한다
+        // 한 장 썸네일이 오면 바로 칠한다 (시트 전체는 뒤에서 계속 굽는다 — 소환할 때 쓰려고)
+        return void foeThumbLoad(e.id, 36, () => node.isConnected && !node.querySelector("canvas") && paint(node));
+      }
     } else if (e.t === "item") cv = itemThumb(s, previewItem(e, T.grade));
     node.classList.remove("wait");
     P.wait.delete(node);
     cv && node.prepend(cv);
   }
   P.retry = setInterval(() => { for (const n of [...P.wait]) n.isConnected ? paint(n) : P.wait.delete(n); }, 150);
-  // 몬스터 · 보스 그림은 창을 열 때 뒤 스레드에서 미리 굽기 시작한다 (탭을 열 때 기다리지 않게) — 지역 차례대로
-  sc() && preloadRegion(sc(), -1, [...L.foe.map((f) => f.id), ...L.boss.map((b) => b.id)]);
+  // 몬스터 · 보스 시트(소환할 때 쓸 전체 그림)는 썸네일이 다 끝난 뒤 뒤 스레드에서 굽는다 — 썸네일과 CPU를 나눠 쓰지 않게
+  setTimeout(() => whenThumbsIdle(() => P && sc() && preloadRegion(sc(), -1, [...L.foe.map((f) => f.id), ...L.boss.map((b) => b.id)])), 300);
 
   // 칸 하나
   function slot(e) {
@@ -432,6 +506,7 @@ export function openPanel(api) {
 
   // 그리기
   function render() {
+    EP++;
     const k = P.tab, s = q.value.trim();
     tip.style.display = "none";
     grid.replaceChildren();
@@ -476,7 +551,7 @@ export function openPanel(api) {
       else if (k === "mat") cv = L.mat[1] && itemThumb(s, previewItem(L.mat[1], 1), 22);
       else if (k === "use") cv = L.use.find((e) => e.tier === 1 && /use/.test(LT.LOOT[e.lid]?.shape ?? "")) ?? L.use[0], cv = cv && itemThumb(s, previewItem(cv, 1), 22);
       else if (k === "drop") cv = L.drop[0] && itemThumb(s, previewItem(L.drop[0], 1), 22);
-      else if (k === "foe") cv = foeThumb(s, L.foe[0].id, 22);
+      else if (k === "foe") (cv = foeThumb(s, L.foe[0].id, 22)) || foeThumbLoad(L.foe[0].id, 22, () => P && tabIcons());
       cv = cv || glyph(k);
       t.replaceChildren(cv);
     }
@@ -484,4 +559,13 @@ export function openPanel(api) {
   tabIcons();
   setTimeout(tabIcons, 3000);
   setTab("foe");
+  // 보스 · 나머지 몬스터 썸네일도 굽기 시작 (지금 탭보다 뒤 차례) — 탭을 열 때 이미 되어 있게
+  //   첫 탭의 보이는 칸(IntersectionObserver는 한 박자 뒤에 알린다)이 먼저 스레드를 잡도록 조금 뒤에
+  setTimeout(() => {
+    if (!P) return;
+    const ep0 = EP;
+    EP = 0;
+    for (const e of [...L.foe, ...L.boss]) foeThumbLoad(e.id, 36, () => {});
+    EP = ep0;
+  }, 250);
 }

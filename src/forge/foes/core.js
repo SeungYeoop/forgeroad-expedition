@@ -1,4 +1,5 @@
 // 새 적 시스템
+/* global __BUILD_ID__ */
 // - 적마다 3D 픽셀 애니메이션 시트(관절 포즈를 프레임마다 그려 만든다)
 // - 생성기(function*) 스크립트로 쓰는 AI: 생각 → 예고 → 공격 → 빈틈. 맞아서 경직되면 생각부터 다시
 // - 예고 연출(느낌표·붉은 번쩍임·바닥 경고·무기 빛), 적 쪽 위험 지대(불길 등)
@@ -259,6 +260,95 @@ export function preloadRegion(scene, ri, list = null) {
 }
 // 뒤 스레드에서 굽는 중인지 (보스 방: 다 구워질 때까지 기다렸다가 나온다 — 그 자리에서 다시 구우면 몇 초씩 멈춤)
 export const isPending = (id) => PENDING.has(id);
+// ── 썸네일 (테스트 모드 목록): 시트 전체를 기다리지 않고 대기 첫 장 한 장만 따로 굽는다 ──
+//   굽기 스레드와 따로 둔 스레드 둘 · 차례: 가장 최근 묶음(ep = 지금 연 탭)이 먼저, 같은 묶음 안에서는 부탁한 차례(목록 위 = 보이는 칸부터) · cb(canvas fw×fh)
+const TQ = [], TCB = new Map();
+let TW = null;
+function thumbWorkers() {
+  if (TW !== null) return TW;
+  try {
+    // 코어 수만큼(굽기 스레드와 메인 몫을 빼고 2~6개) — 할 일이 다 끝나고 5초 쉬면 닫는다
+    const n = Math.max(2, Math.min(6, (navigator.hardwareConcurrency ?? 4) - 2));
+    TW = Array.from({ length: n }, () => {
+      const w = new Worker(new URL("./foeworker.js", import.meta.url), { type: "module" });
+      w.busy = !1;
+      w.onmessage = (ev) => {
+        const d = ev.data, cbs = TCB.get(d.id) ?? [];
+        TCB.delete(d.id);
+        w.busy = !1;
+        let c = null;
+        if (!d.error && d.buf) {
+          c = document.createElement("canvas");
+          (c.width = d.fw), (c.height = d.fh);
+          const ctx = c.getContext("2d"), img = ctx.createImageData(d.fw, d.fh);
+          new Uint32Array(img.data.buffer).set(d.buf);
+          ctx.putImageData(img, 0, 0);
+        }
+        cbs.forEach((f) => f(c));
+        pumpThumb();
+        thumbIdleCheck();
+      };
+      return w;
+    });
+  } catch (e) {
+    TW = !1;
+  }
+  return TW;
+}
+let TIDLE = 0;
+const TIDLE_CB = [];
+function thumbIdleCheck() {
+  if (!TW || TQ.length || TW.some((w) => w.busy)) return;
+  TIDLE_CB.splice(0).forEach((f) => f());
+  clearTimeout(TIDLE);
+  TIDLE = setTimeout(() => { if (TW && !TQ.length && !TW.some((w) => w.busy)) (TW.forEach((w) => w.terminate()), (TW = null)); }, 5000);
+}
+// 썸네일 할 일이 다 끝나면 (시트 굽기를 그 뒤로 미룰 때)
+export function whenThumbsIdle(cb) {
+  if (!TW || (!TQ.length && !TW.some((w) => w.busy))) return void cb();
+  TIDLE_CB.push(cb);
+}
+function pumpThumb() {
+  clearTimeout(TIDLE);
+  for (const w of TW || []) {
+    if (w.busy || !TQ.length) continue;
+    let b = 0;
+    for (let i = 1; i < TQ.length; i++) TQ[i].ep > TQ[b].ep && (b = i);
+    const id = TQ.splice(b, 1)[0].id;
+    w.busy = !0;
+    w.postMessage({ id, thumb: 1 });
+  }
+}
+export function foeThumbAsync(id, cb, ep = 0) {
+  if (!(SPECS[id]?.model || SPECS[id]?.px) || !thumbWorkers()) return !1;
+  const L = TCB.get(id);
+  if (L) return L.push(cb), foeThumbBump(id, ep), !0;
+  TCB.set(id, [cb]);
+  TQ.push({ id, ep });
+  pumpThumb();
+  return !0;
+}
+// 기다리는 썸네일을 새 묶음으로 올린다 (탭을 다시 열었을 때)
+export function foeThumbBump(id, ep) {
+  const i = TQ.findIndex((q) => q.id === id);
+  i >= 0 && TQ[i].ep < ep && (TQ.push({ id, ep }), TQ.splice(i, 1));
+}
+// 썸네일 캐시 열쇠: 그림 코드가 바뀌면 달라진다
+export function foeThumbVer(id) {
+  const s = SPECS[id];
+  if (!s) return "";
+  return `${typeof __BUILD_ID__ !== "undefined" ? __BUILD_ID__ : ""}:${s.fw}x${s.fh}:${foeArtHash(id)}`;
+}
+// 그림 코드 지문 (tools/foethumbs.mjs와 같은 셈)
+export function foeArtHash(id) {
+  const s = SPECS[id];
+  return s ? (s._tv ??= hashStr(String(s.model ?? s.px) + JSON.stringify(s.anims ?? {}))) : "";
+}
+function hashStr(t) {
+  let h = 2166136261;
+  for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
+}
 // 진짜 그림이 다 만들어졌는지 (임시 그림과 구별)
 export const isBuilt = (scene, id) => !(SPECS[id]?.model || SPECS[id]?.px) || (BUILT.has(id) && scene.textures.exists(keyOf(id)));
 export const frameOf = (id, name, k = 0) => {

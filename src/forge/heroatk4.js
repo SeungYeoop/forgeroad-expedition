@@ -162,6 +162,23 @@ const SPF = {
   ironWheel: [["kusari.2", 1], ["kusari.2", 2], ["kusari.2", 3], ["kusari.2", 4], ["kusari.2", 0], ["kusari.2", 5]], // 앞에서 돌림 · 거둠
   fireLasso: [["whip.2", 1], ["whip.2", 2], ["whip.2", 3], ["whip.2", 4], ["whip.2", 4], ["whip.2", 5]], // 던짐 · 조임
   whipTornado: [["whip.2", 1], ["whip.1", 1], ["whip.0", 1], ["whip.2", 3], ["whip.2", 4], ["whip.2", 5]], // 머리 위 돌림 · 보냄
+  // 3판 장검 줄 (formsp3.js)
+  crossVerdict: [["two.2", 1], ["two.2", 2], ["two.2", 3], ["two.1", 3], ["two.1", 4], ["two.2", 5]], // 모음 · 듦 · 세로 · 가로 · 멈춤 · 거둠
+  waveCleave: [["two.1", 1], ["two.1", 3], ["two.0", 1], ["two.0", 3], ["two.2", 3], ["two.2", 5]], // 휩쓸기 (아래 · 위) · 내려찍기 · 거둠
+  combBreak: [["fin.guard", 0], ["fin.guard", 1], ["fin.guard", 0], ["quick.2", 3], ["quick.2", 4], ["quick.2", 5]], // 세움 · 비틀어 벰 · 거둠
+  pierceTriple: [["thrust.0", 1], ["thrust.0", 3], ["thrust.1", 3], ["fin.lunge", 1], ["fin.lunge", 3], ["fin.lunge", 5]],
+  moonVault: [["halb.2", 1], ["fin.spin", 2], ["fin.spin", 3], ["fin.spin", 4], ["reap.1", 3], ["reap.1", 5]], // 짚기 · 공중 돌기 · 휩쓸기 · 거둠
+  butcher: [["axe.0", 1], ["axe.0", 3], ["one.0", 3], ["axe.2", 3], ["axe.2", 4], ["axe.2", 5]],
+  ravenBeak: [["halb.0", 3], ["halb.1", 3], ["halb.2", 1], ["halb.2", 3], ["halb.0", 3], ["halb.2", 5]], // 걸기 · 끌어내림 · 듦 · 망치 · 송곳 · 거둠
+  harvestMarch: [["reap.1", 1], ["reap.1", 3], ["reap.0", 1], ["reap.1", 4], ["reap.1", 4], ["reap.1", 5]],
+  scissorKatar: [["fin.lunge", 1], ["quick.0", 3], ["quick.1", 3], ["fin.cross", 1], ["fin.cross", 3], ["fin.cross", 5]], // 파고듦 · 찌르기 둘 · 벌림 · X · 거둠
+  plantedBlades: [["fin.shot", 0], ["fin.shot", 1], ["fin.shot", 2], ["fin.shot", 3], ["fin.shot", 4], ["fin.shot", 5]],
+  bayonetCharge: [["fin.shot", 1], ["fin.shot", 2], ["fin.lunge", 3], ["fin.lunge", 4], ["fin.shot", 3], ["fin.shot", 5]], // 쏨 · 돌진 · 코앞 발사 · 거둠
+  crescentCross: [["fin.throw", 0], ["fin.throw", 1], ["fin.throw", 2], ["fin.throw", 3], ["fin.throw", 4], ["fin.throw", 5]],
+  runeCarve: [["one.0", 1], ["one.0", 3], ["one.1", 3], ["one.2", 3], ["fin.cast", 3], ["fin.cast", 5]], // 세 번 벰 · 룬 터뜨림 · 거둠
+  oathBlades: [["fin.cast", 0], ["fin.cast", 1], ["one.1", 3], ["one.0", 3], ["one.2", 3], ["fin.cast", 5]], // 부름 · 검 보낼 때마다 휘두름 · 거둠
+  emberWave: [["two.2", 1], ["two.2", 2], ["two.2", 3], ["two.2", 4], ["two.2", 4], ["two.2", 5]], // 듦 · 내리꽂음 · 박힘
+  vacuumCut: [["one.1", 0], ["fin.lunge", 3], ["fin.lunge", 4], ["fin.cross", 3], ["fin.cross", 4], ["one.1", 5]], // 멈춤 · 지나감 · 칼자국 · 거둠
 };
 const spFrames = (f) => { const D = SPF[f.sp]; return typeof D === "string" ? ALL[D].special : D.map(([pr, i]) => primFrames(pr, f.grip)[i]); };
 

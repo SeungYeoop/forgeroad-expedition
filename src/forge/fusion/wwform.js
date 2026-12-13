@@ -6,6 +6,7 @@
 //   엔진 독립 (노드에서 열린다)
 import { PART as P, board, flipX, flipY, rotCW, rotCCW, recolor, snakeBlade } from "./wwparts.js";
 import { row09 } from "./ww09.js";
+import { row01 } from "./ww01.js";
 
 export const ORDER = ["W01", "W02", "W03", "W04", "W05", "W06", "W07", "W08", "W09", "W10", "W11", "W12", "W13", "W14", "W15", "W16", "B01", "B10"];
 
@@ -63,6 +64,23 @@ export const SPA = {
   ironWheel: ["쇠바퀴", "마디를 바퀴처럼 돌리며 걸어 나가 치고 투사체를 쳐 낸다"],
   fireLasso: ["불 올가미", "불 고리가 적들을 감싸 조이며 태우다 터진다"],
   whipTornado: ["용오름", "회오리를 일으켜 앞으로 보내 적을 빨아들여 벤다"],
+  // 3판 장검 줄 (formsp3.js)
+  crossVerdict: ["십자 결단", "세로 · 가로로 베어 십자를 새기고, 잠시 뒤 십자가 터진다"],
+  waveCleave: ["파도 가르기", "걸어 나가며 세 번 휩쓸고 땅을 내려찍어 앞으로 갈라지게 한다"],
+  combBreak: ["칼날 꺾기", "빗살을 세워 투사체를 부수고, 앞 적을 걸어 비틀어 벤다"],
+  pierceTriple: ["갑옷 꿰기", "두 번 찌르고 셋째에 몸째 뚫고 나간다"],
+  moonVault: ["원월 베기", "장대를 짚고 뛰어넘으며 공중에서 둥글게 벤다"],
+  butcher: ["도살 연참", "나아가며 점점 빠르게 세 번 내리찍는다"],
+  ravenBeak: ["까마귀 부리", "부리로 끌어내리고 망치로 기절시킨 뒤 송곳으로 찌른다"],
+  harvestMarch: ["추수 행진", "걸어 나가며 발목 높이로 네 번 휩쓴다"],
+  scissorKatar: ["가위 카타르", "파고들어 네 번 찌르고 X자로 끊어 벤다"],
+  plantedBlades: ["꽂히는 검", "칼 화살 넷을 앞 땅에 꽂고, 차례로 튀어 올라 벤다"],
+  bayonetCharge: ["총검 돌격", "볼트를 쏘고 총검으로 돌진해 꿰고 코앞에 한 발 더 쏜다"],
+  crescentCross: ["반월 교차", "반달 날 둘을 던져 앞 한 점에서 X자로 엇갈린다"],
+  runeCarve: ["룬 새기기", "벤 적마다 룬을 새기고 룬 자리에서 마력 기둥이 솟는다"],
+  oathBlades: ["검의 서약", "빛의 검 다섯을 불러 차례로 쏜다"],
+  emberWave: ["잉걸 파도", "녹은 땅이 세 번 물결쳐 앞으로 굴러간다"],
+  vacuumCut: ["진공 참", "번개처럼 지나간 뒤 지나온 길의 적마다 칼자국이 터진다"],
 };
 
 // ── 그림: 바탕 무기 몸 (자루 + 날/머리) — 손은 자루, 붙는 점(코등이)은 x = 0 ──
@@ -328,7 +346,7 @@ SH("W14+B10", "마력 폭풍궁", "W11", ["bow.2", "bow.0", "bow.1"], "runeField
 SH("W15+B10", "주문 폭풍궁", "W11", ["bow.0", "bow.1", "bow.0"], "skyRain", ART.free((B) => B.place(recolor(P.bow, "stormwood"), 0, 0).place(P.tinybook, -10, 4).place(flipX(P.feather), -9, -19).place(flipY(flipX(P.feather)), -9, 19).hand(0, 0)), "pages", { el: "wind" });
 
 // ── 2판 줄 덮어쓰기 (12/13 저녁): 채찍 줄 — 쌍마다 다른 무기 (fusion/ww09.js) ──
-Object.assign(T, row09(P));
+Object.assign(T, row09(P), row01(P));
 
 // ── 만들기: 위력 · 속도 · 원형 · 설명 ──
 const GRIP_BASE = { "1h": "W01", "2h": "W02", pole: "W05", claw: "W01", bow: "W11", staff: "W14" };

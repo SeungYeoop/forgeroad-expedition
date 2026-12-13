@@ -270,3 +270,6 @@ export function row09(PT) {
   });
   return R;
 }
+
+// 다른 줄 파일(ww01.js …)이 같이 쓰는 칸 그림 도구
+export const GT = { blank, put, stamp, line, shaft, wrap, done, P };

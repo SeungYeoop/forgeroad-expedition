@@ -884,11 +884,12 @@ export function weaponPose(W, p) {
 let BOWI = null;
 // 시위 없는 빈 활 그림(w_bow_ns): 시위(밝은 세로줄)와 그 외곽선, 시위와 활대 사이에 칠해진 어두운 칸을 지우고
 //   활대 안쪽 외곽선 한 칸만 남긴다. 시위는 drawBowString이 선으로 (당김·떨림)
-function bowInfo(sc) {
+function bowInfo(sc, art) {
   const T = sc.textures, src = T.exists("w_bow") && T.get("w_bow"), fr = src && src.get();
   if (!fr) return null;
   const img = fr.source.image;
-  if (BOWI && BOWI.img === img && T.exists("w_bow_ns")) return BOWI;
+  // 같은 캔버스에 다른 활을 다시 그리므로(무기 바꾸기 → redrawTex) 그림 id까지 같아야 그대로 쓴다 (12/13: 폭풍 깃털을 든 뒤 장궁이 청록 활로 보이던 것)
+  if (BOWI && BOWI.img === img && BOWI.art === art && T.exists("w_bow_ns")) return BOWI;
   const cv = document.createElement("canvas");
   cv.width = fr.cutWidth, cv.height = fr.cutHeight;
   const g = cv.getContext("2d");
@@ -912,7 +913,7 @@ function bowInfo(sc) {
   g.putImageData(D, 0, 0);
   T.exists("w_bow_ns") && T.remove("w_bow_ns");
   T.addCanvas("w_bow_ns", cv);
-  return (BOWI = { img, col, top, bot, W, H, color: color || 0xd8d0c0 });
+  return (BOWI = { img, art, col, top, bot, W, H, color: color || 0xd8d0c0 });
 }
 //   게임 속 활은 늘 빈 활 + 선 시위: 쉴 때 곧게 · 걸기 1칸 · 당김 = 뒷손까지 V자 + 화살 · 놓은 직후 떨림
 export function drawBowString(W, p, wp, hx, hy) {
@@ -922,9 +923,9 @@ export function drawBowString(W, p, wp, hx, hy) {
   g.clear();
   // 활 동작을 빌린 활 아닌 무기(차크람)는 시위 없이 원래 그림 그대로
   if (!isBowArt(W.def)) { ws.texture.key !== "w_bow" && ws.setTexture("w_bow"); return; }
-  const I = ws.visible && bowInfo(sc);
+  const I = ws.visible && bowInfo(sc, artOf(W.def));
   const want = I ? "w_bow_ns" : "w_bow";
-  ws.texture.key !== want && sc.textures.exists(want) && ws.setTexture(want);
+  sc.textures.exists(want) && (ws.texture.key !== want || ws.texture !== sc.textures.get(want)) && ws.setTexture(want); // 새로 만든 빈 활 텍스처로 다시 붙임
   if (!I) return;
   g.setDepth(ws.depth + 0.1);
   const T = p.facing, ang = ws.rotation, c = Math.cos(ang), s = Math.sin(ang), fy = T < 0 ? -1 : 1, sx = ws.scaleX;

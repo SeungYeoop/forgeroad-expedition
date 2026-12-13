@@ -1,20 +1,43 @@
 // 소모품 쓰기 (3단계 3-4, 2026-12-11): 칸 넷 = 가방 소모품 묶음 앞 넷 · 마시기 · 음식(하나만) · 던지기(폭탄 · 독병 · 연막) · 놓기(곰덫) · 종류별 다시 쓰기 대기
-import { R } from "./base.js";
+import { R, sd } from "./base.js";
 import * as BAL from "../balance.js";
 import * as LT from "../loot.js";
 import * as GD from "../goods.js";
 
 const goodOfIt = (it) => (it?.lid ? LT.LOOT[it.lid]?.good : null);
-// 칸 넷: 가방 차례대로 서로 다른 소모품 (같은 것이 여러 묶음이면 수를 합친다)
-export function useSlots(sc) {
-  const bag = sc.fr?.bag ?? [], out = [];
-  for (const it of bag) {
-    const g = goodOfIt(it);
-    if (!g || g.cat !== "use" || g.kind === "charm") continue;
-    const o = out.find((q) => q.lid === it.lid);
-    o ? (o.n += it.count ?? 1) : out.length < 4 && out.push({ lid: it.lid, n: it.count ?? 1, g, key: g.use });
+export const isUsable = (it) => { const g = goodOfIt(it); return !!g && g.cat === "use" && g.kind !== "charm"; };
+// 칸 넷 (12/13): 가방에서 끌어다 놓은 소모품 (저장 fr.useSel = 칸마다 lid). 가방에 남은 수를 합쳐 보여 준다 · 다 쓰면 그림만 흐리게 남는다
+//   처음(useSel 없음)에는 예전처럼 가방 차례대로 서로 다른 소모품 넷으로 채워 둔다
+function selOf(sc) {
+  const d = sd();
+  if (!Array.isArray(d.useSel)) {
+    const s = [];
+    for (const it of sc?.fr?.bag ?? []) isUsable(it) && !s.includes(it.lid) && s.length < 4 && s.push(it.lid);
+    d.useSel = [0, 1, 2, 3].map((i) => s[i] ?? null);
   }
-  return out;
+  return d.useSel;
+}
+export function useSlots(sc) {
+  const bag = sc.fr?.bag ?? [], sel = selOf(sc);
+  return sel.map((lid) => {
+    const g = lid ? LT.LOOT[lid]?.good : null;
+    if (!g) return null;
+    const n = bag.reduce((s, it) => s + (it?.lid === lid ? it.count ?? 1 : 0), 0);
+    return { lid, n, g, key: g.use };
+  });
+}
+// 칸 i에 소모품 넣기 (다른 칸에 같은 것이 있으면 맞바꾼다) · lid = null이면 비우기
+export function setUseSlot(sc, i, lid) {
+  const sel = selOf(sc), j = lid ? sel.indexOf(lid) : -1;
+  j >= 0 && j !== i && (sel[j] = sel[i]);
+  sel[i] = lid ?? null;
+  R.sound.play("click");
+}
+// 화면 좌표(HUD 장면 640×360)가 소모품 칸 위인가 → 칸 번호
+export function useSlotAt(hud, x, y) {
+  const U = hud?.frUse;
+  if (!U) return -1;
+  return U.findIndex((o) => o.bg.visible && Math.abs(x - o.bg.x) <= 14 && Math.abs(y - o.bg.y) <= 14);
 }
 const cdOf = (sc) => (sc.frUseCd ??= {});
 export const useCd = (sc, key) => cdOf(sc)[key] ?? 0;
@@ -64,7 +87,7 @@ export function useEffect(k, t) {
 // i번째 칸 쓰기
 export function useSlot(sc, i) {
   const p = sc.player, s = useSlots(sc)[i];
-  if (!p || p.dead || sc.dying || sc.frLoad || !s) return !1;
+  if (!p || p.dead || sc.dying || sc.frLoad || !s || s.n <= 0) return !1;
   const g = s.g, k = g.use, t = g.t, L = { ...LT.LOOT[s.lid], lid: s.lid };
   if (useCd(sc, k) > 0) return void R.sound.play("error"), !1;
   const ok = APPLY[g.kind]?.(sc, p, k, t, L);
@@ -197,6 +220,8 @@ export function useBarCreate(hud, K) {
       sig: "",
     };
     K.onPress(hud, "use" + (i + 1), () => hud.run && !hud.frBag && !hud.frMap && !hud.frDestiny && !hud.modalOpen && useSlot(hud.run, i));
+    // 가방이 열려 있을 때 칸을 우클릭하면 비운다
+    o.bg.setInteractive().on("pointerdown", (ptr) => hud.frBag && hud.run && ptr.rightButtonDown() && selOf(hud.run)[i] && setUseSlot(hud.run, i, null));
     return o;
   });
   const off = K.onChange?.(() => hud.frUse?.forEach((o, i) => o.key.active && o.key.setText(K.keyName("use" + (i + 1)))));
@@ -208,11 +233,11 @@ export function useBarUpdate(hud) {
   const L = useSlots(sc), hide = !!(sc.frLoad || sc.dying);
   hud.frUse.forEach((o, i) => {
     const s = L[i];
-    for (const k of ["bg", "key"]) o[k].setVisible(!hide).setAlpha(s ? 1 : 0.45);
+    for (const k of ["bg", "key"]) o[k].setVisible(!hide).setAlpha(s?.n > 0 ? 1 : 0.45);
     const sig = s ? `${s.lid}|${s.n}` : "";
     if (o.sig !== sig) {
       o.sig = sig;
-      s ? o.icon.setTexture(LT.lootIcon(sc, s.lid)).setScale(0.86) : 0;
+      s ? o.icon.setTexture(LT.lootIcon(sc, s.lid)).setScale(0.86).setAlpha(s.n > 0 ? 1 : 0.35) : 0;
       o.n.setText(s && s.n > 1 ? String(s.n) : "");
     }
     o.icon.setVisible(!hide && !!s);

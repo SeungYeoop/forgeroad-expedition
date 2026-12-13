@@ -21,6 +21,7 @@ import { SELL_N, albAppraiseWin, albSellWin, guildDeliver, sellValue } from "./s
 import { albStash, doFuse, drawStash, hideTip, moveTip, renderDetail, setHover, slotFits, slotKey, takeOut } from "./stash.js";
 import { FREE_KEYS, itemKey } from "./shops.js";
 import { progOf } from "./combat.js";
+import { isUsable, setUseSlot, useSlotAt } from "./consume.js";
 import { zoneNameOf } from "./destiny.js";
 
 // ── 끌어다 놓기 ──
@@ -97,6 +98,12 @@ export function dragEnd(h, p) {
   D.ghost.destroy();
   D.gtxt?.destroy();
   B.hover = null;
+  // HUD 소모품 칸(Z · X · C · G)에 놓기: 물건은 가방에 그대로, 칸이 그 소모품을 가리킨다
+  const ui = h.frUse ? useSlotAt(h, p.x, p.y) : -1;
+  if (ui >= 0) {
+    isUsable(D.it) ? setUseSlot(B.sc, ui, D.it.lid) : ((B.msg = "소모품만 넣을 수 있습니다"), R.sound.play("error"));
+    return void (h.frBag && renderBag(h));
+  }
   const tgt = hitAt(B, p.x, p.y);
   if (!tgt && groundOk(B, p)) dropGround(h, D.ent, D.split);
   else if (D.split) splitOn(h, D.ent, tgt, D.split);

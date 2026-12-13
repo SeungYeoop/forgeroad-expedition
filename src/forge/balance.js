@@ -523,7 +523,15 @@ export const ART_HIT = {
     { range: 72, back: -14, height: 26, offsetY: -10, knockback: 70, stagger: 0.25, arc: "whip" },
     { range: 90, back: -18, height: 28, offsetY: 2, knockback: 150, stagger: 0.45, shake: 2, arc: "whip" },
   ],
+  // 사슬낫: 허리 둘레(앞뒤 모두) · 낮게 걸어 당기기(pull = 내 쪽으로 끌려옴) · 머리 위 돌림 · 넘겨 내리찍기
   W16: [
+    { range: 48, back: 44, height: 30, offsetY: 2, knockback: 60, arc: "spin" },
+    { range: 96, back: -18, height: 20, offsetY: 8, knockback: 170, pull: 1, stagger: 0.5, arc: "chain" },
+    { range: 44, back: 40, height: 60, offsetY: -16, knockback: 130, arc: "spin" },
+    { range: 90, back: -40, height: 46, offsetY: -2, knockback: 70, stagger: 0.7, shake: 3, arc: "chain" },
+  ],
+  // 사슬낫 타 부품(융합 형태가 쓰는 옛 4타 — kusari.0~3)
+  W16P: [
     { range: 54, back: -6, height: 44, offsetY: -2, arc: "chain" },
     { range: 52, back: -6, height: 48, offsetY: -8, arc: "chain" },
     { range: 44, back: 40, height: 60, offsetY: -16, knockback: 130, arc: "spin" },
@@ -561,7 +569,7 @@ export const PRIM_HIT = {
   "reap.0": AH(ART_HIT.W08[0]), "reap.1": AH(ART_HIT.W08[1]),
   "halb.0": AH(ART_HIT["W05+W06"][0]), "halb.1": AH(ART_HIT["W05+W06"][1]), "halb.2": AH(ART_HIT["W05+W06"][2]),
   "snake.0": { range: 42, height: 42, offsetY: -4 }, "snake.1": { range: 40, height: 48, offsetY: -8 }, "snake.2": AH(ART_HIT["W01+W09"][2]),
-  "kusari.0": AH(ART_HIT.W16[0]), "kusari.1": AH(ART_HIT.W16[1]), "kusari.2": AH(ART_HIT.W16[2]), "kusari.3": AH(ART_HIT.W16[3]),
+  "kusari.0": AH(ART_HIT.W16P[0]), "kusari.1": AH(ART_HIT.W16P[1]), "kusari.2": AH(ART_HIT.W16P[2]), "kusari.3": AH(ART_HIT.W16P[3]),
   "meteor.0": AH(ART_HIT["W07+W16"][0]), "meteor.1": AH(ART_HIT["W07+W16"][1]), "meteor.2": AH(ART_HIT["W07+W16"][2]),
   "bow.0": {}, "bow.1": {}, "bow.2": {}, "bow.3": {}, "staff.0": {}, "staff.1": {}, "staff.2": {},
   "fin.spin": { range: 52, back: 44, height: 46, offsetY: -4, knockback: 160, arc: "spin" },

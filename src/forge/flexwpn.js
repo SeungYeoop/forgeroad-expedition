@@ -73,6 +73,12 @@ function chainPts(S, now, x, y, len, seg, lag, slack, gy) {
   return pts;
 }
 
+// 손(x, y)에서 끝(ex, ey)까지 팽팽한 사슬: 마디 seg칸 · 가운데가 bow칸 처짐(돌아가는 원 바깥으로 살짝 휨)
+function tautPts(x, y, ex, ey, seg, bow) {
+  const L = Math.hypot(ex - x, ey - y), n = Math.max(1, Math.round(L / seg)), pts = [];
+  for (let i = 0; i <= n; i++) { const s = i / n, b = Math.sin(s * Math.PI) * bow; pts.push([x + (ex - x) * s, y + (ey - y) * s + b * 0.5 + Math.abs(b) * 0.5]); }
+  return pts;
+}
 // ── 채찍 ──
 const LEA = [0x8a5e38, 0x6e4a2c, 0x5a3c22];
 function whip(W, p, g, S, now, dt) {
@@ -141,10 +147,49 @@ function kusari(W, p, g, S, now, dt) {
   if (!vis || W.sp?.thrown || W.sp?.chain) return; // 특수(사슬 던지기)가 낫 · 사슬을 그린다
   const C = W.cur, k = C && !C.step.projectile ? hitIndex(W, C) : -1, gy = p.body.onGround ? p.body.y - 1 : null;
   const hx = ws.x, hy = ws.y, charging = !C && !W.sp && (p.host?.fr?.chg?.t ?? 0) >= 0.2;
-  let a = ws.rotation, len = 12, slack = 1, lag = 0.009;
+  let a = ws.rotation, len = 12, slack = 1, lag = 0.009, far = false, flat = 0, tip = null;
   if (k >= 0) {
     const E = C.step, h = E.windup, m = E.active, t = C.t, end = Math.max(h + m + 0.08, C.total * 0.92);
-    if (k === 2 || (k === 3 && t < h)) {
+    if (k === 4) {
+      // 허리 둘레: 낫이 몸 둘레를 납작한 원으로 돈다 — 등 뒤에서 출발해 앞을 휩쓸고(판정) 다시 등 뒤를 돌아 앞으로. 먼 쪽은 몸 뒤에 그린다
+      const th = t < h ? Math.PI + Math.PI * (t / Math.max(0.01, h)) : TAU + TAU * clamp01((t - h) / Math.max(0.05, end - h)) ** 0.85;
+      const Rr = 40, px = Math.cos(th) * Rr * T, py = Math.sin(th) * Rr * 0.26 + 5;
+      (a = Math.atan2(py, px)), (len = Math.hypot(px, py)), (slack = 0), (lag = 0.004), (flat = 1), (far = Math.sin(th) < -0.15);
+      tip = [hx + px, hy + py, Math.cos(th) * T]; // 원 위의 낫 자리 — 사슬은 손에서 곧게 (기록 각도로 꺾으면 세로 원처럼 말린다)
+      t >= h && S.hit !== C && ((S.hit = C), play("swing_quick", 1.1));
+    } else if (k === 5) {
+      // 낮게 던져 걸기: 앞 땅을 스치며 날아가 물고(판정 — 적이 끌려온다), 사슬을 당기면 낫이 땅을 긁으며 돌아온다
+      const Lt = (E.range ?? 96) * 0.9, u = clamp01(t / Math.max(0.03, h)), back = clamp01((t - h - m) / Math.max(0.08, end - h - m));
+      (a = T > 0 ? 0.32 : Math.PI - 0.32), (lag = 0.003), (slack = 0), (flat = 1);
+      len = t < h ? 16 + (Lt - 16) * Math.pow(u, 0.6) : back > 0 ? Lt - (Lt - 12) * Math.pow(back, 0.8) : Lt;
+      if (t >= h && S.hit !== C) (S.hit = C), play("thud", 1.6), VFX.puff(sc, "spark", "none", hx + T * Lt * 0.94, (gy ?? hy + 12) - 2, 4);
+      if (back > 0 && back < 0.95 && gy != null && now - (S.dragT ?? 0) > 0.045) (S.dragT = now), VFX.puff(sc, "smoke", "earth", hx + T * len * 0.94, gy, 2), VFX.puff(sc, "spark", "none", hx + T * len * 0.94, gy - 1, 1);
+    } else if (k === 6) {
+      // 넘겨 내리찍기: 머리 위로 한 바퀴 → 앞으로 넘겨 땅에 꽂음(판정 · 갈라짐) → 박힌 채 잠깐 → 뽑아 감아 들임
+      const Lt = (E.range ?? 90) * 0.86;
+      if (t < h) {
+        const q = -Math.PI / 2 + TAU * Math.pow(t / Math.max(0.05, h), 0.9);
+        (a = T > 0 ? q : Math.PI - q), (len = 30), (slack = 0), (flat = 1), (tip = [hx + Math.cos(a) * 30, hy + Math.sin(a) * 30, -Math.sign(Math.sin(q) || 1)]);
+      } else {
+        const u = clamp01((t - h) / Math.max(0.03, m)), stay = h + m + 0.1, back = clamp01((t - stay) / Math.max(0.08, end - stay));
+        const q = -Math.PI / 2 + (Math.PI / 2 + 0.62) * Math.pow(u, 0.8);
+        (a = T > 0 ? q : Math.PI - q), (len = back > 0 ? Lt - (Lt - 14) * back : 30 + (Lt - 30) * u), (slack = back * 0.5), (lag = 0.004), (flat = back > 0 ? 0 : 1);
+        if (u >= 1 && S.hit !== C) {
+          S.hit = C;
+          const gx = hx + Math.cos(a) * Lt, gyy = gy ?? hy + Math.sin(a) * Lt;
+          VFX.puff(sc, "rock", "earth", gx, gyy, 5), VFX.puff(sc, "smoke", "earth", gx, gyy, 6), VFX.puff(sc, "spark", "none", gx, gyy - 2, 4);
+          crackLine(sc, gx, gyy, T, 4), p.host?.fx?.shake(3), p.host?.fx?.stop?.(0.05), play("thud", 1.0);
+        }
+        back > 0 && S.pulled !== C && ((S.pulled = C), VFX.puff(sc, "rock", "earth", hx + Math.cos(a) * Lt, gy ?? hy, 3));
+      }
+    } else if (k === 2) {
+      // 머리 위 헬리콥터 돌림: 손을 머리 위로 올려 낫이 수평 원을 두 바퀴 — 앞을 지날 때 둘레를 친다 (먼 쪽은 몸 뒤)
+      const th = (2 * TAU * t) / Math.max(0.2, end), Rr = 34, px = Math.cos(th) * Rr * T, py = Math.sin(th) * 7 - 3;
+      (a = Math.atan2(py, px)), (len = Math.hypot(px, py)), (slack = 0), (flat = 1), (far = Math.sin(th) < -0.2);
+      tip = [hx + px, hy + py, 0];
+      const lap = Math.floor((th + Math.PI / 2) / TAU);
+      (S.lapC !== C || S.lap !== lap) && ((S.lapC = C), (S.lap = lap), play("swing_quick", 1.25));
+    } else if (k === 2 || (k === 3 && t < h)) {
       // 돌리기: 위에서 앞으로 넘어가는 원 (3타 2바퀴 · 4타 던지기 전 1바퀴)
       const w = k === 2 ? (2 * TAU) / Math.max(0.2, end) : TAU / Math.max(0.1, h), q = -Math.PI / 2 + w * t;
       (a = T > 0 ? q : Math.PI - q), (len = 28), (slack = 0), (lag = 0.012);
@@ -159,9 +204,10 @@ function kusari(W, p, g, S, now, dt) {
       (len = (E.range ?? 50) * 0.72), (slack = t < h ? 0.25 : t < h + m ? 0 : clamp01((t - h - m) / 0.3));
     }
   } else if (charging) (S.spin = (S.spin ?? 0) + dt * 14), (a = -Math.PI / 2 + T * S.spin), (len = 28), (slack = 0), (lag = 0.012);
-  S.len += Math.max(-500 * dt, Math.min(700 * dt, len - S.len));
+  flat ? (S.len = len) : (S.len += Math.max(-500 * dt, Math.min(700 * dt, len - S.len)));
   rec(S, now, a);
-  const pts = chainPts(S, now, hx, hy, Math.max(6, S.len), 3, lag, slack, gy);
+  const pts = tip ? tautPts(hx, hy, tip[0], tip[1], 3, -tip[2] * 2) : chainPts(S, now, hx, hy, Math.max(6, S.len), 3, lag, slack, gy);
+  g.setDepth(far ? 19.4 : 20.45), img.setDepth(far ? 19.45 : 20.5);
   stroke(g, pts, () => 1, linkCol);
   // 사슬 끝의 낫: 자루가 사슬을 이어 뻗고, 날은 움직이는 쪽(빠를 때) · 바깥쪽(느릴 때)을 향한다
   const [ex, ey] = pts[pts.length - 1], [qx, qy] = pts[pts.length - 2] ?? [hx, hy], ang = Math.atan2(ey - qy, ex - qx);

@@ -71,7 +71,7 @@ try {
   for (const a of acts.split(",")) {
     if (a.startsWith("atk")) {
       const N = Number(a.slice(3) || 1);
-      for (let i = 0; i < N; i++) { await M("mousePressed", aimX, aimY); await ev(`window.__step(16)`); await M("mouseReleased", aimX, aimY); await run(i === N - 1 ? 700 : 260); }
+      for (let i = 0; i < N; i++) { await M("mousePressed", aimX, aimY); await ev(`window.__step(16)`); await M("mouseReleased", aimX, aimY); await run(i === N - 1 ? 900 : Number(process.env.GAP || 260)); }
     } else if (a === "sp") { await M("mousePressed", aimX, aimY, "right"); await ev(`window.__step(16)`); await M("mouseReleased", aimX, aimY, "right"); await run(1400); }
     else if (a === "hold") { await M("mousePressed", aimX, aimY, "right"); await run(800); await M("mouseReleased", aimX, aimY, "right"); await run(1000); }
     else if (a.startsWith("hold") && a !== "hold") { await M("mousePressed", aimX, aimY); await run(Number(a.slice(4))); await M("mouseReleased", aimX, aimY); await run(500); }

@@ -295,7 +295,7 @@ export class WeaponSet {
         a = E.back ?? 0,
         v = C.dir > 0 ? T.cx - a : T.cx - t,
         o = T.cy + (E.offsetY ?? 0),
-        n = this.hitRect(v, o - E.height / 2, t + a, E.height, C.hits, this.hitParams(E.power, E, C.dir));
+        n = this.hitRect(v, o - E.height / 2, t + a, E.height, C.hits, this.hitParams(E.power, E, E.pull ? -C.dir : C.dir)); // pull: 걸어 당기는 타 — 내 쪽으로 밀린다
       (n > 0 && E.shake && T.host.fx.shake(E.shake),
         n >= 3 &&
           this.id === "greatsword" &&

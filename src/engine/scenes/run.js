@@ -5,8 +5,8 @@ import { bootRest } from "./boot.js";
 import * as SPX from "../../forge/specials.js";
 import * as HF from "../../forge/hitfeel.js";
 import * as DE from "../../forge/death.js";
-import { TOUCH } from "../../forge/touch.js";
 import * as K from "../../forge/keys.js";
+import { touchAim } from "../../forge/touch.js";
 import { CHUNK_TILES, DIST_OFS, FONT_SMALL, GAME_H, GAME_W, OREF, TILE, UGR, WORLD_PX_H, WORLD_ROWS, defField } from "../consts.js";
 import { addTex } from "../pixel.js";
 import { WEAPON_BY_ID } from "../data/weapons.js";
@@ -1085,9 +1085,12 @@ export class RunScene extends Phaser.Scene {
     if (K.keyAim() && this.player) {
       const p = this.player, d = h.left ? -1 : h.right ? 1 : p.facing;
       ((h.aimX = p.cx + d * 120), (h.aimY = p.body.y - 14));
+      // 터치: 가까운 적을 저절로 노린다 (모바일 게임처럼, forge/touch.js)
+      const ta = touchAim(this, p, h.left ? -1 : h.right ? 1 : 0);
+      ta && ((h.aimX = ta.x), (h.aimY = ta.y));
     }
     // 마우스로 누른 공격은 의뢰 창 위 클릭이면 빼고, 키로 누른 공격은 그대로
-    let t = (K.isDown("attack", 1) && !FG.questOver(this, C)) || K.isDown("attack", 0) || TOUCH.attack,
+    let t = (K.isDown("attack", 1) && !FG.questOver(this, C)) || K.isDown("attack", 0),
       a = K.isDown("special");
     (this.mouseLock && (!t && !a && (this.mouseLock = !1), (t = !1), (a = !1)),
       (h.attackHeld = FG.chargeInput(this, t)),

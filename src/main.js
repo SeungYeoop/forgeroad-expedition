@@ -41,7 +41,8 @@ const game = new Phaser.Game({
   pixelArt: !0,
   roundPixels: !0,
   fps: { target: 60, smoothStep: !0 },
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  // 전체 화면 = 문서 전체 (Phaser 기본은 캔버스만 새 div로 감싸 올려서, 그 밖의 터치 버튼층 #tc · 회전 안내가 사라졌다)
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, fullscreenTarget: document.documentElement },
   input: { mouse: { preventDefaultWheel: !0 } },
   scene: [BootScene, TitleScene, HubScene, RunScene, HudScene, ResultScene],
 });

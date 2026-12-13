@@ -1,6 +1,7 @@
 // 제작 창 (3단계 3-2 · 3-3, 2026-12-11): 정제소 다섯 · 약방 · 부엌 화덕 + 대장간 · 갑옷 공방의 "만들기" — 상점과 같은 알비온식 틀(screens.js 부품)
 //   왼쪽 = 만들 것 목록(고른 티어 그림), 오른쪽 = 결과 · 티어 고르기 · 재료(가방 + 창고) · 수수료 · 개수 · 만들기(망치질 · 끓이기 시간)
 import * as GD from "./goods.js";
+import { touchScroll } from "./touch.js";
 import * as LT from "./loot.js";
 import * as BAL from "./balance.js";
 import * as ALB from "./albkit.js";
@@ -188,6 +189,7 @@ export function makeCraftUI(R, D, K) {
         n !== this.off && ((this.off = n), this.render());
       };
       scene.input.on("wheel", this.wh);
+      touchScroll(scene, () => this.listBox && { ...this.listBox, w: this.listBox.w + 10 }, () => !this.closed);
       this.render();
     }
     count() { return (this.cache ??= entries(this.st)).length; }

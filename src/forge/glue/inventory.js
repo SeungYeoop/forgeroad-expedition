@@ -1,6 +1,7 @@
 // 끌어다 놓기 · 인벤토리 · 알비온식 가방
 import * as IT from "../items.js";
 import * as K from "../keys.js";
+import { touchScroll } from "../touch.js";
 import * as SND from "../sndgame.js";
 import * as UK from "../uikit.js";
 import * as PAPER from "../paper.js";
@@ -755,7 +756,9 @@ export function pauseUI(h, view, L) {
     bar = setBar(h, add, px + PW - 20, y0, VR * 18 - 2, NR, VR, 0, go, 92);
     const wh = (p, o, dx, dy) => dy && go(S + Math.sign(dy));
     h.input.on("wheel", wh);
-    add(h.add.zone(0, 0, 1, 1)).once("destroy", () => h.input.off("wheel", wh));
+    const z = add(h.add.zone(0, 0, 1, 1));
+    z.once("destroy", () => h.input.off("wheel", wh));
+    touchScroll(h, () => ({ x: px, y: y0, w: PW, h: VR * 18 }), () => z.active);
   }
   set && place();
 }
@@ -796,6 +799,7 @@ export function settingsBuild(P) {
   if (!P._wheel && maxS > 0) {
     P._wheel = (p, o, dx, dy) => !P.closed && dy && go(P.scroll + Math.sign(dy));
     h.input.on("wheel", P._wheel);
+    touchScroll(h, () => ({ x: lx, y: y0, w: lw, h: VR * RP }), () => !P.closed);
     const c0 = P.close;
     P.close = function () {
       h.input.off("wheel", P._wheel);

@@ -1,4 +1,5 @@
 // 소모품 쓰기 (3단계 3-4, 2026-12-11): 칸 넷 = 가방 소모품 묶음 앞 넷 · 마시기 · 음식(하나만) · 던지기(폭탄 · 독병 · 연막) · 놓기(곰덫) · 종류별 다시 쓰기 대기
+import { TOUCH } from "../touch.js";
 import { R, sd } from "./base.js";
 import * as BAL from "../balance.js";
 import * as LT from "../loot.js";
@@ -233,7 +234,7 @@ export function useBarUpdate(hud) {
   const L = useSlots(sc), hide = !!(sc.frLoad || sc.dying);
   hud.frUse.forEach((o, i) => {
     const s = L[i];
-    for (const k of ["bg", "key"]) o[k].setVisible(!hide).setAlpha(s?.n > 0 ? 1 : 0.45);
+    for (const k of ["bg", "key"]) o[k].setVisible(!hide && !(k === "key" && TOUCH.active)).setAlpha(s?.n > 0 ? 1 : 0.45); // 터치면 키 글자 없이 칸을 누른다
     const sig = s ? `${s.lid}|${s.n}` : "";
     if (o.sig !== sig) {
       o.sig = sig;

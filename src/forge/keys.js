@@ -124,7 +124,7 @@ export function install(canvas) {
   window.addEventListener("keyup", (e) => (DOWN.delete(e.code)));
   window.addEventListener("blur", () => DOWN.clear());
   (canvas ?? window).addEventListener("mousedown", (e) => {
-    if (CAP) return;
+    if (CAP || e.__tc) return; // 터치를 바꾼 마우스(forge/touch.js)는 공격 · 특수로 치지 않는다
     const c = "Mouse" + e.button;
     press(c);
     for (const h of HANDLERS) if (h.ids.some((id) => binding(id).includes(c)) && h.ok()) h.fn(e);
@@ -135,6 +135,7 @@ export function install(canvas) {
 const isMouse = (c) => /^Mouse/.test(c);
 // 행동의 키가 눌려 있나 (mouse: 0 = 마우스 빼고, 1 = 마우스만, 생략 = 둘 다)
 export function isDown(id, mouse) {
+  if (VDOWN.has(id) && mouse !== 1) return !0;
   for (const c of binding(id)) if (c && DOWN.has(c) && (mouse == null || isMouse(c) === !!mouse)) return !0;
   return !1;
 }
@@ -142,6 +143,11 @@ export function isDown(id, mouse) {
 export function justDown(id, mouse) {
   let hit = !1;
   const now = performance.now();
+  const vp = mouse === 1 ? null : VPRESS.get(id);
+  if (vp) {
+    const k = id + "|@t", seen = SEEN.get(k) ?? 0;
+    vp[0] > seen && (SEEN.set(k, vp[0]), now - vp[1] < STALE && (hit = !0));
+  }
   for (const c of binding(id)) {
     if (!c || (mouse != null && isMouse(c) !== !!mouse)) continue;
     const p = PRESS.get(c), k = id + "|" + c;
@@ -160,6 +166,20 @@ export function onPress(scene, ids, fn) {
   scene.events.once("destroy", () => HANDLERS.delete(h));
   return h;
 }
+
+// ── 터치 버튼 (forge/touch.js): 키 대신 행동을 바로 누른다 — 키를 바꿔도 그대로 ──
+const VDOWN = new Set(); // 지금 눌린 행동 id
+const VPRESS = new Map(); // 행동 id → [누른 순번, 시각]
+let TOUCH_AIM = !1;
+export function vPress(id, on) {
+  if (!on) return void VDOWN.delete(id);
+  if (VDOWN.has(id)) return;
+  VDOWN.add(id), VPRESS.set(id, [++SEQ, performance.now()]);
+  for (const h of HANDLERS) if (h.ids.includes(id) && h.ok()) h.fn({ type: "touch" });
+}
+export const vReleaseAll = () => VDOWN.clear();
+// 터치로 하면 조준 = 보는 방향 (화면을 가리키는 마우스가 없다)
+export const setTouchAim = (b) => (TOUCH_AIM = !!b);
 
 // ── 키 받기 (바꾸기 창): 다음에 누른 키 · 마우스 단추 하나를 fn(code)로. ESC = 취소(fn(null)) ──
 export function capture(fn) {
@@ -187,4 +207,4 @@ export function capture(fn) {
 export const capturing = () => !!CAP;
 
 // 조준을 보는 방향으로 할까: 공격에 마우스가 없거나, 지금 공격 · 특수를 키로 누르고 있으면 (2026-12-10)
-export const keyAim = () => !binding("attack").some((c) => c && isMouse(c)) || isDown("attack", 0) || isDown("special", 0);
+export const keyAim = () => TOUCH_AIM || !binding("attack").some((c) => c && isMouse(c)) || isDown("attack", 0) || isDown("special", 0);

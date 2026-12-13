@@ -46,3 +46,8 @@
   - 크기·주파수 분포·스펙트로그램: `node tools/audiolab.mjs [music|sfx|amb|all] [초] [키 거르기]` → shots/aud_*.png
   - 계산량(오프라인 렌더 시간 ÷ 소리 길이): `node tools/audtime.mjs empty,boss_frb4,…` (`MUTE=pad+drum`으로 파트 빼고 비교, 탭 첫 측정은 예열 때문에 높게 나옴). 노드를 음마다 만들므로 거름 주파수 자동화·긴 잔향을 늘리면 금방 무거워진다
   - 게임 속 확인: `node --import ./tools/json-hook.mjs tools/audgame.mjs g1_0` (곡·환경음·땅속 울림 상태, 오류, 프레임)
+
+## 모바일 (터치) — `tools/mobile/`
+- `node tools/mobile/mtest.mjs <단계.mjs> <스크린샷 폴더> [가로x세로=844x390] [주소]` — 디버깅 크롬(9333)에 새 탭을 휴대폰 가로 화면 · 터치로 흉내 내고 실제 터치 이벤트로 단계를 돌린다
+- `play.mjs` 터치 조작 검사(조이스틱 · 점프 · 공격 · 미니맵 탭 → 지도 · 두 손가락 확대 · ✕ 닫기 · 가방 · 일시정지) · `look.mjs` 타이틀/거점/탐험 둘러보기 (`ONLY=run`)
+- 터치 구조: `src/forge/touch.js` — 단추는 keys.js `vPress`(행동을 바로 누름), 게임 화면 터치는 마우스로 바꿔 보냄(탭 · 끌기 · 길게=우클릭 · 두 손가락=휠). 목록 창은 `touchScroll(장면, rect, alive)`로 쓸어 넘기기 자리를 등록

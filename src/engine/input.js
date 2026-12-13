@@ -1,5 +1,4 @@
 // 게임패드 · 마우스 움직임 추적
-import { TOUCH } from "../forge/touch.js";
 import { defField } from "./consts.js";
 
 export const PAD_BTN = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 },
@@ -23,7 +22,6 @@ export class InputPad {
     defField(this, "lastUse", -1e9);
   }
   pad() {
-    if (TOUCH.gp) return TOUCH.gp;
     if (!padSeen || typeof navigator > "u" || !navigator.getGamepads) return null;
     try {
       for (const S of navigator.getGamepads()) if (S && S.connected) return S;

@@ -1,4 +1,5 @@
 // HUD · 미니맵
+import { TOUCH } from "../touch.js";
 import * as IT from "../items.js";
 import * as K from "../keys.js";
 import * as ZN from "../zones.js";
@@ -175,7 +176,8 @@ function miniShadeKey(hud) {
 }
 
 function miniCreate(hud) {
-  const fx = R.GAME_W - MINI_FW - 4, fy = R.GAME_H - MINI_FH - 4, x = fx + 5, y = fy + 5;
+  // 터치(휴대폰)면 오른쪽 위: 오른쪽 아래는 조작 버튼이 덮는다 (forge/touch.js)
+  const fx = R.GAME_W - MINI_FW - 4, fy = TOUCH.active ? 4 : R.GAME_H - MINI_FH - 4, x = fx + 5, y = fy + 5;
   let zi = 1;
   try {
     const v = localStorage.getItem(MINI_ZK);

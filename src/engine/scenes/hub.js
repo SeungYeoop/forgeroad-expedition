@@ -2,7 +2,6 @@
 import Phaser from "phaser";
 import * as FG from "../../forge/glue.js";
 import { bootRest } from "./boot.js";
-import { TOUCH } from "../../forge/touch.js";
 import * as K from "../../forge/keys.js";
 import { GAME_H, GAME_W, INK, defField } from "../consts.js";
 import { ACH_BY_ID } from "../data/progress.js";
@@ -358,7 +357,7 @@ export class HubScene extends Phaser.Scene {
     }
     ((t.aimX = v.x),
       (t.aimY = v.y),
-      (t.attackHeld = !a && !bg && ((K.isDown("attack", 1) && h.y > 40 && !FG.questOver(this, h)) || K.isDown("attack", 0) || TOUCH.attack)),
+      (t.attackHeld = !a && !bg && ((K.isDown("attack", 1) && h.y > 40 && !FG.questOver(this, h)) || K.isDown("attack", 0))),
       (t.special = !a && !bg && K.isDown("special") && !this.rmbHeld),
       (t.specialHeld = !a && !bg && K.isDown("special")),
       (this.rmbHeld = K.isDown("special")),

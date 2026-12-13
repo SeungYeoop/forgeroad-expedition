@@ -1,5 +1,6 @@
 // 모험가 길드 연결
 import * as IT from "../items.js";
+import { touchScroll } from "../touch.js";
 import { DESC as ZONE_DESC } from "../loadscreen.js";
 import * as FOES from "../foes/core.js";
 import * as ZN from "../zones.js";
@@ -212,6 +213,8 @@ export function openBagOn(h, sc, opts) {
   h.input.on("pointerup", B.onUp);
   h.input.on("pointerupoutside", B.onUp); // 게임 화면 밖에서 놓아도 끌던 그림이 남지 않게
   h.input.on("wheel", B.onWheel);
+  // 터치: 넘칠 만큼 찬 칸 상자 안에서 위아래로 쓸면 줄 넘기기 (forge/touch.js)
+  touchScroll(h, () => [B.opts.chest && B.chestBox, B.stashBox, B.gridBox].filter((G) => G && G.rows > G.VR), () => h.frBag === B);
   R.sound.play("open");
   renderBag(h);
 }

@@ -15,6 +15,8 @@ import { row06 } from "./ww06.js";
 import { row07 } from "./ww07.js";
 import { row08 } from "./ww08.js";
 import { row10 } from "./ww10.js";
+import { row11 } from "./ww11.js";
+import { row12 } from "./ww12.js";
 
 export const ORDER = ["W01", "W02", "W03", "W04", "W05", "W06", "W07", "W08", "W09", "W10", "W11", "W12", "W13", "W14", "W15", "W16", "B01", "B10"];
 
@@ -190,6 +192,21 @@ export const SPA = {
   giantSwing: ["거인 돌리기", "움켜쥔 적을 휘둘러 내던진다"],
   eruptionFist: ["분화권", "불기둥 넷이 앞으로 솟는다"],
   galeDash: ["돌풍 질주", "세 번 내달려 지르고 밀어낸다"],
+  pierceDraw: ["만궁 관통", "벽까지 꿰뚫고 끝 적을 박는다"],
+  pulleyStream: ["도르래 속사", "여덟 대를 훑어 쏟아 낸다"],
+  ricochet: ["튕김 화살", "적에서 적으로 다섯 번 튕긴다"],
+  starSeekers: ["별 사냥꾼", "별빛 화살 여섯이 적을 쫓는다"],
+  markedRain: ["예언의 비", "낙인 찍힌 적 위로 화살이 떨어진다"],
+  bolaShot: ["볼라 사격", "사슬 화살로 적을 한데 묶는다"],
+  phoenixArrow: ["불새 화살", "불길을 남기고 끝에서 터진다"],
+  cycloneArrow: ["회오리 화살", "회오리가 휘말아 날려 보낸다"],
+  wallPin: ["벽 박기", "적을 끌고 날아가 벽에 박는다"],
+  sawDisc: ["구르는 톱날", "톱날이 굴러가며 갈고 튕긴다"],
+  gravityOrb: ["중력 구슬", "빨아들이다 안으로 터진다"],
+  autoTurret: ["주문 포탑", "세워 둔 쇠뇌가 스스로 쏜다"],
+  tripwire: ["덫줄", "정강이 높이 사슬로 넘어뜨린다"],
+  stickyBomb: ["달라붙는 단지", "박힌 단지가 타들어 가 터진다"],
+  recoilBlast: ["반동 돌풍", "앞을 밀어내고 뒤로 미끄러진다"],
 };
 
 // ── 그림: 바탕 무기 몸 (자루 + 날/머리) — 손은 자루, 붙는 점(코등이)은 x = 0 ──
@@ -455,7 +472,7 @@ SH("W14+B10", "마력 폭풍궁", "W11", ["bow.2", "bow.0", "bow.1"], "runeField
 SH("W15+B10", "주문 폭풍궁", "W11", ["bow.0", "bow.1", "bow.0"], "skyRain", ART.free((B) => B.place(recolor(P.bow, "stormwood"), 0, 0).place(P.tinybook, -10, 4).place(flipX(P.feather), -9, -19).place(flipY(flipX(P.feather)), -9, 19).hand(0, 0)), "pages", { el: "wind" });
 
 // ── 2판 줄 덮어쓰기 (12/13 저녁): 채찍 줄 — 쌍마다 다른 무기 (fusion/ww09.js) ──
-Object.assign(T, row09(P), row01(P), row02(P), row03(P), row04(P), row05(P), row06(P), row07(P), row08(P), row10(P));
+Object.assign(T, row09(P), row01(P), row02(P), row03(P), row04(P), row05(P), row06(P), row07(P), row08(P), row10(P), row11(P), row12(P));
 
 // ── 만들기: 위력 · 속도 · 원형 · 설명 ──
 const GRIP_BASE = { "1h": "W01", "2h": "W02", pole: "W05", claw: "W01", bow: "W11", staff: "W14" };

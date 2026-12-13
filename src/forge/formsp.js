@@ -12,6 +12,8 @@ import { formSpecials8 } from "./formsp8.js";
 import { formSpecials9 } from "./formsp9.js";
 import { formSpecials10 } from "./formsp10.js";
 import { formSpecials11 } from "./formsp11.js";
+import { formSpecials12 } from "./formsp12.js";
+import { formSpecials13 } from "./formsp13.js";
 import { WW_FORM } from "./fusion/wwform.js";
 import { FORM_SP } from "./balance.js";
 const TAU = Math.PI * 2;
@@ -605,7 +607,7 @@ export function formSpecials(H) {
     pose: (Fm, c) => spF(Fm, c.ph === 0 ? 0 : c.t - c.t1 < 0.12 ? 1 : c.t - c.t1 < 0.24 ? 2 : c.t - c.t1 < 0.4 ? (Math.floor(c.t / 0.07) % 2 ? 3 : 4) : 5),
   });
 
-  const MAKE = { snakeSpin, snakeHook, hookSlam, meteorDrop, chainSweep, ropeDart, whirlwind, leapQuake, skyRain, boomerang, dashFlurry, launchSlam, counter, volley, runeField, ...formSpecials2(H), ...formSpecials3(H), ...formSpecials4(H), ...formSpecials5(H), ...formSpecials6(H), ...formSpecials7(H), ...formSpecials8(H), ...formSpecials9(H), ...formSpecials10(H), ...formSpecials11(H) };
+  const MAKE = { snakeSpin, snakeHook, hookSlam, meteorDrop, chainSweep, ropeDart, whirlwind, leapQuake, skyRain, boomerang, dashFlurry, launchSlam, counter, volley, runeField, ...formSpecials2(H), ...formSpecials3(H), ...formSpecials4(H), ...formSpecials5(H), ...formSpecials6(H), ...formSpecials7(H), ...formSpecials8(H), ...formSpecials9(H), ...formSpecials10(H), ...formSpecials11(H), ...formSpecials12(H), ...formSpecials13(H) };
   for (const [key, F] of Object.entries(WW_FORM)) {
     const B = SB[key] ?? FORM_SP[F.sp];
     // 견본 유성추는 쇠공(c.mt, flexwpn meteor) · 다른 사슬 형태는 제 머리(c.cf, flexwpn chainForm)

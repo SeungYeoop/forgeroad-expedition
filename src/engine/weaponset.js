@@ -336,7 +336,7 @@ export class WeaponSet {
   fireProjectile(S, T) {
     const C = this.p,
       // 활 동작을 빌린 차크람: 화살 대신 손에 든 차크람 그림이 돌며 곧게 날아감
-      E = this.id === "bow" && !FG.isBowArt(this.def) && C.host.ph.textures.exists("w_bow") ? { ...T.projectile, sprite: "w_bow", spin: !0, gravity: 0, speed: 460, life: 0.85, radius: 7 } : T.projectile,
+      E = this.id === "bow" && FG.throwsSelf(this.def) && C.host.ph.textures.exists("w_bow") ? { ...T.projectile, sprite: "w_bow", spin: !0, gravity: 0, speed: 460, life: 0.85, radius: 7 } : T.projectile,
       R = C.cx + Math.cos(S.angle) * 10,
       h = C.body.y - 14 + Math.sin(S.angle) * 8,
       m = this.hitParams(T.power, T, S.dir);

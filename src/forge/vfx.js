@@ -253,6 +253,8 @@ const EM_CFG = {
   shard: (c) => ({ key: PXK, speed: { min: 90, max: 240 }, gravityY: 560, lifespan: { min: 400, max: 800 }, scaleX: { start: 1.5, end: 1 }, scaleY: 0.5, rotate: { min: 0, max: 360 }, color: [c[0], c[1], c[2]] }),
   leaf: (c) => ({ key: PXK, speed: { min: 50, max: 180 }, gravityY: 40, lifespan: { min: 500, max: 1000 }, scaleX: 1.5, scaleY: 0.5, rotate: { min: 0, max: 360 }, color: [c[1], c[2], c[3]] }),
   rock: (c) => ({ key: PXK, speed: { min: 90, max: 240 }, gravityY: 760, lifespan: { min: 500, max: 900 }, scale: { start: 1.5, end: 1 }, color: [c[1], c[2], c[3]] }),
+  // 피: 속성 색과 상관없이 검붉은 방울 (팔치온 · 카타르 · 출혈 특수)
+  blood: () => ({ key: PXK, speed: { min: 50, max: 170 }, gravityY: 620, lifespan: { min: 300, max: 650 }, scaleX: 0.5, scaleY: { start: 1.5, end: 1 }, color: [0xd8303a, 0xa01822, 0x5a0a12] }),
   drop: (c) => ({ key: PXK, speed: { min: 40, max: 160 }, gravityY: 560, lifespan: { min: 350, max: 700 }, scaleX: 0.5, scaleY: { start: 1.5, end: 1 }, color: [c[1], c[2], c[3]] }),
   bubble: (c) => ({ key: PXK, speedY: { min: -50, max: -16 }, speedX: { min: -12, max: 12 }, lifespan: { min: 400, max: 800 }, scale: { start: 0.5, end: 1.5 }, color: [c[1], c[2]] }),
   star: (c) => ({ key: PXK, speed: { min: 20, max: 120 }, lifespan: { min: 300, max: 650 }, scale: { start: 1, end: 0.5 }, color: [c[0], c[1], c[2]] }),
@@ -266,7 +268,7 @@ function em(sc, type, el) {
   const k = `${type}:${el ?? "none"}`;
   let e = V.ems.get(k);
   if (!e || !e.active) {
-    const cfg = EM_CFG[type](palOf(el));
+    const cfg = (EM_CFG[type] ?? EM_CFG.mist)(palOf(el)); // 모르는 종류는 안개로 (없는 이름 하나로 게임이 멈추지 않게)
     const key = cfg.key;
     delete cfg.key;
     e = sc.add.particles(0, 0, key, { ...cfg, emitting: !1, maxParticles: 160 }).setDepth(type === "smoke" || type === "dark" ? 27 : 29);

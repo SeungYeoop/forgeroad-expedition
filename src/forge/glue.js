@@ -70,7 +70,7 @@ export { HOOKS };
 export { HERO, SKF, PFX, IT, SND };
 
  // IT · PFX: 사진 도구가 빌드 묶음에서도 씀
-export { isBowArt, baseArtOf } from "./weaponart.js";
+export { isBowArt, throwsSelf, baseArtOf } from "./weaponart.js";
 
 export const ORIG_W = {};
 
@@ -174,4 +174,4 @@ export { fzSwing, fzStrike, fzHit, fzTick, fzProjHit } from "./fusion/run.js"; /
 import { fzShot as fzShot0 } from "./fusion/run.js";
 import { formShotHook } from "./flexwpn.js";
 // 원거리 무기가 쏜 투사체 하나: 조합책 고리 + 쏘는 융합 형태의 덧붙는 발사 (flexwpn.js)
-export const fzShot = (ws, C, pr) => (fzShot0(ws, C, pr), formShotHook(ws, C));
+export const fzShot = (ws, C, pr) => (fzShot0(ws, C, pr), formShotHook(ws, C, pr));

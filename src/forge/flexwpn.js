@@ -505,8 +505,6 @@ export function formShots(W, C, shot, from) {
       play("bow", 0.95);
       break;
     }
-    // 작살 쇠뇌: 무겁고 느린 작살 볼트 (꿰뚫음 둘 · 크게 밀어냄)
-    case "harpoon": go({ sprite: "p_bigbolt", speed: 480, life: 0.7, radius: 7, pierce: 2, gravity: 160 }, A - 0.03, { scale: 1.2 }, 1, { knockback: 280, stagger: 0.6 }); play("thud", 1.6); break;
     // 투석 지팡이: 높이 휘어 떨어지는 돌 — 떨어진 자리 둘레도 친다
     case "sling": go({ sprite: "p_orb", speed: 360, life: 1.0, radius: 6, gravity: 700, aoe: 26 }, A - 0.45 * d, { tint: 0x9e998e, scale: 0.9 }); play("swing", 0.9); break;
     // 주문끈 마도서: 룬 새긴 책갈피 끈이 채찍처럼 앞으로 뻗었다 돌아옴 (지나는 적을 모두 벰)
@@ -514,11 +512,28 @@ export function formShots(W, C, shot, from) {
   }
 }
 // 쏘는 형태(kind shot)의 매 발 (fusion/run.js fzShot): 한 번 쏠 때 한 번만 덧붙인다
-export function formShotHook(W, C) {
+export function formShotHook(W, C, pr) {
   const F = formOfFam(famOf(W));
   if (!F?.shot || F.kind !== "shot" || !C || C._fs) return;
   C._fs = 1;
+  if (F.shot === "harpoon") return harpoonize(W, pr);
   formShots(W, C, F.shot);
+}
+// 작살 쇠뇌: 덧붙여 쏘지 않고 쏜 볼트 자체가 작살 — 손에서 밧줄이 따라가고, 둘을 꿰뚫고 크게 밀어낸다
+function harpoonize(W, pr) {
+  if (!pr?.active) return;
+  const sc = W.p.host, g = sc.add.graphics().setDepth(20.5);
+  (pr.pierce += 1), (pr.hit = { ...pr.hit, knockback: Math.max(pr.hit?.knockback ?? 0, 280), stagger: Math.max(pr.hit?.stagger ?? 0, 0.6) });
+  let T = 0;
+  const ev = sc.events, tick = (t, dt) => {
+    T += dt / 1000;
+    g.clear();
+    if (!pr.active || T > 0.6) return ev.off("update", tick), g.destroy();
+    const ws = W.ws, mx = (ws.x + pr.x) / 2, my = (ws.y + pr.y) / 2 + 6 * (1 - Math.min(1, T * 3));
+    g.lineStyle(1, 0x9a6c44, 0.95).beginPath().moveTo(ws.x, ws.y).lineTo(mx, my).lineTo(pr.x, pr.y).strokePath();
+  };
+  ev.on("update", tick);
+  play("thud", 1.8);
 }
 
 // ── 매 장면: weaponset.updateVisual 끝에서 ──

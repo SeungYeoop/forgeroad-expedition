@@ -242,7 +242,7 @@ export function row09(PT) {
   });
   F("W09+W12", "작살 쇠뇌", "bow", ["bow.3", "bow.3", "bow.2"], "pinShot", () => harpoonXbow(PT.xbow), {
     kind: "shot", base: "W12", shot: "harpoon",
-    desc: "작살을 장전하고 개머리 밑에 감개 드럼을 단 쇠뇌. 어깨에 대고 두 번 쏘고 → 무릎 꿇고 강하게 쏜다 — 쏠 때마다 무겁게 휘어 날아가는 작살 볼트가 덧붙어 둘을 꿰뚫고 크게 밀어낸다. 특수 「꿰어 박기」: 작살이 줄지은 적을 꿰고, 꿴 가벼운 적을 싣고 날아가 벽 · 끝자리에 박아 묶는다",
+    desc: "작살을 장전하고 개머리 밑에 감개 드럼을 단 쇠뇌. 어깨에 대고 두 번 쏘고 → 무릎 꿇고 강하게 쏜다 — 쏜 볼트마다 손에서 밧줄이 따라가며, 하나 더 꿰뚫고 맞은 적을 크게 밀어낸다. 특수 「꿰어 박기」: 작살이 줄지은 적을 꿰고, 꿴 가벼운 적을 싣고 날아가 벽 · 끝자리에 박아 묶는다",
   });
   F("W09+W13", "볼라", "1h", ["meteor.0", "kusari.2", "meteor.2"], "bolaBind", bolaArt, {
     kind: "chain", rope: "cord", flex: { grip: PART9.bolaKnot, hoff: 0, head: PART9.bolaBall, rope: "cord", strands: 3, lenK: 0.9 },

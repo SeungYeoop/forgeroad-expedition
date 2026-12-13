@@ -328,7 +328,8 @@ export class Enemy {
       inT = FG.inTerritory(this, C),
       // 시야선: 벽 너머의 플레이어는 새로 알아채지 못한다. 싸우다 4초 넘게 못 보면 놓친다 (맞으면 시야와 상관없이 알아챈다)
       los = FG.foeSees(this, C, S),
-      o = inT && !C.dead && v < E.sight * (this.aggro ? 1.6 : 1) && Math.abs(a) < 140 && (los || (this.aggro && this._blindFor < 4));
+      // 테스트 모드 "가만히": 알아채지도 쫓지도 공격하지도 않는다
+      o = !this.__tmStill && inT && !C.dead && v < E.sight * (this.aggro ? 1.6 : 1) && Math.abs(a) < 140 && (los || (this.aggro && this._blindFor < 4));
     this.aggro && !los && this.sinceHit > 4 && this._blindFor >= 4 && !this.opts?.boss && !this.opts?.midBoss && !this.opts?.exam && !this.opts?.lair && !this.opts?.summoned && ((this.aggro = !1), this.def.foe ? FG.foeGoHome(this) : this.state === "chase" && this.setState("return", 5));
     if (
       (inT || FG.leashTick(this, S),
@@ -353,7 +354,8 @@ export class Enemy {
         Math.abs(t) > 2 && (this.facing = t > 0 ? 1 : -1);
       };
     let e = "idle";
-    if (E.foe) e = FG.foeThink(this, S);
+    if (this.__tmStill) (this.aggro = !1), (R.vx = approach(R.vx, 0, 500 * S)), E.flying && (R.vy = approach(R.vy, 0, 400 * S));
+    else if (E.foe) e = FG.foeThink(this, S);
     else switch (this.state) {
       case "hidden": {
         ((R.vx = 0), !C.dead && v < E.sight && Math.abs(a) < 80 && this.reveal(), (e = 0));

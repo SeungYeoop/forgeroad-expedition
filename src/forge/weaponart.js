@@ -91,6 +91,8 @@ export const bladeColors = (A) => BLADE_MAT[BLADE_OF[artOf(A)] ?? "steel"];
 export const setBladeOf = (id, mat) => (BLADE_OF[id] = mat);
 // 활 그림인가 (시위를 선으로 다시 그릴지) — 차크람처럼 활 동작을 빌린 무기는 아니다
 export const isBowArt = (A) => !!WGRID[artOf(A)]?.bow;
+// 활 동작으로 제 그림을 돌려 던지는 무기인가: 차크람(W13)이 든 것만 — 활(W11 · B10)이 든 융합 활은 화살을 쏜다 (활째 날아가던 것)
+export const throwsSelf = (A) => { const a = artOf(A); return !WGRID[a]?.bow && /W13/.test(a) && !/W11|B10/.test(a); };
 // 닳은 자국: 몇 칸을 조금 어둡게 (캐릭터의 재질 얼룩과 같은 느낌, 밝은 빛 칸은 건드리지 않음)
 function wear(b, seed) {
   for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) {

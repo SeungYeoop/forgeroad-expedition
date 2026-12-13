@@ -11,9 +11,34 @@ import { sellValue } from "./sell.js";
 import { ink2 } from "./stash.js";
 import { ATTR, addAttr, progOf } from "./combat.js";
 import { useEffect, useCdMax } from "./consume.js";
-import { WW_FORM } from "../fusion/wwform.js";
+import { WW_FORM, PRIM } from "../fusion/wwform.js";
+import { WW_SHORT, PRIM_SHORT } from "../fusion/wwshort.js";
+import { shortFused } from "../fusion/shortdesc.js";
+import { WM_SHORT, WS_SHORT } from "../fusion/wmshort.js";
+
+// 융합 무기 설명 (12/14 사용자: "간결하게 · 줄글 빼서 칸칸에"): 긴 설명 글을 특성 · 특수 칸으로 나눈다
+//   설명 모양: "<생김새·특성>. <동작> — <쏘기>. 특수 「이름」: <특수> — <덧말>"
+function splitFused(d) {
+  const [pre = "", spName, sp = ""] = String(d ?? "").split(/\s*특수(?:\s*「([^」]+)」)?\s*:\s*/);
+  const cut = (s) => String(s ?? "").split(" — ")[0].replace(/[.\s]+$/, "");
+  const parts = pre.split(" — ");
+  const sents = parts[0].split(/(?<=다)\.\s+/).map((s) => s.replace(/[.\s]+$/, "")).filter(Boolean);
+  // 무기+기술: "<무기 공격> — <바뀐 점>" · 무기+마법: 첫 문장은 한 줄 요약, 뒤가 특성
+  const trait = parts.length > 1 ? parts.slice(1).join(" — ") : sents.length > 1 ? sents.slice(1).join(". ") : sents[0] ?? "";
+  return { spName, sp: cut(sp), trait: trait.replace(/[.\s]+$/, "") };
+}
+const SHOT_KO = { arrow3: "화살 셋 부채꼴", bolt: "꿰뚫는 무거운 볼트", storm: "적을 밀어내는 바람 화살", arcane: "적을 쫓는 마력탄", pages: "책장 넷 부채꼴", disc: "되돌아오는 원반", fan3: "볼트 셋 연사", tether: "끈 화살 (맞은 적 멈칫)", harpoon: "밧줄 작살 (하나 더 관통 · 크게 밀침)", sling: "휘어 떨어지는 돌 (둘레 피해)", ribbon: "되돌아오는 책갈피 끈" };
 
 // 무기+무기 융합 형태 (fusion/wwform.js): 설명과 같은 공격 · 특수 · 속도 · 사거리 (바탕 무기 표를 쓰면 설명과 어긋났다)
+// 무기+마법 · 무기+기술 손글 짧은 설명 → { trait, sp }
+const SHOT_W = new Set(["W11", "W12", "W13", "W14", "W15", "B10"]);
+function handShort(it) {
+  const w = it.mats?.find((m) => /^[WB]\d/.test(m)), o = it.mats?.find((m) => m !== w);
+  if (!w || !o) return null;
+  if (/^M/.test(o)) { const h = WM_SHORT[`${w}+${o}`]; return h ? { trait: h[0], sp: h[1] } : null; }
+  const h = /^S/.test(o) && WS_SHORT[o];
+  return h ? (SHOT_W.has(w) ? { trait: `두 발마다 ${h[1]}`, sp: h[2] } : { trait: `마지막 타에 ${h[0]}`, sp: h[2] }) : null;
+}
 const formOfItem = (it) => (it?.kind === "weapon" && it.mats?.length === 2 ? WW_FORM[it.mats.join("+")] ?? WW_FORM[[...it.mats].reverse().join("+")] ?? null : null);
 const SPD_KO = (s) => (s >= 1.1 ? "빠름" : s <= 0.9 ? "느림" : "보통");
 const RANGE_KO = (f) => (f.kind === "shot" ? "원거리" : f.kind === "chain" || f.kind === "whip" || f.kind === "snake" ? "중거리" : "근접");
@@ -60,20 +85,27 @@ export function itemInfo(sc, it) {
   it.el && rows.push(["속성", IT.elName(it.el)]);
   rows.push(["티어", `${IT.GRADE_ROMAN[IT.gradeOf(it)]} · ${IT.TIER_NAME[IT.gradeOf(it)]}`]);
   IT.plusOf(it) && rows.push(["강화", `+${IT.plusOf(it)} · 위력 +${Math.round(BAL.enhBonus(IT.plusOf(it)) * 100)}%`]);
+  const fusedW = it.tier > 0 && it.kind === "weapon";
   if (it.tier > 0) {
-    lines.push(noDot(it.desc));
+    fusedW || lines.push(noDot(it.desc));
     it.mats?.length && rows.push(["재료", it.mats.map((m) => IT.BASE[m]?.name ?? m).join(" + ")]);
   } else if (pb.relic) lines.push(noDot(pb.desc));
   const F = formOfItem(it);
+  const FD = fusedW ? (F ? splitFused(it.desc) : handShort(it) ?? shortFused(it.desc)) : null;
   if (F) {
-    rows.push(["공격", dmg(`${F.pows.length}연 (${F.pows.map((p) => Math.round(p * 100)).join("/")}%)`)]);
-    rows.push(["특수", `「${F.spN}」`]);
+    rows.push(["공격", F.hits.map((h) => PRIM_SHORT[h] ?? PRIM[h] ?? h).join(" → ")]);
+    rows.push(["피해", dmg(`${F.pows.map((p) => Math.round(p * 100)).join("/")}%`).replace(/\//g, " / ")]);
+    F.kind === "shot" && F.shot && rows.push(["발사", SHOT_KO[F.shot] ?? F.shot]);
+    rows.push(["특수", `「${FD?.spName ?? F.spN}」`]);
+    const k = it.mats.join("+"), sh = WW_SHORT[k] ?? WW_SHORT[[...it.mats].reverse().join("+")];
+    rows.push(["효과", noDot(sh ?? FD?.sp ?? "")]);
     rows.push(["속도", SPD_KO(F.spd)]);
     rows.push(["사거리", RANGE_KO(F)]);
   } else if (it.kind === "weapon") {
     pb.attack && rows.push(["공격", dmg(pb.attack)]);
-    // 융합 무기(무기+마법 · 무기+기술)는 특수가 바뀐다 — 바뀐 특수는 설명 글에 있으므로 바탕 특수 줄은 뺀다
-    it.tier > 0 ? 0 : pb.special && rows.push(["특수", dmg(pb.special)]);
+    // 융합 무기(무기+마법 · 무기+기술): 바뀐 점 · 바뀐 특수를 칸으로 (바탕 특수 줄 대신)
+    if (FD) (FD.trait && rows.push(["특성", noDot(FD.trait)]), FD.sp && rows.push(["특수", noDot(FD.sp)]));
+    else pb.special && rows.push(["특수", dmg(pb.special)]);
     pb.speed && rows.push(["속도", pb.speed]);
     pb.range && rows.push(["사거리", pb.range]);
   } else if (it.kind === "skill" || magic) {

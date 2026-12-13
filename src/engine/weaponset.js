@@ -970,8 +970,8 @@ export class WeaponSet {
     } else this.ws2.setVisible(!1);
     !AP && T < 0 && (d || this.sp) && ((this.ws.x = Math.round(2 * s - v)), l && (this.ws2.x = Math.round(2 * s - e)));
     C === "bow" && FG.HERO.drawBowString(this, S, AP, this.ws.x, this.ws.y); // 활 시위·걸린 화살 (무기 자리·각도가 정해진 뒤)
-    // 채찍 줄 · 사슬낫 사슬과 분동 (flexwpn.js): 앞손 · 뒷손 자리를 넘긴다
-    FG.HERO.flexDraw(this, S, AP, [m, t], [S.body.x + (T > 0 ? (AP ? AP.handB : hb)[0] - 24 : 23 - (AP ? AP.handB : hb)[0]), BY - 48 + (AP ? AP.handB : hb)[1]]);
+    // 채찍 줄 · 사슬낫 사슬과 사슬 끝 낫 (flexwpn.js)
+    FG.HERO.flexDraw(this, S, AP);
   }
   destroy() {
     (this.ws.destroy(), this.ws2.destroy(), this.smearG?.destroy(), this.bowG?.destroy(), this.flexG?.destroy());

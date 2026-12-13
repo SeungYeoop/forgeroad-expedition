@@ -524,9 +524,9 @@ export const ART_HIT = {
     { range: 90, back: -18, height: 28, offsetY: 2, knockback: 150, stagger: 0.45, shake: 2, arc: "whip" },
   ],
   W16: [
-    { range: 32, back: 0, height: 34 },
-    { range: 32, back: 0, height: 38, offsetY: -4 },
-    { range: 44, back: 40, height: 56, offsetY: -12, knockback: 130, arc: "spin" },
+    { range: 54, back: -6, height: 44, offsetY: -2, arc: "chain" },
+    { range: 52, back: -6, height: 48, offsetY: -8, arc: "chain" },
+    { range: 44, back: 40, height: 60, offsetY: -16, knockback: 130, arc: "spin" },
     { range: 98, back: -22, height: 16, offsetY: -2, knockback: 40, stagger: 0.5, arc: "chain" },
   ],
 };

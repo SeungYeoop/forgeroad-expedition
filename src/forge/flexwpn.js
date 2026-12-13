@@ -39,12 +39,6 @@ function blob(g, x, y, r, c0, c1) {
   g.fillStyle(c0, 1).fillRect(x - r, y - r, 2 * r + 1, 2 * r + 1);
   g.fillStyle(c1, 1).fillRect(x - r, y - r, 1, 1);
 }
-// 무기 그림 위 칸(lx, ly: 그림 칸 좌표) → 세계 좌표 (뒤집기 · 가로 배율 포함)
-function wsPt(W, lx, ly) {
-  const ws = W.ws, gx = (W.grip?.[0] ?? ws.originX) * ws.width, gy = (W.grip?.[1] ?? ws.originY) * ws.height;
-  const fy = ws.flipY ? -1 : 1, x = (lx - gx) * ws.scaleX, y = (ly - gy) * fy, c = Math.cos(ws.rotation), s = Math.sin(ws.rotation);
-  return [ws.x + c * x - s * y, ws.y + s * x + c * y];
-}
 
 // ── 따라가기 사슬 ──
 function rec(S, now, a) {
@@ -74,12 +68,6 @@ function chainPts(S, now, x, y, len, seg, lag, slack, gy) {
     gy != null && py > gy && (py = gy);
     pts.push([px, py]);
   }
-  return pts;
-}
-// 늘어진 사슬 (두 점 사이, 길이 L0만큼 처짐)
-function sagPts(x0, y0, x1, y1, L0) {
-  const d = Math.hypot(x1 - x0, y1 - y0), sag = Math.max(2, (L0 - d) * 0.45), pts = [];
-  for (let i = 0; i <= 8; i++) { const u = i / 8; pts.push([x0 + (x1 - x0) * u, y0 + (y1 - y0) * u + 4 * sag * u * (1 - u)]); }
   return pts;
 }
 
@@ -140,56 +128,60 @@ function crackFx(sc, x, y, col) {
 const STL = [0x9e998e, 0x56545a];
 const linkCol = (s, i) => STL[(i >> 1) & 1];
 function weight(g, x, y) { blob(g, x, y, 1, 0x3a383e, 0x9e998e); }
-function kusari(W, p, g, S, now, dt, hand, handB) {
-  const ws = W.ws, T = p.facing, sc = ws.scene;
-  if (W.sp?.thrown) ws.setVisible(false); // 낫을 던진 동안 (특수가 날아가는 낫을 그린다)
-  if (!ws.visible && !W.sp?.thrown) return;
+// 사슬낫: 손은 사슬을 쥐고, 사슬 끝에 낫이 달렸다 (낫 = 무기 그림, 자루 끝 고리가 사슬 끝에 물림)
+//   1·2타 = 손목으로 사슬을 휘둘러 낫이 원을 그리며 벰 · 3타 = 머리 위로 돌림 · 4타 = 앞으로 던졌다 감아 들임 · 쉴 때 = 손 아래로 짧게 늘어짐
+function kusari(W, p, g, S, now, dt) {
+  const ws = W.ws, T = p.facing, sc = ws.scene, vis = ws.visible;
+  ws.setVisible(false);
+  const img = (S.img ??= sc.add.image(0, 0, ws.texture.key).setDepth(20.5));
+  img.texture.key !== ws.texture.key && img.setTexture(ws.texture.key);
+  img.setVisible(false);
+  if (!vis || W.sp?.thrown || W.sp?.chain) return; // 특수(사슬 던지기)가 낫 · 사슬을 그린다
   const C = W.cur, k = C && !C.step.projectile ? hitIndex(W, C) : -1, gy = p.body.onGround ? p.body.y - 1 : null;
-  const [bx, by] = wsPt(W, 1, 10.5); // 자루 끝 고리
-  const [kx, ky] = handB;
-  if (W.sp?.chain) return; // 특수가 사슬을 그린다
-  // 낫 자루 끝 → 뒷손: 늘어진 사슬
-  stroke(g, sagPts(bx, by, kx, ky, 26), () => 1, linkCol);
-  if (k === 2 || k === 3) {
+  const hx = ws.x, hy = ws.y, charging = !C && !W.sp && (p.host?.fr?.chg?.t ?? 0) >= 0.2;
+  let a = ws.rotation, len = 12, slack = 1, lag = 0.009;
+  if (k >= 0) {
     const E = C.step, h = E.windup, m = E.active, t = C.t, end = Math.max(h + m + 0.08, C.total * 0.92);
-    let a, len, slack = 0;
-    if (k === 2 || t < h) {
-      // 돌리기: 위에서 앞으로 넘어가는 원 (2바퀴 / 던지기 전 1바퀴)
+    if (k === 2 || (k === 3 && t < h)) {
+      // 돌리기: 위에서 앞으로 넘어가는 원 (3타 2바퀴 · 4타 던지기 전 1바퀴)
       const w = k === 2 ? (2 * TAU) / Math.max(0.2, end) : TAU / Math.max(0.1, h), q = -Math.PI / 2 + w * t;
-      a = T > 0 ? q : Math.PI - q, len = 22;
-    } else {
-      const Lt = (E.range ?? 90) * 0.9, u = clamp01((t - h) / Math.max(0.03, m)), back = clamp01((t - h - m) / Math.max(0.08, end - h - m));
+      (a = T > 0 ? q : Math.PI - q), (len = 28), (slack = 0), (lag = 0.012);
+    } else if (k === 3) {
+      const Lt = (E.range ?? 90) * 0.92, u = clamp01((t - h) / Math.max(0.03, m)), back = clamp01((t - h - m) / Math.max(0.08, end - h - m));
       a = T > 0 ? -0.04 : Math.PI + 0.04;
-      len = back > 0 ? Lt - (Lt - 22) * back : 22 + (Lt - 22) * Math.pow(u, 0.7);
-      slack = back * 0.3;
-      if (t >= h + m * 0.8 && S.hit !== C) (S.hit = C), VFX.puff(sc, "spark", "none", kx + Math.cos(a) * Lt, ky + Math.sin(a) * Lt, 4), play("thud", 1.8);
+      len = back > 0 ? Lt - (Lt - 14) * back : 28 + (Lt - 28) * Math.pow(u, 0.7);
+      (slack = back * 0.4), (lag = 0.005);
+      if (t >= h + m * 0.8 && S.hit !== C) (S.hit = C), VFX.puff(sc, "spark", "none", hx + Math.cos(a) * Lt, hy + Math.sin(a) * Lt, 4), play("thud", 1.8);
+    } else {
+      // 낫질: 손목 각도가 사슬을 끈다 — 낫이 한 박자 늦게 크게 돈다
+      (len = (E.range ?? 50) * 0.72), (slack = t < h ? 0.25 : t < h + m ? 0 : clamp01((t - h - m) / 0.3));
     }
-    rec(S, now, a);
-    const pts = chainPts(S, now, kx, ky, len, 3, k === 2 ? 0.012 : 0.006, slack, gy);
-    stroke(g, pts, () => 1, linkCol);
-    const [ex, ey] = pts[pts.length - 1];
-    weight(g, ex, ey);
-    return;
-  }
-  // 쉴 때 · 낫질: 뒷손 아래로 분동이 흔들린다
-  S.sw = (S.sw ?? 0) + ((Math.max(-0.9, Math.min(0.9, -(p.body.vx ?? 0) * 0.004)) - (S.sw ?? 0)) * Math.min(1, dt * 8));
-  const q = Math.PI / 2 + S.sw, ex = kx + Math.cos(q) * 6, ey = Math.min(gy ?? 1e9, ky + Math.sin(q) * 6);
-  stroke(g, [[kx, ky], [ex, ey]], () => 1, linkCol);
-  weight(g, ex, ey);
-  rec(S, now, -Math.PI / 2);
+  } else if (charging) (S.spin = (S.spin ?? 0) + dt * 14), (a = -Math.PI / 2 + T * S.spin), (len = 28), (slack = 0), (lag = 0.012);
+  S.len += Math.max(-500 * dt, Math.min(700 * dt, len - S.len));
+  rec(S, now, a);
+  const pts = chainPts(S, now, hx, hy, Math.max(6, S.len), 3, lag, slack, gy);
+  stroke(g, pts, () => 1, linkCol);
+  // 사슬 끝의 낫: 자루가 사슬을 이어 뻗고, 날은 움직이는 쪽(빠를 때) · 바깥쪽(느릴 때)을 향한다
+  const [ex, ey] = pts[pts.length - 1], [qx, qy] = pts[pts.length - 2] ?? [hx, hy], ang = Math.atan2(ey - qy, ex - qx);
+  const vx = ex - (S.ex ?? ex), vy = ey - (S.ey ?? ey), side = -Math.sin(ang) * vx + Math.cos(ang) * vy;
+  (S.ex = ex), (S.ey = ey);
+  Math.abs(side) > 0.6 && (S.fl = side > 0);
+  const oy = 10.5 / ws.height, fl = !!S.fl;
+  img.setVisible(true).setPosition(R(ex), R(ey)).setRotation(ang).setFlipY(fl).setOrigin(1.5 / ws.width, fl ? 1 - oy : oy);
 }
 
 // ── 매 장면: weaponset.updateVisual 끝에서 ──
-export function flexDraw(W, p, AP, hand, handB) {
+export function flexDraw(W, p, AP) {
   const fam = famOf(W), ws = W.ws, sc = ws?.scene;
+  if (fam !== "kusari") W._flex?.img?.setVisible(false);
   if (fam !== "whip" && fam !== "kusari") return void W.flexG?.clear();
   if (!sc) return;
   const g = (W.flexG ??= sc.add.graphics());
   g.clear().setDepth(20.45);
   const S = (W._flex ??= { hist: [], len: 0, t0: 0 }), now = sc.time.now / 1000, dt = Math.min(0.05, Math.max(0, now - S.t0));
   S.t0 = now;
-  if (p.dead || W.sheathed || p.stow) return void (fam === "whip" && ws.setVisible(false));
-  fam === "whip" ? whip(W, p, g, S, now, dt) : kusari(W, p, g, S, now, dt, hand, handB);
+  if (p.dead || W.sheathed || p.stow) return void (ws.setVisible(false), S.img?.setVisible(false));
+  fam === "whip" ? whip(W, p, g, S, now, dt) : kusari(W, p, g, S, now, dt);
 }
 
 // ── 타격 순간 (weaponset.strikeFx): 계열 고유 효과 ──

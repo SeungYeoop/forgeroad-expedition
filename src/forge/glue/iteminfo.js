@@ -10,6 +10,32 @@ import { badgeAt, parRar } from "./inventory.js";
 import { sellValue } from "./sell.js";
 import { ink2 } from "./stash.js";
 import { ATTR, addAttr, progOf } from "./combat.js";
+import { useEffect, useCdMax } from "./consume.js";
+import { WW_FORM } from "../fusion/wwform.js";
+
+// 무기+무기 융합 형태 (fusion/wwform.js): 설명과 같은 공격 · 특수 · 속도 · 사거리 (바탕 무기 표를 쓰면 설명과 어긋났다)
+const formOfItem = (it) => (it?.kind === "weapon" && it.mats?.length === 2 ? WW_FORM[it.mats.join("+")] ?? WW_FORM[[...it.mats].reverse().join("+")] ?? null : null);
+const SPD_KO = (s) => (s >= 1.1 ? "빠름" : s <= 0.9 ? "느림" : "보통");
+const RANGE_KO = (f) => (f.kind === "shot" ? "원거리" : f.kind === "chain" || f.kind === "whip" || f.kind === "snake" ? "중거리" : "근접");
+
+// 채집 · 제작 물건 (goods.js): 소모품은 효과 · 다시 쓰기, 도구는 쓰임, 재료는 갈래
+const GOOD_KIND = { drink: "물약", food: "음식", throw: "던지는 것", place: "놓는 것", charm: "부적" };
+function goodInfo(it, L) {
+  const g = L.good, t = g.t ?? 1, rows = [], lines = [];
+  const tier = ["티어", `${IT.GRADE_ROMAN[t]} · ${IT.TIER_NAME[t]}`];
+  if (g.cat === "use") {
+    const ef = useEffect(g.use, t);
+    ef && lines.push(ef);
+    g.kind === "charm" ? lines.push("강화가 실패해도 물건이 부서지지 않게 지켜 준다") : 0;
+    rows.push(["종류", `소모품 · ${GOOD_KIND[g.kind] ?? ""}`], tier);
+    g.kind !== "charm" && rows.push(["다시 쓰기", `${useCdMax(g)}초`]);
+  } else if (g.cat === "tool") {
+    lines.push(`가방에 있으면 채집에 쓰인다 · ${IT.GRADE_ROMAN[Math.min(IT.GRADE_MAX, t + BAL.GATHER.needTool)]} 티어 자원까지`);
+    rows.push(["종류", "채집 도구"], tier);
+  } else rows.push(["종류", g.cat === "ref" ? "정제품" : "원자재"], tier);
+  rows.push(["값", `개당 ${L.value ?? 0}G`], ["수량", `${it.count ?? 1}개`]);
+  return { lines, rows };
+}
 
 // ── 아이템 정보 (2026-11-29): 설명 글 + 이름표/값 줄. 피해는 % 대신 실제 데미지(지금 공격력 기준), 가운데 점 없이 ──
 const noDot = (s) => String(s ?? "").replace(/\s*·\s*/g, ", ");
@@ -22,6 +48,7 @@ export function itemInfo(sc, it) {
   if (LT.isPouch(it)) return { lines: [], rows: [["종류", "골드 주머니"], ["열면", `${LT.lootValue(it)}G`], ["수량", `${it.count ?? 1}개`]] };
   if (LT.isLoot(it)) {
     const L = LT.LOOT[it.lid] ?? {};
+    if (L.good) return goodInfo(it, L);
     return { lines: [], rows: [["종류", "전리품"], ["티어", `${IT.GRADE_ROMAN[LT.lootTier(it.lid)]} · ${IT.TIER_NAME[LT.lootTier(it.lid)]}`], ["출처", `${L.zname ?? ""} · ${L.monster ?? ""}`], ["값", `개당 ${L.value ?? 0}G`], ["수량", `${it.count ?? 1}개`]] };
   }
   const atk = sc?.player?.stats?.atk ?? 20, magic = it.kind === "magic";
@@ -37,9 +64,16 @@ export function itemInfo(sc, it) {
     lines.push(noDot(it.desc));
     it.mats?.length && rows.push(["재료", it.mats.map((m) => IT.BASE[m]?.name ?? m).join(" + ")]);
   } else if (pb.relic) lines.push(noDot(pb.desc));
-  if (it.kind === "weapon") {
+  const F = formOfItem(it);
+  if (F) {
+    rows.push(["공격", dmg(`${F.pows.length}연 (${F.pows.map((p) => Math.round(p * 100)).join("/")}%)`)]);
+    rows.push(["특수", `「${F.spN}」`]);
+    rows.push(["속도", SPD_KO(F.spd)]);
+    rows.push(["사거리", RANGE_KO(F)]);
+  } else if (it.kind === "weapon") {
     pb.attack && rows.push(["공격", dmg(pb.attack)]);
-    pb.special && rows.push(["특수", dmg(pb.special)]);
+    // 융합 무기(무기+마법 · 무기+기술)는 특수가 바뀐다 — 바뀐 특수는 설명 글에 있으므로 바탕 특수 줄은 뺀다
+    it.tier > 0 ? 0 : pb.special && rows.push(["특수", dmg(pb.special)]);
     pb.speed && rows.push(["속도", pb.speed]);
     pb.range && rows.push(["사거리", pb.range]);
   } else if (it.kind === "skill" || magic) {

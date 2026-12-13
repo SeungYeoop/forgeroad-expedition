@@ -36,6 +36,31 @@ function buff(p, sc, id, dur, val, name) {
   p.buff(id, dur, val, sc.textures.exists("icon_b_" + ic) ? ic : "atk", name);
 }
 
+// 효과 글 (쓸 때 머리 위 · 아이템 설명창): 이름 대신 무엇이 되는지
+const pc = (v) => `${Math.round(v * 100)}%`;
+const secs = (s) => (s >= 120 ? `${Math.round(s / 60)}분` : `${s}초`);
+export function useEffect(k, t) {
+  const C = BAL.CONSUME[k] ?? {}, v = (key) => V(k, key, t);
+  switch (k) {
+    case "heal": return `체력 +${pc(v("pct"))}`;
+    case "regen": return `${secs(C.dur)} 동안 체력 +${pc(v("pct"))}`;
+    case "mana": return `마나 +${pc(v("pct"))}`;
+    case "cure": return `상태 이상 해제 · ${secs(C.dur)} 면역`;
+    case "might": return `공격력 +${pc(v("atk"))} · ${secs(C.dur)}`;
+    case "stone": return `받는 피해 −${pc(v("def"))} · ${secs(C.dur)}`;
+    case "wind": return `이동 속도 +${pc(v("spd"))} · ${secs(C.dur)}`;
+    case "hawk": return `치명타 확률 +${pc(v("crit"))} · ${secs(C.dur)}`;
+    case "stew": return `최대 체력 +${pc(v("hp"))} · ${secs(C.dur)}`;
+    case "smoked": return `채집 속도 +${pc(v("gather"))} · ${secs(C.dur)}`;
+    case "soup": return `경험치 +${pc(v("xp"))} · ${secs(C.dur)}`;
+    case "bomb": return "던지면 터져 둘레 적에게 큰 피해";
+    case "poison": return `던지면 독안개 · ${secs(C.dur)} 동안 중독`;
+    case "smoke": return `던지면 연막 · ${secs(C.dur)} 동안 적이 느려지고 멈칫`;
+    case "trap": return `발밑에 놓는 덫 · 밟은 적 ${C.root}초 묶음`;
+  }
+  return "";
+}
+
 // i번째 칸 쓰기
 export function useSlot(sc, i) {
   const p = sc.player, s = useSlots(sc)[i];
@@ -62,7 +87,7 @@ const APPLY = {
     else if (k === "hawk") buff(p, sc, "crit", BAL.CONSUME.hawk.dur, V(k, "crit", t), L.name);
     S.play(k === "heal" || k === "regen" ? "heal" : "buff");
     sc.fx?.burst("rise", p.cx, p.cy, 10, GD.USE[k]?.col ?? 0xffffff);
-    floatText(sc, p, L.name, GD.USE[k]?.col);
+    floatText(sc, p, useEffect(k, t), GD.USE[k]?.col);
   },
   food(sc, p, k, t, L) {
     // 음식은 하나만: 먹으면 다른 음식 효과는 사라진다 (알비온식)
@@ -71,7 +96,7 @@ const APPLY = {
     buff(p, sc, id, d, V(k, key, t), L.name);
     k === "stew" && p.heal(Math.round(p.maxHp * V(k, key, t)), !1);
     R.sound.play("blub");
-    floatText(sc, p, L.name, GD.USE[k]?.col);
+    floatText(sc, p, useEffect(k, t), GD.USE[k]?.col);
   },
   throw(sc, p, k, t, L) {
     const f = p.facing || 1, x0 = p.cx + f * 8, y0 = p.body.y - 26;

@@ -250,6 +250,35 @@ const SPF = {
   axeReel: [["kusari.3", 1], ["kusari.3", 3], ["meteor.1", 1], ["meteor.1", 2], ["meteor.1", 3], ["kusari.3", 5]], // 던짐 · 휘두름 · 거둠
   magmaSplit: [["two.2", 1], ["two.2", 2], ["two.2", 3], ["two.2", 3], ["two.2", 4], ["two.2", 5]],
   galeDrop: [["axe.1", 1], ["fin.leap", 2], ["fin.leap", 3], ["fin.leap", 4], ["fin.leap", 4], ["fin.leap", 5]], // 회오리 · 날아오름 · 공중 베기 · 내려찍음
+  quakeTriple: [["two.2", 1], ["two.2", 2], ["two.2", 3], ["two.2", 4], ["two.2", 4], ["two.2", 5]], // 들기 · 내리침 · 박힘
+  lucerneVault: [["halb.2", 1], ["fin.leap", 1], ["fin.leap", 2], ["two.2", 3], ["two.2", 4], ["two.2", 5]], // 짚기 · 넘기 · 내려찍음
+  pileBunker: [["quick.0", 1], ["quick.0", 2], ["quick.0", 3], ["fin.lunge", 3], ["fin.lunge", 4], ["fin.lunge", 5]], // 채움 · 터뜨림
+  pelletBarrage: [["bow.0", 1], ["bow.0", 2], ["bow.0", 3], ["bow.1", 3], ["bow.1", 4], ["bow.1", 5]],
+  boulderShot: [["bow.3", 1], ["bow.3", 2], ["bow.3", 3], ["bow.3", 4], ["bow.3", 5], ["bow.3", 5]],
+  hammerThrow: [["fin.spin", 1], ["fin.spin", 2], ["fin.spin", 3], ["fin.spin", 4], ["fin.throw", 3], ["fin.throw", 5]], // 세 바퀴 · 놓음 · 받음
+  anvilDrop: [["two.2", 0], ["fin.cast", 1], ["fin.cast", 3], ["two.2", 3], ["two.2", 4], ["two.2", 5]], // 치켜듦 · 내려침
+  gavelOrder: [["two.2", 0], ["two.2", 1], ["two.2", 2], ["two.2", 3], ["two.2", 4], ["two.2", 5]],
+  forgeStrike: [["two.2", 0], ["two.2", 1], ["two.2", 2], ["two.2", 3], ["two.2", 4], ["two.2", 5]],
+  vacuumSlam: [["fin.leap", 1], ["fin.leap", 2], ["fin.leap", 3], ["fin.leap", 4], ["two.2", 4], ["fin.leap", 5]], // 뛰기 · 내려찍음 · 다시 내려침
+  reaperWaltz: [["fin.spin", 1], ["fin.spin", 2], ["fin.spin", 3], ["fin.spin", 4], ["reap.1", 3], ["reap.1", 5]], // 두 바퀴 · 거둠
+  harvestClaw: [["quick.0", 1], ["quick.0", 3], ["quick.0", 4], ["quick.1", 4], ["fin.upper", 4], ["fin.upper", 5]], // 움켜쥠 · 긁기 · 내던짐
+  crescentReturn: [["bow.0", 0], ["bow.0", 1], ["fin.throw", 2], ["fin.throw", 3], ["fin.throw", 4], ["bow.0", 5]], // 떼기 · 던짐
+  sickleTrap: [["bow.3", 0], ["bow.3", 3], ["bow.0", 3], ["bow.0", 3], ["bow.0", 4], ["bow.0", 5]], // 덫 셋
+  sickleOrbit: [["fin.spin", 0], ["fin.spin", 1], ["fin.spin", 2], ["fin.throw", 3], ["fin.throw", 4], ["fin.throw", 5]], // 풀어 놓음
+  soulHarvest: [["reap.0", 0], ["reap.0", 1], ["reap.0", 3], ["fin.cast", 3], ["fin.cast", 4], ["fin.cast", 5]], // 거둠 · 모음 · 터뜨림
+  ledgerBind: [["fin.pages", 1], ["fin.pages", 2], ["fin.pages", 3], ["reap.0", 1], ["reap.0", 3], ["reap.0", 5]], // 감기 · 묶음 · 거둠
+  reapLasso: [["kusari.3", 1], ["kusari.3", 3], ["kusari.1", 3], ["kusari.1", 4], ["kusari.0", 3], ["kusari.0", 5]], // 던짐 · 감아 들임 · 거둠
+  wildfireReap: [["reap.1", 1], ["reap.1", 3], ["reap.1", 4], ["reap.0", 3], ["reap.0", 4], ["reap.0", 5]], // 앞 · 뒤로 낮게
+  galeReap: [["fin.twirl", 0], ["fin.twirl", 1], ["fin.twirl", 2], ["fin.twirl", 1], ["fin.upper", 4], ["fin.upper", 5]], // 휘돌림 · 날려 보냄
+  airJuggle: [["fin.upper", 2], ["fin.upper", 4], ["quick.0", 3], ["quick.1", 3], ["fin.leap", 4], ["fin.leap", 5]], // 쳐올림 · 공중 연타 · 내리꽂음
+  pointBlank: [["bow.0", 0], ["fin.lunge", 2], ["fin.upper", 4], ["bow.0", 3], ["bow.0", 4], ["bow.0", 5]], // 뛰어듦 · 쳐올림 · 쏨
+  hookZip: [["bow.3", 0], ["bow.3", 3], ["fin.lunge", 2], ["fin.lunge", 4], ["fin.lunge", 5], ["bow.3", 5]], // 쏨 · 날아감 · 때림
+  sawRush: [["quick.0", 0], ["fin.lunge", 3], ["fin.lunge", 4], ["fin.lunge", 3], ["fin.lunge", 4], ["fin.lunge", 5]], // 밀고 나감 · 밀침
+  palmBurst: [["quick.0", 0], ["fin.cast", 1], ["fin.cast", 2], ["fin.cast", 3], ["fin.cast", 4], ["fin.cast", 5]], // 모음 · 밀어 냄
+  sealBurst: [["quick.0", 0], ["quick.0", 3], ["quick.1", 3], ["fin.cast", 2], ["fin.cast", 4], ["fin.cast", 5]], // 네 번 · 쥠
+  giantSwing: [["kusari.3", 1], ["kusari.3", 3], ["kusari.2", 2], ["kusari.2", 4], ["kusari.0", 4], ["kusari.0", 5]], // 던짐 · 돌림 · 내던짐
+  eruptionFist: [["fin.upper", 0], ["fin.leap", 3], ["fin.leap", 4], ["fin.leap", 4], ["fin.leap", 4], ["fin.leap", 5]], // 땅 내리침
+  galeDash: [["quick.0", 0], ["fin.lunge", 3], ["fin.lunge", 4], ["quick.1", 3], ["quick.1", 4], ["quick.1", 5]], // 질주 · 돌풍
   spiralSpear: [["fin.twirl", 0], ["fin.twirl", 1], ["fin.twirl", 2], ["thrust.2", 3], ["thrust.2", 4], ["thrust.2", 5]], // 돌림 · 보냄 · 꿰뚫음
 };
 const spFrames = (f) => { const D = SPF[f.sp]; return typeof D === "string" ? ALL[D].special : D.map(([pr, i]) => primFrames(pr, f.grip)[i]); };

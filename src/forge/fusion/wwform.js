@@ -12,6 +12,9 @@ import { row03 } from "./ww03.js";
 import { row04 } from "./ww04.js";
 import { row05 } from "./ww05.js";
 import { row06 } from "./ww06.js";
+import { row07 } from "./ww07.js";
+import { row08 } from "./ww08.js";
+import { row10 } from "./ww10.js";
 
 export const ORDER = ["W01", "W02", "W03", "W04", "W05", "W06", "W07", "W08", "W09", "W10", "W11", "W12", "W13", "W14", "W15", "W16", "B01", "B10"];
 
@@ -158,6 +161,35 @@ export const SPA = {
   axeReel: ["도끼 감기", "도끼로 꿴 적을 휘둘러 뒤에 꽂는다"],
   magmaSplit: ["용암 쪼개기", "용암 틈을 따라 차례로 솟구친다"],
   galeDrop: ["돌풍 낙하", "띄운 적과 날아올라 베며 내려찍는다"],
+  quakeTriple: ["지진 삼연타", "세 번 내려찍어 바위를 솟게 한다"],
+  lucerneVault: ["장대 넘기", "적을 넘어가 등을 내려찍는다"],
+  pileBunker: ["말뚝 박기", "화약으로 말뚝을 터뜨려 꿰뚫는다"],
+  pelletBarrage: ["탄알 비", "튀는 돌 탄 여덟 발로 다리를 친다"],
+  boulderShot: ["바위 탄", "떨어진 바위가 굴러가며 깔아뭉갠다"],
+  hammerThrow: ["포환 던지기", "세 바퀴 돌아 던지고 굴려 받는다"],
+  anvilDrop: ["모루 낙하", "적 머리 위로 모루를 떨어뜨린다"],
+  gavelOrder: ["정숙", "세 번 내려쳐 고리에 닿은 적을 굳힌다"],
+  forgeStrike: ["담금질", "불똥을 튀기고 달군 망치로 터뜨린다"],
+  vacuumSlam: ["진공 강타", "밀어냈다 빨아들여 다시 내려찍는다"],
+  reaperWaltz: ["수확의 춤", "두 바퀴 돌며 끌어 모아 거둔다"],
+  harvestClaw: ["움켜 갈기", "움켜 들고 다섯 번 긁어 내던진다"],
+  crescentReturn: ["초승 회귀", "낫날을 던져 갔다 돌아오며 벤다"],
+  sickleTrap: ["낫 덫", "덫 셋을 박아 밟은 적을 묶는다"],
+  sickleOrbit: ["낫 궤도", "낫날 둘이 3초 동안 몸 둘레를 돈다"],
+  soulHarvest: ["영혼 수확", "베인 영혼을 모아 터뜨린다"],
+  ledgerBind: ["명부 묶기", "책장으로 끌어 묶고 거둔다"],
+  reapLasso: ["거둬 감기", "등에 걸어 끌어오며 벤다"],
+  wildfireReap: ["들불", "거둔 땅에 불길이 번진다"],
+  galeReap: ["돌개 거두기", "돌개바람으로 빨아들여 날린다"],
+  airJuggle: ["공중 연타", "띄워 쫓아가 때리고 내리꽂는다"],
+  pointBlank: ["코앞 사격", "쳐올린 적에게 아래서 화살 셋"],
+  hookZip: ["갈고리 주먹", "갈고리로 날아가 크게 때린다"],
+  sawRush: ["톱니 돌진", "끌고 가며 갈아 밀쳐 낸다"],
+  palmBurst: ["장심 폭발", "부채꼴 마력 물결로 날린다"],
+  sealBurst: ["부적 터뜨리기", "붙인 부적을 한꺼번에 터뜨린다"],
+  giantSwing: ["거인 돌리기", "움켜쥔 적을 휘둘러 내던진다"],
+  eruptionFist: ["분화권", "불기둥 넷이 앞으로 솟는다"],
+  galeDash: ["돌풍 질주", "세 번 내달려 지르고 밀어낸다"],
 };
 
 // ── 그림: 바탕 무기 몸 (자루 + 날/머리) — 손은 자루, 붙는 점(코등이)은 x = 0 ──
@@ -423,7 +455,7 @@ SH("W14+B10", "마력 폭풍궁", "W11", ["bow.2", "bow.0", "bow.1"], "runeField
 SH("W15+B10", "주문 폭풍궁", "W11", ["bow.0", "bow.1", "bow.0"], "skyRain", ART.free((B) => B.place(recolor(P.bow, "stormwood"), 0, 0).place(P.tinybook, -10, 4).place(flipX(P.feather), -9, -19).place(flipY(flipX(P.feather)), -9, 19).hand(0, 0)), "pages", { el: "wind" });
 
 // ── 2판 줄 덮어쓰기 (12/13 저녁): 채찍 줄 — 쌍마다 다른 무기 (fusion/ww09.js) ──
-Object.assign(T, row09(P), row01(P), row02(P), row03(P), row04(P), row05(P), row06(P));
+Object.assign(T, row09(P), row01(P), row02(P), row03(P), row04(P), row05(P), row06(P), row07(P), row08(P), row10(P));
 
 // ── 만들기: 위력 · 속도 · 원형 · 설명 ──
 const GRIP_BASE = { "1h": "W01", "2h": "W02", pole: "W05", claw: "W01", bow: "W11", staff: "W14" };

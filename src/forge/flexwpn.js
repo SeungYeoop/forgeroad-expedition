@@ -514,11 +514,19 @@ export function formShots(W, C, shot, from) {
 // 쏘는 형태(kind shot)의 매 발 (fusion/run.js fzShot): 한 번 쏠 때 한 번만 덧붙인다
 export function formShotHook(W, C, pr) {
   const F = formOfFam(famOf(W));
-  if (!F?.shot || F.kind !== "shot" || !C || C._fs) return;
-  C._fs = 1;
+  if (!F?.shot || F.kind !== "shot" || !C) return;
   if (F.shot === "harpoon") return harpoonize(W, pr);
+  // 활 · 쇠뇌 형태: 기본 화살은 쏘지 않고 형태의 화살이 그 자리를 대신한다 (기본 화살이 같이 나가던 버그)
+  if (BOW_BASE.has(F.base) && pr?.active) {
+    const x = pr.x, y = pr.y, A = Math.atan2(pr.vy, pr.vx);
+    pr.onDone = null, pr.aoe = 0, W.p.host.projectiles.kill(pr);
+    return formShots(W, { ...C, angle: A, dir: Math.cos(A) >= 0 ? 1 : -1 }, F.shot, [x, y]);
+  }
+  if (C._fs) return;
+  C._fs = 1;
   formShots(W, C, F.shot);
 }
+const BOW_BASE = new Set(["W11", "W12", "B10"]);
 // 작살 쇠뇌: 덧붙여 쏘지 않고 쏜 볼트 자체가 작살 — 손에서 밧줄이 따라가고, 둘을 꿰뚫고 크게 밀어낸다
 function harpoonize(W, pr) {
   if (!pr?.active) return;

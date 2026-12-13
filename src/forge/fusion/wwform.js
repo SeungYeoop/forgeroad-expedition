@@ -513,7 +513,7 @@ for (const [key, f] of Object.entries(T)) {
   const n = f.hits.length, pw = GRIP_POW[f.grip] ?? 1;
   const pows = f.pows ?? f.hits.map((h, i) => +((FIN.has(h) || i === n - 1 ? 1.7 : 1) * pw * (n > 3 ? 0.85 : 1)).toFixed(2));
   const [spN, spD] = SPA[f.sp];
-  const shotD = f.shot && f.kind === "shot" ? ` 쏠 때마다 ${SHOTWORD[f.shot]} 덧붙어 나간다.` : f.shot && f.hits.includes("fin.shot") ? ` 덧붙은 활로 쏘는 타에는 ${SHOTWORD[f.shot]} 나간다.` : "";
+  const shotD = f.shot && f.kind === "shot" ? (["W11", "W12", "B10"].includes(f.base) ? ` 쏠 때마다 화살 대신 ${SHOTWORD[f.shot]} 나간다.` : ` 쏠 때마다 ${SHOTWORD[f.shot]} 덧붙어 나간다.`) : f.shot && f.hits.includes("fin.shot") ? ` 덧붙은 활로 쏘는 타에는 ${SHOTWORD[f.shot]} 나간다.` : "";
   const art = f.rope ? ROPEWORD[f.cls + f.rope] : ARTWORD[f.cls], desc = f.desc ?? `${art}. ${f.hits.map((h) => PRIM[h]).join(" → ")}.${shotD} 특수 「${spN}」: ${spD}`;
   // 사슬 무기를 휘두를 때 따로 찍을 부품 (flexwpn.js): 손잡이(손 자리 = 붙는 점에서 hoff칸 뒤) · 끝 머리
   const flex = f.flex ? { ...f.flex, head: f.flex.head && recolor(f.flex.head, f.mat ?? MAT_OF(...key.split("+"))) } : f.kind === "chain" ? { grip: f.rope === "cord" ? P.whipH : P.kama, hoff: f.rope === "cord" ? 9 : 4, head: recolor(HEAD_ART[f.head] ?? HEAD[f.head], f.mat ?? MAT_OF(...key.split("+"))), tip: f.head === "feather" ? recolor(P.arrowhead, "storm") : null, rope: f.rope } : null;

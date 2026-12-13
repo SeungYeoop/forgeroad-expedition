@@ -212,6 +212,21 @@ const SPF = {
   twinChains: [["kusari.2", 1], ["kusari.2", 2], ["kusari.2", 3], ["kusari.2", 4], ["kusari.3", 3], ["kusari.3", 5]],
   emberDash: [["fin.lunge", 1], ["fin.lunge", 3], ["fin.lunge", 1], ["fin.lunge", 4], ["fin.lunge", 4], ["fin.lunge", 5]],
   galeChain: [["fin.lunge", 1], ["fin.cross", 1], ["fin.cross", 3], ["fin.lunge", 3], ["fin.lunge", 4], ["fin.lunge", 5]],
+  // 6판 레이피어 줄 (formsp6.js)
+  fleche: [["fin.lunge", 1], ["fin.lunge", 3], ["fin.lunge", 4], ["fin.lunge", 4], ["fin.lunge", 4], ["fin.lunge", 5]],
+  lanceCharge: [["thrust.0", 1], ["fin.lunge", 3], ["fin.lunge", 4], ["thrust.1", 3], ["thrust.1", 4], ["thrust.0", 5]],
+  bardicheDrag: [["reap.0", 1], ["reap.0", 3], ["halb.1", 3], ["fin.upper", 3], ["fin.upper", 4], ["halb.1", 5]],
+  armorPick: [["axe.0", 1], ["axe.0", 2], ["axe.0", 2], ["axe.0", 3], ["axe.0", 4], ["axe.0", 5]],
+  legHook: [["halb.0", 3], ["halb.1", 3], ["halb.2", 1], ["halb.2", 3], ["halb.2", 4], ["halb.2", 5]],
+  thousandJabs: [["quick.0", 1], ["quick.0", 3], ["quick.1", 3], ["quick.0", 4], ["fin.lunge", 3], ["fin.lunge", 5]],
+  snipe: [["bow.2", 0], ["bow.2", 1], ["bow.2", 2], ["bow.2", 3], ["bow.2", 4], ["bow.2", 5]],
+  repeaterBurst: [["bow.3", 0], ["bow.3", 2], ["bow.3", 3], ["bow.0", 3], ["bow.3", 4], ["bow.3", 5]],
+  drillPierce: [["thrust.0", 1], ["fin.lunge", 3], ["fin.lunge", 4], ["fin.lunge", 3], ["fin.lunge", 4], ["fin.lunge", 5]],
+  constellation: [["thrust.0", 1], ["thrust.0", 3], ["thrust.1", 3], ["fin.cast", 3], ["fin.cast", 4], ["fin.cast", 5]],
+  signature: [["one.1", 1], ["one.1", 3], ["one.0", 3], ["one.2", 3], ["fin.cast", 3], ["fin.cast", 5]],
+  dartWhirl: [["kusari.3", 1], ["kusari.3", 3], ["kusari.2", 2], ["kusari.2", 3], ["kusari.2", 4], ["kusari.3", 5]],
+  phoenixLunge: [["fin.lunge", 1], ["fin.lunge", 3], ["fin.lunge", 4], ["fin.lunge", 4], ["fin.lunge", 4], ["fin.lunge", 5]],
+  windTunnel: [["thrust.0", 1], ["thrust.0", 3], ["thrust.0", 4], ["fin.lunge", 3], ["fin.lunge", 4], ["fin.lunge", 5]],
 };
 const spFrames = (f) => { const D = SPF[f.sp]; return typeof D === "string" ? ALL[D].special : D.map(([pr, i]) => primFrames(pr, f.grip)[i]); };
 

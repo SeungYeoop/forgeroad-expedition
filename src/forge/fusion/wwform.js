@@ -9,6 +9,7 @@ import { row09 } from "./ww09.js";
 import { row01 } from "./ww01.js";
 import { row02 } from "./ww02.js";
 import { row03 } from "./ww03.js";
+import { row04 } from "./ww04.js";
 
 export const ORDER = ["W01", "W02", "W03", "W04", "W05", "W06", "W07", "W08", "W09", "W10", "W11", "W12", "W13", "W14", "W15", "W16", "B01", "B10"];
 
@@ -116,6 +117,21 @@ export const SPA = {
   twinChains: ["쌍사슬 회전", "사슬 비수 둘을 돌리며 나아가고 앞으로 내던진다"],
   emberDash: ["불꽃 질주", "세 번 내달려 베고 땅에 불길을 남긴다"],
   galeChain: ["질풍 연격", "둘레 적 다섯까지 차례로 날아가 벤다"],
+  // 6판 레이피어 줄 (formsp6.js)
+  fleche: ["플레쉬", "화살처럼 멀리 뛰어들어 지나는 적을 꿰뚫는다"],
+  lanceCharge: ["창 돌격", "내달려 연달아 찌르며 밀고 크게 들이받는다"],
+  bardicheDrag: ["끌어 베기", "적들을 걸어 끌어당기며 베고 쳐올린다"],
+  armorPick: ["갑옷 쪼개기", "세 번 점점 깊이 내리찍는다"],
+  legHook: ["발 걸기", "발목을 걸어 넘어뜨리고 내리찍는다"],
+  thousandJabs: ["천 번 찌르기", "1초 동안 열두 번 내지른다"],
+  snipe: ["저격", "조준선을 겨눈 뒤 빠른 화살로 꿰뚫는다"],
+  repeaterBurst: ["연노 난사", "볼트 열 발을 흩뿌린다"],
+  drillPierce: ["드릴 관통", "송곳을 돌려 갈며 밀어붙이고 꿰뚫는다"],
+  constellation: ["별자리 찌르기", "별 다섯을 새기고 빛줄기로 잇는다"],
+  signature: ["서명", "허공에 서명을 쓰고 선을 따라 터뜨린다"],
+  dartWhirl: ["승표 꿰기", "꿴 적을 몸 둘레로 두 바퀴 휘돌린다"],
+  phoenixLunge: ["불새 찌르기", "뛰어들고 지나온 불새 날개가 터진다"],
+  windTunnel: ["바람 구멍", "적을 굴로 빨아들이고 돌풍으로 꿰뚫는다"],
 };
 
 // ── 그림: 바탕 무기 몸 (자루 + 날/머리) — 손은 자루, 붙는 점(코등이)은 x = 0 ──
@@ -381,7 +397,7 @@ SH("W14+B10", "마력 폭풍궁", "W11", ["bow.2", "bow.0", "bow.1"], "runeField
 SH("W15+B10", "주문 폭풍궁", "W11", ["bow.0", "bow.1", "bow.0"], "skyRain", ART.free((B) => B.place(recolor(P.bow, "stormwood"), 0, 0).place(P.tinybook, -10, 4).place(flipX(P.feather), -9, -19).place(flipY(flipX(P.feather)), -9, 19).hand(0, 0)), "pages", { el: "wind" });
 
 // ── 2판 줄 덮어쓰기 (12/13 저녁): 채찍 줄 — 쌍마다 다른 무기 (fusion/ww09.js) ──
-Object.assign(T, row09(P), row01(P), row02(P), row03(P));
+Object.assign(T, row09(P), row01(P), row02(P), row03(P), row04(P));
 
 // ── 만들기: 위력 · 속도 · 원형 · 설명 ──
 const GRIP_BASE = { "1h": "W01", "2h": "W02", pole: "W05", claw: "W01", bow: "W11", staff: "W14" };

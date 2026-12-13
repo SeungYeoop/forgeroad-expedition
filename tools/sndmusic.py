@@ -37,6 +37,8 @@ MUSIC = {
     "title": [M("fantasy-rising-moon", "*", t=(0, 200))],
     "hub": [M("medieval-kings-feast", "Kings_Feast_0.mp3"), M("soliloquy", "*", t=(0, 200))],
     "result": [M("fantasy-lament-for-a-warriors-soul", "Lament_for_a_Warriors_Soul.mp3")],
+    # 시험장(테스트 모드, 2026-12-13): 매트릭스풍 검은 평지 — 여기만 전자음 (BlueBeat는 17초 반복본이라 8번 이어 붙여 씀: 이 표로는 짧아서 빠짐)
+    "lab": [M("cyberpunk-moonlight-sonata", "*"), M("net-infiltration", "net_infiltration.wav", t=(0, 200)), M("bluebeat-01-loop-cyberpunk-lab-music", "*")],
     "rift": [M("mythica", "*", t=(0, 200)), M("mysterious-ambience-song21", "*"), M("tragic-ambient-main-menu", "*")],
 }
 if os.path.exists(os.path.join(os.path.dirname(__file__), "sndmusic_pick.json")):

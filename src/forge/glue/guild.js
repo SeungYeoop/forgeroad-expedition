@@ -210,6 +210,7 @@ export function openBagOn(h, sc, opts) {
   };
   h.input.on("pointermove", B.onMove);
   h.input.on("pointerup", B.onUp);
+  h.input.on("pointerupoutside", B.onUp); // 게임 화면 밖에서 놓아도 끌던 그림이 남지 않게
   h.input.on("wheel", B.onWheel);
   R.sound.play("open");
   renderBag(h);
@@ -220,6 +221,7 @@ export function closeBag(h) {
   if (!B) return;
   h.input.off("pointermove", B.onMove);
   h.input.off("pointerup", B.onUp);
+  h.input.off("pointerupoutside", B.onUp);
   h.input.off("wheel", B.onWheel);
   B.valTw?.remove();
   B.drag?.ghost?.destroy();

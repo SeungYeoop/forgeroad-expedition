@@ -7,7 +7,7 @@ import * as LT from "../loot.js";
 import * as CHA from "../chestart.js";
 import * as BAL from "../balance.js";
 import { R, dist2, rnd, sd } from "./base.js";
-import { isStone, itemIcon, mkStone, sameStack, stackIn } from "./icons.js";
+import { albIcon, isStone, mkStone, sameStack, stackIn } from "./icons.js";
 import { backToBag, closeBag, openBagOn } from "./guild.js";
 import { albBtn, renderBag } from "./inventory.js";
 import { sellValue } from "./sell.js";
@@ -253,7 +253,8 @@ const pickW = (k) => (k.item && LT.isLoot(k.item) ? LT.LOOT[k.item.lid]?.w ?? 1 
 export function dropItem(sc, x, y, item, stone = !1) {
   if (!item && !stone) return;
   const ADD = R.Phaser.BlendModes.ADD;
-  const key = stone ? "fr_stone" : itemIcon(sc, item);
+  // 바닥에는 물건 그림만 (가방 칸 바탕판 · 테두리 없이, 2026-12-13)
+  const key = stone ? "fr_stone" : albIcon(sc, item);
   const s = sc.add.image(x, y, key).setDepth(24).setScale(stone ? 1 : 0.8);
   const k = { s, b: null, x, y, item, stone, t: 0, ground: !1, rot: 0 };
   // 떨어질 때 빛 색 = 티어 색 (2026-12-10) · 빛 크기 · 소리는 희귀도 그대로

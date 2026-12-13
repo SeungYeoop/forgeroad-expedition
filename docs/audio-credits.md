@@ -164,10 +164,10 @@ CC-BY · OGA-BY 자료는 아래처럼 작가 · 제목 · 라이선스를 밝�
 
 ## 음악
 
-- ** Fantasy Armies** — Alexandr Zhelanov · CC-BY 3.0 · https://opengameart.org/content/fantasy-armies
 - **"Prepare your swords"** — bojidar-bg · CC0 · https://opengameart.org/content/prepare-your-swords
 - **A Darkness Opus** — Alexandr Zhelanov · OGA-BY 3.0 · https://opengameart.org/content/a-darkness-opus
 - **Beyond The Clouds (Orchestral Theme)** — Matthew Pablo · CC-BY 3.0 · https://opengameart.org/content/beyond-the-clouds-orchestral-theme
+- **BlueBeat 01 [loop] (Cyberpunk lab music)** — ERH · CC-BY 3.0 · https://opengameart.org/content/bluebeat-01-loop-cyberpunk-lab-music
 - **Boss Battle #2 [Symphonic Metal]** — nene · CC0 · https://opengameart.org/content/boss-battle-2-symphonic-metal
 - **Brave Soldiers** — Alexandr Zhelanov · CC-BY 3.0 · https://opengameart.org/content/brave-soldiers
 - **Cave Theme** — HaelDB · CC0 · https://opengameart.org/content/cave-theme
@@ -175,6 +175,7 @@ CC-BY · OGA-BY 자료는 아래처럼 작가 · 제목 · 라이선스를 밝�
 - **Colossal Boss Battle Theme** — Matthew Pablo · CC-BY 3.0 · https://opengameart.org/content/colossal-boss-battle-theme
 - **Creepy Forest (F)** — HaelDB · CC0 · https://opengameart.org/content/creepy-forest-f
 - **Crystal Cave (song18)** — cynicmusic · CC0 · https://opengameart.org/content/crystal-cave-song18
+- **Cyberpunk Moonlight Sonata** — Joth · CC0 · https://opengameart.org/content/cyberpunk-moonlight-sonata
 - **Dark Descent** — Matthew Pablo · CC-BY 3.0 · https://opengameart.org/content/dark-descent
 - **Dark Forest Theme** — cynicmusic · CC0 · https://opengameart.org/content/dark-forest-theme
 - **Dark Shrine Loop** — qubodup · CC0 · https://opengameart.org/content/dark-shrine-loop
@@ -182,6 +183,7 @@ CC-BY · OGA-BY 자료는 아래처럼 작가 · 제목 · 라이선스를 밝�
 - **Determined Pursuit (epic orchestra loop)** — Emma_MA · CC0 · https://opengameart.org/content/determined-pursuit-epic-orchestra-loop
 - **Epic Orchestral Fantasy Theme** — linxiaoma · CC-BY 4.0 · https://opengameart.org/content/epic-orchestral-fantasy-theme
 - **Eye of the Storm** — Joth · CC0 · https://opengameart.org/content/eye-of-the-storm
+- ** Fantasy Armies** — Alexandr Zhelanov · CC-BY 3.0 · https://opengameart.org/content/fantasy-armies
 - **Fantasy Choir-3 orchestral pieces** — cesisco · CC0 · https://opengameart.org/content/fantasy-choir-3-orchestral-pieces
 - **Fantasy: Lament for a Warrior's Soul** — RandomMind · CC0 · https://opengameart.org/content/fantasy-lament-for-a-warriors-soul
 - **Fantasy: Rising Moon** — RandomMind · CC0 · https://opengameart.org/content/fantasy-rising-moon
@@ -196,6 +198,7 @@ CC-BY · OGA-BY 자료는 아래처럼 작가 · 제목 · 라이선스를 밝�
 - **Mysterious Ambience (song21)** — cynicmusic · CC0 · https://opengameart.org/content/mysterious-ambience-song21
 - **Mystery Forest** — Alexandr Zhelanov · CC-BY 3.0 · https://opengameart.org/content/mystery-forest
 - **Mythica** — congusbongus · CC0 · https://opengameart.org/content/mythica
+- **Net Infiltration** — vitalezzz · CC0 · https://opengameart.org/content/net-infiltration
 - **November Snow** — cynicmusic · CC0 · https://opengameart.org/content/november-snow
 - **Pleasant Creek** — Matthew Pablo · CC-BY 3.0 · https://opengameart.org/content/pleasant-creek
 - **RPG - The Enchanted Forest of Min** — Hitctrl · CC-BY 3.0 · https://opengameart.org/content/rpg-the-enchanted-forest-of-min

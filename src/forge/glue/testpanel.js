@@ -1,5 +1,6 @@
 // 테스트 모드 도구 창 (화면 왼쪽, HTML): 크리에이티브 가방처럼 탭 · 찾기 · 그림 칸 격자에서 몬스터 · 보스 · 아이템을 바로 꺼낸다
-//   칸 왼쪽 누름 = 가방에(몬스터는 소환) · 오른쪽 누름 = 바로 장착 · 끌어 놓기 또는 Shift 누름 = 융합 칸 · 쌓이는 것은 Shift = 한 묶음
+//   아이템 칸: 왼쪽 = 집어 들기(끌어 놓거나 눌렀다 떼고 다음 누름에 놓기: 융합 칸 = 재료 · 게임 화면 = 가방에) · 오른쪽 = 가방에 바로 · Shift = 쌓이는 것 한 묶음
+//   몬스터 칸: 왼쪽 = 정한 마리 수 소환 · 오른쪽 = 한 마리. 가방 창에서 끌어 온 장비를 융합 칸에 놓아도 재료가 된다
 //   그림은 게임 텍스처(아이템 아이콘 · 몬스터 시트 첫 장)를 캔버스로 옮겨 그린다. 몬스터는 칸이 보일 때만 굽는다
 //   가방(FrBagUI)이 열려 있을 때만 왼쪽에서 미끄러져 나오고, 닫으면 같이 들어간다 (testmode.js tick → showPanel)
 //   창 안의 단추는 div(포커스를 가져가지 않음) — 누른 뒤에도 키보드가 게임으로 간다. 찾기 칸에 글을 칠 때만 키를 막는다
@@ -45,7 +46,7 @@ const CSS = `
 .tm-chip:hover{color:#fff;box-shadow:inset 0 0 0 1px #7a80c0}
 .tm-chip.on{color:#2a1a04;background:linear-gradient(180deg,#ffe6a8,#e0a850);box-shadow:inset 0 0 0 1px #fff0c8}
 .tm-sep{width:1px;background:#3a3c6a;margin:0 3px}
-.tm-grid{flex:1;min-height:120px;overflow-y:auto;display:grid;grid-template-columns:repeat(8,38px);grid-auto-rows:38px;gap:2px;align-content:start;padding:2px;background:#0b0a1c;box-shadow:inset 0 0 0 1px #05040e;scrollbar-width:thin;scrollbar-color:#6a70b0 #0b0a1c}
+.tm-grid{flex:1;min-height:250px;overflow-y:auto;display:grid;grid-template-columns:repeat(8,38px);grid-auto-rows:38px;gap:2px;align-content:start;padding:2px;background:#0b0a1c;box-shadow:inset 0 0 0 1px #05040e;scrollbar-width:thin;scrollbar-color:#6a70b0 #0b0a1c}
 .tm-g{grid-column:1/-1;height:auto!important;display:flex;align-items:center;gap:6px;padding:4px 2px 1px;color:#a8b4f0;font:11px Galmuri9,sans-serif;letter-spacing:1px}
 .tm-g:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#5a5c98,transparent)}
 .tm-sl{width:38px;height:38px;display:grid;place-items:center;cursor:pointer;background:#141230;box-shadow:inset 1px 1px 0 #05040e,inset -1px -1px 0 #3c3e70;position:relative}
@@ -77,6 +78,12 @@ const CSS = `
 .tm-tog{display:flex;align-items:center;gap:8px;cursor:pointer;color:#d8ddf8}
 .tm-tog s{width:12px;height:12px;background:#0a0918;box-shadow:inset 0 0 0 1px #5a5c98;display:grid;place-items:center}
 .tm-tog.on s{box-shadow:inset 0 0 0 1px #ffd88a;background:#2a2010}.tm-tog.on s:after{content:"";width:6px;height:6px;background:#ffd88a;box-shadow:0 0 4px #ffb040}
+.tm-ghost{position:fixed;z-index:70;pointer-events:none;width:36px;height:36px;display:grid;place-items:center;filter:drop-shadow(0 2px 0 #000) drop-shadow(0 0 4px rgba(255,216,138,.5))}
+.tm-ghost canvas{image-rendering:pixelated}
+.tm-st{display:grid;grid-template-columns:1fr 22px 58px 22px 34px;align-items:center;gap:3px;color:#c8d0f0}
+.tm-st .tm-chip{text-align:center;padding:2px 0 3px}
+.tm-st .tm-n{width:58px;text-align:right;padding:2px 5px}
+.tm-st.on span{color:#ffd88a}.tm-st .tm-bk{visibility:hidden}.tm-st.on .tm-bk{visibility:visible}
 .tm-tip{position:fixed;z-index:60;pointer-events:none;padding:5px 8px 6px;font:11px Galmuri9,sans-serif;color:#eef0ff;background:#0a0918f0;box-shadow:inset 0 0 0 1px #8a90c8,0 2px 0 #000;max-width:240px;display:none}
 .tm-tip b{display:block;font:12px Galmuri11,sans-serif;font-weight:normal;color:#ffd88a;margin-bottom:1px}
 .tm-tip span{color:#a8b4f0}
@@ -224,8 +231,8 @@ export function openPanel(api) {
   const say = (s, bad) => ((msg.textContent = s ?? ""), msg.classList.toggle("bad", !!bad));
   const sc = () => api.run();
   // 키: 찾기 칸에 칠 때만 게임으로 안 보낸다 (다른 곳을 누른 뒤엔 키가 그대로 게임으로)
-  for (const ev of ["keydown", "keyup", "keypress"]) root.addEventListener(ev, (e) => { if (e.target === q) { e.stopPropagation(); e.key === "Escape" && q.blur(); } }, !0);
-  root.addEventListener("pointerdown", (e) => e.target !== q && document.activeElement === q && q.blur());
+  for (const ev of ["keydown", "keyup", "keypress"]) root.addEventListener(ev, (e) => { if (e.target.tagName === "INPUT") { e.stopPropagation(); e.key === "Escape" && e.target.blur(); } }, !0);
+  root.addEventListener("pointerdown", (e) => e.target !== document.activeElement && document.activeElement?.tagName === "INPUT" && document.activeElement.blur());
   root.addEventListener("contextmenu", (e) => e.preventDefault());
   q.oninput = () => render();
 
@@ -263,25 +270,55 @@ export function openPanel(api) {
     e.tier && n.append(el("i", "", ROMAN[e.tier]));
     hover(n, () => [e.name, e.t === "foe" ? `${e.zname}${e.elite ? " · 정예" : ""}` : e.t === "boss" ? `보스 · ${e.sub}` : e.sub ?? (e.tier ? `티어 ${ROMAN[e.tier]}` : "")]);
     n.addEventListener("pointerdown", (ev) => {
-      if (ev.button === 1) return;
+      if (ev.button === 1 || P.hold) return;
       ev.preventDefault();
-      act(e, ev.button === 2, ev.shiftKey);
+      if (e.t === "foe") return say(api.spawn(e.id, ev.button === 2 ? 1 : T.n));
+      if (e.t === "boss") return say(api.spawnBoss(e.i) + " — 보스 방으로");
+      if (ev.button === 2) return toBag(e, null, ev.shiftKey);
+      hold(ev, e, null);
     });
-    if (e.gear) {
-      n.draggable = !0;
-      n.addEventListener("dragstart", (ev) => { P.drag = e; ev.dataTransfer.setData("text/plain", e.id); n.classList.add("drag"); tip.style.display = "none"; });
-      n.addEventListener("dragend", () => n.classList.remove("drag"));
-    }
     io.observe(n);
     return n;
   }
-  function act(e, right, shift) {
-    if (e.t === "foe") return say(api.spawn(e.id, right ? 1 : T.n));
-    if (e.t === "boss") return say(api.spawnBoss(e.i) + " — 보스 방으로");
-    if (e.gear && shift) return putFz(P.fz[0] ? 1 : 0, e);
-    const it = api.makeItem(e, T.grade);
+  // 가방에 바로 (오른쪽 누름 · 게임 화면에 놓기). Shift = 쌓이는 것 한 묶음
+  function toBag(e, item, shift) {
+    const it = item ?? api.makeItem(e, T.grade);
     if (!it) return say("만들 수 없음", 1);
-    say(api.give(it, right && !!e.gear, e.stack && shift ? LT.STACK_MAX : 1) + (right && e.gear ? " — 장착" : ""));
+    say(api.give(it, !1, e?.stack && shift ? LT.STACK_MAX : 1));
+    item && drawFz(); // 융합 결과는 새로 하나 더 만들어 둔다
+  }
+  // 집어 들기: 누른 채 끌어 놓거나, 눌렀다 떼면 손에 붙어 있다가 다음 누름에 놓인다
+  //   놓는 곳: 융합 칸 = 재료로 · 게임 화면 = 가방에 · 도구 창 다른 곳 / 오른쪽 누름 = 내려놓기
+  function hold(ev, e, item) {
+    const s = sc();
+    const H = (P.hold = { e, item, x0: ev.clientX, y0: ev.clientY, moved: !1, ghost: el("div", "tm-ghost") });
+    const cv = s && itemThumb(s, item ?? previewItem(e, T.grade));
+    cv && H.ghost.append(cv);
+    document.body.append(H.ghost);
+    tip.style.display = "none";
+    const at = (x, y) => ((H.ghost.style.left = x - 18 + "px"), (H.ghost.style.top = y - 18 + "px"));
+    at(ev.clientX, ev.clientY);
+    const move = (m) => (at(m.clientX, m.clientY), Math.hypot(m.clientX - H.x0, m.clientY - H.y0) > 5 && (H.moved = !0));
+    const end = () => {
+      window.removeEventListener("pointermove", move, !0), window.removeEventListener("pointerup", up, !0), window.removeEventListener("pointerdown", down, !0), window.removeEventListener("keydown", esc, !0);
+      H.ghost.remove();
+      P.hold = null;
+    };
+    const drop = (x, y, right, shift) => {
+      end();
+      if (right) return;
+      const t = document.elementFromPoint(x, y), fz = t?.closest?.(".tm-fzs");
+      if (fz) return void (e?.gear ? putFz(+fz.dataset.i, e) : say("융합 재료가 아님", 1));
+      if (t?.closest?.(".tm")) return;
+      toBag(e, item, shift);
+    };
+    const up = (u) => H.moved && drop(u.clientX, u.clientY, !1, u.shiftKey);
+    const down = (d) => (d.preventDefault(), d.stopPropagation(), drop(d.clientX, d.clientY, d.button === 2, d.shiftKey));
+    const esc = (k) => k.key === "Escape" && (k.stopPropagation(), end());
+    window.addEventListener("pointermove", move, !0);
+    window.addEventListener("pointerup", up, !0);
+    setTimeout(() => P.hold === H && window.addEventListener("pointerdown", down, !0), 0);
+    window.addEventListener("keydown", esc, !0);
   }
   // 융합 칸
   function putFz(i, e) {
@@ -305,18 +342,26 @@ export function openPanel(api) {
     say(r.item.name);
   }
   for (const [i, node] of [[0, fa], [1, fb]]) {
-    node.addEventListener("dragover", (ev) => ev.preventDefault());
-    node.addEventListener("drop", (ev) => { ev.preventDefault(); P.drag && putFz(i, P.drag); P.drag = null; });
-    node.addEventListener("pointerdown", () => putFz(i, null));
+    node.classList.add("tm-fzs");
+    node.dataset.i = i;
+    node.addEventListener("pointerdown", (ev) => !P.hold && ev.button === 0 && putFz(i, null));
     hover(node, () => [P.fz[i]?.name ?? "융합 재료", P.fz[i]?.sub ?? ""]);
   }
   fr.addEventListener("pointerdown", (ev) => {
-    if (!P.fzRes) return;
+    if (!P.fzRes || P.hold) return;
     ev.preventDefault();
-    const r = api.fuse(P.fz[0], P.fz[1], T.grade);
-    r.item && say(api.give(r.item, ev.button === 2) + (ev.button === 2 ? " — 장착" : ""));
+    ev.button === 2 ? toBag(null, P.fzRes) : ev.button === 0 && hold(ev, null, P.fzRes);
   });
   hover(fr, () => [P.fzRes?.name ?? "융합 결과", P.fzRes ? `${KIND[P.fzRes.kind] ?? ""}` : ""]);
+  // 가방 창에서 끌어 온 물건을 도구 창 위에 놓으면: 융합 칸이면 재료로 (가방에서는 빼지 않음)
+  root.addEventListener("pointerup", (ev) => {
+    const it = api.takeGameDrag();
+    if (!it) return;
+    const fz = document.elementFromPoint(ev.clientX, ev.clientY)?.closest?.(".tm-fzs"), b = it.tier === 0 && IT.BASE[it.id];
+    if (!fz) return;
+    if (!b || !KIND[b.kind]) return say("융합 재료가 아님", 1);
+    putFz(+fz.dataset.i, { t: "item", id: b.id, name: b.name, gear: 1, sub: KIND[b.kind] });
+  }, !0);
 
   // 선택 줄
   function chips(label, vals, get, set, fmt = (v) => v) {
@@ -344,23 +389,33 @@ export function openPanel(api) {
       tog(opt, "가만히", "still");
     } else if (["weapon", "skill", "magic", "armor", "rune", "mat", "use"].includes(k)) chips("티어", [1, 2, 3, 4, 5, 6, 7, 8, 9], () => T.grade, (v) => ((T.grade = v), drawFz()), (v) => ROMAN[v]);
   }
+  // 설정: 켜고 끄기 + 능력치 표 (− 값 +, 값은 직접 칠 수도 있음 · 바꾼 줄은 금빛, 「원래」 = 원래대로)
   function settings() {
     const s = el("div", "tm-set");
     s.append(el("div", "tm-l", "주인공"));
     tog(s, "무적 (체력 늘 가득)", "god");
     tog(s, "쿨타임 없음", "nocd");
     tog(s, "마나 무한", "mana");
-    s.append(el("div", "tm-l", "공격력"));
-    const r = el("div", "tm-opt");
-    for (const v of [0.3, 1, 3, 10, 100]) {
-      const c = el("div", "tm-chip" + (T.atk === v ? " on" : ""), `×${v}`);
-      c.onclick = () => ((T.atk = v), api.applyAtk(), settingsRefresh());
-      r.append(c);
-    }
-    s.append(r);
     const hb = el("div", "tm-b", "체력 회복");
     hb.onclick = () => (api.heal(), say("체력 가득"));
     s.append(hb);
+    s.append(el("div", "tm-l", "능력치"));
+    for (const [k, name, step, dp] of api.STATS) {
+      const r = el("div", "tm-st" + (k in T.over ? " on" : "")), minus = el("div", "tm-chip", "−"), plus = el("div", "tm-chip", "+"), inp = el("input", "tm-q tm-n"), back = el("div", "tm-chip tm-bk", "원래");
+      const fmt = (v) => (v == null ? "" : (+v).toFixed(dp));
+      const show = () => ((inp.value = fmt(api.statOf(k))), r.classList.toggle("on", k in T.over));
+      const set = (v) => (Number.isFinite(v) && (api.setStat(k, Math.max(0, +v.toFixed(dp + 1))), show()));
+      inp.type = "text";
+      minus.onclick = () => set((api.statOf(k) ?? 0) - step);
+      plus.onclick = () => set((api.statOf(k) ?? 0) + step);
+      inp.onchange = () => set(parseFloat(inp.value));
+      inp.onkeydown = (ev) => ev.key === "Enter" && inp.blur();
+      back.onclick = () => (api.setStat(k, null), show());
+      hover(back, () => [`원래 ${fmt(api.baseOf(k))}`]);
+      r.append(el("span", "", name), minus, inp, plus, back);
+      show();
+      s.append(r);
+    }
     return s;
   }
   const settingsRefresh = () => P.tab === "set" && render();

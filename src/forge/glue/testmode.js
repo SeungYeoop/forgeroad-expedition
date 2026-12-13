@@ -13,7 +13,25 @@ import { openPanel, closePanel, showPanel } from "./testpanel.js";
 import { renderBag } from "./inventory.js";
 
 let loop = null;
-export const T = { god: !0, atk: 1, nocd: !1, mana: !1, still: !0, hp: 1, n: 1, grade: 1 };
+export const T = { god: !0, nocd: !1, mana: !1, still: !0, hp: 1, n: 1, grade: 1, over: {} };
+// 조절할 수 있는 능력치: [키, 이름, 한 번에 바뀌는 양, 소수 자리]
+export const STATS = [
+  ["maxHp", "최대 체력", 50, 0], ["atk", "공격력", 5, 0], ["def", "방어력", 5, 0], ["resist", "저항", 0.05, 2],
+  ["moveSpeed", "이동 속도", 10, 0], ["attackSpeed", "공격 속도", 0.1, 2], ["critChance", "치명타 확률", 0.05, 2], ["critDamage", "치명타 피해", 0.1, 2],
+  ["skillPower", "스킬 위력", 0.1, 2], ["skillCdMult", "스킬 쿨타임 배율", 0.1, 2], ["dashCd", "대시 쿨타임", 0.05, 2], ["dmgMult", "주는 피해 배율", 0.1, 2],
+  ["lifesteal", "흡혈", 0.05, 2], ["knockbackResist", "밀림 저항", 0.1, 2],
+];
+// 운명 보드 숙련: 모든 직업 · 계통 · 장비를 100레벨로 (놀이터 저장에만)
+function maxMastery(d) {
+  const DS = IT.bindDestiny(d), top = IT.levelNeed(IT.LV_MAX) + 1;
+  for (const C of IT.destinyWeb()) {
+    DS[`c:${C.id}`] = top;
+    for (const L of C.lines) {
+      DS[L.key] = top;
+      for (const id of L.items) DS[`i:${id}`] = top;
+    }
+  }
+}
 
 export function enterTestMode(title) {
   const save = R.save;
@@ -21,6 +39,7 @@ export function enterTestMode(title) {
   const d = save.data;
   d.fr && (d.fr.snap = null);
   d.activeRun = null;
+  maxMastery(d);
   window.__devUnlock = 1;
   window.__testMode = 1;
   title.scene.start("Run");
@@ -47,17 +66,36 @@ function tick() {
   if (!p) return;
   labTick(sc);
   showPanel(!!bagUI());
+  p.stats && p.stats !== T.st && overStats(p);
   T.god && ((p.iframes = Math.max(p.iframes ?? 0, 0.2)), (p.hp = p.maxHp));
   T.nocd && p.skills?.cds && p.skills.cds.fill(0);
   T.mana && p.maxMana && (p.mana = p.maxMana);
   for (const e of sc.enemies ?? []) e.__tmStill && ((e.aggro = !1), e.body && (e.body.vx = 0));
 }
+// 능력치 덮어쓰기: 장비를 바꿔 능력치가 새로 계산되면(p.stats가 바뀜) 다시 덮는다
+function overStats(p) {
+  T.st = p.stats;
+  T.base = { ...p.stats };
+  for (const [k, v] of Object.entries(T.over)) p.stats[k] = v;
+  p.hp = Math.min(p.hp, p.maxHp);
+  p.weapons?.refresh?.(), p.skills?.refresh?.();
+}
 function applyAtk() {
   const sc = run(), p = sc?.player;
   if (!p) return;
   applyLoadout(sc);
-  p.stats && (p.stats.atk *= T.atk);
+  overStats(p);
 }
+function setStat(k, v) {
+  const p = run()?.player;
+  if (!p?.stats) return;
+  v == null ? delete T.over[k] : (T.over[k] = v);
+  p.stats[k] = v ?? T.base?.[k] ?? p.stats[k];
+  k === "maxHp" && (p.hp = p.maxHp);
+  p.weapons?.refresh?.(), p.skills?.refresh?.();
+}
+const statOf = (k) => run()?.player?.stats?.[k];
+const baseOf = (k) => T.base?.[k];
 // ── 도구 ──
 function spawn(id, n = T.n) {
   const sc = run(), p = sc?.player;
@@ -65,7 +103,7 @@ function spawn(id, n = T.n) {
   let k = 0;
   for (let i = 0; i < n; i++) {
     const x = p.cx + p.facing * (70 + i * 30);
-    const z = sc.spawnEnemy(id, x, p.body.y - 8, { force: 1 });
+    const z = sc.spawnEnemy(id, x, p.body.y - 8, { force: 1, tm: 1 }) // tm: 영역 밖 판정(체력 회복 · 집으로 돌아가기) 없음 — foes.js inTerritory;
     if (!z) continue;
     k++;
     z.maxHp = z.hp = Math.round(z.maxHp * T.hp);
@@ -128,6 +166,17 @@ function give(it, equip, n = 1) {
   refreshBag();
   return it.name;
 }
+// 가방 창에서 끌던 물건을 도구 창이 가로챈다 (게임 화면 밖에서 놓았을 때): 끌기를 멈추고 그 물건을 돌려준다 (가방에서는 빼지 않음)
+function takeGameDrag() {
+  const h = bagUI(), D = h?.frBag?.drag;
+  if (!D?.ghost) return null;
+  D.ghost.destroy(), D.gtxt?.destroy();
+  h.frBag.drag = null;
+  h.frBag.hl = "";
+  h.frBag.hlImg?.setVisible(!1), h.frBag.hlBox?.setVisible(!1);
+  refreshBag();
+  return D.it;
+}
 // 메뉴 칸이 가리키는 것 → 새 아이템
 function makeItem(e, grade = T.grade) {
   if (e.lid) return LT.makeLoot(e.lid, 1);
@@ -168,6 +217,11 @@ const API = {
   goZone,
   leave,
   applyAtk,
+  setStat,
+  statOf,
+  baseOf,
+  STATS,
+  takeGameDrag,
   clearFoes: () => run() && clearFoes(run()),
   heal: () => { const p = run()?.player; p && (p.hp = p.maxHp); },
 };

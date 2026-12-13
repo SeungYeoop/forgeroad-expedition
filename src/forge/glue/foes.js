@@ -90,7 +90,7 @@ export function playerLayer(sc) {
 }
 
 export function inTerritory(e, p) {
-  if (e.opts?.boss || e.opts?.midBoss || e.opts?.exam || e.opts?.hunted || e.opts?.lair || e.opts?.summoned || e.def.ai === "golden" || !e.host?.world || !p || p.dead) return !0;
+  if (e.opts?.tm || e.opts?.boss || e.opts?.midBoss || e.opts?.exam || e.opts?.hunted || e.opts?.lair || e.opts?.summoned || e.def.ai === "golden" || !e.host?.world || !p || p.dead) return !0;
   const sc = e.host;
   if (!e._terr) {
     const L = layerOfPos(sc, e.homeX, e._hy ?? e.body.y);

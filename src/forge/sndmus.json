@@ -79,6 +79,11 @@
    "mus/rift_0.ogg",
    "mus/rift_1.ogg",
    "mus/rift_2.ogg"
+  ],
+  "lab": [
+   "mus/lab_0.ogg",
+   "mus/lab_1.ogg",
+   "mus/lab_2.ogg"
   ]
  },
  "tracks": {
@@ -253,6 +258,18 @@
   "mus/rift_2.ogg": {
    "dur": 96.93,
    "src": "tragic-ambient-main-menu"
+  },
+  "mus/lab_0.ogg": {
+   "dur": 116.74,
+   "src": "cyberpunk-moonlight-sonata"
+  },
+  "mus/lab_1.ogg": {
+   "dur": 186.37,
+   "src": "net-infiltration"
+  },
+  "mus/lab_2.ogg": {
+   "dur": 159.98,
+   "src": "bluebeat-01-loop-cyberpunk-lab-music"
   }
  }
 }

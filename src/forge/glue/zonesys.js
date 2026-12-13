@@ -212,6 +212,7 @@ function exitPos0(world, z, at) {
 }
 
 function arrivePos(world, z, at) {
+  if (z.arena) return onGround(world, Math.round((z.c0 + z.c1) * 16)); // 시험장: 정가운데 (testlab.js 눈금 x 0)
   if (at === "L") return onGround(world, z.c0 * 32 + 5);
   if (at === "R") return onGround(world, z.c1 * 32 - 6);
   const p = exitPos(world, z, at);

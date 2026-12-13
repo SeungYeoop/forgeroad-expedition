@@ -47,6 +47,7 @@ const ZMAT = {
   g1_0: "grass", g0_m1: "grass", gm1_m1: "wood", gm1_0: "dirt", g1_m1: "stone", g0_1: "gravel", g1_1: "stone", gm1_1: "dirt",
   gm2_m1: "mud", gm2_m2: "mud", gm1_m2: "stone", g0_m2: "stone", g1_m2: "gravel", g2_m2: "stone", g2_m1: "sand", g2_0: "sand",
   g2_1: "sand", g2_2: "stone", g1_2: "gravel", g0_2: "stone", gm1_2: "dirt", gm2_2: "stone", gm2_1: "mud", gm2_0: "mud",
+  d_arena: "stone", // 시험장: 검은 매끈한 바닥 = 단단한 돌 타일 소리
 };
 function groundMat(sc, b) {
   if (b.inWater) return "water";

@@ -8,6 +8,7 @@ import { R } from "./base.js";
 import { applyLoadout } from "./runstate.js";
 import { bossSrc, travel } from "./zonesys.js";
 import { stackIn } from "./icons.js";
+import { slotFits } from "./stash.js";
 import { labTick, labOff } from "./testlab.js";
 import { openPanel, closePanel, showPanel } from "./testpanel.js";
 import { renderBag } from "./inventory.js";
@@ -43,6 +44,9 @@ export function enterTestMode(title) {
   window.__devUnlock = 1;
   window.__testMode = 1;
   title.scene.start("Run");
+  // 덧그림(검은 바닥 · 배경)은 곧바로 돌린다: 로딩 화면이 사라지는 동안 원래 구역 배경(동굴 바위)이 비치지 않게
+  loop && clearInterval(loop);
+  loop = setInterval(tick, 50);
   const t0 = Date.now();
   const wait = setInterval(() => {
     const sc = window.__run;
@@ -51,8 +55,6 @@ export function enterTestMode(title) {
     clearInterval(wait);
     clearFoes(sc);
     openPanel(API);
-    loop && clearInterval(loop);
-    loop = setInterval(tick, 50);
   }, 250);
 }
 export const run = () => (window.__testMode ? window.__run : null);
@@ -60,10 +62,19 @@ function clearFoes(sc) {
   for (const e of [...(sc.enemies ?? [])]) e.remove?.();
   sc.enemies = [];
 }
+// 엔티티 모두 지우기: 적 · 바닥에 떨어진 물건 · 시체 · 날아가는 적 투사체
+function clearAll(sc) {
+  clearFoes(sc);
+  for (const k of sc.fr?.pickups ?? []) k.s?.destroy(), k.b?.destroy(), k.g?.destroy();
+  sc.fr?.pickups && (sc.fr.pickups.length = 0);
+  for (const c of sc.__death?.list ?? []) c.kill?.();
+  sc.__death && (sc.__death.list = []);
+  sc.projectiles?.clearAll?.();
+}
 // 매 프레임 (테스트 모드 동안): 무적 · 쿨타임 · 마나 · 시험장 덧그림
 function tick() {
   const sc = run(), p = sc?.player;
-  if (!p) return;
+  if (!p || !sc.sys?.isActive?.()) return;
   labTick(sc);
   showPanel(!!bagUI());
   p.stats && p.stats !== T.st && overStats(p);
@@ -177,6 +188,26 @@ function takeGameDrag() {
   refreshBag();
   return D.it;
 }
+// 화면 좌표(브라우저) → 열린 가방 창의 칸 (장착 칸 · 가방 칸)
+function bagHitAt(cx, cy) {
+  const h = bagUI(), c = window.__game?.canvas?.getBoundingClientRect();
+  if (!h?.frBag || !c) return null;
+  const x = ((cx - c.left) * 640) / c.width, y = ((cy - c.top) * 360) / c.height;
+  return h.frBag.hits.find((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) ?? null;
+}
+// 게임 화면에 놓기: 장착 칸이면 그 칸에 장착(맞지 않으면 가방에) · 그 밖은 가방에
+function dropAt(it, cx, cy, n = 1) {
+  const sc = run(), t = bagHitAt(cx, cy);
+  if (!sc?.fr || !it) return "";
+  if (t?.type === "eq" && slotFits(t.key, it)) {
+    sc.fr.equip[t.key] && sc.fr.bag.push(sc.fr.equip[t.key]);
+    sc.fr.equip[t.key] = it;
+    applyAtk();
+    refreshBag();
+    return it.name + " — 장착";
+  }
+  return give(it, !1, n);
+}
 // 메뉴 칸이 가리키는 것 → 새 아이템
 function makeItem(e, grade = T.grade) {
   if (e.lid) return LT.makeLoot(e.lid, 1);
@@ -223,6 +254,8 @@ const API = {
   STATS,
   takeGameDrag,
   clearFoes: () => run() && clearFoes(run()),
+  clearAll: () => run() && clearAll(run()),
+  dropAt,
   heal: () => { const p = run()?.player; p && (p.hp = p.maxHp); },
 };
 export { API };

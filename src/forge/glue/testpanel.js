@@ -91,8 +91,16 @@ const CSS = `
 
 const el = (tag, cls, html) => { const e = document.createElement(tag); cls && (e.className = cls); html != null && (e.innerHTML = html); return e; };
 
-// ── 텍스처 → 캔버스 (투명 둘레를 잘라 칸에 맞게) ──
+// ── 텍스처 → 캔버스 (투명 둘레를 잘라 칸에 맞게) · 한 번 자른 것은 기억해 두고 복사만 ──
+const THUMB = new Map();
 function thumb(sc, key, frame, box) {
+  const ck = `${key}|${frame}|${box}`, hit = THUMB.get(ck);
+  if (hit) { const c = el("canvas"); c.width = c.height = box; c.getContext("2d").drawImage(hit, 0, 0); return c; }
+  const out = thumb0(sc, key, frame, box);
+  out && THUMB.set(ck, out);
+  return out && thumb(sc, key, frame, box);
+}
+function thumb0(sc, key, frame, box) {
   try {
     if (!sc?.textures.exists(key)) return null;
     const tex = sc.textures.get(key), f = tex.has?.(frame) ? tex.get(frame) : tex.get(), src = f.source.image;
@@ -221,9 +229,9 @@ export function openPanel(api) {
   // 융합 칸
   const fzRow = el("div", "tm-fz"), fa = el("div", "tm-sl"), fb = el("div", "tm-sl"), fr = el("div", "tm-sl res"), msg = el("div", "tm-m");
   fzRow.append(fa, el("div", "tm-op", "+"), fb, el("div", "tm-op", "="), fr, msg);
-  const foot = el("div", "tm-foot"), bClear = el("div", "tm-b", "적 모두 지우기"), bLeave = el("div", "tm-b red", "테스트 모드 나가기");
+  const foot = el("div", "tm-foot"), bClear = el("div", "tm-b", "엔티티 모두 지우기"), bLeave = el("div", "tm-b red", "테스트 모드 나가기");
   foot.append(bClear, bLeave);
-  bClear.onclick = () => (api.clearFoes(), say("적을 모두 지웠다"));
+  bClear.onclick = () => (api.clearAll(), say("적 · 바닥 물건 · 시체를 모두 지웠다"));
   bLeave.onclick = () => api.leave();
   body.append(tabs, win, fzRow, foot);
   document.body.append(root, tip);
@@ -243,7 +251,7 @@ export function openPanel(api) {
     node.addEventListener("pointerleave", () => (tip.style.display = "none"));
   }
   // 그림 채우기: 보일 때만 (몬스터는 굽기를 부르고, 다 구워질 때까지 다시 본다)
-  const io = (P.io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) (io.unobserve(e.target), paint(e.target)); }, { root: grid }));
+  const io = (P.io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) (io.unobserve(e.target), paint(e.target)); }, { root: grid, rootMargin: "400px 0px" }));
   function paint(node) {
     const e = node._e, s = sc();
     if (!s || !e) return;
@@ -256,7 +264,9 @@ export function openPanel(api) {
     P.wait.delete(node);
     cv && node.prepend(cv);
   }
-  P.retry = setInterval(() => { for (const n of [...P.wait]) n.isConnected ? paint(n) : P.wait.delete(n); }, 500);
+  P.retry = setInterval(() => { for (const n of [...P.wait]) n.isConnected ? paint(n) : P.wait.delete(n); }, 150);
+  // 몬스터 · 보스 그림은 창을 열 때 뒤 스레드에서 미리 굽기 시작한다 (탭을 열 때 기다리지 않게) — 지역 차례대로
+  sc() && preloadRegion(sc(), -1, [...L.foe.map((f) => f.id), ...L.boss.map((b) => b.id)]);
 
   // 칸 하나
   function slot(e) {
@@ -281,11 +291,11 @@ export function openPanel(api) {
     return n;
   }
   // 가방에 바로 (오른쪽 누름 · 게임 화면에 놓기). Shift = 쌓이는 것 한 묶음
-  function toBag(e, item, shift) {
-    const it = item ?? api.makeItem(e, T.grade);
+  function toBag(e, item, shift, at) {
+    const it = item ?? api.makeItem(e, T.grade), n = e?.stack && shift ? LT.STACK_MAX : 1;
     if (!it) return say("만들 수 없음", 1);
-    say(api.give(it, !1, e?.stack && shift ? LT.STACK_MAX : 1));
-    item && drawFz(); // 융합 결과는 새로 하나 더 만들어 둔다
+    say(at ? api.dropAt(it, at[0], at[1], n) : api.give(it, !1, n));
+    item && ((P.fz = [null, null]), drawFz(), say(it.name)); // 융합 결과를 꺼내면 융합 칸 재료는 사라진다
   }
   // 집어 들기: 누른 채 끌어 놓거나, 눌렀다 떼면 손에 붙어 있다가 다음 누름에 놓인다
   //   놓는 곳: 융합 칸 = 재료로 · 게임 화면 = 가방에 · 도구 창 다른 곳 / 오른쪽 누름 = 내려놓기
@@ -310,7 +320,7 @@ export function openPanel(api) {
       const t = document.elementFromPoint(x, y), fz = t?.closest?.(".tm-fzs");
       if (fz) return void (e?.gear ? putFz(+fz.dataset.i, e) : say("융합 재료가 아님", 1));
       if (t?.closest?.(".tm")) return;
-      toBag(e, item, shift);
+      toBag(e, item, shift, [x, y]);
     };
     const up = (u) => H.moved && drop(u.clientX, u.clientY, !1, u.shiftKey);
     const down = (d) => (d.preventDefault(), d.stopPropagation(), drop(d.clientX, d.clientY, d.button === 2, d.shiftKey));
@@ -472,7 +482,6 @@ export function openPanel(api) {
     }
   }
   tabIcons();
-  preloadRegion(sc(), -1, [L.foe[0].id]);
   setTimeout(tabIcons, 3000);
   setTab("foe");
 }

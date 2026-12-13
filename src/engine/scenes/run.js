@@ -849,6 +849,7 @@ export class RunScene extends Phaser.Scene {
   }
   gainXp(T) {
     var E;
+    if (window.__testMode) return; // 테스트 모드: 경험치 · 레벨업 없음
     T *= 1 + (this.frBuff?.xp ?? 0); // 약초 수프 (2026-12-11)
     const up = this.build.addXp(T) > 0;
     FG.saveProg(this);

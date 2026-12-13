@@ -1,5 +1,5 @@
 // 시험장 덧그림 (테스트 모드): 매트릭스풍 검은 평지 — 검은 벽 · 검은 땅, 초록 빛 포인트 몇 개만
-//   (흐린 초록 격자 · 땅 윗면의 빛나는 선 · 바닥 거리 눈금 · 먼 곳에 드문드문 흘러내리는 글자 줄)
+//   (흐린 초록 격자 · 땅 윗면의 빛나는 선 · 가운데 = 0인 바닥 거리 눈금 · 화면 위 주인공 X 좌표 · 드문드문 흘러내리는 글자 줄)
 //   지형 설계는 archi_dungeon.js arena (칸 = 8px, 바닥 줄 600). 여기서는 실제 충돌(solidAtPx)을 칸마다 읽어 땅을 덮는다
 import { zoneOfPlayer } from "./zonesys.js";
 
@@ -8,7 +8,8 @@ const GLYPHS = "01" + String.fromCharCode(...Array.from({ length: 26 }, (_, i) =
 let L = null;
 
 export function labTick(sc) {
-  const z = zoneOfPlayer(sc), on = !!z?.arena && !sc.frLoad && !!sc.world;
+  // 로딩 화면이 사라지는 동안(closing)에도 미리 그려 둔다 — 그 사이 원래 돌 지형이 비치지 않게
+  const z = zoneOfPlayer(sc), on = !!z?.arena && (!sc.frLoad || !!sc.frLoad.closing) && !!sc.world;
   if (!on) return void labOff();
   if (L && L.sc === sc && L.zid === z.id && L.bg.active) return void follow(sc);
   labOff();
@@ -45,11 +46,12 @@ function rainTex(sc) {
 }
 
 function build(sc, z) {
-  const W0 = sc.world, x0 = W0.lx(z.c0 * 32), cols = ((z.c1 - z.c0) * 32 * 16) / B;
+  const W0 = sc.world, x0 = W0.lx(z.c0 * 32), cols = ((z.c1 - z.c0) * 32 * 16) / B, cc = cols >> 1; // cc = 가운데 칸 = x 0
+  const solid = (x, y) => { try { return W0.solidAtPx(x, y); } catch (e) { return !1; } };
   // 바닥 높이: 한가운데서 아래로 내려가며 첫 단단한 칸
-  const px = x0 + 64 * B;
+  const px = x0 + cc * B;
   let fy = null;
-  for (let y = sc.player.body.y - 200; y < sc.player.body.y + 400; y += 2) if (W0.solidAtPx(px, y)) { fy = y; break; }
+  for (let y = sc.player.body.y - 200; y < sc.player.body.y + 400; y += 2) if (solid(px, y)) { fy = y; break; }
   if (fy == null) return;
   const yTop = fy + (ROW0 - F0) * B, fr = F0 - ROW0;
   const objs = [];
@@ -66,7 +68,7 @@ function build(sc, z) {
   }
   // 땅: 검게 덮고, 윗면만 빛나는 초록 선 · 아래로 흐린 격자
   const sol = new Uint8Array(cols * ROWS);
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < cols; c++) sol[r * cols + c] = W0.solidAtPx(x0 + c * B + 4, yTop + r * B + 4) ? 1 : 0;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < cols; c++) sol[r * cols + c] = solid(x0 + c * B + 4, yTop + r * B + 4) ? 1 : 0;
   const at = (c, r) => (c < 0 || c >= cols || r < 0 || r >= ROWS ? 1 : sol[r * cols + c]);
   const key = "tm_mx_ground_" + z.id;
   sc.textures.exists(key) && sc.textures.remove(key);
@@ -84,13 +86,13 @@ function build(sc, z) {
       g.fillStyle = "rgba(40,255,120,0.18)", g.fillRect(x, y + 2, B, 2);
     }
   }
-  // 바닥 거리 눈금: 8칸마다 작은 점, 32칸마다 숫자
+  // 바닥 거리 눈금: 가운데(태어나는 자리) = 0, 8칸마다 작은 점 · 32칸마다 숫자 (왼쪽 −, 오른쪽 +)
   g.font = "8px monospace", g.textBaseline = "top";
-  for (let c = 0; c < cols; c += 8) {
+  for (let c = cc % 8; c < cols; c += 8) {
     if (!sol[fr * cols + c] || at(c, fr - 1)) continue;
-    const x = c * B, y = fr * B;
-    g.fillStyle = "#c8ffd8", g.fillRect(x, y + 5, 1, c % 32 ? 2 : 4);
-    c % 32 === 0 && c && ((g.fillStyle = "rgba(80,255,150,0.6)"), g.fillText(String(c), x + 3, y + 6));
+    const x = c * B, y = fr * B, d = c - cc, zero = d === 0;
+    g.fillStyle = zero ? "#ffffff" : "#c8ffd8", g.fillRect(x, y + 5, 1, zero ? 7 : d % 32 ? 2 : 4);
+    (zero || d % 32 === 0) && ((g.fillStyle = zero ? "#d8ffe4" : "rgba(80,255,150,0.6)"), g.fillText(String(d), x + 3, y + 6));
   }
   cv.refresh();
   objs.push(sc.add.image(x0, yTop, key).setOrigin(0).setDepth(0.6));
@@ -98,12 +100,16 @@ function build(sc, z) {
   const glow = sc.add.graphics().setDepth(0.59);
   for (let i = 0; i < 8; i++) glow.fillStyle(0x28ff78, 0.018 * (8 - i)).fillRect(x0, yTop + fr * B - i - 1, cols * B, 1);
   objs.push(glow);
-  L = { sc, zid: z.id, bg, grid, rain, objs, x0, yTop, t: performance.now() };
+  const pos = sc.add.text(320, 6, "", { fontFamily: "monospace", fontSize: "9px", color: "#9dffc0", resolution: 2 }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(90).setAlpha(0.85);
+  objs.push(pos);
+  L = { sc, zid: z.id, bg, grid, rain, objs, x0, yTop, cx: x0 + cc * B + 4, pos, t: performance.now() };
   follow(sc);
 }
 function follow(sc) {
   const cam = sc.cameras.main, now = performance.now(), dt = Math.min(0.1, (now - L.t) / 1000);
   L.t = now;
   L.grid.setTilePosition(Math.round(cam.scrollX - L.x0), Math.round(cam.scrollY - L.yTop));
+  const px = Math.round((sc.player.cx - L.cx) / B);
+  px !== L.px && ((L.px = px), L.pos.setText(`X ${px}`));
   for (const r of L.rain) (r.y += r.v * dt) > H && (r.y = -220 - Math.random() * 300, r.x = 20 + Math.random() * 600);
 }

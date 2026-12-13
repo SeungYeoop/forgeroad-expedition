@@ -1,6 +1,8 @@
 // 무기·방어구 원형 덮어쓰기 · 장비 칸 능력치
 import { fuseDefOf } from "../fusion/defs.js";
 import { fusedWeaponGrid } from "../fusion/art.js";
+import { wwmWeaponGrid } from "../fusion/wwmart.js";
+import { WWM_PRE } from "../fusion/wwmname.js";
 import { formOf } from "../fusion/wwform.js";
 import * as IT from "../items.js";
 import { interp } from "../interp.js";
@@ -126,8 +128,9 @@ function overlay(equip, scene) {
     Object.assign(R.WEAPON_BY_ID[arch], wd);
     // 손에 든 그림 = 그 아이템 고유 그림 (weaponart.js) · 5단계 새 융합이면 융합 그림 + 융합 동작 키 (fusion/)
     const FD = fuseDefOf(w);
-    R.WEAPON_BY_ID[arch].art = FD ? fusedWeaponGrid(FD.key, FD.key.split("+")[0], FD.art) : weaponPrimary(w);
+    R.WEAPON_BY_ID[arch].art = FD ? (w.wwm && WWM_PRE[w.wwm] ? wwmWeaponGrid(FD.key, WWM_PRE[w.wwm][1]) : fusedWeaponGrid(FD.key, FD.key.split("+")[0], FD.art)) : weaponPrimary(w);
     R.WEAPON_BY_ID[arch].fuse = FD?.beh ? FD.key : null;
+    R.WEAPON_BY_ID[arch].wwm = w.wwm ?? null; // 2차 융합 마법 (fusion/wwm.js)
     R.WEAPON_BY_ID[arch].tier = w.tier ?? 0; // 융합 단계 (휘두름 속성 잔광 — hero.js drawSmear)
     try {
       scene?.textures && redrawTex(scene, `w_${arch}`, HUBART.polishWeapon(R.weaponPix(R.WEAPON_BY_ID[arch])));
@@ -141,6 +144,7 @@ function overlay(equip, scene) {
     o.special = { ...o.special, power: o.special.power * 0.6 };
     Object.assign(R.WEAPON_BY_ID.gauntlet, o);
     R.WEAPON_BY_ID.gauntlet.fuse = null;
+    R.WEAPON_BY_ID.gauntlet.wwm = null;
     try {
       scene?.textures && redrawTex(scene, "w_gauntlet", fistBuf());
     } catch (e) {}

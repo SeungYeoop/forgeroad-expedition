@@ -5,6 +5,8 @@ import { hasWeaponArt, drawWeaponIcon } from "./weaponart.js";
 import { drawArmorIcon } from "./icons/armorart.js";
 import { polishIcon, drawRuneTablet, carveGlyph } from "./icons/polish.js";
 import { fusedWeaponGrid } from "./fusion/art.js";
+import { wwmWeaponGrid } from "./fusion/wwmart.js";
+import { WWM_PRE } from "./fusion/wwmname.js";
 
 export const KIND_COL = { weapon: 0xe8743a, skill: 0x3aa0ff, magic: 0xb060ff, armor: 0x4ac46a, rune: 0xf0c040 };
 export const KIND_CSS = { weapon: "#ff9a5a", skill: "#6ab8ff", magic: "#c890ff", armor: "#7ae09a", rune: "#ffd860" };
@@ -435,12 +437,13 @@ function steamLance() {
   for (const [x, y] of [[13, 5], [19, 13], [15, 15]]) B.px(x, y, 0xffffff, 200);
 }
 export function fusedIcon(scene, it, D) {
-  const t = Math.max(1, Math.min(9, it.grade | 0 || 1)), key = `fu_${D.key}_t${t}`;
+  const t = Math.max(1, Math.min(9, it.grade | 0 || 1)), wel = it.wwm && WWM_PRE[it.wwm]?.[1], key = `fu_${D.key}${wel ? "~" + wel : ""}_t${t}`;
   if (scene.textures.exists(key) || !HT) return key;
   const a = D.key.split("+")[0], A = D.art ?? {};
   const G = (B = new HT(24, 24));
   try {
-    if (IT.BASE[a]?.kind === "weapon") (drawWeaponIcon(HT, fusedWeaponGrid(D.key, a, A), 24, B, t), A.mat && polishIcon(G, { glow: { molten: 0xff8a30, frost: 0x9ae0ff, lightning: 0xffe060 }[A.mat] ?? 0xffffff }));
+    if (wel) (drawWeaponIcon(HT, wwmWeaponGrid(D.key, wel), 24, B, t), polishIcon(G, { glow: PAL[wel]?.[2] ?? 0xffffff }));
+    else if (IT.BASE[a]?.kind === "weapon") (drawWeaponIcon(HT, fusedWeaponGrid(D.key, a, A), 24, B, t), A.mat && polishIcon(G, { glow: { molten: 0xff8a30, frost: 0x9ae0ff, lightning: 0xffe060 }[A.mat] ?? 0xffffff }));
     else if (A.armor === "spikes") (drawArmorIcon(B, a, t), armorSpikes());
     else if (A.skill === "vortex") ((SD[a] ?? SD.S01)(), vortexOver(), polishIcon(G, { glow: PAL.wind[2] }));
     else if (A.am && IT.BASE[a]?.kind === "armor") (drawArmorIcon(B, a, t), polishIcon(G, { glow: PAL[IT.BASE[A.am]?.el]?.[2] ?? 0xffffff })); // 방어구+마법: 방어구 그림 + 그 마법 속성 빛

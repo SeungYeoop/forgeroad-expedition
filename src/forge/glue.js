@@ -174,4 +174,7 @@ export { fzSwing, fzStrike, fzHit, fzTick, fzProjHit } from "./fusion/run.js"; /
 import { fzShot as fzShot0 } from "./fusion/run.js";
 import { formShotHook } from "./flexwpn.js";
 // 원거리 무기가 쏜 투사체 하나: 조합책 고리 + 쏘는 융합 형태의 덧붙는 발사 (flexwpn.js)
-export const fzShot = (ws, C, pr) => (fzShot0(ws, C, pr), formShotHook(ws, C, pr));
+import { wwmShots, wwmSpecial } from "./fusion/wwm.js";
+// 2차 융합 마법(fusion/wwm.js): 형태가 덧붙여 쏘지 않은 바탕 발에 싣는다
+export const fzShot = (ws, C, pr) => (fzShot0(ws, C, pr), formShotHook(ws, C, pr), pr?.active && !C?._wwm && wwmShots(ws, C, [pr]));
+export { wwmSpecial };

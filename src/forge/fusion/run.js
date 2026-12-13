@@ -224,7 +224,7 @@ function shatter(K, w, dir, C) {
 //   주문 도구 A = 마법 융합과 같은 spells.js mkA (장비한 무기 아이템으로 만든 K) — 0.8초마다 · 방향이 바뀌면 새로 (능력치 반영)
 // 융합 마법의 타격은 속성 상태(빙결 · 기절 · 빛 표식 …)를 타격 세기에 비례한 확률로만 붙인다
 //   — 자잘한 타격이 무기 원래 타격 위에 겹겹이 쌓여 빙결 · 기절 글자가 화면을 덮지 않게 (한 대 세기 1 이상이면 언제나)
-function elSoft(A) {
+export function elSoft(A) {
   const h = A.hit;
   A.hit = (t, m = 1, o = {}) => h(t, m, o.elCh === void 0 ? { ...o, elCh: Math.min(1, m * FUSE_FX.wm.elPer) } : o);
   // 회오리: 달밤 배경에 묻히지 않게 흰 바람 고리를 덧그린다 (융합 도구에서만)

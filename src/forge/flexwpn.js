@@ -8,6 +8,19 @@ import { bladeColors, GRID_PAL } from "./weaponart.js";
 import { formOfFam } from "./heroatk4.js";
 import { FORM_SHOT } from "./balance.js";
 import { play } from "./sndgame.js";
+import { wwmStrike, wwmShots } from "./fusion/wwm.js";
+import { wwmRecolor } from "./fusion/wwmart.js";
+import { WWM_PRE } from "./fusion/wwmname.js";
+// 2차 융합(형태 + 마법): 사슬 끝 머리도 그 마법 속성 재질로 (손에 든 그림과 같은 재질)
+const FLEXEL = new Map();
+function flexOf(X, W) {
+  const el = WWM_PRE[W.ws?.def?.wwm]?.[1];
+  if (!X || !el || !X.head) return X;
+  const k = X.head;
+  let M = FLEXEL.get(k);
+  M || FLEXEL.set(k, (M = {}));
+  return (M[el] ??= { ...X, head: wwmRecolor(X.head, el) });
+}
 
 const TAU = Math.PI * 2, R = Math.round;
 const wrap = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
@@ -361,7 +374,7 @@ function blit(g, Q, x, y, ang, fy) {
 //                   meteor.0 = 옆으로 크게 한 바퀴 · meteor.1 = 머리 위로 넘겨 앞 땅 · meteor.2 = 두 바퀴 돌려 곧게 던짐
 const CORD = [0x9a6c44, 0x74502e];
 function chainForm(W, p, g, S, now, dt) {
-  const ws = W.ws, T = p.facing, sc = ws.scene, vis = ws.visible, X = formOfFam(famOf(W))?.flex;
+  const ws = W.ws, T = p.facing, sc = ws.scene, vis = ws.visible, X = flexOf(formOfFam(famOf(W))?.flex, W);
   ws.setVisible(false);
   if (!vis || !X) return;
   const C = W.cur, pr = C && !C.step.projectile ? primOf(W, C) : null, gy = p.body.onGround ? p.body.y - 1 : null;
@@ -479,7 +492,10 @@ export function formShots(W, C, shot, from) {
   if (!PJ || !S) return;
   const E = C.step ?? W.def.combo[0], d = C.dir ?? p.facing, x = from?.[0] ?? p.cx + d * 12, y = from?.[1] ?? p.body.y - 16, A = C.angle ?? (d > 0 ? 0 : Math.PI);
   const hit = (k = 1, o = {}) => ({ hit: { ...W.hitParams((E.power ?? 1) * S.pow * k, { ...E, ...o }, d), fzNo: 1 } });
-  const go = (cfg, ang, opt, k, o) => PJ.spawn(cfg, x, y, ang, "player", hit(k, o), opt);
+  const shots = [], go = (cfg, ang, opt, k, o) => { const q = PJ.spawn(cfg, x, y, ang, "player", hit(k, o), opt); q && shots.push(q); return q; };
+  C && (C._wwm = 1);
+  const pk = shot === "pages" || shot === "fan3" ? 160 : 0; // 늦게 나가는 발까지 모은 뒤
+  sc?.time?.delayedCall ? sc.time.delayedCall(pk, () => wwmShots(W, C, shots)) : wwmShots(W, C, shots);
   const later = (ms, f) => sc?.time?.delayedCall ? sc.time.delayedCall(ms, f) : f();
   switch (shot) {
     case "arrow3": for (const o of [-0.14, 0, 0.14]) go({ sprite: "p_arrow", speed: 520, life: 0.7, radius: 5, gravity: 120 }, A + o, {}); play("bow", 1.1); break;
@@ -616,6 +632,7 @@ export function famStrike(W, C) {
   let fam = famOf(W), k = hitIndex(W, C);
   const d = C.dir, b = p.body, F = formOfFam(fam), pr = F ? primOf(W, C) : null;
   // 융합 형태: 그 타 부품의 계열 효과를 그대로 (axe.2 = 도끼 박힘 · halb.1 = 미늘로 끌기 · meteor.1 = 땅 찍기 …) · 마무리 타는 finStrike
+  pr && wwmStrike(W, C, pr); // 2차 융합 마법 (fusion/wwm.js)
   if (pr) {
     if (pr.startsWith("fin.")) return finStrike(W, C, pr, F);
     [fam, k] = [pr.split(".")[0], +pr.split(".")[1]];

@@ -15,6 +15,8 @@ import { WW_FORM, PRIM } from "../fusion/wwform.js";
 import { WW_SHORT, PRIM_SHORT } from "../fusion/wwshort.js";
 import { shortFused } from "../fusion/shortdesc.js";
 import { WM_SHORT, WS_SHORT } from "../fusion/wmshort.js";
+import { RULES as WWM_RULES, TYPE_KO, typesOfForm } from "../fusion/wwm.js";
+import { WWM_PRE } from "../fusion/wwmname.js";
 
 // 융합 무기 설명 (12/14 사용자: "간결하게 · 줄글 빼서 칸칸에"): 긴 설명 글을 특성 · 특수 칸으로 나눈다
 //   설명 모양: "<생김새·특성>. <동작> — <쏘기>. 특수 「이름」: <특수> — <덧말>"
@@ -39,7 +41,7 @@ function handShort(it) {
   const h = /^S/.test(o) && WS_SHORT[o];
   return h ? (SHOT_W.has(w) ? { trait: `두 발마다 ${h[1]}`, sp: h[2] } : { trait: `마지막 타에 ${h[0]}`, sp: h[2] }) : null;
 }
-const formOfItem = (it) => (it?.kind === "weapon" && it.mats?.length === 2 ? WW_FORM[it.mats.join("+")] ?? WW_FORM[[...it.mats].reverse().join("+")] ?? null : null);
+const formOfItem = (it) => { if (it?.kind !== "weapon" || it.mats?.length !== (it.wwm ? 3 : 2)) return null; const m = it.mats.slice(0, 2); return WW_FORM[m.join("+")] ?? WW_FORM[[...m].reverse().join("+")] ?? null; };
 const SPD_KO = (s) => (s >= 1.1 ? "빠름" : s <= 0.9 ? "느림" : "보통");
 const RANGE_KO = (f) => (f.kind === "shot" ? "원거리" : f.kind === "chain" || f.kind === "whip" || f.kind === "snake" ? "중거리" : "근접");
 
@@ -97,8 +99,15 @@ export function itemInfo(sc, it) {
     rows.push(["피해", dmg(`${F.pows.map((p) => Math.round(p * 100)).join("/")}%`).replace(/\//g, " / ")]);
     F.kind === "shot" && F.shot && rows.push(["발사", SHOT_KO[F.shot] ?? F.shot]);
     rows.push(["특수", `「${FD?.spName ?? F.spN}」`]);
-    const k = it.mats.join("+"), sh = WW_SHORT[k] ?? WW_SHORT[[...it.mats].reverse().join("+")];
+    const m2 = it.mats.slice(0, 2), k = m2.join("+"), sh = WW_SHORT[k] ?? WW_SHORT[[...m2].reverse().join("+")];
     rows.push(["효과", noDot(sh ?? FD?.sp ?? "")]);
+    // 2차 융합 마법: 형태가 쓰는 동작 유형마다 그 마법이 어떻게 붙는지 (fusion/wwm.js)
+    const WR = it.wwm && WWM_RULES[it.wwm];
+    if (WR) {
+      rows.push(["마법", `${IT.BASE[it.wwm]?.name ?? it.wwm} · ${WWM_PRE[it.wwm]?.[2] ?? ""}`]);
+      for (const ty of typesOfForm(F)) WR[ty] && rows.push([TYPE_KO[ty], noDot(WR[ty][0])]);
+      WR.sp && rows.push(["특수+", noDot(WR.sp[0])]);
+    }
     rows.push(["속도", SPD_KO(F.spd)]);
     rows.push(["사거리", RANGE_KO(F)]);
   } else if (it.kind === "weapon") {

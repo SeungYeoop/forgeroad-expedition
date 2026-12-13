@@ -8,7 +8,7 @@ import { setBladeOf } from "../weaponart.js";
 import { formOf } from "./wwform.js";
 
 const hs = (a, b, c = 0) => { let x = (a * 374761393 + b * 668265263 + c * 1274126177) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
-const MAT = {
+export const MAT = {
   molten: { W: "O", 1: "O", 2: "o", 3: "o", 4: "n", 5: "n" },
   frost: { W: "B", 1: "B", 2: "v", 3: "v", 4: "u", 5: "u" },
   lightning: { W: "Y", 1: "Y", 2: "G", 3: "G", 4: "V", 5: "V" },

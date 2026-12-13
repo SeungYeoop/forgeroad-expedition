@@ -3,6 +3,7 @@ import { FUSE_DEFS, fuseKey } from "./fusion/defs.js";
 import ITEMS from "./items.json";
 import FUSIONS from "./fusions.json";
 import * as BAL from "./balance.js";
+import { WWM_PRE } from "./fusion/wwmname.js";
 
 // ── 속성 ─────────────────────────────────────────────
 export const EL = {
@@ -580,6 +581,11 @@ function fuse2raw(target, mat) {
   if (t.tier !== 1 && !extra) return { err: t.tier >= 2 ? "완성품은 더 이상 융합할 수 없습니다" : "2차 융합은 1차 결과물에만 합니다" };
   if (!m.el || ELEMS[m.el].kind !== "base") return { err: "속성을 가진 기본 재료가 필요합니다" };
   if (m.tier !== 0) return { err: "재료는 기본 아이템이어야 합니다" };
+  // 무기+무기 형태 + 마법: 형태의 매 타 · 발사 · 특수에 그 마법이 얹힌다 (fusion/wwm.js)
+  if (t.cat === "WW" && t.fz && m.kind === "magic" && WWM_PRE[m.id]) {
+    const [pre, mel] = WWM_PRE[m.id];
+    return { item: { ...t, uid: newUid(), el: mel, tier: 2, wwm: m.id, name: `${pre} ${stripGrade(t.name)}`, power: t.power * BAL.WWM.power, mats: [...t.mats, m.id] } };
+  }
   const cur = t.el ? ELEMS[t.el] : null;
   let el;
   if (cur && cur.kind !== "base") return { err: "복합·순수 속성 결과물은 2차 융합할 수 없습니다" };

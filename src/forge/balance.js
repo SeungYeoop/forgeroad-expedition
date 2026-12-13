@@ -583,6 +583,9 @@ export const PRIM_HIT = {
   "fin.shot": { range: 30, height: 30, offsetY: -4 }, "fin.cast": { range: 34, height: 30, offsetY: -6 }, "fin.pages": { range: 40, height: 50, offsetY: -8 },
 };
 // 형태가 덧붙여 쏘는 것 (fin.shot · fin.cast · fin.pages 타, 쏘는 형태의 매 발): 위력 = 그 타 위력 × 배수
+// 무기+무기 형태 + 마법 (2차 융합 · fusion/wwm.js): 위력 배수 power · 마법 도구 피해 기준 mult · 유형마다 마법 피해 배수 m (한 타에 얹히는 몫)
+//   lt 0.2 · md 0.35 · hv 0.6 · big 1.0 · tick 0.06 · heal = 최대 체력 비율 · cd = 같은 규칙이 다시 나올 때까지(초, 너무 잦은 타)
+export const WWM = { power: 1.15, mult: 1, m: { cut: 0.35, thrust: 0.4, slam: 0.55, rise: 0.4, hook: 0.4, sweep: 0.35, lash: 0.4, throw: 0.45, shot: 0.45, sp: 0.8 }, lt: 0.2, md: 0.35, hv: 0.6, big: 1.0, tick: 0.06, heal: 0.008 };
 export const FORM_SHOT = { arrow3: { n: 3, pow: 0.45 }, bolt: { n: 1, pow: 1.1 }, storm: { n: 2, pow: 0.5 }, arcane: { n: 1, pow: 0.9 }, pages: { n: 4, pow: 0.3 }, disc: { n: 1, pow: 0.6 }, fan3: { n: 3, pow: 0.35 }, tether: { n: 1, pow: 0.5 }, harpoon: { n: 1, pow: 0.9 }, sling: { n: 1, pow: 0.8 }, ribbon: { n: 1, pow: 0.5 } };
 // 형태 특수 갈래 (formsp.js): 기본 피해 배수 · 반지름 · 거리
 export const FORM_SP = {

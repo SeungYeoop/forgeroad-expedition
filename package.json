@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run foethumbs && vite build",
+    "build": "(npm run foethumbs || echo foethumbs skipped) && vite build",
     "foethumbs": "node --import ./tools/json-hook.mjs tools/foethumbs.mjs",
     "preview": "vite preview",
     "lint": "eslint src",

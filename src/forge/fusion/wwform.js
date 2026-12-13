@@ -8,6 +8,7 @@ import { PART as P, board, flipX, flipY, rotCW, rotCCW, recolor, snakeBlade } fr
 import { row09 } from "./ww09.js";
 import { row01 } from "./ww01.js";
 import { row02 } from "./ww02.js";
+import { row03 } from "./ww03.js";
 
 export const ORDER = ["W01", "W02", "W03", "W04", "W05", "W06", "W07", "W08", "W09", "W10", "W11", "W12", "W13", "W14", "W15", "W16", "B01", "B10"];
 
@@ -99,6 +100,22 @@ export const SPA = {
   chainYank: ["사슬 당기기", "대검을 사슬째 던져 박고 끌어오거나 날아간다"],
   eruption: ["분화", "앞으로 다섯 군데서 차례로 용암이 솟구친다"],
   typhoonCut: ["태풍 베기", "세 바퀴 돌아 베고 앞에 회오리를 남긴다"],
+  // 5판 쌍단검 줄 (formsp5.js)
+  drillSpin: ["송곳 회전", "뛰어들며 세 바퀴 돌아 베고 두 날을 땅에 꽂는다"],
+  riposte: ["흘려 찌르기", "물러나며 흘리고 튀어 나가 세 번 찌른다"],
+  javelinRain: ["투창 세례", "투창 셋을 포물선으로 차례로 던진다"],
+  tomahawkRain: ["토마호크 비", "뛰어올라 손도끼 넷을 내리던진다"],
+  chiselDrive: ["정 박기", "정을 박아 묶고 망치로 세 번 내리친다"],
+  karambitWeave: ["휘감아 지나기", "적을 스치며 세 번 빠져나가며 벤다"],
+  tigerPounce: ["범 덮치기", "덮쳐 다섯 번 할퀴고 걷어차며 물러난다"],
+  rollShot: ["구르며 쏘기", "굴러 빠져나가 돌아서서 네 발을 쏜다"],
+  hiddenBlade: ["숨은 칼날", "독침 셋을 쏘고 숨은 칼날로 찌른다"],
+  shurikenStorm: ["표창 폭풍", "표창 여덟을 부채꼴로 흩뿌린다"],
+  shadowClones: ["그림자 분신", "그림자 셋이 차례로 뛰쳐나가 꿰뚫는다"],
+  talismanBurst: ["부적 꽂기", "부적 단검 넷을 꽂고 한꺼번에 터뜨린다"],
+  twinChains: ["쌍사슬 회전", "사슬 비수 둘을 돌리며 나아가고 앞으로 내던진다"],
+  emberDash: ["불꽃 질주", "세 번 내달려 베고 땅에 불길을 남긴다"],
+  galeChain: ["질풍 연격", "둘레 적 다섯까지 차례로 날아가 벤다"],
 };
 
 // ── 그림: 바탕 무기 몸 (자루 + 날/머리) — 손은 자루, 붙는 점(코등이)은 x = 0 ──
@@ -364,7 +381,7 @@ SH("W14+B10", "마력 폭풍궁", "W11", ["bow.2", "bow.0", "bow.1"], "runeField
 SH("W15+B10", "주문 폭풍궁", "W11", ["bow.0", "bow.1", "bow.0"], "skyRain", ART.free((B) => B.place(recolor(P.bow, "stormwood"), 0, 0).place(P.tinybook, -10, 4).place(flipX(P.feather), -9, -19).place(flipY(flipX(P.feather)), -9, 19).hand(0, 0)), "pages", { el: "wind" });
 
 // ── 2판 줄 덮어쓰기 (12/13 저녁): 채찍 줄 — 쌍마다 다른 무기 (fusion/ww09.js) ──
-Object.assign(T, row09(P), row01(P), row02(P));
+Object.assign(T, row09(P), row01(P), row02(P), row03(P));
 
 // ── 만들기: 위력 · 속도 · 원형 · 설명 ──
 const GRIP_BASE = { "1h": "W01", "2h": "W02", pole: "W05", claw: "W01", bow: "W11", staff: "W14" };

@@ -196,6 +196,22 @@ const SPF = {
   chainYank: [["fin.throw", 1], ["fin.throw", 2], ["halb.1", 3], ["fin.leap", 2], ["fin.leap", 3], ["fin.leap", 5]], // 던짐 · 당김 · 날아감 · 찍음 · 거둠
   eruption: [["two.2", 1], ["two.2", 2], ["two.2", 3], ["two.2", 4], ["two.2", 4], ["two.2", 5]],
   typhoonCut: [["fin.spin", 0], ["fin.spin", 2], ["fin.spin", 3], ["fin.spin", 4], ["two.1", 3], ["two.1", 5]],
+  // 5판 쌍단검 줄 (formsp5.js)
+  drillSpin: [["fin.lunge", 1], ["fin.spin", 2], ["fin.spin", 3], ["fin.spin", 4], ["fin.leap", 3], ["fin.leap", 5]],
+  riposte: [["fin.guard", 0], ["fin.guard", 1], ["fin.lunge", 3], ["quick.0", 3], ["fin.lunge", 4], ["fin.lunge", 5]],
+  javelinRain: [["fin.throw", 1], ["fin.throw", 2], ["fin.throw", 3], ["fin.throw", 2], ["fin.throw", 4], ["fin.throw", 5]],
+  tomahawkRain: [["fin.leap", 1], ["fin.throw", 2], ["fin.throw", 3], ["fin.throw", 2], ["fin.leap", 2], ["fin.leap", 5]],
+  chiselDrive: [["thrust.0", 1], ["thrust.0", 3], ["axe.0", 1], ["axe.0", 3], ["axe.0", 4], ["axe.0", 5]], // 박음 · 망치 듦 · 내리침 · 거둠
+  karambitWeave: [["quick.1", 1], ["fin.lunge", 3], ["fin.lunge", 4], ["quick.2", 3], ["quick.2", 4], ["quick.2", 5]],
+  tigerPounce: [["fin.leap", 1], ["quick.0", 3], ["quick.1", 3], ["quick.2", 3], ["fin.upper", 1], ["fin.leap", 5]],
+  rollShot: [["fin.lunge", 0], ["bow.0", 1], ["bow.0", 2], ["bow.0", 3], ["bow.0", 4], ["bow.0", 5]],
+  hiddenBlade: [["bow.3", 0], ["bow.3", 2], ["bow.3", 3], ["fin.lunge", 1], ["fin.lunge", 3], ["fin.lunge", 5]],
+  shurikenStorm: [["fin.throw", 1], ["fin.throw", 2], ["fin.throw", 3], ["fin.throw", 2], ["fin.throw", 4], ["fin.throw", 5]],
+  shadowClones: [["fin.cast", 0], ["fin.cast", 1], ["fin.cast", 3], ["fin.cast", 4], ["fin.cast", 4], ["fin.cast", 5]],
+  talismanBurst: [["fin.throw", 1], ["fin.throw", 2], ["fin.throw", 3], ["fin.cast", 3], ["fin.cast", 4], ["fin.cast", 5]],
+  twinChains: [["kusari.2", 1], ["kusari.2", 2], ["kusari.2", 3], ["kusari.2", 4], ["kusari.3", 3], ["kusari.3", 5]],
+  emberDash: [["fin.lunge", 1], ["fin.lunge", 3], ["fin.lunge", 1], ["fin.lunge", 4], ["fin.lunge", 4], ["fin.lunge", 5]],
+  galeChain: [["fin.lunge", 1], ["fin.cross", 1], ["fin.cross", 3], ["fin.lunge", 3], ["fin.lunge", 4], ["fin.lunge", 5]],
 };
 const spFrames = (f) => { const D = SPF[f.sp]; return typeof D === "string" ? ALL[D].special : D.map(([pr, i]) => primFrames(pr, f.grip)[i]); };
 

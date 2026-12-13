@@ -138,7 +138,8 @@ export function mkA(K) {
     if (PFX_BODY.has(k)) {
       const sz = (o.scale ?? 1) >= 2.4 ? 2 : (o.scale ?? 1) >= 1.3 ? 1 : 0;
       const sp = V.track(sc, PFX.play(sc, V.pfxEl(A.E(o.el)), "proj", sz, x, y, { depth: o.depth ?? 28, dur: o.life ?? 12 }), o.life ?? 12);
-      sp.setScale = function () { return this; }; // 늘리지 않는다 (크기 3단계는 다시 그린 장)
+      sp.setScale(V.bigMul(o.scale ?? 1, 2.4)); // 큰 단계보다 크면 정수 배로
+      sp.setScale = function () { return this; }; // 그 밖에는 늘리지 않는다 (크기 3단계는 다시 그린 장)
       o.alpha !== void 0 && sp.setAlpha(o.alpha);
       return sp;
     }

@@ -305,9 +305,22 @@ export function pal5(el) {
   const c = palOf(el);
   return [c[0], c[1], c[2], c[3], mixc(c[3], 0x000000, 0.55)];
 }
+// 큰 마법 배율 (12/13 사용자: "대유성이 주먹만 하다"): 도트 그림은 크기 3단계뿐이라 그보다 크면 정수 배로 키운다 (도트 결 유지)
+export const bigMul = (want, max) => Math.max(1, Math.round(want / max));
 export function impact(sc, el, x, y, s = 1) {
   // ② 2-7: 두 속성이 섞인 속성(증기 · 용암 · 공허 …)은 전용 터짐 28종 (pfx.js MIX) — 두 터짐을 겹치지 않고 섞인 색 + 그 조합만의 덧그림
-  PFX.MIX[el] ? PFX.playMix(sc, el, sizeOf(s), x, y) : PFX.play(sc, pfxEl(el), "burst", sizeOf(s), x, y);
+  const burst = (bx, by, sz) => (PFX.MIX[el] ? PFX.playMix(sc, el, sz, bx, by) : PFX.play(sc, pfxEl(el), "burst", sz, bx, by));
+  const f = bigMul(34 * s, 28), b0 = burst(x, y, sizeOf(s));
+  if (f > 1) {
+    b0?.setScale(f);
+    // 큰 터짐: 둘레에 잔폭발이 잇달아 (가운데 한 장만 크면 밋밋하다)
+    const R = 34 * s;
+    const sub = f >= 3 ? 2 : 1, subK = f >= 4 ? 2 : 1;
+    for (let i = 0; i < f * 2; i++) {
+      const a = rnd(0, 6.28), d = rnd(0.3, 0.75) * R;
+      sc.time.delayedCall(50 + i * 45, () => burst(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.6, sub)?.setScale(subK));
+    }
+  }
   const n = Math.max(2, Math.round(5 * s));
   for (const p of parts(el)) {
     switch (p) {
@@ -425,7 +438,7 @@ export function proj(K, o) {
   // 투사체 그림 (② 2-6): 작은 조각(바늘 · 파편 · 돌)은 그 그림, 나머지는 속성 발사체(pfx.js, 도트 6장 반복) — 흐린 핵 · 빛 번짐은 없음
   const small = o.spr === "vp_needle" || o.spr === "vx_shard" || o.spr === "vx_rock";
   const sz = (o.scale ?? 1) >= 2.4 ? 2 : (o.scale ?? 1) >= 1.25 ? 1 : 0;
-  const s = small ? sc.add.image(o.x, o.y, o.spr).setTint(c[2]).setDepth(28).setScale(o.scale ?? 1) : PFX.play(sc, pfxEl(o.el ?? K.el), "proj", sz, o.x, o.y, { depth: 28, dur: 99 });
+  const s = small ? sc.add.image(o.x, o.y, o.spr).setTint(c[2]).setDepth(28).setScale(o.scale ?? 1) : PFX.play(sc, pfxEl(o.el ?? K.el), "proj", sz, o.x, o.y, { depth: 28, dur: 99 }).setScale(bigMul(o.scale ?? 1, 2.4));
   const core = sc.add.image(o.x, o.y, "vx_px").setVisible(!1);
   const glow = sc.add.image(o.x, o.y, "vx_px").setVisible(!1);
   const P = {

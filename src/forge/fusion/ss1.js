@@ -16,7 +16,7 @@ export const SS1 = {
   // ══ 회전베기 줄 ══
   "S01+S01": { n: "칼날 태풍", d: "무기를 쥔 채 몸째 일곱 바퀴 돌며 앞으로 밀고 나간다. 돌수록 칼빛 고리가 넓어지고 둘레 적이 안으로 빨려 들며, 마지막 바퀴에 바깥으로 크게 터져 날려 보낸다",
     f: (S, X) => { const d = D(S); S.K.ent({ dur: 1.2, upd: () => (S.p.body.vx = d * 100) }); X.whirl(S, { turns: 7, per: 0.17, r: (u) => 30 + u * 42, cd: 0.14 }); } },
-  "S01+S02": { n: "회전 돌격", d: "몸이 앞으로 돌진하는 동안 든 무기가 몸 둘레를 쉬지 않고 돌아, 지나는 길의 적을 갈아 벤다",
+  "S01+S02": { n: "회전 돌격", d: "무기를 쥔 채 몸째 쉬지 않고 돌며 앞으로 돌진해, 지나는 길의 적을 갈아 벤다",
     f: (S, X) => { S.dash({ spd: 470, dur: 0.5, m: X.N.lt, kb: 120 }); X.whirl(S, { turns: 3, per: 0.17, r: 30 }); } },
   "S01+S03": { n: "낙하 선풍", d: "높이 뛰어 공중에서 몸째 돌며 걸린 적을 띄우고, 그대로 내리꽂혀 착지한다. 땅에 둥근 충격이 두 겹 퍼지고 양쪽으로 금이 가며 둘레로 바위 가시가 차례로 솟는다",
     f: (S, X) => { X.whirl(S, { turns: 4, per: 0.15, r: 32 }); S.slam({ vy: -460, delay: 0.3, r: 80, m: X.N.hv, land: (x, gy) => (S.slash(x, gy - 6, 70, 0, PI * 2, "earth", 6, 300), S.puff("rock", x - 50, gy, 5, "earth"), S.puff("rock", x + 50, gy, 5, "earth")) }); } },
@@ -41,13 +41,13 @@ export const SS1 = {
   "S01+S13": { n: "정밀 회전", d: "도는 칼날에 금빛이 점점 짙게 모이고, 마지막 바퀴가 지나간 적마다 몸에 금빛 별이 맺혔다가 급소를 치명타로 벤다",
     f: (S, X) => X.whirl(S, { turns: 4, per: 0.18, r: 38, el: "light", tip: (x, y, a, u) => Math.random() < u * 0.7 && S.puff("star", x, y, 1, "light"), end: (x, y, r) => S.K.tin(x, y, r + 16).forEach((t, i) => S.later(i * 60, () => X.gleam(S, t, X.N.hv))) }) },
   "S01+S14": { n: "맷돌 베기", d: "무기를 낮게 눕혀 땅을 긁으며 세 바퀴 돌리다 내리꽂아, 양옆으로 땅이 갈라지며 바위 가시가 솟는다",
-    f: (S, X) => X.whirl(S, { turns: 3, per: 0.18, r: 40, flat: 0.3, at: () => ({ x: S.p.cx, y: S.p.body.y - 8 }), tip: (x, y) => Math.random() < 0.25 && S.puff("rock", x, X.gnd(S, x), 1, "earth"), end: (x) => (S.shake(6), [-1, 1].forEach((d) => S.crack({ x: x + d * 20, dir: d, n: 5, m: X.N.md }))) }) },
+    f: (S, X) => X.whirl(S, { turns: 3, per: 0.18, r: 40, flat: 0.3, body: 1, at: () => ({ x: S.p.cx, y: S.p.body.y - 8 }), tip: (x, y) => Math.random() < 0.25 && S.puff("rock", x, X.gnd(S, x), 1, "earth"), end: (x) => (S.shake(6), [-1, 1].forEach((d) => S.crack({ x: x + d * 20, dir: d, n: 5, m: X.N.md }))) }) },
   "S01+S15": { n: "칼날 꽃잎", d: "무기를 두 바퀴 돌리는 동안 칼날을 따라 단검이 하나씩 늘어나 함께 돌다가, 마지막에 여덟 자루가 한꺼번에 사방으로 날아간다",
     f: (S, X) => { const ds = []; X.whirl(S, { turns: 2, per: 0.24, r: 34, tip: (x, y, a, u) => { while (ds.length < Math.min(8, Math.floor(u * 9))) ds.push(S.img("p_blade", x, y, { scale: 1.2, tint: 0 })); const c = X.me(S); ds.forEach((s, i) => { const b = a - D(S) * (PI / 2 + i * 0.78); s.setPosition(c.x + Math.cos(b) * 30, c.y + Math.sin(b) * 30).setRotation(b + D(S) * PI / 2); }); }, end: (x, y) => { ds.forEach((s) => s.destroy()); S.daggers({ n: 8, x, y, angs: [...Array(8)].map((_, k) => (k * PI) / 4), m: X.N.md, speed: 400 }); } }); } },
   "S01+S16": { n: "쌍회전 연무", d: "공중으로 솟아 발차기와 무기를 함께 돌려, 안쪽 적은 발에 차여 떠오르고 바깥쪽 적은 칼날에 베인다",
     f: (S, X) => { S.p.body.vy = -380; S.kick({ n: 4, r: 28, m: X.N.lt, up: 340 }); X.whirl(S, { turns: 3, per: 0.15, r: 54 }); } },
   "S01+S17": { n: "분신 회전", d: "내 잔상 셋이 양옆과 앞에 나타나, 나와 함께 무기를 세 바퀴씩 돌려 칼날 원 넷이 겹친다",
-    f: (S, X) => { const y = S.p.cy, d = D(S); X.whirl(S, { turns: 3, per: 0.18, r: 34 }); [-64, 64, d * 128].forEach((dx, k) => S.later(60 + k * 50, () => { const x = S.p.cx + dx; S.ghost(x, S.p.body.y, d < 0, 700); X.whirl(S, { turns: 3, per: 0.18, r: 34, at: () => ({ x, y }), iframes: 0 }); })); } },
+    f: (S, X) => { const y = S.p.cy, d = D(S); X.whirl(S, { turns: 3, per: 0.18, r: 34 }); [-64, 64, d * 128].forEach((dx, k) => S.later(60 + k * 50, () => { const x = S.p.cx + dx; S.ghost(x, S.p.body.y, d < 0, 700); X.whirl(S, { turns: 3, per: 0.18, r: 34, ghost: 1, at: () => ({ x, y }), iframes: 0 }); })); } },
   "S01+S18": { n: "회전 저격", d: "무기를 천천히 두 바퀴 돌리며, 칼끝이 반 바퀴 돌 때마다 그 쪽으로 화면 끝까지 꿰뚫는 빛줄기를 쏜다",
     f: (S, X) => { let n = 0; X.whirl(S, { turns: 2, per: 0.32, r: 34, tip: (x, y, a, u) => { if (u * 4 >= n + 1) { n++; const c = X.me(S); S.beam(c.x, c.y, Math.atan2(y - c.y, x - c.x), 420, { m: X.N.md, w: 5, fade: 260 }); S.snd("shoot"); } } }); } },
   "S01+S19": { n: "원형 탄막", d: "무기를 세 바퀴 돌리는 동안 칼끝에서 화살이 쉴 새 없이 바깥으로 쏘아져, 둘레에 나선 모양 화살비가 퍼진다",
@@ -61,7 +61,7 @@ export const SS1 = {
   "S01+S23": { n: "폭풍의 춤", d: "적 사이를 오가며 닿는 자리마다 무기를 한 바퀴 돌리고, 마지막 자리에서 크게 두 바퀴 돌려 끝낸다",
     f: (S, X) => S.frenzy({ dur: 1.6, n: 7, m: X.N.tick, each: () => X.whirl(S, { turns: 1, per: 0.14, r: 26, m: X.N.tick, iframes: 0 }), end: () => X.whirl(S, { turns: 2, per: 0.2, r: 70, m: X.N.md }) }) },
   "S01+S24": { n: "부메랑 선풍", d: "무기를 던지면 손을 떠난 칼날이 내 둘레를 세 바퀴 돌며 크게 벌어졌다가 다시 좁혀 들어와 손으로 돌아온다",
-    f: (S, X) => X.whirl(S, { turns: 3, per: 0.3, r: (u) => 26 + Math.sin(u * PI) * 96, scale: 1.8, hr: 20, m: X.N.lt, cd: 0.25, iframes: 0 }) },
+    f: (S, X) => X.whirl(S, { turns: 3, per: 0.3, r: (u) => 26 + Math.sin(u * PI) * 96, at: () => X.me(S), scale: 1.8, hr: 20, m: X.N.lt, cd: 0.25, iframes: 0 }) },
 
   // ══ 돌진찌르기 줄 ══
   "S02+S02": { n: "섬광 돌격", d: "무기를 앞으로 겨눈 채 두 배 거리를 번개처럼 내달려, 지나는 길의 적을 모두 꿰뚫는다",
@@ -155,5 +155,5 @@ export const SS1 = {
   "S03+S23": { n: "천둥 난무", d: "적들 머리 위로 옮겨 다니며 하나씩 위에서 내려찍고, 마지막에 땅으로 크게 내리꽂힌다",
     f: (S, X) => S.frenzy({ dur: 1.5, n: 7, air: 1, m: X.N.lt, each: (t) => (S.slash(X.tx(t), X.ty(t) - 10, 24, -PI / 2 - 0.6, PI / 2 + 0.6, "earth", 6, 200), S.puff("rock", X.tx(t), t.body.y, 4, "earth")), end: () => S.slam({ force: 1, vy: -200, r: 80, m: X.N.hv }) }) },
   "S03+S24": { n: "하늘 투척", d: "무기를 하늘 높이 던져 올리면, 가장 가까운 적 위로 커다랗게 떨어져 땅에 꽂히고 그 둘레가 패인다",
-    f: (S, X) => { const s = X.wspr(S, S.p.cx, S.p.cy, -PI / 2, { scale: 1.6 }); S.sc.tweens.add({ targets: s, y: S.p.cy - 200, duration: 260, ease: "Quad.easeOut", onComplete: () => s.destroy() }); const t = S.K.near(S.p.cx + D(S) * 60, S.p.cy, 300, 1)[0], x = t ? t.body.x : S.p.cx + D(S) * 100; S.later(420, () => X.slam(S, x, X.gnd(S, x, t ? t.body.y - 8 : void 0), { scale: 3, h: 170, ms: 200, m: X.N.huge, w: 50, shake: 7 })); } },
+    f: (S, X) => { S.pose([["ch", 1, 0.05], ["up", 0, 0.3]]); const s = X.wspr(S, S.p.cx, S.p.cy - 20, -PI / 2, { scale: 1.6 }); S.sc.tweens.add({ targets: s, y: S.p.cy - 200, duration: 260, ease: "Quad.easeOut", onComplete: () => s.destroy() }); const t = S.K.near(S.p.cx + D(S) * 60, S.p.cy, 300, 1)[0], x = t ? t.body.x : S.p.cx + D(S) * 100; S.later(420, () => X.slam(S, x, X.gnd(S, x, t ? t.body.y - 8 : void 0), { scale: 3, h: 170, ms: 200, m: X.N.huge, w: 50, shake: 7 })); } },
 };

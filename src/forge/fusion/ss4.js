@@ -7,7 +7,7 @@ const up = (X, t, v = -480) => X.canMove(t) && (t.body.vy = v);
 const isLow = (X, t, th) => X.alive(t) && t.hp / t.maxHp <= (th ?? X.N.exec);
 const cutAt = (S, X, x, y, d, m) => X.swing(S, x, y, d > 0 ? -1.3 : PI + 1.3, d > 0 ? 1.1 : PI - 1.1, { r: 30, ms: 120, m, scale: 1.5 });
 const angTo = (S, t) => Math.atan2(t.body.y - t.body.h / 2 - S.p.cy, t.body.x - S.p.cx);
-// 무기로 땅 내려치기 (든 무기가 짧게 떨어져 땅을 침)
+// 무기로 땅 내려치기 (치켜들었다 땅에 내리친다)
 const pound = (S, X, x, m) => X.slam(S, x, X.gnd(S, x), { h: 40, scale: 1.6, m: m ?? X.N.md, ms: 110 });
 const goldBeam = (S, X, x, y, a, m) => S.beam(x, y, a, 560, { m, w: 7, fade: 340, crit: 1, el: "light" });
 
@@ -60,7 +60,7 @@ export const SS4 = {
   "S14+S23": { n: "지진 난무", d: "적 사이를 오가며 닿을 때마다 무기로 그 적 발밑을 내려쳐, 바위 가시가 솟는다",
     f: (S, X) => S.frenzy({ dur: 1.8, n: 8, m: X.N.lt, each: (t) => S.spikes(t.body.x, D(S), 1, { m: X.N.md, st: { stun: 0.4 } }) }) },
   "S14+S24": { n: "쟁기질", d: "던진 무기가 땅에 박혀 쟁기처럼 앞으로 갈아 나가며 금을 내고, 끝에서 튀어 손으로 돌아온다",
-    f: (S, X) => { const d = D(S), x0 = S.p.cx + d * 20, gy = X.gnd(S, x0), s = X.wspr(S, x0, gy - 8, d > 0 ? 0.8 : PI - 0.8, { scale: 1.7 }); let k = 0; S.K.ent({ dur: 0.6, upd: (e, dt) => { s.x += d * 300 * dt; const g = X.gnd(S, s.x, gy); s.y = g - 8; if ((k += dt) > 0.07) { k = 0; S.spikes(s.x, d, 1, { m: X.N.lt, st: { stun: 0.4 } }); } }, end: () => { const x = s.x, y = s.y; s.destroy(); X.toss(S, x, y - 10, Math.atan2(S.p.cy - y, S.p.cx - x), { back: 1, turn: 0, speed: 460, m: X.N.md }); } }); } },
+    f: (S, X) => { S.pose([["h0", 1, 0.04], ["dn", 0, 0.24]]); const d = D(S), x0 = S.p.cx + d * 20, gy = X.gnd(S, x0), s = X.wspr(S, x0, gy - 8, d > 0 ? 0.8 : PI - 0.8, { scale: 1.7 }); let k = 0; S.K.ent({ dur: 0.6, upd: (e, dt) => { s.x += d * 300 * dt; const g = X.gnd(S, s.x, gy); s.y = g - 8; if ((k += dt) > 0.07) { k = 0; S.spikes(s.x, d, 1, { m: X.N.lt, st: { stun: 0.4 } }); } }, end: () => { const x = s.x, y = s.y; s.destroy(); X.toss(S, x, y - 10, Math.atan2(S.p.cy - y, S.p.cx - x), { back: 1, turn: 0, speed: 460, m: X.N.md }); } }); } },
 
   // ══ 단검 투척 줄 ══
   "S15+S15": { n: "칼비", d: "단검 아홉을 세 번에 나눠 부채꼴로 던져, 앞이 단검으로 뒤덮인다",
@@ -180,7 +180,7 @@ export const SS4 = {
   "S22+S23": { n: "학살 난무", d: "적 사이를 오가며 베다가, 체력이 4분의 1 아래인 적에게 닿으면 무기가 위에서 떨어져 목을 친다",
     f: (S, X) => { const seen = new Set(); S.frenzy({ dur: 1.8, n: 9, m: X.N.lt, each: (t) => !seen.has(t) && isLow(X, t) && (seen.add(t), X.chop(S, t, { m: X.N.hv, ms: 80, reset: 0 })) }); } },
   "S22+S24": { n: "떨어지는 단두", d: "무기를 높이 던지면, 체력이 가장 적은 적 머리 위로 떨어져 목을 친다",
-    f: (S, X) => { const s = X.wspr(S, S.p.cx, S.p.cy, -PI / 2, { scale: 1.6 }); S.sc.tweens.add({ targets: s, y: S.p.cy - 180, duration: 240, ease: "Quad.easeOut", onComplete: () => s.destroy() }); const t = lowOf(S, 300); t && S.later(380, () => X.chop(S, t, { m: X.N.big, scale: 2.2, reset: 1 })); } },
+    f: (S, X) => { S.pose([["ch", 1, 0.05], ["up", 0, 0.3]]); const s = X.wspr(S, S.p.cx, S.p.cy - 20, -PI / 2, { scale: 1.6 }); S.sc.tweens.add({ targets: s, y: S.p.cy - 180, duration: 240, ease: "Quad.easeOut", onComplete: () => s.destroy() }); const t = lowOf(S, 300); t && S.later(380, () => X.chop(S, t, { m: X.N.big, scale: 2.2, reset: 1 })); } },
 
   // ══ 질풍난무 · 무기 투척 ══
   "S23+S23": { n: "폭풍 난무", d: "3초 동안 화면 안 적들 사이를 쉴 새 없이 오가며 스물네 번 벤다",

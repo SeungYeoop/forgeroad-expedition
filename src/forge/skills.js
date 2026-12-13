@@ -45,6 +45,10 @@ function mkS(K) {
   const fr = sc.fr;
   S.tint = tint;
   S.dir = () => p.facing;
+  // 주인공 자세 (hero.js skPose): 동작이 내 몸에서 나올 때만 (멀리 떨어진 자리 · 잔상 자리면 그대로) · 몸이 도는 중(skSpin)에는 덮지 않음
+  const nearMe = (x, y) => (x == null || Math.abs(x - p.cx) < 40) && (y == null || Math.abs(y - p.cy) < 50);
+  S.pose = (seq, x, y) => { nearMe(x, y) && !p.skSpin && !p.dead && HERO.skPose(p, seq); };
+  S.nearMe = nearMe;
   S.feet = () => p.body.y;
   // 잔상 (내 모습 복사본)
   S.ghost = (x, y, flip = p.facing < 0, dur = 600, col = 0x8090ff) => {
@@ -58,8 +62,9 @@ function mkS(K) {
   S.slashAt = (x, y, r = 30, a0 = -2.2, a1 = 0.9, w = 8, dur = 220) => A_slash(S, x, y, r, a0, a1, w, dur);
   // 회전베기
   S.spin = (o = {}) => {
-    const n = o.n ?? 5, r = (o.r ?? 46) * K.size;
+    const n = o.n ?? 5, r = (o.r ?? 46) * K.size, f0 = p.facing, T = (n * (o.gap ?? 110)) / 1000;
     let i = 0;
+    if (!o.at) (S.pose([[o.kick ? "jp" : "h2", 3, T + 0.06], ["h2", 5, 0.14]]), p.skSpin || (p.skSpin = { t: T, per: Math.max(0.045, (o.gap ?? 110) / 2000), f0, e: 0 }));
     const tick = () => {
       if (p.dead) return;
       const c = o.at ? o.at() : { x: p.cx, y: p.cy };
@@ -69,7 +74,7 @@ function mkS(K) {
       const ts = K.tin(c.x, c.y, r);
       for (const t of ts) (S.hit(t, o.m ?? 0.6, { kb: o.kb ?? 90, stag: 0.2, up: o.up ?? 0, crit: o.crit?.(i), ...o.ho }), o.hit?.(t, i));
       o.each?.(c.x, c.y, i, ts);
-      o.move && (p.body.vx = p.facing * o.move);
+      o.move && (p.body.vx = f0 * o.move);
       S.snd("swing", 1.1);
       ++i < n ? sc.time.delayedCall(o.gap ?? 110, tick) : o.end?.(c.x, c.y);
     };
@@ -82,6 +87,7 @@ function mkS(K) {
     const hits = new Set();
     p.iframes = Math.max(p.iframes, dur + 0.1);
     p.weapons?.interrupt?.();
+    S.pose(o.pose ?? (dur < 0.16 ? [["ds", 0, dur + 0.1]] : [["ch", 0, 0.03], ["ds", 1, dur], ["rl", 1, 0.12]]));
     fx.burst("glow", p.cx, p.cy, 10, tint ?? 0xd0e0ff);
     S.snd("dash");
     let acc = 0;
@@ -111,8 +117,10 @@ function mkS(K) {
     (p.body.onGround || o.force) && (p.body.vy = o.vy ?? -380);
     let t = 0;
     S.snd("jump");
+    S.pose([["jp", 0, 0.12], ["up", 0, 2]]);
     K.ent({ dur: o.max ?? 2.2, upd: (e, dt) => {
       t += dt;
+      !e.dn && t > (o.delay ?? 0.18) && !(e.hang > 0) && ((e.dn = 1), S.pose([["dn", 0, 2]]));
       if (!e.ap && (p.body.vy >= 0 || t > 0.35)) ((e.ap = 1), (e.hang = o.hang ?? 0), o.apex?.(p.cx, p.cy));
       if (e.hang > 0) return void ((e.hang -= dt), (p.body.vy = 0), (p.body.vx = 0));
       t > (o.delay ?? 0.18) && (p.body.vy = Math.max(p.body.vy, o.fall ?? 700));
@@ -120,6 +128,7 @@ function mkS(K) {
       t > 0.22 && p.body.onGround && (e.t = 0);
     }, end: () => {
       const r = (o.r ?? 60) * K.size, x = p.cx, gy = p.body.y;
+      S.pose([["dn", 0, 0.28]]);
       fx.anim("fx_smash", x, gy - 12, { scale: 1.6 * (r / 60), tint });
       S.ring(x, gy - 4, r, el, 380);
       fx.burst("chunk", x, gy, 12, 0xa89878);
@@ -136,6 +145,7 @@ function mkS(K) {
     p.body.vy = o.vy ?? -420;
     p.body.vx = dir * (o.vx ?? 320);
     S.snd("jump");
+    S.pose(o.path ? [["jp", 0, 0.16], ["ds", 1, 1.4]] : [["jp", 0, 0.2], ["up", 0, 0.06]]);
     let t = 0;
     const seen = new Set();
     K.ent({ dur: o.max ?? 1.6, upd: (e, dt) => {
@@ -145,6 +155,7 @@ function mkS(K) {
       if (!e.ap && t > 0.24) {
         e.ap = 1;
         if (!o.path) {
+          S.pose([["h2", 3, 0.12], ["h2", 5, 1.2]]);
           fx.anim("fx_heavy", p.cx + dir * 16, p.cy + 6, { flip: dir < 0, tint, scale: 1.4 * K.size });
           S.slash(p.cx, p.cy, 40 * K.size, dir > 0 ? -1.4 : PI + 1.4, dir > 0 ? 1.2 : PI - 1.2, el, 10, 260);
           for (const u of K.tin(p.cx + dir * 20, p.cy + 8, 44 * K.size)) (S.hit(u, o.m ?? 2, { kb: 200, stag: 0.5, crit: o.crit, ...o.ho }), o.hit?.(u));
@@ -153,11 +164,12 @@ function mkS(K) {
         o.apex?.(p.cx, p.cy);
       }
       t > 0.3 && p.body.onGround && (e.t = 0);
-    }, end: () => o.land?.(p.cx, p.body.y) });
+    }, end: () => (p.skPose && !p.skSpin && (p.skPose = null), o.land?.(p.cx, p.body.y)) });
   };
   // 올려베기
   S.launch = (o = {}) => {
     const dir = o.dir ?? p.facing, x0 = o.x ?? p.cx, w = (o.w ?? 46) * K.size;
+    S.pose([["ch", 1, 0.04], ["up", 0, 0.2], ["h1", 5, 0.1]], x0);
     fx.anim("fx_heavy", x0 + dir * 18, p.cy - 8, { flip: dir < 0, tint, scale: 1.3 * K.size });
     S.slash(x0, p.cy, 34 * K.size, dir > 0 ? 1.2 : PI - 1.2, dir > 0 ? -1.6 : PI + 1.6, el, 9, 260);
     const ts = K.trect(x0, x0 + dir * w, p.body.y - (o.h ?? 50), p.body.y + 6);
@@ -177,6 +189,8 @@ function mkS(K) {
       const ang = o.ang ? o.ang(i) : p.facing > 0 ? 0 : PI;
       const x0 = o.at ? o.at().x : p.cx, y0 = (o.at ? o.at().y : p.cy) - 6 + rnd(-8, 8);
       const x1 = x0 + Math.cos(ang) * w, y1 = y0 + Math.sin(ang) * w;
+      const gp = o.accel ? Math.max(25, ((dur * 1000) / n) * (1 - i / n * 0.7)) : (dur * 1000) / n;
+      o.at || S.pose(i % 2 ? [["ds", 1, gp * 0.0006], ["ds", 0, gp * 0.0005]] : [["h0", 3, gp * 0.0006], ["ds", 1, gp * 0.0005]]);
       fx.anim("fx_thrust", x0 + Math.cos(ang) * 20, y0 + Math.sin(ang) * 20, { flip: Math.cos(ang) < 0, tint });
       V.beam(sc, x0 + Math.cos(ang) * 6, y0, x1, y1, V.palOf(el), 2, 120);
       const ts = [];
@@ -204,6 +218,7 @@ function mkS(K) {
     p.iframes = Math.max(p.iframes, 0.3);
     S.snd("dash");
     if (o.m !== 0) {
+      S.pose([["h1", 3, 0.08], ["h1", 5, 0.16]]);
       S.hit(t, o.m ?? 1.5, { stag: 0.6, kb: 160, dir: -s, crit: o.crit, ...o.ho });
       fx.anim("fx_heavy", t.body.x, t.body.y - t.body.h / 2, { flip: s > 0, tint: tint ?? 0xb080ff });
       S.slash(t.body.x, t.body.y - t.body.h / 2, 26, -2.4, 0.8, el ?? "dark", 8, 240);
@@ -216,6 +231,8 @@ function mkS(K) {
     p.iframes = Math.max(p.iframes, (o.delay ?? 0.38) + 0.1);
     p.weapons?.interrupt?.();
     p.body.vx = 0;
+    const w0 = o.delay ?? 0.38;
+    S.pose([["ch", 0, w0 * 0.25], ["ch", 1, w0 * 0.75], ["rl", 0, 0.06], ["rl", 1, 0.36]]);
     fx.burst("glow", p.cx, p.cy, 8, tint ?? 0xfff0d0);
     S.later((o.delay ?? 0.38) * 1000, () => {
       const dir = o.dir ?? p.facing, w = (o.w ?? 170) * K.size;
@@ -237,10 +254,12 @@ function mkS(K) {
   S.parry = (o = {}) => {
     const dur = o.dur ?? 0.45;
     p.iframes = Math.max(p.iframes, 0.05);
+    S.pose([["ch", 2, dur]]);
     fr.sparry = { until: Date.now() + dur * 1000, n: o.n ?? 1, cb: (at, dmg) => {
       fx.burst("spark", p.cx + p.facing * 8, p.cy, 14, 0xd0e0ff);
       S.text(p.cx, p.body.y - 36, "막기!", "#d0e0ff");
       S.snd("block");
+      o.counter !== 0 && S.pose([["h1", 3, 0.08], ["h1", 5, 0.16]]);
       at && !at.dead && o.counter !== 0 && S.hit(at, o.m ?? 3, { kb: 260, stag: 0.8, heavy: 1 });
       o.block?.(at, dmg);
     } };
@@ -253,6 +272,7 @@ function mkS(K) {
     const t = o.t ?? K.near(p.cx + p.facing * 60, p.cy, o.r ?? 280, 1)[0];
     if (!t) return void (S.bolt(p.cx, p.cy, p.cx + p.facing * 120, p.cy, "none", 1, 200), S.snd("swing"));
     const [tx, ty] = S.tp(t);
+    S.pose([["rl", 0, 0.08], ["rl", 1, 0.2]]);
     chainFx(S, p.cx, p.cy, tx, ty);
     if (t.kind === "boss" || o.selfPull) ((p.body.x = t.body.x - Math.sign(t.body.x - p.cx) * (t.body.w / 2 + 12)), (p.body.vy = -120));
     else t.body.x = (o.toX ?? p.cx + p.facing * 22);
@@ -264,6 +284,7 @@ function mkS(K) {
   // 전투 함성
   S.shout = (o = {}) => {
     p.buff("atk", o.dur ?? 8, o.atk ?? 0.3, "berserk", "전투 함성");
+    S.pose([["up", 0, 0.5]], o.x, o.y);
     const ts = K.tin(o.x ?? p.cx, o.y ?? p.cy, o.r ?? 100);
     for (const t of ts) (o.fear !== 0 && S.fear(t, o.fear ?? 1), o.hit?.(t));
     S.ring(o.x ?? p.cx, o.y ?? p.cy, o.r ?? 100, el ?? "fire");
@@ -275,6 +296,7 @@ function mkS(K) {
   // 집중 (다음 공격 N회 치명)
   S.focus = (n = 3) => {
     fr.focus = n;
+    S.pose([["ch", 2, 0.35]]);
     p.buff("critNext", 30, 1, "crit", "집중");
     fx.burst("rise", p.cx, p.cy, 16, 0xffd84a);
     S.snd("buff");
@@ -285,6 +307,7 @@ function mkS(K) {
   // 단검
   S.daggers = (o = {}) => {
     const n = o.n ?? 3, sp = o.spread ?? 0.22, base = o.ang ?? (p.facing > 0 ? 0 : PI);
+    S.pose([["h0", 1, 0.04], ["rl", 0, 0.08], ["rl", 1, 0.12]], o.x, o.y);
     for (let i = 0; i < n; i++) S.shot({ spr: "p_blade", x: o.x, y: o.y, ang: o.angs?.[i] ?? base + (n > 1 ? (i - (n - 1) / 2) * sp : 0), speed: o.speed ?? 420, life: o.life ?? 1, scale: o.scale ?? 1.3, m: o.m ?? 0.7, pierce: o.pierce ?? 0, homing: o.homing ?? 0, noTerrain: o.noTerrain, delay: o.seq ? i * o.seq : 0, spin: o.spin ?? 0, glow: 0.6, trail: el ? 1 : 0, el, hit: o.hit, end: o.end, ...(o.ho ? { st: o.ho.st, crit: o.ho.crit } : {}) });
     S.snd("shoot");
   };
@@ -300,8 +323,10 @@ function mkS(K) {
       o.hit && ts.forEach((t) => o.hit(t));
       o.end?.(ts);
     };
-    if (o.aim === 0) return go();
+    if (o.aim === 0) return S.pose([["rl", 0, 0.08], ["rl", 1, 0.22]], o.x, o.y), go();
     p.body.vx = 0;
+    const am = o.aim ?? 0.6;
+    S.pose([["ch", 0, 0.12], ["ch", 2, Math.max(0.05, am - 0.12)], ["rl", 0, 0.1], ["rl", 1, 0.3]], o.x, o.y);
     fx.burst("glow", p.cx + p.facing * 10, p.cy, 10, tint ?? 0xfff0a0);
     S.snd("charge");
     S.later((o.aim ?? 0.6) * 1000, go);
@@ -309,18 +334,21 @@ function mkS(K) {
   // 부채꼴 사격
   S.fanShot = (o = {}) => {
     const n = o.n ?? 5, sp = o.spread ?? 0.16, base = o.ang ?? (p.facing > 0 ? 0 : PI);
+    S.pose([["rl", 0, 0.08], ["rl", 1, 0.18]], o.x, o.y);
     for (let i = 0; i < n; i++) S.shot({ spr: "p_arrow", x: o.x, y: o.y, ang: base + (i - (n - 1) / 2) * sp, speed: o.speed ?? 520, life: o.life ?? 1, scale: 1.2, m: o.m ?? 0.9, pierce: o.pierce ?? 0, glow: 0.5, trail: el ? 1 : 0, el, hit: o.hit, end: o.end, crit: o.crit, ...(o.ho ?? {}) });
     S.snd("shoot");
   };
   // 덫
   S.trap = (x, o = {}) => {
     const gy = S.gy(x, o.y);
+    S.pose([["ch", 0, 0.1], ["ch", 1, 0.12]], x);
     fr.zones = fr.zones.filter((z) => z.kind !== "trap" || fr.zones.filter((q) => q.kind === "trap").length <= (o.max ?? 3) - 1 || (z.g.destroy(), !1));
     return K.zone({ kind: "trap", x, y: gy, r: 18, t: o.dur ?? 12, el, dmg: K.B * (o.m ?? 3), tick: 0.1, stunDur: o.root ?? 2, onTrigger: o.trigger });
   };
   // 처형
   S.execute = (o = {}) => {
     const dir = p.facing, x1 = (o.x ?? p.cx) + dir * (o.w ?? 50);
+    S.pose([["up", 0, 0.05], ["dn", 0, 0.3]], o.x);
     fx.anim("fx_heavy", (o.x ?? p.cx) + dir * 18, p.cy, { flip: dir < 0, tint: 0xff4040, scale: 1.3 });
     S.slash(o.x ?? p.cx, p.cy - 4, 44, dir > 0 ? -2 : PI + 2, dir > 0 ? 1.4 : PI - 1.4, el ?? "fire", 12, 300);
     const ts = o.ts ?? K.trect(o.x ?? p.cx, x1, p.body.y - 40, p.body.y + 6);
@@ -358,6 +386,7 @@ function mkS(K) {
         o.air && (p.body.y = t.body.y - t.body.h - 10);
         p.body.vy = o.air ? -60 : p.body.vy;
         p.facing = -s;
+        S.pose([[`h${i % 3}`, 3, 0.05], [`h${i % 3}`, 5, (dur / n) * 0.8]]);
         fx.anim("fx_slash", t.body.x, t.body.y - t.body.h / 2, { flip: Math.random() < 0.5, tint: tint ?? 0xd0f0ff });
         const ra = Math.random() * 6.28;
         S.slash(t.body.x, t.body.y - t.body.h / 2, 24, ra, ra + 2.6, el, 6, 180);
@@ -374,6 +403,7 @@ function mkS(K) {
   S.boomer = (o = {}) => {
     const ang = o.ang ?? (p.facing > 0 ? 0 : PI);
     const dist = o.dist ?? 200, sp = o.speed ?? 420;
+    S.pose([["h0", 1, 0.04], ["h0", 4, 0.16]], o.x, o.y);
     let back = !1;
     const P = S.shot({ spr: o.spr ?? "p_blade", x: o.x, y: o.y, ang, speed: sp, life: 5, pierce: 99, noTerrain: 1, scale: o.scale ?? 1.8, spin: 18, m: o.m ?? 1.8, glow: 0.8, trail: 1, el, hit: o.hit, crit: o.crit, ...(o.ho ?? {}),
       tick: (P, dt) => {
@@ -398,6 +428,7 @@ function mkS(K) {
   // 잔상 연격
   S.afterimages = (o = {}) => {
     const n = o.n ?? 3, hits = o.hits ?? 8;
+    S.pose([["h0", 3, 0.1], ["h1", 3, 0.1], ["h2", 3, 0.1], ["h2", 5, 0.14]]);
     for (let k = 0; k < n; k++) {
       const off = (k - (n - 1) / 2) * 22;
       S.later(k * 60, () => {

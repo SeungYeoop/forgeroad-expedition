@@ -15,6 +15,7 @@ const pend = new Map(), errors = [];
 ws.onmessage = (e) => {
   const d = JSON.parse(e.data);
   if (d.id) (pend.get(d.id)?.(d), pend.delete(d.id));
+  else if (d.method === "Runtime.consoleAPICalled" && d.params.type === "warning") errors.push("warn " + d.params.args.map((a) => a.value ?? a.description).join(" ").slice(0, 600));
   else if (d.method === "Runtime.exceptionThrown") errors.push(d.params.exceptionDetails.exception?.description?.slice(0, 900));
 };
 const send = (m, p = {}) => new Promise((r) => { const k = ++mid; pend.set(k, r); ws.send(JSON.stringify({ id: k, method: m, params: p })); });

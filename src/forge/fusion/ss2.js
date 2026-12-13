@@ -4,7 +4,7 @@ const D = (S) => S.p.facing;
 const lowOf = (S, r = 260) => S.K.near(S.p.cx, S.p.cy, r, 8).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
 const nearT = (S, r = 240) => S.K.near(S.p.cx, S.p.cy, r, 1)[0];
 const up = (X, t, v = -480) => X.canMove(t) && (t.body.vy = v);
-// 올려 베기 (든 무기 그림이 아래에서 위로)
+// 올려 베기 (웅크렸다 무기를 아래에서 위로 치켜든다)
 const rise = (S, X, x, o = {}) => {
   const d = D(S), ts = S.launch({ x, m: o.m ?? X.N.md, up: o.up ?? 460, w: o.w ?? 46 });
   X.swing(S, x ?? S.p.cx, S.p.cy, d > 0 ? 1.3 : PI - 1.3, d > 0 ? -1.5 : PI + 1.5, { r: o.r ?? 34, ms: 130, m: 0, scale: 1.6 });

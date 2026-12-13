@@ -238,6 +238,18 @@ const SPF = {
   warBanner: [["halb.2", 1], ["halb.2", 2], ["halb.2", 3], ["halb.2", 4], ["halb.2", 4], ["halb.2", 5]], // 꽂기
   pinChain: [["kusari.3", 1], ["kusari.3", 3], ["fin.leap", 2], ["fin.leap", 3], ["fin.leap", 4], ["fin.leap", 5]], // 던짐 · 날아감 · 짓밟음 · 거둠
   flameJavelin: [["fin.throw", 1], ["fin.throw", 2], ["fin.throw", 3], ["fin.throw", 4], ["fin.throw", 4], ["fin.throw", 5]],
+  labrysSpin: [["axe.0", 1], ["fin.spin", 1], ["fin.spin", 2], ["fin.spin", 3], ["axe.0", 3], ["axe.0", 5]], // 돌기 · 내려찍음
+  poleaxeCombo: [["two.2", 1], ["two.2", 3], ["halb.1", 3], ["thrust.1", 3], ["thrust.1", 4], ["thrust.1", 5]], // 망치 · 걸기 · 송곳
+  beardHook: [["halb.1", 1], ["halb.1", 3], ["fin.upper", 3], ["fin.upper", 4], ["axe.0", 3], ["axe.0", 5]], // 걸기 · 넘김 · 돌아 내려찍음
+  bearMaul: [["quick.0", 1], ["quick.0", 3], ["quick.1", 3], ["two.2", 2], ["two.2", 3], ["two.2", 5]], // 할퀴기 · 두 주먹
+  franciscaBounce: [["fin.throw", 1], ["fin.throw", 2], ["fin.throw", 3], ["fin.throw", 3], ["fin.throw", 4], ["fin.throw", 5]],
+  cleaveBolt: [["bow.3", 1], ["bow.3", 2], ["bow.3", 3], ["bow.3", 4], ["bow.3", 5], ["bow.3", 5]],
+  wheelRoll: [["fin.twirl", 1], ["fin.twirl", 2], ["axe.1", 3], ["axe.1", 4], ["axe.1", 4], ["axe.1", 5]], // 풀기 · 굴림 · 기다림 · 받음
+  runeSplitter: [["axe.0", 1], ["axe.0", 2], ["axe.0", 3], ["axe.0", 3], ["fin.cast", 4], ["axe.0", 5]],
+  verdict: [["fin.cast", 1], ["fin.cast", 3], ["two.2", 2], ["two.2", 3], ["two.2", 4], ["two.2", 5]], // 판결 · 도끼 내리침
+  axeReel: [["kusari.3", 1], ["kusari.3", 3], ["meteor.1", 1], ["meteor.1", 2], ["meteor.1", 3], ["kusari.3", 5]], // 던짐 · 휘두름 · 거둠
+  magmaSplit: [["two.2", 1], ["two.2", 2], ["two.2", 3], ["two.2", 3], ["two.2", 4], ["two.2", 5]],
+  galeDrop: [["axe.1", 1], ["fin.leap", 2], ["fin.leap", 3], ["fin.leap", 4], ["fin.leap", 4], ["fin.leap", 5]], // 회오리 · 날아오름 · 공중 베기 · 내려찍음
   spiralSpear: [["fin.twirl", 0], ["fin.twirl", 1], ["fin.twirl", 2], ["thrust.2", 3], ["thrust.2", 4], ["thrust.2", 5]], // 돌림 · 보냄 · 꿰뚫음
 };
 const spFrames = (f) => { const D = SPF[f.sp]; return typeof D === "string" ? ALL[D].special : D.map(([pr, i]) => primFrames(pr, f.grip)[i]); };

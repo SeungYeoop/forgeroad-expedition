@@ -11,6 +11,7 @@ import { row02 } from "./ww02.js";
 import { row03 } from "./ww03.js";
 import { row04 } from "./ww04.js";
 import { row05 } from "./ww05.js";
+import { row06 } from "./ww06.js";
 
 export const ORDER = ["W01", "W02", "W03", "W04", "W05", "W06", "W07", "W08", "W09", "W10", "W11", "W12", "W13", "W14", "W15", "W16", "B01", "B10"];
 
@@ -145,6 +146,18 @@ export const SPA = {
   pinChain: ["꿰어 날기", "적을 꿰어 박고 날아가 짓밟는다"],
   flameJavelin: ["불꽃 투창", "꽂힌 자리에 불기둥과 번지는 불길"],
   spiralSpear: ["회오리 창", "회오리를 보내 휘말고 꿰뚫는다"],
+  labrysSpin: ["나비 회전", "팽이처럼 돌며 나아가고 내려찍는다"],
+  poleaxeCombo: ["세 얼굴", "망치 · 도끼날 · 송곳을 차례로 쓴다"],
+  beardHook: ["어깨 넘기기", "적을 걸어 머리 위로 넘겨 메친다"],
+  bearMaul: ["곰의 난타", "네 번 할퀴고 두 주먹으로 내리친다"],
+  franciscaBounce: ["튀는 도끼", "땅에 세 번 튀며 찍고 돌아온다"],
+  cleaveBolt: ["쪼개는 화살", "반달 날이 적을 싣고 가다 터진다"],
+  wheelRoll: ["바퀴 굴리기", "바퀴날을 굴려 적을 갈고 되돌린다"],
+  runeSplitter: ["룬 쪼개기", "룬 금을 따라 가시가 솟아 띄운다"],
+  verdict: ["판결", "적 셋에게 빛의 도끼를 떨어뜨린다"],
+  axeReel: ["도끼 감기", "도끼로 꿴 적을 휘둘러 뒤에 꽂는다"],
+  magmaSplit: ["용암 쪼개기", "용암 틈을 따라 차례로 솟구친다"],
+  galeDrop: ["돌풍 낙하", "띄운 적과 날아올라 베며 내려찍는다"],
 };
 
 // ── 그림: 바탕 무기 몸 (자루 + 날/머리) — 손은 자루, 붙는 점(코등이)은 x = 0 ──
@@ -410,7 +423,7 @@ SH("W14+B10", "마력 폭풍궁", "W11", ["bow.2", "bow.0", "bow.1"], "runeField
 SH("W15+B10", "주문 폭풍궁", "W11", ["bow.0", "bow.1", "bow.0"], "skyRain", ART.free((B) => B.place(recolor(P.bow, "stormwood"), 0, 0).place(P.tinybook, -10, 4).place(flipX(P.feather), -9, -19).place(flipY(flipX(P.feather)), -9, 19).hand(0, 0)), "pages", { el: "wind" });
 
 // ── 2판 줄 덮어쓰기 (12/13 저녁): 채찍 줄 — 쌍마다 다른 무기 (fusion/ww09.js) ──
-Object.assign(T, row09(P), row01(P), row02(P), row03(P), row04(P), row05(P));
+Object.assign(T, row09(P), row01(P), row02(P), row03(P), row04(P), row05(P), row06(P));
 
 // ── 만들기: 위력 · 속도 · 원형 · 설명 ──
 const GRIP_BASE = { "1h": "W01", "2h": "W02", pole: "W05", claw: "W01", bow: "W11", staff: "W14" };

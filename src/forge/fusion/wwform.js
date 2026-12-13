@@ -5,6 +5,7 @@
 //   설명은 같은 표(타 부품 이름 · 특수 설명)에서 만들어 동작과 어긋나지 않는다 · 수치 balance.js ART_HIT(타 부품) · SPECIAL(특수 갈래)
 //   엔진 독립 (노드에서 열린다)
 import { PART as P, board, flipX, flipY, rotCW, rotCCW, recolor, snakeBlade } from "./wwparts.js";
+import { row09 } from "./ww09.js";
 
 export const ORDER = ["W01", "W02", "W03", "W04", "W05", "W06", "W07", "W08", "W09", "W10", "W11", "W12", "W13", "W14", "W15", "W16", "B01", "B10"];
 
@@ -44,6 +45,24 @@ export const SPA = {
   counter: ["받아치기", "무기를 세워 잠깐 막는 자세를 잡고, 그사이 맞으면 크게 되받아 베며, 아니어도 끝에 앞으로 검기를 날린다"],
   volley: ["뒤로 뛰며 일제 사격", "뒤로 뛰어 물러나며 공중에서 부채꼴로 다섯 발을 한꺼번에 쏜다"],
   runeField: ["룬 진", "무기를 땅에 꽂아 둘레에 룬 원을 새기고, 원이 네 번 맥박치며 안의 적을 치고 느리게 한다"],
+  // 2판 (formsp2.js) — 설명은 형태마다 desc에 따로 (같은 이름은 한 무기만)
+  ribbonStorm: ["강철 꽃", "몸째 세 바퀴 돌며 띠가 둘레를 원반처럼 베고, 세 갈래로 앞을 후려친다"],
+  fangOrbit: ["쌍아 돌개", "끈 비수가 몸 둘레를 돌며 베다가 앞 적에 꽂혀 묶고, 당겨 뽑으며 벤다"],
+  flickFan: ["꽃잎 찌르기", "휘는 날을 부채꼴로 여덟 번 튕겨 찌른다"],
+  harpoon: ["작살 던지기", "던져 꿴 적을 끌어와 내 앞 땅에 내리꽂는다"],
+  axeTether: ["도끼 줄타기", "도끼를 던져 박고, 끈을 당겨 날아가 걷어차며 뽑는다"],
+  thresh: ["타작", "걸어 나가며 네 번 연달아 넘겨 내리찍는다"],
+  lassoSpin: ["올가미 휘돌리기", "올가미로 건 적을 머리 위로 두 바퀴 돌려 둘레를 치고 던진다"],
+  thunderCrack: ["천둥 채찍", "앞 반원에 다섯 번 연달아 끝이 터진다"],
+  grappleFist: ["갈고리 비행", "닻을 쏘아 걸린 곳으로 날아가 내리꽂는 주먹"],
+  tetherVolley: ["포박 사격", "끈 화살 셋이 꿴 적들을 한 점으로 모아 묶는다"],
+  pinShot: ["꿰어 박기", "작살이 꿴 적을 싣고 날아가 벽에 박아 묶는다"],
+  bolaBind: ["볼라 던지기", "처음 맞은 적의 다리를 감아 묶고 둘레를 쇠공이 친다"],
+  slingMeteor: ["운석 투석", "빛을 모은 큰 돌을 높이 던져 터뜨린다"],
+  ribbonBind: ["결박 주문", "책갈피 끈이 적 셋을 묶고 책장이 벤다"],
+  ironWheel: ["쇠바퀴", "마디를 바퀴처럼 돌리며 걸어 나가 치고 투사체를 쳐 낸다"],
+  fireLasso: ["불 올가미", "불 고리가 적들을 감싸 조이며 태우다 터진다"],
+  whipTornado: ["용오름", "회오리를 일으켜 앞으로 보내 적을 빨아들여 벤다"],
 };
 
 // ── 그림: 바탕 무기 몸 (자루 + 날/머리) — 손은 자루, 붙는 점(코등이)은 x = 0 ──
@@ -308,6 +327,9 @@ SH("W14+W15", "마도장", "W14", ["staff.0", "staff.2", "staff.1"], "runeField"
 SH("W14+B10", "마력 폭풍궁", "W11", ["bow.2", "bow.0", "bow.1"], "runeField", ART.free((B) => B.place(recolor(P.bow, "stormwood"), 0, 0).place(P.orb, -2, 0).place(flipX(P.feather), -9, -19).place(flipY(flipX(P.feather)), -9, 19).hand(0, 0)), "arcane", { el: "wind" });
 SH("W15+B10", "주문 폭풍궁", "W11", ["bow.0", "bow.1", "bow.0"], "skyRain", ART.free((B) => B.place(recolor(P.bow, "stormwood"), 0, 0).place(P.tinybook, -10, 4).place(flipX(P.feather), -9, -19).place(flipY(flipX(P.feather)), -9, 19).hand(0, 0)), "pages", { el: "wind" });
 
+// ── 2판 줄 덮어쓰기 (12/13 저녁): 채찍 줄 — 쌍마다 다른 무기 (fusion/ww09.js) ──
+Object.assign(T, row09(P));
+
 // ── 만들기: 위력 · 속도 · 원형 · 설명 ──
 const GRIP_BASE = { "1h": "W01", "2h": "W02", pole: "W05", claw: "W01", bow: "W11", staff: "W14" };
 const GRIP_POW = { "1h": 1, "2h": 1.35, pole: 1.15, bow: 1, staff: 0.9 };
@@ -327,8 +349,8 @@ for (const [key, f] of Object.entries(T)) {
   const shotD = f.shot && f.kind === "shot" ? ` 쏠 때마다 ${SHOTWORD[f.shot]} 덧붙어 나간다.` : f.shot && f.hits.includes("fin.shot") ? ` 덧붙은 활로 쏘는 타에는 ${SHOTWORD[f.shot]} 나간다.` : "";
   const art = f.rope ? ROPEWORD[f.cls + f.rope] : ARTWORD[f.cls], desc = f.desc ?? `${art}. ${f.hits.map((h) => PRIM[h]).join(" → ")}.${shotD} 특수 「${spN}」: ${spD}`;
   // 사슬 무기를 휘두를 때 따로 찍을 부품 (flexwpn.js): 손잡이(손 자리 = 붙는 점에서 hoff칸 뒤) · 끝 머리
-  const flex = f.kind === "chain" ? { grip: f.rope === "cord" ? P.whipH : P.kama, hoff: f.rope === "cord" ? 9 : 4, head: recolor(HEAD_ART[f.head] ?? HEAD[f.head], f.mat ?? MAT_OF(...key.split("+"))), tip: f.head === "feather" ? recolor(P.arrowhead, "storm") : null, rope: f.rope } : null;
-  WW_FORM[key] = { ...f, key, desc, flex, pows, spd: f.spd ?? GRIP_SPD[f.grip] ?? 1, base: f.base ?? (f.kind === "chain" ? "W07" : GRIP_BASE[f.grip]), kind: f.kind ?? "rigid", mat: f.mat ?? MAT_OF(...key.split("+")) ?? "steel", spN, spD };
+  const flex = f.flex ? { ...f.flex, head: f.flex.head && recolor(f.flex.head, f.mat ?? MAT_OF(...key.split("+"))) } : f.kind === "chain" ? { grip: f.rope === "cord" ? P.whipH : P.kama, hoff: f.rope === "cord" ? 9 : 4, head: recolor(HEAD_ART[f.head] ?? HEAD[f.head], f.mat ?? MAT_OF(...key.split("+"))), tip: f.head === "feather" ? recolor(P.arrowhead, "storm") : null, rope: f.rope } : null;
+  WW_FORM[key] = { ...f, key, desc, flex, pows, spd: f.spd ?? GRIP_SPD[f.grip] ?? 1, base: f.base ?? (f.kind === "chain" ? "W07" : f.kind === "whip" ? "W09" : GRIP_BASE[f.grip]), kind: f.kind ?? "rigid", mat: f.mat ?? MAT_OF(...key.split("+")) ?? "steel", spN, spD };
 }
 // 견본 셋은 손으로 찍은 그림 · 손본 설명 그대로 (12/13 사용자 OK)
 WW_FORM["W01+W09"].grid = snakeGrid;

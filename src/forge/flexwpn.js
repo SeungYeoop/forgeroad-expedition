@@ -85,7 +85,7 @@ function whip(W, p, g, S, now, dt) {
   const ws = W.ws, T = p.facing, sc = ws.scene, vis = ws.visible;
   ws.setVisible(false);
   if (!vis) return;
-  const [rim, core] = bladeColors(W.def), r = ws.rotation, ca = Math.cos(r), sa = Math.sin(r), hx = ws.x, hy = ws.y;
+  const O = S.o ?? {}, [rim0, core0] = bladeColors(W.def), rim = O.rim ?? rim0, core = O.core ?? core0, LE3 = O.lea ?? LEA, r = ws.rotation, ca = Math.cos(r), sa = Math.sin(r), hx = ws.x, hy = ws.y;
   // 손잡이: 손 뒤 2칸 ~ 앞 6칸, 끝에 쇠 꼭지
   const rx = hx + ca * 6, ry = hy + sa * 6;
   stroke(g, [[hx - ca * 2, hy - sa * 2], [rx, ry]], () => 2, (s, i) => (i % 3 ? 0x523820 : 0x74502e));
@@ -96,7 +96,7 @@ function whip(W, p, g, S, now, dt) {
   let want = 0, slack = 1;
   if (W.sp?.rope) { S.len = 0; return; } // 특수(갈고리 채찍)가 줄을 그린다
   if (C && !C.step.projectile) {
-    const E = C.step, h = E.windup, m = E.active, t = C.t, Lm = (E.range ?? 70) * 0.82;
+    const E = C.step, h = E.windup, m = E.active, t = C.t, Lm = (E.range ?? 70) * 0.82 * (O.lenK ?? 1);
     want = t < h ? Lm * (0.55 + 0.45 * (t / Math.max(0.01, h))) : Lm;
     slack = t < h ? 0.3 : t < h + m ? 0 : clamp01((t - h - m) / 0.28);
     S.len = Math.min(want, S.len + 900 * dt);
@@ -104,7 +104,11 @@ function whip(W, p, g, S, now, dt) {
   else S.len = Math.max(0, S.len - 260 * dt);
   if (S.len > 10) {
     const pts = chainPts(S, now, rx, ry, S.len, 3, 0.0052, slack, gy);
-    stroke(g, pts, (s) => (s < 0.4 ? 2 : 1), (s, i) => (s > 0.94 ? core : s < 0.5 ? (i % 4 ? rim : LEA[1]) : i % 4 ? LEA[0] : LEA[2]));
+    stroke(g, pts, (s) => (s < (O.thick ?? 0.4) ? 2 : 1), (s, i) => (s > 0.94 ? core : s < 0.5 ? (i % 4 ? rim : LE3[1]) : i % 4 ? LE3[0] : LE3[2]));
+    // 가시: 줄 마디마다 바깥으로 튀어나온 쇠 가시 한 칸
+    if (O.barbs) for (let i = 4; i < pts.length - 2; i += 3) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1], L = Math.hypot(bx - ax, by - ay) || 1; g.fillStyle(i % 2 ? 0xc4beb2 : 0x787470, 1).fillRect(R(ax - ((by - ay) / L) * 2), R(ay + ((bx - ax) / L) * 2), 1, 1); }
+    // 쇳물 · 바람 채찍: 줄을 따라 불티 · 잎
+    O.el && Math.random() < 0.5 && (() => { const [qx, qy] = pts[Math.floor(Math.random() * pts.length)]; VFX.puff(sc, O.el === "fire" ? "flame" : "leaf", O.el === "fire" ? "fire" : "wind", qx, qy, 1); })();
     S.tip = pts[pts.length - 1];
     // 끝이 튀는 순간: 공기를 찢는 소리 · 흰 불티
     if (C && C.t >= C.step.windup + C.step.active * 0.45 && S.crack !== C) {
@@ -112,6 +116,7 @@ function whip(W, p, g, S, now, dt) {
       const [tx, ty] = S.tip;
       crackFx(sc, tx, ty, core);
       play("swing_quick", 1.4), play("crit", 0.5);
+      O.onCrack?.(W, C, tx, ty, pts);
     }
   } else {
     // 허리춤 고리: 손에 쥔 손잡이 아래로 감긴 줄 두 바퀴
@@ -363,14 +368,15 @@ function chainForm(W, p, g, S, now, dt) {
   const charging = !C && !W.sp && (p.host?.fr?.chg?.t ?? 0) >= 0.2, cf = W.sp?.cf;
   const hx = ws.x, hy = ws.y, wa = ws.rotation, rx = hx + Math.cos(wa) * X.hoff, ry = hy + Math.sin(wa) * X.hoff;
   let a = wa, len = 14, slack = 1, lag = 0.01, snap = false;
+  if (cf?.hide) return void blit(g, X.grip, rx, ry, wa, T < 0); // 특수가 머리를 따로 그림 (볼라 던짐)
   if (cf?.free) {
     // 특수: 머리가 손을 떠나 날아다님 — 줄은 손에서 머리까지 처져 이어짐
     const L = Math.hypot(cf.x - rx, cf.y - ry), sag = Math.min(14, L * 0.06), pts = [[rx, ry], [(rx + cf.x) / 2, (ry + cf.y) / 2 + sag], [cf.x, cf.y]];
-    X.rope === "cord" ? stroke(g, pts, () => 1, (s, i) => CORD[(i >> 1) & 1]) : stroke(g, pts, () => 1, linkCol);
+    ropeStroke(g, X, pts);
     blit(g, X.grip, rx, ry, wa, T < 0);
     const ang = cf.ang ?? Math.atan2(cf.y - ry, cf.x - rx);
     X.tip && blit(g, X.tip, cf.x, cf.y, ang, false);
-    blit(g, X.head, cf.x, cf.y, ang, !!S.fl);
+    X.head && blit(g, X.head, cf.x, cf.y, ang, !!S.fl);
     S.len = 20;
     return;
   }
@@ -405,17 +411,37 @@ function chainForm(W, p, g, S, now, dt) {
   if (snap) S.len = len;
   else S.len += Math.max(-500 * dt, Math.min(700 * dt, len - S.len));
   rec(S, now, a);
-  const pts = chainPts(S, now, rx, ry, Math.max(6, S.len), 3, lag, slack, gy);
-  X.rope === "cord" ? stroke(g, pts, (s) => (s < 0.25 ? 2 : 1), (s, i) => CORD[(i >> 1) & 1]) : stroke(g, pts, () => 1, linkCol);
+  const L0 = Math.max(6, S.len * (X.lenK ?? 1)), pts = chainPts(S, now, rx, ry, L0, 3, lag, slack, gy);
+  const ends = [];
+  // 여러 가닥 (우르미 강철 띠 · 볼라 끈): 가닥마다 늦음 · 길이 · 처짐이 조금씩 달라 부채처럼 벌어진다
+  for (let k = 1; k < (X.strands ?? 1); k++) {
+    const q = chainPts(S, now, rx, ry, L0 * (1 - k * 0.07), 3, lag * (1 + k * 0.55), Math.min(1, slack + k * 0.12), gy);
+    ropeStroke(g, X, q), ends.push(q);
+  }
+  ropeStroke(g, X, pts);
   blit(g, X.grip, rx, ry, wa, T < 0);
+  for (const q of ends) X.head && blitEnd(g, X, q, false);
   // 머리: 줄을 이어 뻗고, 날은 움직이는 쪽(빠를 때) · 바깥쪽(느릴 때)
   const [ex, ey] = pts[pts.length - 1], [qx, qy] = pts[pts.length - 2] ?? [rx, ry], ang = Math.atan2(ey - qy, ex - qx);
   const vx = ex - (S.ex ?? ex), vy = ey - (S.ey ?? ey), side = -Math.sin(ang) * vx + Math.cos(ang) * vy;
   (S.ex = ex), (S.ey = ey);
   Math.abs(side) > 0.6 && (S.fl = side > 0);
   X.tip && blit(g, X.tip, ex, ey, ang, false);
-  blit(g, X.head, ex, ey, ang, !!S.fl);
+  X.head && blit(g, X.head, ex, ey, ang, !!S.fl);
   S.tipPt = [ex, ey];
+}
+// 줄 그리기 (형태 rope 값): cord 꼰 가죽 · chain 쇠사슬 · steel 휘는 강철 띠(밝은 등 · 어두운 배) · rods 쇠막대 마디(굵게 · 마디 고리) · link 짧은 쇠고리
+const STEEL_RIB = [0xece4d4, 0xc4beb2, 0x9e998e];
+function ropeStroke(g, X, pts) {
+  if (X.rope === "cord") return stroke(g, pts, (s) => (s < 0.25 ? 2 : 1), (s, i) => CORD[(i >> 1) & 1]);
+  if (X.rope === "steel") return stroke(g, pts, (s) => (X.wide && s < 0.7 ? 2 : 1), (s, i) => (s > 0.9 ? STEEL_RIB[0] : STEEL_RIB[1 + ((i >> 2) & 1)]));
+  if (X.rope === "rods") return stroke(g, pts, () => 2, (s, i) => (i % 6 === 0 ? 0x56545a : i % 6 < 3 ? 0xc4beb2 : 0x9e998e));
+  return stroke(g, pts, () => 1, linkCol);
+}
+// 가닥 끝 머리 (볼라 쇠공 · 띠 끝)
+function blitEnd(g, X, q, fl) {
+  const [ex, ey] = q[q.length - 1], [qx, qy] = q[q.length - 2] ?? q[0];
+  blit(g, X.head, ex, ey, Math.atan2(ey - qy, ex - qx), fl);
 }
 // ── 단단한 형태: fin.throw 타에서만 — 무기가 손을 떠나 돌며 날아갔다가 돌아온다 (그 밖엔 손에 든 그림 그대로) ──
 function rigidForm(W, p, g, S, now, dt) {
@@ -438,7 +464,13 @@ function rigidForm(W, p, g, S, now, dt) {
   back > 0 && back < 1 && S.ret !== C && back > 0.9 && ((S.ret = C), play("punch", 1.4));
 }
 // 형태 계열 → 그리기
-const formFlex = (F) => (F.kind === "snake" ? snake : F.kind === "chain" ? chainForm : rigidForm);
+// 형태 채찍 (kind whip): 바탕 채찍 그림을 형태 색 · 길이 · 가시 · 불티로 (fusion/ww09.js의 whip 옵션)
+function whipForm(W, p, g, S, now, dt) {
+  const F = formOfFam(famOf(W));
+  S.o ??= F?.whip ?? {};
+  whip(W, p, g, S, now, dt);
+}
+const formFlex = (F) => (F.kind === "snake" ? snake : F.kind === "chain" ? chainForm : F.kind === "whip" ? whipForm : rigidForm);
 
 // ── 덧붙여 쏘기: 형태의 쏘는 타(fin.shot · fin.cast · fin.pages)와 쏘는 형태의 매 발 ──
 //   shot = 갈래(wwform.js SHOTWORD) · 위력 = 그 타 위력 × FORM_SHOT 배수 · 융합 고리(fzProjHit)는 다시 부르지 않는다(fzNo)
@@ -462,6 +494,23 @@ export function formShots(W, C, shot, from) {
       break;
     }
     case "fan3": for (let i = 0; i < 3; i++) later(i * 70, () => go({ sprite: "p_bolt", speed: 600, life: 0.55, radius: 5, pierce: 1 }, A + (i - 1) * 0.05, {})); play("shoot", 1.2); break;
+    // 2판 채찍 줄 (fusion/ww09.js)
+    // 올무 활: 끈 달린 화살 — 맞은 적은 끈에 걸려 멈칫한다 (끈이 날아가는 동안 손에서 이어짐)
+    case "tether": {
+      const g = sc.add.graphics().setDepth(20.5);
+      const pj = go({ sprite: "p_arrow", speed: 560, life: 0.5, radius: 5 }, A + 0.04, {}, 1, { knockback: 0, stagger: 0.7 });
+      let T = 0;
+      const ev = sc.events, tick = (t, dt) => { T += dt / 1000; g.clear(); if (!pj?.active || T > 0.55) return ev.off("update", tick), g.destroy(); g.lineStyle(1, 0x9a6c44, 0.9).lineBetween(W.ws.x, W.ws.y, pj.x, pj.y); };
+      ev.on("update", tick);
+      play("bow", 0.95);
+      break;
+    }
+    // 작살 쇠뇌: 무겁고 느린 작살 볼트 (꿰뚫음 둘 · 크게 밀어냄)
+    case "harpoon": go({ sprite: "p_bigbolt", speed: 480, life: 0.7, radius: 7, pierce: 2, gravity: 160 }, A - 0.03, { scale: 1.2 }, 1, { knockback: 280, stagger: 0.6 }); play("thud", 1.6); break;
+    // 투석 지팡이: 높이 휘어 떨어지는 돌 — 떨어진 자리 둘레도 친다
+    case "sling": go({ sprite: "p_orb", speed: 360, life: 1.0, radius: 6, gravity: 700, aoe: 26 }, A - 0.45 * d, { tint: 0x9e998e, scale: 0.9 }); play("swing", 0.9); break;
+    // 주문끈 마도서: 룬 새긴 책갈피 끈이 채찍처럼 앞으로 뻗었다 돌아옴 (지나는 적을 모두 벰)
+    case "ribbon": { const cfg = { sprite: "p_orb", speed: 520, life: 0.28, radius: 6, pierce: 99, trail: 1 }; go(cfg, A, { tint: 0xa878e0, scale: 0.5, onDone: (n) => PJ.spawn({ ...cfg, speed: 600, life: 0.22, ignoreTerrain: !0 }, n.x, n.y, Math.atan2(p.cy - n.y, p.cx - n.x), "player", hit(0.6), { pierce: 99, tint: 0xa8443a, scale: 0.5 }) }); play("magic", 1.5); break; }
   }
 }
 // 쏘는 형태(kind shot)의 매 발 (fusion/run.js fzShot): 한 번 쏠 때 한 번만 덧붙인다

@@ -2,6 +2,7 @@
 //   갈래 15가지(뱀 회오리 · 뱀 물기 · 걸어 메치기 · 낙하 강타 · 사슬 맷돌 · 꿰뚫어 당기기 · 선풍 · 도약 지진 · 검우 · 회귀 · 섬광 연격 · 띄워 메치기 · 받아치기 · 뒤로 뛰며 일제 사격 · 룬 진)
 //   153쌍마다 제 갈래를 쓰고, 그림 · 날 빛(el) · 쏘는 것(shot)은 그 형태 것. 수치 balance.js FORM_SP[갈래] (견본 셋은 SPECIAL[융합 키])
 //   몸 장: heroatk4.js SPF가 갈래마다 고른 특수 6장 · 줄 · 사슬 그림은 flexwpn.js가 c.snk(사복검 날) · c.cf(사슬 형태 머리) · c.mt(유성추 공)를 읽어 그린다
+import { formSpecials2 } from "./formsp2.js";
 import { WW_FORM } from "./fusion/wwform.js";
 import { FORM_SP } from "./balance.js";
 const TAU = Math.PI * 2;
@@ -595,7 +596,7 @@ export function formSpecials(H) {
     pose: (Fm, c) => spF(Fm, c.ph === 0 ? 0 : c.t - c.t1 < 0.12 ? 1 : c.t - c.t1 < 0.24 ? 2 : c.t - c.t1 < 0.4 ? (Math.floor(c.t / 0.07) % 2 ? 3 : 4) : 5),
   });
 
-  const MAKE = { snakeSpin, snakeHook, hookSlam, meteorDrop, chainSweep, ropeDart, whirlwind, leapQuake, skyRain, boomerang, dashFlurry, launchSlam, counter, volley, runeField };
+  const MAKE = { snakeSpin, snakeHook, hookSlam, meteorDrop, chainSweep, ropeDart, whirlwind, leapQuake, skyRain, boomerang, dashFlurry, launchSlam, counter, volley, runeField, ...formSpecials2(H) };
   for (const [key, F] of Object.entries(WW_FORM)) {
     const B = SB[key] ?? FORM_SP[F.sp];
     // 견본 유성추는 쇠공(c.mt, flexwpn meteor) · 다른 사슬 형태는 제 머리(c.cf, flexwpn chainForm)

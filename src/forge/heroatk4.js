@@ -125,7 +125,7 @@ export function primFrames(prim, grip) {
   return ALL[fam].hits[+i];
 }
 // 몸 계열 (점프 · 대시 · 모으기 · 놓음)
-const bodyOf = (f) => (f.kind === "snake" ? "snake" : f.kind === "chain" ? "kusari" : f.grip === "staff" ? "staff" : f.grip === "bow" ? "bow" : f.grip === "claw" ? "quick" : f.grip === "2h" ? "two" : f.grip === "pole" ? "thrust" : "one");
+const bodyOf = (f) => (f.kind === "snake" ? "snake" : f.kind === "chain" ? "kusari" : f.kind === "whip" ? "whip" : f.grip === "staff" ? "staff" : f.grip === "bow" ? "bow" : f.grip === "claw" ? "quick" : f.grip === "2h" ? "two" : f.grip === "pole" ? "thrust" : "one");
 
 // 특수 6장: 특수 갈래(formsp.js)마다 [부품, 장] — 그 갈래의 pose가 이 차례를 쓴다
 const SPF = {
@@ -144,6 +144,24 @@ const SPF = {
   meteorDrop: "meteor", // 유성추 특수 장: 돌림 둘 · 던져 올림 · 겨눔 · 끌어 들임
   chainSweep: [["kusari.2", 1], ["kusari.2", 2], ["kusari.2", 3], ["kusari.2", 4], ["kusari.2", 0], ["kusari.2", 5]], // 머리 위로 돌림 (2~4 · 0 번갈아) · 거둠
   ropeDart: [["kusari.3", 0], ["kusari.3", 1], ["kusari.3", 2], ["kusari.3", 3], ["kusari.3", 4], ["kusari.3", 5]], // 감기 둘 · 던짐 둘 · 당김 · 거둠
+  // 2판 채찍 줄 (formsp2.js)
+  ribbonStorm: [["kusari.2", 1], ["fin.spin", 2], ["fin.spin", 3], ["kusari.3", 3], ["kusari.3", 4], ["kusari.3", 5]], // 듦 · 돌기 둘 · 세 갈래 후려침 둘 · 거둠
+  fangOrbit: [["kusari.2", 1], ["fin.spin", 2], ["fin.spin", 3], ["kusari.3", 3], ["kusari.3", 4], ["fin.lunge", 5]], // 듦 · 돌개 둘 · 던짐 · 묶음 · 뽑음
+  flickFan: [["fin.lunge", 1], ["fin.lunge", 3], ["fin.lunge", 4], ["thrust.1", 3], ["fin.lunge", 3], ["fin.lunge", 5]], // 감기 · 튕겨 찌르기 (위 · 아래)
+  harpoon: [["fin.throw", 1], ["fin.throw", 2], ["fin.throw", 3], ["halb.1", 3], ["fin.leap", 3], ["fin.throw", 5]], // 감기 · 던짐 · 빈손 · 당김 · 내리꽂음 · 거둠
+  axeTether: [["fin.throw", 1], ["fin.throw", 3], ["fin.leap", 2], ["fin.leap", 3], ["fin.leap", 4], ["fin.throw", 5]], // 감기 · 던짐 · 날아감 · 차기 · 착지 · 거둠
+  thresh: [["meteor.1", 0], ["meteor.1", 1], ["meteor.1", 2], ["meteor.1", 3], ["meteor.1", 4], ["meteor.1", 5]], // 넘김 · 찍음 (장대 도리깨질)
+  lassoSpin: [["halb.0", 3], ["fin.twirl", 0], ["fin.twirl", 1], ["fin.throw", 3], ["fin.throw", 4], ["fin.twirl", 5]], // 걸기 · 머리 위 두 바퀴 · 던짐 · 거둠
+  thunderCrack: [["whip.2", 1], ["whip.0", 3], ["whip.1", 3], ["whip.2", 3], ["whip.2", 4], ["whip.2", 5]], // 감기 · 튕김 셋 · 거둠
+  grappleFist: [["fin.shot", 2], ["fin.shot", 3], ["fin.leap", 2], ["fin.leap", 3], ["fin.leap", 4], ["fin.leap", 5]], // 쏨 · 날아감 · 내리꽂는 주먹 · 거둠
+  tetherVolley: [["fin.shot", 0], ["fin.shot", 1], ["fin.shot", 2], ["fin.shot", 3], ["halb.1", 3], ["fin.shot", 5]], // 겨눔 · 쏨 · 끈을 당김
+  pinShot: [["fin.shot", 0], ["fin.shot", 1], ["fin.shot", 2], ["fin.shot", 3], ["fin.shot", 4], ["fin.shot", 5]],
+  bolaBind: [["meteor.2", 0], ["meteor.2", 1], ["meteor.2", 2], ["fin.throw", 3], ["fin.throw", 4], ["fin.throw", 5]], // 돌림 둘 · 던짐 · 빈손
+  slingMeteor: [["fin.twirl", 1], ["fin.twirl", 0], ["fin.twirl", 2], ["fin.throw", 3], ["fin.throw", 4], ["fin.twirl", 5]], // 돌림 · 던짐
+  ribbonBind: [["fin.cast", 1], ["fin.cast", 0], ["fin.cast", 3], ["fin.cast", 4], ["fin.cast", 4], ["fin.cast", 5]], // 듦 · 끈 날림 · 묶음
+  ironWheel: [["kusari.2", 1], ["kusari.2", 2], ["kusari.2", 3], ["kusari.2", 4], ["kusari.2", 0], ["kusari.2", 5]], // 앞에서 돌림 · 거둠
+  fireLasso: [["whip.2", 1], ["whip.2", 2], ["whip.2", 3], ["whip.2", 4], ["whip.2", 4], ["whip.2", 5]], // 던짐 · 조임
+  whipTornado: [["whip.2", 1], ["whip.1", 1], ["whip.0", 1], ["whip.2", 3], ["whip.2", 4], ["whip.2", 5]], // 머리 위 돌림 · 보냄
 };
 const spFrames = (f) => { const D = SPF[f.sp]; return typeof D === "string" ? ALL[D].special : D.map(([pr, i]) => primFrames(pr, f.grip)[i]); };
 
@@ -158,6 +176,7 @@ for (const [key, f] of Object.entries(WW_FORM)) {
   FAM_PICK4[name] = hits.map((_, i) => i);
   FORM_PRIMS[name] = f.hits;
   f.kind === "chain" && (HOLD_ART4[name] = { a: 1.2, hand: 1, ready: 0.9 }); // 사슬 무기: 손 아래로 사슬이 늘어지고 끝에 머리
+  f.hold && (HOLD_ART4[name] = f.hold);
 }
 // 형태 계열 → 형태 (flexwpn · formsp가 쓴다)
 export const formOfFam = (fam) => (fam?.startsWith?.("F_") ? WW_FORM[fam.slice(2)] ?? null : null);

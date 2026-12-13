@@ -571,6 +571,7 @@ export const PRIM_HIT = {
   "snake.0": { range: 42, height: 42, offsetY: -4 }, "snake.1": { range: 40, height: 48, offsetY: -8 }, "snake.2": AH(ART_HIT["W01+W09"][2]),
   "kusari.0": AH(ART_HIT.W16P[0]), "kusari.1": AH(ART_HIT.W16P[1]), "kusari.2": AH(ART_HIT.W16P[2]), "kusari.3": AH(ART_HIT.W16P[3]),
   "meteor.0": AH(ART_HIT["W07+W16"][0]), "meteor.1": AH(ART_HIT["W07+W16"][1]), "meteor.2": AH(ART_HIT["W07+W16"][2]),
+  "whip.0": AH(ART_HIT.W09[0]), "whip.1": AH(ART_HIT.W09[1]), "whip.2": AH(ART_HIT.W09[2]),
   "bow.0": {}, "bow.1": {}, "bow.2": {}, "bow.3": {}, "staff.0": {}, "staff.1": {}, "staff.2": {},
   "fin.spin": { range: 52, back: 44, height: 46, offsetY: -4, knockback: 160, arc: "spin" },
   "fin.leap": { range: 60, back: 10, height: 50, offsetY: 2, knockback: 200, stagger: 0.6, shake: 4 },
@@ -582,9 +583,27 @@ export const PRIM_HIT = {
   "fin.shot": { range: 30, height: 30, offsetY: -4 }, "fin.cast": { range: 34, height: 30, offsetY: -6 }, "fin.pages": { range: 40, height: 50, offsetY: -8 },
 };
 // 형태가 덧붙여 쏘는 것 (fin.shot · fin.cast · fin.pages 타, 쏘는 형태의 매 발): 위력 = 그 타 위력 × 배수
-export const FORM_SHOT = { arrow3: { n: 3, pow: 0.45 }, bolt: { n: 1, pow: 1.1 }, storm: { n: 2, pow: 0.5 }, arcane: { n: 1, pow: 0.9 }, pages: { n: 4, pow: 0.3 }, disc: { n: 1, pow: 0.6 }, fan3: { n: 3, pow: 0.35 } };
+export const FORM_SHOT = { arrow3: { n: 3, pow: 0.45 }, bolt: { n: 1, pow: 1.1 }, storm: { n: 2, pow: 0.5 }, arcane: { n: 1, pow: 0.9 }, pages: { n: 4, pow: 0.3 }, disc: { n: 1, pow: 0.6 }, fan3: { n: 3, pow: 0.35 }, tether: { n: 1, pow: 0.5 }, harpoon: { n: 1, pow: 0.9 }, sling: { n: 1, pow: 0.8 }, ribbon: { n: 1, pow: 0.5 } };
 // 형태 특수 갈래 (formsp.js): 기본 피해 배수 · 반지름 · 거리
 export const FORM_SP = {
+  // 2판 채찍 줄 (formsp2.js) — 합 피해는 옛 갈래와 비슷하게 (5~7배)
+  ribbonStorm: { spin: 0.9, turns: 3, r: 50, lash: 1.4, reach: 110 },
+  fangOrbit: { cut: 0.6, r: 34, reach: 140, bite: 1.6, rip: 2.0, bind: 1.2 },
+  flickFan: { flick: 0.75, n: 8, reach: 78 },
+  harpoon: { skewer: 2.0, slam: 3.6, reach: 200 },
+  axeTether: { bite: 2.0, kick: 3.6, zip: 560, reach: 180 },
+  thresh: { smash: 1.3, n: 4, every: 0.36, walk: 60 },
+  lassoSpin: { catch: 0.8, swing: 1.3, toss: 2.6, r: 30, turns: 2, reach: 90 },
+  thunderCrack: { crack: 1.0, n: 5, reach: 96 },
+  grappleFist: { hook: 1.0, punch: 4.2, zip: 600, reach: 210 },
+  tetherVolley: { arrow: 1.4, bind: 1.6, stun: 1.6, reach: 240 },
+  pinShot: { bolt: 2.6, pin: 2.4, stun: 2.0, reach: 300 },
+  bolaBind: { wrap: 2.0, splash: 1.6, stun: 2.2, reach: 220 },
+  slingMeteor: { boom: 5.2, r: 46, reach: 220 },
+  ribbonBind: { bind: 1.2, page: 1.6, stun: 1.8, reach: 170 },
+  ironWheel: { hit: 0.55, last: 2.2, r: 24, walk: 70, time: 1.4 },
+  fireLasso: { burn: 0.5, boom: 3.4, r: 70, at: 56, time: 1.1 },
+  whipTornado: { hit: 0.6, hits: 8, speed: 110, life: 1.6 },
   snakeSpin: { spin: 0.9, turns: 2, r: 54, lash: 3.6, reach: 120 },
   snakeHook: { lash: 1.2, bite: 0.6, bites: 4, reach: 120 },
   hookSlam: { hook: 1.6, slam: 5.2, reach: 110, wave: 1.4 },

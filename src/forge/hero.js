@@ -960,7 +960,7 @@ export function drawSmear(W, p, wp, hx, hy) {
   if (!wp?.swing || Math.abs((wp.sx ?? 1) - 1) > 0.1 || p.stow) return;
   // 채찍 · 사슬 분동은 줄 자체가 궤적 (flexwpn.js)
   const wpr = FORM_PRIMS[wp.fam]?.[wp.k];
-  if (wp.fam === "whip" || wp.fam === "meteor" || wp.fam === "kusari" || (wp.fam === "snake" && wp.k === 2) || /^(kusari|meteor)\.|snake\.2|fin\.throw/.test(wpr ?? "")) return; // 줄 · 사슬 무기는 줄 끝이 궤적을 그린다
+  if (wp.fam === "whip" || wp.fam === "meteor" || wp.fam === "kusari" || (wp.fam === "snake" && wp.k === 2) || /^(kusari|meteor|whip)\.|snake\.2|fin\.throw/.test(wpr ?? "")) return; // 줄 · 사슬 무기는 줄 끝이 궤적을 그린다
   const T = p.facing, f = (c) => (T > 0 ? c : Math.PI - c);
   const len = W.ws.width * (1 - W.ws.originX), r1 = len + 1, r0 = len * 0.45;
   const a0 = f(wp.aFrom), a1 = f(wp.a);

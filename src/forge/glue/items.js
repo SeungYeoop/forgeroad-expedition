@@ -15,7 +15,7 @@ import { progOf } from "./combat.js";
 
 // ── 무기·방어구 원형 덮어쓰기 ───────────────────────
 // 무기+무기 융합 형태 (fusion/wwform.js): 두 무기를 녹인 새 무기 — 원형은 형태가 정한 무기, 위력 · 속도도 형태 것
-const formItem = (item) => (item?.cat === "WW" && !item.same ? formOf(fuseDefOf(item)?.key) : null);
+const formItem = (item) => (item?.cat === "WW" ? formOf(fuseDefOf(item)?.key) : null);
 function weaponPrimary(item) {
   if (!item) return "W01";
   const F = formItem(item);
@@ -46,7 +46,7 @@ function buildWeaponDef(item) {
   const rng = 1 + (mods.range ?? 0) + (mods.size ?? 0);
   let P = pows.slice();
   const WSP = item.tier > 0 && !fuseDefOf(item) ? interp(item) : null; // 새 융합은 설명 해석(덧붙이기) 안 씀
-  if (item.same) P = [...P, Math.max(...P) * 1.2];
+  if (item.same && !FM) P = [...P, Math.max(...P) * 1.2];
   if (item.cat === "WW" && !item.same && !FM) {
     const b = IT.weaponArch([item.primary, item.secondary].find((x) => x !== pid) ?? pid)[1];
     P = [...P.slice(0, -1), Math.max(P[P.length - 1], b[b.length - 1]) * 1.25];

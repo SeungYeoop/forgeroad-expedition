@@ -48,12 +48,13 @@ export class WeaponSet {
     ((this.ids = [S.weapons[0], S.weapons[1]]), this.ids[this.slot] || (this.slot = 0), this.load());
   }
   load() {
-    FG.HERO.wantFamily(this.p, this.id); // 이 무기 계열 그림을 나눠서 굽는다
     ((this.def = WEAPON_BY_ID[this.id]),
       (this.lvl = save.data.weapons[this.id] ?? 0),
       (this.mods = weaponLevelBonus(this.id, this.lvl)),
       this.ws.setTexture(`w_${this.id}`));
+    FG.HERO.wantFamily(this.p, this); // 이 무기 계열 그림을 나눠서 굽는다 (아이템 고유 계열은 def.art로 고름)
     const S = WEAPON_GRIP[this.id] ?? [0.2, 0.5];
+    this.grip = S; // 손잡이 자리 (뒤집을 때 원점을 맞춘다 — updateVisual)
     (this.ws.setOrigin(S[0], S[1]),
       this.ws2
         .setTexture(this.id === "gauntlet" ? "w_gauntlet" : "w_dual")
@@ -192,7 +193,7 @@ export class WeaponSet {
     const T = this.p,
       C = this.def.combo,
       // 간격·위력은 그대로, 앞당김·판정만 계열 비율로 (hero.js swingStep · balance.js SWING)
-      E = FG.HERO.swingStep(this.id, C[this.combo % C.length], this.combo % C.length, C.length),
+      E = FG.HERO.swingStep(this, C[this.combo % C.length], this.combo % C.length, C.length),
       R = this.aimAngle(S),
       h = Math.cos(R) >= 0 ? 1 : -1;
     T.facing = h;
@@ -390,7 +391,8 @@ export class WeaponSet {
               ? 16767136
               : void 0,
       t = T.cy + (C.offsetY ?? 0),
-      FAMV = FG.HERO.famReady(T, FG.HERO.FAM_OF[this.id]); // 계열 그림이 있으면 휘두름 잔상(hero.js drawSmear)이 베기 그림을 대신한다
+      FAMV = FG.HERO.famReady(T, FG.HERO.famOf(this)); // 계열 그림이 있으면 휘두름 잔상(hero.js drawSmear)이 베기 그림을 대신한다
+    FAMV && FG.HERO.famStrike(this, S); // 아이템 고유 계열의 타격 효과 (flexwpn.js: 도끼 박힘 · 낫 풀베기 궤적)
     switch (C.arc) {
       case "slash":
         FAMV ||
@@ -814,7 +816,8 @@ export class WeaponSet {
     }
     const T = S.facing,
       C = this.id,
-      E = WEAPON_HOLD[C] ?? { a: 0 },
+      HO = FG.HERO.holdOf(this), // 아이템 고유 쥐는 법 (heroatk2.js HOLD_ART)
+      E = HO ?? WEAPON_HOLD[C] ?? { a: 0 },
       R = Number(S.sprite.frame.name) || 0,
       HH = FG.HERO.HANDS,
       h = HH[R] ?? HH[0],
@@ -837,7 +840,7 @@ export class WeaponSet {
       tdy = PZ ? PZ.y - 31 : 0;
     (E.behind && !this.cur && !this.sp && ((v = S.body.x - T * 3 + T * (E.dx ?? 0) + T * tdx), (o = BY - 16 + (E.dy ?? 0) + tdy)),
       // 전투 대기: 무기를 앞으로 든다 (등에 멘 큰 무기도 손에 쥔다)
-      PZ?.ready && !this.cur && !this.sp && C !== "gauntlet" && ((a = READY[C] ?? a), (v = m), (o = t), (n = !1)),
+      PZ?.ready && !this.cur && !this.sp && C !== "gauntlet" && ((a = HO?.ready ?? READY[C] ?? a), (v = m), (o = t), (n = !1)),
       C === "gauntlet" && !this.cur && !this.sp && ((v = m), (o = t), (a = 0), this.def?.name === "맨주먹" && ((o -= 3), (r -= 3)))); // 맨주먹은 평소 주먹을 3칸 위로 (2026-11-29)
     const d = this.cur;
     if (d) {
@@ -935,6 +938,9 @@ export class WeaponSet {
       FG.HERO.drawSmear(this, S, AP, hx, hy);
     } else this.smearG?.clear();
     this.ws.scaleX = AP ? AP.sx : 1;
+    // 날 뒤집기: 계열 장이 정함(w.flip) · 쉴 때는 쥐는 법(HO.flip) · 옛 대낫은 쉴 때 뒤집음
+    const FLIP = AP ? !!AP.flip : HO ? !!HO.flip && !d && !this.sp : C === "scythe" && !d && !this.sp && FG.baseArtOf(this.def) !== "W09",
+      FY = (T < 0) !== FLIP;
     this.lastA = a;
     const f = (c) => (T > 0 ? c : Math.PI - c);
     if (this.evolved()) {
@@ -947,7 +953,9 @@ export class WeaponSet {
         .setPosition(Math.round(v), Math.round(o))
         .setRotation(f(a))
         // 대낫: 쉴 때 · 겨눌 때는 날을 뒤집어 날이 얼굴 앞으로 늘어지지 않게 (멘 때 = 날이 등 뒤로 · 겨눌 때 = 날이 앞쪽 아래로)
-        .setFlipY((T < 0) !== (C === "scythe" && !d && !this.sp && !AP && FG.baseArtOf(this.def) !== "W09"))
+        .setFlipY(FY)
+        // Phaser는 그림 한가운데를 축으로 뒤집는다 → 손잡이가 가운데가 아닌 무기(대낫 등)는 원점 y를 거울로 옮겨야 손에 맞는다
+        .setOrigin(this.grip?.[0] ?? this.ws.originX, FY ? 1 - (this.grip?.[1] ?? 0.5) : this.grip?.[1] ?? 0.5)
         .setDepth(n ? 19 : 20.4), // 몸(20)과 앞팔(20.7) 사이: 손가락이 손잡이를 감싼다
       l)
     ) {
@@ -962,8 +970,10 @@ export class WeaponSet {
     } else this.ws2.setVisible(!1);
     !AP && T < 0 && (d || this.sp) && ((this.ws.x = Math.round(2 * s - v)), l && (this.ws2.x = Math.round(2 * s - e)));
     C === "bow" && FG.HERO.drawBowString(this, S, AP, this.ws.x, this.ws.y); // 활 시위·걸린 화살 (무기 자리·각도가 정해진 뒤)
+    // 채찍 줄 · 사슬낫 사슬과 분동 (flexwpn.js): 앞손 · 뒷손 자리를 넘긴다
+    FG.HERO.flexDraw(this, S, AP, [m, t], [S.body.x + (T > 0 ? (AP ? AP.handB : hb)[0] - 24 : 23 - (AP ? AP.handB : hb)[0]), BY - 48 + (AP ? AP.handB : hb)[1]]);
   }
   destroy() {
-    (this.ws.destroy(), this.ws2.destroy(), this.smearG?.destroy(), this.bowG?.destroy());
+    (this.ws.destroy(), this.ws2.destroy(), this.smearG?.destroy(), this.bowG?.destroy(), this.flexG?.destroy());
   }
 }

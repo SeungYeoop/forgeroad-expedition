@@ -47,10 +47,10 @@ export function enterTestMode(title) {
   // 덧그림(검은 바닥 · 배경)은 곧바로 돌린다: 로딩 화면이 사라지는 동안 원래 구역 배경(동굴 바위)이 비치지 않게
   loop && clearInterval(loop);
   loop = setInterval(tick, 50);
-  const t0 = Date.now();
+  // 로딩이 아무리 길어도 끝나면 도구 창을 연다 (느린 컴퓨터에서 60초를 넘기면 창이 안 뜨던 것) — 테스트 모드를 나가면 그만
   const wait = setInterval(() => {
     const sc = window.__run;
-    if (Date.now() - t0 > 60000) return void clearInterval(wait);
+    if (!window.__testMode) return void clearInterval(wait);
     if (!(sc && sc.player && sc.world && !sc.frLoad && sc.hud?.())) return;
     clearInterval(wait);
     clearFoes(sc);

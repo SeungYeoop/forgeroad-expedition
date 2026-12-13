@@ -6,7 +6,7 @@
 //   "휘두름 1번째 장은 무기를 한 칸 앞서": S0의 각도는 이미 휘두름의 2/3쯤 가 있다
 import { pz } from "./heropose.js";
 
-const seq = (base, list) => list.map((o) => pz({ ...base, ...o, w: { ...(base.w ?? {}), ...(o.w ?? {}) } }));
+export const seq = (base, list) => list.map((o) => pz({ ...base, ...o, w: { ...(base.w ?? {}), ...(o.w ?? {}) } }));
 
 // ── 한손 (장검): 균형 ──
 const ONE_B = { ff: [4, 0], bf: [-4, 0], dy: 1 };
@@ -139,7 +139,7 @@ const grip2 = (g) => (o) => {
   while (sb < 5 && reach(sb) > 7.4 && bh[0] > x + 1 + sb) sb++;
   return { ...o, sb, ba: [Math.round(bh[0] - (x + 1 + sb)), Math.round(bh[1] - sy)] };
 };
-const seq2 = (g, base, list) => seq(base, list.map((o) => ({ ...o, w: { ...(base.w ?? {}), ...(o.w ?? {}) } })).map((o) => grip2(g)({ ...base, ...o })));
+export const seq2 = (g, base, list) => seq(base, list.map((o) => ({ ...o, w: { ...(base.w ?? {}), ...(o.w ?? {}) } })).map((o) => grip2(g)({ ...base, ...o })));
 
 // ── 두손 (대검·망치·낫): 무게가 실린다. 크게 들고, 내려찍고, 끝에 무기에 끌려 몸이 따라간다 ──
 //   타: 0 = 어깨 위에서 비스듬히 내려베기 · 1 = 뒤에서 앞으로 크게 가로 휩쓸기(낫) · 2 = 머리 뒤까지 들어 땅을 내려찍기(마지막 타)
@@ -364,7 +364,7 @@ const STAFF = {
   ]),
 };
 
-const overshoot = (F) => (F.hits.forEach((H) => (H[4] = { ...H[4], x: Math.max(H[4].x, H[3].x + 1) })), F);
+export const overshoot = (F) => (F.hits.forEach((H) => (H[4] = { ...H[4], x: Math.max(H[4].x, H[3].x + 1) })), F);
 export const FAMILIES = Object.fromEntries(Object.entries({ one: ONE, quick: QUICK, two: TWO, thrust: THRUST, bow: BOW, staff: STAFF }).map(([k, F]) => [k, overshoot(F)]));
 // 무기마다 콤보 타 → 계열 타 (없으면 처음 타들은 0·1을 번갈아, 마지막 타는 2)
 //   by: "vn" 이면 콤보 타가 아니라 공격 횟수로 차례를 돈다 (한 타짜리 무기)

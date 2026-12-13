@@ -509,10 +509,27 @@ export const DG_RANK = (tier) => [[2, 2], [2, 2], [2, 3], [3, 3], [4, 4], [4, 5]
 // ── 주인공 무기 휘두름 (퀄리티 계획 ① 2-4) ──
 // 계열별 앞당김 · 판정 · 뒤 비율(ms). 콤보 한 타의 전체 길이(간격)와 위력은 무기 정의 그대로 두고 그 안을 이 비율로 나눈다
 //   → 초당 피해량은 바뀌지 않는다 (합격선 ±5%). 마지막 타는 앞 ×1.35 · 뒤 ×1.4
-export const SWING = { one: [90, 70, 140], quick: [50, 50, 80], two: [190, 80, 240], thrust: [110, 60, 160], bow: [160, 0, 150], staff: [120, 60, 180] };
+export const SWING = { one: [90, 70, 140], quick: [50, 50, 80], two: [190, 80, 240], thrust: [110, 60, 160], bow: [160, 0, 150], staff: [120, 60, 180], axe: [210, 70, 260], reap: [180, 90, 230], whip: [150, 60, 170], kusari: [80, 60, 120] };
 export const SWING_LAST = { wind: 1.35, rec: 1.4 };
 // 휘두름이 시작될 때 앞으로 내딛는 거리(px, 음수 = 뒤로). STEP_HIT은 무기마다 타별로 덮어씀 (활: 반걸음 물러나 쏘기 · 석궁: 반동)
-export const STEP = { one: 6, quick: 5, two: 9, thrust: 10, bow: 0, staff: 3 };
+export const STEP = { one: 6, quick: 5, two: 9, thrust: 10, bow: 0, staff: 3, axe: 8, reap: 6, whip: 3, kusari: 5 };
+// 아이템 고유 무기 판정 (12/13, heroatk2.js 계열과 짝): 콤보 타마다 원형 판정의 자리 · 크기만 덮어쓴다 (간격 · 위력은 그대로)
+//   back < 0 = 몸 앞 그만큼은 비움 (채찍 · 분동은 끝으로 친다)
+export const ART_HIT = {
+  W06: [{ range: 44, height: 44, offsetY: -2 }, { range: 40, height: 48, offsetY: -6, knockback: 90 }, { range: 50, height: 40, offsetY: 2, shake: 3, knockback: 240, stagger: 0.6 }],
+  W08: [{ range: 60, height: 48, back: 0, offsetY: -4, knockback: 40, stagger: 0.45 }, { range: 56, height: 30, back: 52, offsetY: 8, knockback: 200 }],
+  W09: [
+    { range: 78, back: -16, height: 20, offsetY: -4, knockback: 70, stagger: 0.25, arc: "whip" },
+    { range: 72, back: -14, height: 26, offsetY: -10, knockback: 70, stagger: 0.25, arc: "whip" },
+    { range: 90, back: -18, height: 28, offsetY: 2, knockback: 150, stagger: 0.45, shake: 2, arc: "whip" },
+  ],
+  W16: [
+    { range: 32, back: 0, height: 34 },
+    { range: 32, back: 0, height: 38, offsetY: -4 },
+    { range: 44, back: 40, height: 56, offsetY: -12, knockback: 130, arc: "spin" },
+    { range: 98, back: -22, height: 16, offsetY: -2, knockback: 40, stagger: 0.5, arc: "chain" },
+  ],
+};
 export const STEP_HIT = { bow: [0, -3, 0], crossbow: [-2] };
 export const ATK_BUFFER = 0.15; // 다음 공격 누름을 미리 받아 두는 시간(초)
 export const DASH_ATK_WINDOW = 0.3; // 대시가 끝나고 이 안에 치면 1타 대신 찌르기 자세

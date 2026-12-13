@@ -9,6 +9,7 @@ import * as VFX from "./vfx.js";
 import { SPECIAL as SB } from "./balance.js";
 import { artOf, baseArtOf } from "./weaponart.js";
 import { fzHit, fzSpecial } from "./fusion/run.js";
+import { ropeLine } from "./flexwpn.js";
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -102,25 +103,6 @@ function glint(sc, x, y, s = 1, col = 0xfff4dc) {
   g.fillStyle(col, 0.5).fillRect(x - 1.5, y - 1.5, 3, 3);
   sc.tweens.add({ targets: g, alpha: 0, duration: 200, onComplete: () => g.destroy() });
 }
-// 사슬 · 채찍 줄을 매 장면 다시 그린다
-function drawChain(g, x0, y0, x1, y1, kind = "chain", sag = 0) {
-  g.clear();
-  const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.floor(L / 4));
-  const at = (u) => [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * sag];
-  if (kind === "whip") {
-    g.lineStyle(2, 0x4a3020, 1).beginPath().moveTo(x0, y0);
-    for (let i = 1; i <= n; i++) { const [a, b] = at(i / n); g.lineTo(a, b); }
-    g.strokePath();
-    g.lineStyle(1, 0x9a6c44, 1).beginPath().moveTo(x0, y0 - 0.5);
-    for (let i = 1; i <= n; i++) { const [a, b] = at(i / n); g.lineTo(a, b - 0.5); }
-    g.strokePath();
-    return;
-  }
-  for (let i = 0; i <= n; i++) {
-    const [a, b] = at(i / n);
-    g.fillStyle(i % 2 ? 0x9e998e : 0x56545a, 1).fillRect(Math.round(a) - 1, Math.round(b) - 1, i % 2 ? 2 : 3, i % 2 ? 3 : 2);
-  }
-}
 // 종이 한 장 (마도서)
 function pageTex(sc) {
   if (sc.textures.exists("spx_page")) return "spx_page";
@@ -166,6 +148,8 @@ export function shift(T) {
 const S = {};
 // 몸 장 고르기 도우미
 const hitF = (F, k, i) => F.hits[Math.min(k, F.hits.length - 1)][i];
+const spF = (F, i) => (F.special.length ? F.special[Math.min(i, F.special.length - 1)] : hitF(F, 0, 3));
+const R = Math.round;
 
 // W01 장검 · 하늘 가르기: 앞으로 뛰어올라(공중이면 바로) 비스듬히 내려 베며 떨어지고, 땅에 닿을 때 크게 벤다
 S.W01 = {
@@ -421,7 +405,8 @@ S.W06 = {
       X.fx.shake(4), X.fx.stop(0.06), X.snd("thud", 1.1);
     } else c.ph === 2 && c.t - c.t2 > 0.25 && (c.done = !0);
   },
-  pose: (F, c) => (c.ph === 0 ? hitF(F, 1, 1) : c.ph === 1 ? (c.t - c.t1 < 0.12 ? hitF(F, 1, 3) : hitF(F, 2, 1)) : c.t - c.t2 < 0.1 ? hitF(F, 2, 3) : hitF(F, 2, 4)),
+  // heroatk2.js AXE 특수 장: 0 내밀어 걸기 · 1 끌어당김 · 2 높이 듦 · 3 내려찍음 · 4 박힘
+  pose: (F, c) => spF(F, c.ph === 0 ? 0 : c.ph === 1 ? (c.t - c.t1 < 0.12 ? 1 : 2) : c.t - c.t2 < 0.1 ? 3 : 4),
 };
 
 // W07 전투망치 · 지진 강타: 살짝 뛰어 내려찍고, 앞으로 땅이 차례로 솟구치는 충격이 달려간다
@@ -484,7 +469,8 @@ S.W08 = {
       sparks(sc, p.cx + c.dir * 40, b.y - 20, 4), X.fx.shake(4), X.fx.stop(0.06), X.snd("thud", 1.3);
     } else c.ph === 2 && c.t - c.t2 > 0.28 && (c.done = !0);
   },
-  pose: (F, c) => (c.ph === 0 ? hitF(F, 1, 1) : c.ph === 1 ? (c.t - c.t1 < 0.1 ? hitF(F, 1, 3) : hitF(F, 2, 1)) : c.t - c.t2 < 0.1 ? hitF(F, 2, 3) : hitF(F, 2, 4)),
+  // heroatk2.js REAP 특수 장: 0 뒤로 걸기 · 1 끌어 모음 · 2 높이 듦 · 3·4 내려 벰
+  pose: (F, c) => spF(F, c.ph === 0 ? 0 : c.ph === 1 ? (c.t - c.t1 < 0.12 ? 1 : 2) : c.t - c.t2 < 0.1 ? 3 : 4),
 };
 
 // W09 채찍 · 갈고리 채찍: 겨눈 쪽으로 채찍을 던진다. 적이 먼저 걸리면 후려치고(가벼우면 끌어옴), 천장 · 벽에 걸리면 그리로 몸을 당겨 날아간다
@@ -517,9 +503,10 @@ S.W09 = {
     return !0;
   },
   tick(X, c) {
-    const p = X.p, b = p.body, sc = X.sc, B = SB.W09, hx = p.cx + c.dir * 8, hy = b.y - 26;
+    const p = X.p, b = p.body, sc = X.sc, B = SB.W09, ws = X.W.ws, hx = ws.x + Math.cos(ws.rotation) * 6, hy = ws.y + Math.sin(ws.rotation) * 6;
     const u = Math.min(1, c.t / 0.12), ex = hx + (c.ex - hx) * u, ey = hy + (c.ey - hy) * u;
-    drawChain(c.g, hx, hy, ex, ey, "whip", c.ph === 0 ? 6 * (1 - u) : 0);
+    c.rope = !0; // 줄은 여기서 그린다 (flexwpn은 손잡이만)
+    ropeLine(c.g, hx, hy, ex, ey, c.ph === 0 ? u : 1, "whip", X.W);
     if (c.ph === 0 && u >= 1) {
       c.ph = 1, c.t1 = c.t;
       VFX.puff(sc, "spark", "none", c.ex, c.ey, 4), X.snd("crit", 1.6);
@@ -541,7 +528,8 @@ S.W09 = {
     }
   },
   end(X, c) { c.g?.destroy(); },
-  pose: (F, c) => (c.ph === 0 ? hitF(F, 0, 2) : hitF(F, 0, 3)),
+  // heroatk2.js WHIP 특수 장: 0 던짐 · 1 당김 · 2 매달림
+  pose: (F, c) => spF(F, c.ph === 0 ? 0 : c.kind === "wall" ? 2 : 1),
 };
 
 // W10 건틀릿 · 붙잡아 던지기: 앞의 적을 붙잡아 머리 위로 들었다가 앞으로 내던진다 — 날아간 적이 다른 적과 부딪힌다. 못 잡으면 묵직한 곧은 주먹
@@ -852,11 +840,18 @@ S.W16 = {
     return !0;
   },
   tick(X, c) {
-    const p = X.p, b = p.body, sc = X.sc, B = SB.W16, hx = p.cx + c.dir * 6, hy = b.y - 22;
+    const p = X.p, b = p.body, sc = X.sc, B = SB.W16, hx = p.cx + c.dir * 4, hy = b.y - 20;
     const T = c.tgt && !c.tgt.dead ? c.tgt : null;
     const gx = T ? T.body.x : c.ex, gy = T ? T.body.y - T.body.h / 2 : c.ey;
-    const u = Math.min(1, c.t / 0.14);
-    drawChain(c.g, hx, hy, hx + (gx - hx) * u, hy + (gy - hy) * u, "chain", 0);
+    const u = Math.min(1, c.t / 0.14), sx = hx + (gx - hx) * u, sy = hy + (gy - hy) * u;
+    // 낫이 돌며 날아가 박히고, 사슬이 손에서 낫까지 이어진다 (flexwpn은 손에 든 낫 · 사슬을 그리지 않음)
+    c.chain = !0, (c.thrown = c.ph < 2);
+    if (c.ph < 2) {
+      ropeLine(c.g, hx, hy, sx, sy, c.ph === 0 ? u : 1, "chain");
+      const ws = X.W.ws;
+      c.img ??= sc.add.image(sx, sy, ws.texture.key).setOrigin(0.5, 0.5).setDepth(20.7);
+      c.img.setPosition(R(sx), R(sy)).setRotation(c.ph === 0 ? c.t * 30 * c.dir : Math.atan2(sy - hy, sx - hx) + (c.dir > 0 ? 0.6 : -0.6)).setFlipY(c.dir < 0);
+    } else c.img && (c.img.destroy(), (c.img = null));
     if (c.ph === 0 && u >= 1) {
       c.ph = 1, c.t1 = c.t;
       sparks(sc, gx, gy, 4), X.snd("crit", 1.5);
@@ -883,8 +878,9 @@ S.W16 = {
     }
     c.ph === 2 && c.t - c.t2 > 0.2 && (c.done = !0);
   },
-  end(X, c) { c.g?.destroy(); },
-  pose: (F, c) => (c.ph === 0 ? hitF(F, 0, 3) : c.ph === 1 ? hitF(F, 1, 3) : hitF(F, 2, 3)),
+  end(X, c) { c.g?.destroy(), c.img?.destroy(); },
+  // heroatk2.js KUSARI 특수 장: 0 던짐 · 1 끌어당김 · 2 걷어차기 · 3 끌려 날아감 · 4 착지
+  pose: (F, c) => spF(F, c.ph === 0 ? 0 : c.ph === 1 ? (c.kind === "pull" ? 1 : 3) : c.t - c.t2 < 0.16 ? 2 : 4),
 };
 
 // 이 무기의 특수 (없으면 null → 옛 특수)

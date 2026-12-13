@@ -8,12 +8,20 @@
 //            player_<갑옷> = 창(UI)용 합친 그림 (대기 장면만, 모든 갑옷)
 import { PARTS as C } from "./char.js";
 import { MOVES, STEPS } from "./heropose.js";
-import { FAMILIES, FAM_OF, HIT_PICK } from "./heroatk.js";
+import { FAMILIES as FAM1, FAM_OF, HIT_PICK } from "./heroatk.js";
+import { FAMILIES2, ART_FAM, FAM_PICK, HOLD_ART } from "./heroatk2.js";
 import { SWING, SWING_LAST, DASH_ATK_WINDOW, STEP, STEP_HIT } from "./balance.js";
-import { isBowArt, bladeColors } from "./weaponart.js";
+import { isBowArt, bladeColors, baseArtOf } from "./weaponart.js";
 import * as HFX from "./hitfeel.js";
 import { PAL5 as PFX_PAL } from "./pfx.js";
 export { FAM_OF, DASH_ATK_WINDOW };
+const FAMILIES = { ...FAM1, ...FAMILIES2 };
+// 무기(weaponset) → 동작 계열: 아이템 고유 계열(heroatk2.js ART_FAM)이 있으면 그것, 없으면 엔진 원형 계열
+export const famOf = (W) => (typeof W === "string" ? FAM_OF[W] : (W?.def && ART_FAM[baseArtOf(W.def)]) ?? FAM_OF[W?.id]);
+// 쉴 때 쥐는 법 (아이템 고유) — 없으면 null (엔진 WEAPON_HOLD)
+export { flexDraw, famStrike } from "./flexwpn.js";
+export const hitIndex = (W, C) => hitK(W, C);
+export const holdOf = (W) => (W?.def ? HOLD_ART[baseArtOf(W.def)] ?? null : null);
 
 export const HW = 48, HH = 48, OX = 8, OY = 16;
 const LU = 4.0, LF = 4.0; // 위팔 · 아래팔
@@ -366,7 +374,7 @@ export function ensureHero(scene, R0, id, lvl = 0) {
 const BAKE = {}; // 갑옷 → { A, L, fams: 다 구운 계열, tex }
 const JOBS = []; // { id, fam, i }
 export function wantFamily(p, wid) {
-  const fam = FAM_OF[wid], id = p?.stats?.armorId;
+  const fam = famOf(wid), id = p?.stats?.armorId;
   if (!fam || !FAM_F[fam] || !id) return;
   BAKE[id]?.fams.has(fam) || JOBS.some((j) => j.id === id && j.fam === fam) || JOBS.push({ id, fam, i: 0 });
 }
@@ -709,9 +717,9 @@ export function ghostTex(p) {
 //   swingStep: 콤보 한 타의 간격(전체 길이)과 위력은 그대로, 앞당김·판정만 계열 비율(balance.js SWING)로 다시 나눈다
 const STEP_CACHE = new Map();
 export function swingStep(wid, E, idx, n) {
-  const fam = FAM_OF[wid];
+  const fam = famOf(wid);
   if (!fam || !FAMILIES[fam]) return E;
-  const key = wid + ":" + idx;
+  const key = fam + ":" + idx;
   let q = STEP_CACHE.get(key);
   if (q && q.src === E) return q.step;
   const r = SWING[fam], last = n >= 2 && idx === n - 1;
@@ -760,8 +768,9 @@ export function skPose(p, seq) {
   p.skPose = { t: 0, seq, T: seq.reduce((a, s) => a + s[2], 0) };
 }
 export function atkFrame(W, p) {
-  const fam = FAM_OF[W.id], F = FAM_F[fam];
-  if (!F || !famReady(p, fam)) return null;
+  const fam = famOf(W), F = FAM_F[fam];
+  if (!F) return null;
+  if (!famReady(p, fam)) return wantFamily(p, W), null; // 같은 원형 안에서 아이템이 바뀌면(낫 → 채찍) 새 계열을 굽는다
   // 스킬 동작 (2-5 skillfx.js): 스킬이 정한 장 차례가 무기 동작보다 먼저
   if (p.skPose) { const f = skPoseFrame(F, p.skPose); if (f != null) return { f, u: 1, from: f, slot: "skill" }; }
   const fr = p.host?.fr;
@@ -794,12 +803,13 @@ export function atkFrame(W, p) {
     // 쏜 뒤(투사체)는 쉬는 시간 동안 뒤 두 장으로 활을 내린다 · 근접은 마지막 뒤 장을 든다
     if (K.proj) {
       const u = 1 - W.cd / Math.max(0.01, K.cd), i = u < 0.4 ? 4 : 5, f = F.hits[K.k][i];
-      return { f, key: f, from: F.hits[K.k][i - 1], u: i === 4 ? u / 0.4 : (u - 0.4) / 0.6, i, slot: "hit", aim: K.aim };
+      return { f, key: f, from: F.hits[K.k][i - 1], u: i === 4 ? u / 0.4 : (u - 0.4) / 0.6, i, k: K.k, slot: "hit", aim: K.aim };
     }
     const f = F.hits[K.k][5];
-    return { f, key: f, from: f, u: 1, i: 5, slot: "hit", aim: K.aim };
+    return { f, key: f, from: f, u: 1, i: 5, k: K.k, slot: "hit", aim: K.aim };
   }
-  const E = C.step, h = E.windup, m = E.active, end = Math.max(h + m + 0.08, Math.min(C.total * 0.92, h + m + 0.25)), t = C.t;
+  // 채찍: 팔이 먼저 휘두르고 줄 끝이 늦게 닿으므로 그림을 앞당긴다 (끝이 판정 한가운데에 닿게 — flexwpn lag와 짝)
+  const E = C.step, h = E.windup, m = E.active, end = Math.max(h + m + 0.08, Math.min(C.total * 0.92, h + m + 0.25)), t = C.t + (fam === "whip" ? Math.min(0.11, h * 0.6) : 0);
   const k = hitK(W, C), H = F.hits[k];
   W._pk = { fam, k, cd: W.cd, aim: relAim(p, C.angle), proj: !!E.projectile };
   let i, u;
@@ -816,19 +826,19 @@ export function atkFrame(W, p) {
   if (C.dashAtk && i < 4) (f = i < 2 ? F.dash[0] : F.dash[1]), (from = i === 2 ? F.dash[0] : i ? f : null);
   // 공중에서 휘두르면 다리를 접은 점프 공격 자세 (무기 각도는 그 타의 것을 그대로)
   const air = !p.body.onGround && (i === 2 || i === 3);
-  return { f: air ? F.jump : f, key: f, from, u, i, slot: "hit", air, aim: relAim(p, C.angle) };
+  return { f: air ? F.jump : f, key: f, from, u, i, k, slot: "hit", air, aim: relAim(p, C.angle) };
 }
 // 겨눈 각도(오른쪽을 볼 때 기준으로 바꿈)
 const relAim = (p, a) => (a === void 0 ? 0 : p.facing > 0 ? a : Math.PI - a);
 // 지금 타가 계열의 몇 번째 타 그림인가 (HIT_PICK: 배열 = 콤보 타 차례 · {by:"vn"} = 공격 횟수 차례)
 function hitK(W, C) {
-  const n = W.def.combo.length, pk = HIT_PICK[W.id];
+  const n = W.def.combo.length, pk = FAM_PICK[famOf(W)] ?? HIT_PICK[W.id];
   if (pk) return Array.isArray(pk) ? pk[C.idx % pk.length] : pk.list[(C.vn ?? 0) % pk.list.length];
   return C.idx === n - 1 && n >= 2 ? 2 : C.idx % 2;
 }
 // 휘두름이 시작될 때 내딛는 속도 (px → 속도: 땅 감속으로 그 거리만큼 미끄러지게)
 export function stepVel(W, C, decel) {
-  const fam = FAM_OF[W.id];
+  const fam = famOf(W);
   if (!FAM_F[fam] || !famReady(W.p, fam)) return 0;
   const k = hitK(W, C), d = STEP_HIT[W.id]?.[k % STEP_HIT[W.id].length] ?? STEP[fam] ?? 0;
   return Math.sign(d) * Math.sqrt(2 * decel * Math.abs(d));
@@ -855,7 +865,7 @@ export function weaponPose(W, p) {
   // 건틀릿은 주먹이라 무기 각도를 0.4배만 (쌍검과 같은 계열 장을 쓴다)
   const gk = W.id === "gauntlet" ? 0.4 : 1;
   const a = ground(hand, lerp(a0, wa(P1)) * gk), a2 = ground(handB, lerp(b0, P1.a2 ?? 0) * gk);
-  return { f: fi, a, a2, sx, back: !!P1.back, hand, handB, swing: A.slot === "hit" && (A.i === 2 || A.i === 3), aFrom: ground(hand, a0), i: A.i, u: A.u, nock: P1.nock, draw: P1.draw, loose: P1.loose };
+  return { f: fi, a, a2, sx, back: !!P1.back, hand, handB, swing: A.slot === "hit" && (A.i === 2 || A.i === 3), aFrom: ground(hand, a0), i: A.i, u: A.u, k: A.k, nock: P1.nock, draw: P1.draw, loose: P1.loose, flip: !!P1.flip, fam: famOf(W) };
 }
 let BOWI = null;
 // 시위 없는 빈 활 그림(w_bow_ns): 시위(밝은 세로줄)와 그 외곽선, 시위와 활대 사이에 칠해진 어두운 칸을 지우고
@@ -905,7 +915,7 @@ export function drawBowString(W, p, wp, hx, hy) {
   g.setDepth(ws.depth + 0.1);
   const T = p.facing, ang = ws.rotation, c = Math.cos(ang), s = Math.sin(ang), fy = T < 0 ? -1 : 1, sx = ws.scaleX;
   const pt = (lx, ly) => [hx + c * lx * sx - s * ly * fy, hy + s * lx * sx + c * ly * fy];
-  const lx = I.col + 0.5 - ws.originX * I.W, t = pt(lx, I.top + 0.5 - ws.originY * I.H), b = pt(lx, I.bot + 0.5 - ws.originY * I.H);
+  const lx = I.col + 0.5 - ws.originX * I.W, t = pt(lx, I.top + 0.5 - (W.grip?.[1] ?? ws.originY) * I.H), b = pt(lx, I.bot + 0.5 - (W.grip?.[1] ?? ws.originY) * I.H);
   g.lineStyle(1, I.color, 1);
   if (wp?.draw) {
     const bx = p.body.x + (T > 0 ? wp.handB[0] - 24 : 23 - wp.handB[0]) + 0.5, by = p.body.y - 48 + wp.handB[1] + 0.5;
@@ -933,13 +943,15 @@ export function drawSmear(W, p, wp, hx, hy) {
   const g = (W.smearG ??= sc.add.graphics().setDepth(20.6)); // 보통 섞기: 날 재질 색이 하얗게 날아가지 않게
   g.clear();
   if (!wp?.swing || Math.abs((wp.sx ?? 1) - 1) > 0.1 || p.stow) return;
+  // 채찍 · 사슬 분동은 줄 자체가 궤적 (flexwpn.js)
+  if (wp.fam === "whip" || (wp.fam === "kusari" && wp.k >= 2)) return;
   const T = p.facing, f = (c) => (T > 0 ? c : Math.PI - c);
   const len = W.ws.width * (1 - W.ws.originX), r1 = len + 1, r0 = len * 0.45;
   const a0 = f(wp.aFrom), a1 = f(wp.a);
   if (Math.abs(a1 - a0) < 0.15) return;
   const N = 10, pts = [];
   for (let k = 0; k <= N; k++) { const a = a0 + ((a1 - a0) * k) / N, r = r0 + (r1 - r0) * Math.sin((k / N) * Math.PI * 0.5 + 0.2); pts.push([hx + Math.cos(a) * r1, hy + Math.sin(a) * r1, hx + Math.cos(a) * Math.min(r1 - 1, r), hy + Math.sin(a) * Math.min(r1 - 1, r)]); }
-  const fade = wp.i === 3 ? 1 - wp.u : 1, staff = FAM_OF[W.id] === "staff";
+  const fade = wp.i === 3 ? 1 - wp.u : 1, staff = famOf(W) === "staff";
   // 날 재질 색 (② 2-5): 넓은 테두리 띠 + 칼끝 쪽 얇은 심. 지팡이는 장식 색
   const [rim, core] = staff ? [W.def?.look?.accent ?? 0xffc080, 0xfff2dc] : bladeColors(W.def);
   const band = (col, al, inner) => {

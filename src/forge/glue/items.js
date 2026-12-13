@@ -3,6 +3,7 @@ import { fuseDefOf } from "../fusion/defs.js";
 import { fusedWeaponGrid } from "../fusion/art.js";
 import * as IT from "../items.js";
 import { interp } from "../interp.js";
+import { ART_HIT } from "../balance.js";
 import * as HUBART from "../hubart.js";
 import * as PK from "../passives.js";
 import { ORIG_A, ORIG_W } from "../glue.js";
@@ -52,8 +53,10 @@ function buildWeaponDef(item) {
   const combo = P.map((p, i) => {
     const t = tpl[Math.min(tpl.length - 1, Math.round((i * (tpl.length - 1)) / Math.max(1, P.length - 1)))];
     const s = { ...t, power: p * (item.power ?? 1) * IT.gradeMult(item), interval: t.interval / sp, windup: (t.windup ?? 0) / sp };
-    t.range && !t.projectile && (s.range = t.range * rng);
-    t.height && mods.size && (s.height = t.height * (1 + mods.size));
+    const AH = ART_HIT[pid]; // 아이템 고유 판정 (balance.js ART_HIT)
+    AH && Object.assign(s, AH[i % AH.length]);
+    s.range && !t.projectile && (s.range = s.range * rng);
+    s.height && mods.size && (s.height = s.height * (1 + mods.size));
     mods.knock && (s.knockback = (t.knockback ?? 120) * 2);
     return s;
   });

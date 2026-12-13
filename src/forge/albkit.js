@@ -227,19 +227,19 @@ function metalSlot(s, hi, tc) {
     for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) edgeRR(x, y, s, s, 3) >= 0 && r(x + 1, y + 1, 1, 1, 0x2a1408, 0.35);
     for (let y = 0; y < s; y++)
       for (let x = 0; x < s; x++) {
+        // 12/13 사용자: 테두리를 얇게 — 검은 선 1 + 금속 결 1 (예전 4칸) · 안은 넓고 밝게 (물건이 잘 보이게)
         const e = edgeRR(x, y, s, s, 3);
         if (e < 0) continue;
-        const top = y < s / 2 + (x - s / 2) * 0.0, tl = x + y < s;
+        const tl = x + y < s;
         let col;
-        if (e === 0) col = 0x25262a;
-        else if (e === 1) col = hi ? (tl ? 0xf0d488 : 0x8a6428) : tl ? 0x8e9094 : 0x4c4d50;
-        else if (e === 2) col = hi ? (tl ? 0xc8a050 : 0x6a4c20) : tl ? 0x6a6b6e : 0x56575a;
-        else if (e === 3) col = top ? 0x1b1c1e : 0x111518;
+        if (e === 0) col = 0x121316;
+        else if (e === 1) col = hi ? (tl ? 0xffe6a0 : 0xa07830) : Math.min(x, s - 1 - x) < 6 && Math.min(y, s - 1 - y) < 6 ? (tl ? 0xe8c878 : 0x9a7836) : tl ? 0xb4aea4 : 0x4a4b4f; // 네 모서리 금장
         else if (tc != null) {
           const cx = x - s / 2 + 0.5, cy = y - s / 2 + 0.5, rr = Math.hypot(cx, cy * 1.1) / (s / 2);
-          col = mix(sh(tc, 0.1), sh(tc, -0.5), Math.min(1, y / s * 0.55 + rr * 0.6));
-          ((x + y) % 6 === 0 || (x - y + 60) % 6 === 0) && (col = sh(col, 0.04));
-          col = sh(col, (H(x, y, 5) - 0.5) * 0.06);
+          col = mix(sh(tc, 0.2), sh(tc, -0.38), Math.min(1, y / s * 0.45 + rr * 0.5));
+          ((x + y) % 6 === 0 || (x - y + 60) % 6 === 0) && (col = sh(col, 0.035));
+          col = sh(col, (H(x, y, 5) - 0.5) * 0.05);
+          e === 2 && (col = sh(col, tl ? -0.32 : 0.12)); // 안쪽으로 눌린 홈 (위·왼쪽 그늘, 아래·오른쪽 빛)
         } else {
           col = mix(0x3a4149, 0x30353b, y / s);
           // 희미한 마름모 문양 + 가운데 방패 문장
@@ -247,11 +247,12 @@ function metalSlot(s, hi, tc) {
           const dx = Math.abs(x - s / 2 + 0.5), dy = y - s / 2 + 0.5;
           dy > -6 && dy < 5 && dx < 5 - Math.max(0, dy) * 0.6 && (col = sh(col, 0.06));
           col = sh(col, (H(x, y, 5) - 0.5) * 0.05);
+          e === 2 && (col = sh(col, tl ? -0.3 : 0.1));
         }
         r(x, y, 1, 1, col);
       }
     // 위 모서리 반사점
-    r(4, 1, s - 8, 1, hi ? 0xfff0c0 : 0xc9c4c0, 0.75);
+    r(4, 1, s - 8, 1, hi ? 0xfff6d0 : 0xe8e2d8, 0.6);
   });
 }
 // 종이 홈 (빈 칸) — 아래 종이 위에 덮는 반투명 그림
@@ -349,16 +350,17 @@ export function makeArt(scene) {
   // 티어 배지: 테 = 티어 색(밝게) · 글자 = 로마 숫자 I~IX (알비온식, 2026-12-11). 글자가 길면 알약 모양으로 옆으로 늘어난다
   const RL = { I: ["#", "#", "#", "#", "#"], V: ["#.#", "#.#", "#.#", "#.#", ".#."], X: ["#.#", "#.#", ".#.", "#.#", "#.#"] };
   const romanGlyph = (s) => RL.I.map((_, j) => [...s].map((ch) => RL[ch][j]).join("."));
+  // 12/13: 9px로 작게 (물건 그림을 덜 가린다) · 테 1px
   const pill = (ring, glyph, col) => {
-    const gw = glyph[0].length, W = Math.max(11, gw + 6), c1 = 5, c2 = W - 6;
-    return cv(W, 11, (r) => {
-      for (let y = 0; y < 11; y++)
+    const gw = glyph[0].length, W = Math.max(9, gw + 4), c1 = 4, c2 = W - 5;
+    return cv(W, 9, (r) => {
+      for (let y = 0; y < 9; y++)
         for (let x = 0; x < W; x++) {
-          const d = Math.hypot(x - Math.max(c1, Math.min(c2, x)), y - 5);
-          if (d > 5.6) continue;
-          r(x, y, 1, 1, d > 4.5 ? ring : mix(0x3c3c40, 0x18181c, y / 11));
+          const d = Math.hypot(x - Math.max(c1, Math.min(c2, x)), y - 4);
+          if (d > 4.6) continue;
+          r(x, y, 1, 1, d > 3.7 ? ring : mix(0x34343a, 0x141418, y / 9));
         }
-      const ox = Math.floor((W - gw) / 2), oy = 3;
+      const ox = Math.floor((W - gw) / 2), oy = 2;
       glyph.forEach((row, j) => [...row].forEach((ch, i) => ch === "#" && (r(ox + i, oy + j + 1, 1, 1, 0x000000, 0.6), r(ox + i, oy + j, 1, 1, col))));
     });
   };

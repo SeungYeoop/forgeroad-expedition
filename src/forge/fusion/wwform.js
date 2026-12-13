@@ -10,6 +10,7 @@ import { row01 } from "./ww01.js";
 import { row02 } from "./ww02.js";
 import { row03 } from "./ww03.js";
 import { row04 } from "./ww04.js";
+import { row05 } from "./ww05.js";
 
 export const ORDER = ["W01", "W02", "W03", "W04", "W05", "W06", "W07", "W08", "W09", "W10", "W11", "W12", "W13", "W14", "W15", "W16", "B01", "B10"];
 
@@ -132,6 +133,18 @@ export const SPA = {
   dartWhirl: ["승표 꿰기", "꿴 적을 몸 둘레로 두 바퀴 휘돌린다"],
   phoenixLunge: ["불새 찌르기", "뛰어들고 지나온 불새 날개가 터진다"],
   windTunnel: ["바람 구멍", "적을 굴로 빨아들이고 돌풍으로 꿰뚫는다"],
+  pikeWall: ["창벽", "버티고 서서 다가오는 적을 멈추고 찌른다"],
+  goedendag: ["좋은 아침", "곤봉으로 기절시키고 송곳으로 꿰찌른다"],
+  figureEight: ["팔자 베기", "8자로 두 바퀴 베고 길게 찌른다"],
+  springSpear: ["창 사출", "창을 쏘아 꿰고 끌어와 쳐 날린다"],
+  atlatlVolley: ["투창 세례", "다트 셋을 머리 위로 내리꽂는다"],
+  spearBolt: ["창 박기", "적을 벽이나 땅에 창으로 박아 둔다"],
+  moonSpade: ["달 삽", "걸어 밀고 땅을 퍼 올려 돌을 흩뿌린다"],
+  tridentBolt: ["삼지 낙뢰", "세 곳에 벼락을 내리고 빛줄기로 잇는다"],
+  warBanner: ["군기 꽂기", "깃발이 펄럭일 때마다 둘레 적을 친다"],
+  pinChain: ["꿰어 날기", "적을 꿰어 박고 날아가 짓밟는다"],
+  flameJavelin: ["불꽃 투창", "꽂힌 자리에 불기둥과 번지는 불길"],
+  spiralSpear: ["회오리 창", "회오리를 보내 휘말고 꿰뚫는다"],
 };
 
 // ── 그림: 바탕 무기 몸 (자루 + 날/머리) — 손은 자루, 붙는 점(코등이)은 x = 0 ──
@@ -397,7 +410,7 @@ SH("W14+B10", "마력 폭풍궁", "W11", ["bow.2", "bow.0", "bow.1"], "runeField
 SH("W15+B10", "주문 폭풍궁", "W11", ["bow.0", "bow.1", "bow.0"], "skyRain", ART.free((B) => B.place(recolor(P.bow, "stormwood"), 0, 0).place(P.tinybook, -10, 4).place(flipX(P.feather), -9, -19).place(flipY(flipX(P.feather)), -9, 19).hand(0, 0)), "pages", { el: "wind" });
 
 // ── 2판 줄 덮어쓰기 (12/13 저녁): 채찍 줄 — 쌍마다 다른 무기 (fusion/ww09.js) ──
-Object.assign(T, row09(P), row01(P), row02(P), row03(P), row04(P));
+Object.assign(T, row09(P), row01(P), row02(P), row03(P), row04(P), row05(P));
 
 // ── 만들기: 위력 · 속도 · 원형 · 설명 ──
 const GRIP_BASE = { "1h": "W01", "2h": "W02", pole: "W05", claw: "W01", bow: "W11", staff: "W14" };

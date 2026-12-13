@@ -227,6 +227,18 @@ const SPF = {
   dartWhirl: [["kusari.3", 1], ["kusari.3", 3], ["kusari.2", 2], ["kusari.2", 3], ["kusari.2", 4], ["kusari.3", 5]],
   phoenixLunge: [["fin.lunge", 1], ["fin.lunge", 3], ["fin.lunge", 4], ["fin.lunge", 4], ["fin.lunge", 4], ["fin.lunge", 5]],
   windTunnel: [["thrust.0", 1], ["thrust.0", 3], ["thrust.0", 4], ["fin.lunge", 3], ["fin.lunge", 4], ["fin.lunge", 5]],
+  pikeWall: [["thrust.0", 1], ["thrust.0", 3], ["thrust.0", 4], ["thrust.0", 3], ["thrust.2", 4], ["thrust.2", 5]], // 버팀 · 찌름 둘 · 밀어냄
+  goedendag: [["two.2", 1], ["two.2", 2], ["two.2", 3], ["two.2", 4], ["thrust.1", 4], ["thrust.1", 5]], // 들기 · 내리침 · 꿰찌름
+  figureEight: [["reap.0", 1], ["reap.0", 3], ["reap.1", 3], ["halb.2", 3], ["thrust.2", 4], ["thrust.2", 5]],
+  springSpear: [["quick.0", 1], ["quick.0", 3], ["quick.0", 4], ["quick.1", 3], ["quick.1", 4], ["quick.1", 5]], // 겨눔 · 사출 · 되감기 · 주먹
+  atlatlVolley: [["thrust.0", 1], ["fin.twirl", 1], ["fin.twirl", 2], ["fin.lunge", 3], ["fin.lunge", 4], ["thrust.0", 5]], // 겨눔 · 젖힘 · 던짐 · 거둠
+  spearBolt: [["bow.3", 1], ["bow.3", 2], ["bow.3", 3], ["bow.3", 4], ["bow.3", 5], ["bow.3", 5]],
+  moonSpade: [["halb.0", 1], ["halb.0", 3], ["fin.twirl", 2], ["reap.1", 3], ["reap.1", 4], ["reap.1", 5]], // 걸어 밀기 · 돌기 · 퍼 올림
+  tridentBolt: [["thrust.0", 1], ["fin.cast", 1], ["fin.cast", 3], ["fin.cast", 4], ["fin.cast", 4], ["fin.cast", 5]], // 치켜듦
+  warBanner: [["halb.2", 1], ["halb.2", 2], ["halb.2", 3], ["halb.2", 4], ["halb.2", 4], ["halb.2", 5]], // 꽂기
+  pinChain: [["kusari.3", 1], ["kusari.3", 3], ["fin.leap", 2], ["fin.leap", 3], ["fin.leap", 4], ["fin.leap", 5]], // 던짐 · 날아감 · 짓밟음 · 거둠
+  flameJavelin: [["fin.throw", 1], ["fin.throw", 2], ["fin.throw", 3], ["fin.throw", 4], ["fin.throw", 4], ["fin.throw", 5]],
+  spiralSpear: [["fin.twirl", 0], ["fin.twirl", 1], ["fin.twirl", 2], ["thrust.2", 3], ["thrust.2", 4], ["thrust.2", 5]], // 돌림 · 보냄 · 꿰뚫음
 };
 const spFrames = (f) => { const D = SPF[f.sp]; return typeof D === "string" ? ALL[D].special : D.map(([pr, i]) => primFrames(pr, f.grip)[i]); };
 

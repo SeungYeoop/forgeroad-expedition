@@ -294,6 +294,27 @@ const SPF = {
   tripwire: [["bow.0", 0], ["bow.0", 1], ["bow.0", 2], ["bow.0", 3], ["bow.0", 4], ["bow.0", 5]],
   stickyBomb: [["bow.3", 0], ["bow.3", 1], ["bow.3", 2], ["bow.3", 3], ["bow.3", 4], ["bow.3", 5]],
   recoilBlast: [["bow.3", 0], ["bow.3", 1], ["bow.3", 2], ["bow.3", 3], ["bow.1", 4], ["bow.1", 5]], // 쏨 · 미끄러짐
+  twinRings: [["fin.throw", 0], ["fin.throw", 1], ["fin.throw", 2], ["fin.throw", 3], ["fin.throw", 4], ["fin.throw", 5]],
+  planetRings: [["staff.1", 0], ["staff.1", 1], ["staff.1", 2], ["staff.1", 3], ["staff.1", 4], ["staff.1", 5]],
+  sealRing: [["staff.0", 0], ["staff.0", 1], ["staff.0", 2], ["staff.0", 3], ["staff.0", 4], ["staff.0", 5]],
+  yoyoLift: [["kusari.3", 0], ["kusari.3", 1], ["kusari.3", 2], ["kusari.3", 3], ["kusari.3", 4], ["kusari.3", 5]],
+  fireWheel: [["fin.throw", 0], ["fin.throw", 1], ["fin.throw", 2], ["fin.throw", 3], ["fin.throw", 4], ["fin.throw", 5]],
+  galeBoomerang: [["fin.throw", 0], ["fin.throw", 1], ["fin.throw", 2], ["fin.throw", 3], ["fin.throw", 4], ["fin.throw", 5]],
+  arcaneBeam: [["staff.0", 0], ["staff.0", 1], ["staff.0", 2], ["staff.0", 3], ["staff.0", 4], ["staff.0", 5]],
+  timeGlyph: [["staff.2", 0], ["staff.2", 1], ["staff.2", 2], ["staff.2", 3], ["staff.2", 4], ["staff.2", 5]],
+  orbMines: [["kusari.2", 0], ["kusari.2", 1], ["kusari.2", 2], ["kusari.2", 3], ["kusari.2", 4], ["kusari.2", 5]],
+  lavaGeyser: [["staff.2", 0], ["staff.2", 1], ["staff.2", 2], ["staff.2", 3], ["staff.2", 4], ["staff.2", 5]],
+  stormEye: [["staff.1", 0], ["staff.1", 1], ["staff.1", 2], ["staff.1", 3], ["staff.1", 4], ["staff.1", 5]],
+  summonKnight: [["staff.1", 0], ["staff.1", 1], ["staff.1", 2], ["staff.1", 3], ["staff.1", 4], ["staff.1", 5]],
+  pageCyclone: [["kusari.2", 0], ["kusari.2", 1], ["kusari.2", 2], ["kusari.2", 3], ["kusari.2", 4], ["kusari.2", 5]],
+  fireScript: [["staff.1", 0], ["staff.1", 1], ["staff.1", 2], ["staff.1", 3], ["staff.1", 4], ["staff.1", 5]],
+  windSpirit: [["staff.0", 0], ["staff.0", 1], ["staff.0", 2], ["staff.0", 3], ["staff.0", 4], ["staff.0", 5]],
+  chainNet: [["kusari.3", 0], ["kusari.3", 1], ["kusari.3", 2], ["kusari.0", 3], ["kusari.0", 4], ["kusari.0", 5]],
+  fireCircle: [["kusari.2", 0], ["kusari.2", 1], ["kusari.2", 2], ["kusari.2", 3], ["kusari.2", 4], ["kusari.2", 5]],
+  swingLeap: [["kusari.3", 0], ["kusari.3", 1], ["kusari.3", 2], ["fin.upper", 3], ["fin.upper", 4], ["fin.upper", 5]],
+  lavaRiver: [["two.2", 0], ["two.2", 1], ["two.2", 2], ["two.2", 3], ["two.2", 4], ["two.2", 5]],
+  fireTornado: [["fin.spin", 0], ["fin.spin", 1], ["fin.spin", 2], ["fin.spin", 3], ["fin.spin", 4], ["fin.spin", 5]],
+  skyVolley: [["bow.2", 0], ["bow.2", 1], ["bow.2", 2], ["bow.2", 3], ["bow.2", 4], ["bow.2", 5]],
   spiralSpear: [["fin.twirl", 0], ["fin.twirl", 1], ["fin.twirl", 2], ["thrust.2", 3], ["thrust.2", 4], ["thrust.2", 5]], // 돌림 · 보냄 · 꿰뚫음
 };
 const spFrames = (f) => { const D = SPF[f.sp]; return typeof D === "string" ? ALL[D].special : D.map(([pr, i]) => primFrames(pr, f.grip)[i]); };

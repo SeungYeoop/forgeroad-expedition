@@ -271,7 +271,7 @@ export function formSpecials12(H) {
             T += dt, (x += d * B.spd * dt);
             const gy = groundY(X, x, y0 - 10), end = T > B.life || solid(X, x + d * 10, gy - 20);
             g.clear();
-            for (let i = 0; i < 6; i++) { const yy = gy - 4 - i * 8, rw = 5 + i * 3; g.lineStyle(2, 0xc8f4e4, 0.6).beginPath().ellipse(x + Math.sin(T * 16 + i) * 2, yy, rw * 2, 5, 0, TAU).strokePath(); }
+            for (let i = 0; i < 6; i++) { const yy = gy - 4 - i * 8, rw = 5 + i * 3; g.lineStyle(2, 0xc8f4e4, 0.6).strokeEllipse(x + Math.sin(T * 16 + i) * 2, yy, rw * 2, 5); }
             Math.random() < dt * 20 && VFX.puff(sc, "leaf", "wind", x + rnd(-14, 14), gy - rnd(0, 44), 1);
             for (const t of alive(X)) {
               if (Math.abs(t.body.x - x) > 22 || t.body.y < gy - 60 || t.body.y - t.body.h > gy + 4) continue;

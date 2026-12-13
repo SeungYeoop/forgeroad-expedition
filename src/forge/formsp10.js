@@ -346,7 +346,7 @@ export function formSpecials10(H) {
       if (c.t > 0.25 && c.t < 0.25 + B.time) {
         const g = (c.g ??= gfx(X, 20.8, 1)), u = c.t - 0.25;
         g.clear();
-        for (let i = 0; i < 7; i++) { const yy = gy - 4 - i * 9, rw = 8 + i * 4, ph = u * 18 + i; g.lineStyle(2, 0xc8f4e4, 0.6).beginPath().ellipse(wx + Math.sin(ph) * 3, yy, rw * 2, 6, 0, TAU).strokePath(); }
+        for (let i = 0; i < 7; i++) { const yy = gy - 4 - i * 9, rw = 8 + i * 4, ph = u * 18 + i; g.lineStyle(2, 0xc8f4e4, 0.6).strokeEllipse(wx + Math.sin(ph) * 3, yy, rw * 2, 6); }
         for (const t of alive(X)) { const dx = t.body.x - wx; Math.abs(dx) < B.pull && Math.abs(t.body.y - b.y) < 60 && tug(X, t, wx, null, 5, dt); }
         if (c.n < B.hits && u > (c.n * B.time) / B.hits) { c.n++; X.W.hitRect(wx - 24, gy - 64, 48, 66, new Set(), P(X, B.cut, { knock: 0, stagger: 0.4 }, d)), X.snd("swing", 1.4 + c.n * 0.05); }
         Math.random() < dt * 20 && VFX.puff(sc, "leaf", "wind", wx + rnd(-20, 20), gy - rnd(0, 50), 1);

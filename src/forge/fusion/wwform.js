@@ -17,6 +17,8 @@ import { row08 } from "./ww08.js";
 import { row10 } from "./ww10.js";
 import { row11 } from "./ww11.js";
 import { row12 } from "./ww12.js";
+import { row13 } from "./ww13.js";
+import { row15 } from "./ww15.js";
 
 export const ORDER = ["W01", "W02", "W03", "W04", "W05", "W06", "W07", "W08", "W09", "W10", "W11", "W12", "W13", "W14", "W15", "W16", "B01", "B10"];
 
@@ -41,6 +43,27 @@ export const PRIM = {
 
 // ── 특수 갈래 (formsp.js): 이름 · 화면에 보이는 그대로의 설명 ──
 export const SPA = {
+  twinRings: ["교차 쌍륜", "두 고리가 엇갈리며 벤다"],
+  planetRings: ["행성 고리", "고리 셋이 돌며 퍼진다"],
+  sealRing: ["봉인 고리", "고리 안의 적을 묶는다"],
+  yoyoLift: ["타고 오르는 륜", "적을 타고 올라 걷어 올린다"],
+  fireWheel: ["불바퀴 굴대", "바퀴살 불줄기로 휩쓴다"],
+  galeBoomerang: ["돌풍 부메랑", "끌고 돌아와 띄운다"],
+  arcaneBeam: ["마력 광선", "광선으로 쓸어 태운다"],
+  timeGlyph: ["멈춘 시간", "멈췄다 풀리며 한 번 더"],
+  orbMines: ["구슬 씨앗", "구슬을 심어 터뜨린다"],
+  lavaGeyser: ["용암 분수", "발밑에서 용암이 솟는다"],
+  stormEye: ["폭풍의 눈", "바람 벽으로 밀어낸다"],
+  summonKnight: ["유령 기사", "기사가 내달려 벤다"],
+  pageCyclone: ["책장 회오리", "책장이 사방으로 흩어진다"],
+  fireScript: ["불 글씨 고리", "글씨마다 불덩이를 쏜다"],
+  windSpirit: ["바람 정령", "정령이 따라다니며 쏜다"],
+  chainNet: ["사슬 그물", "묶어 끌어와 벤다"],
+  fireCircle: ["불의 원", "불사슬을 돌려 태운다"],
+  swingLeap: ["그네 도약", "그네처럼 날아 걷어찬다"],
+  lavaRiver: ["용암 강", "용암 물결이 밀고 간다"],
+  fireTornado: ["불 회오리", "빨아들여 태우고 띄운다"],
+  skyVolley: ["천둥새 비상", "날아올라 내리쏜다"],
   snakeSpin: ["뱀 회오리", "날을 풀어 머리 위로 두 바퀴 휘돌려 둘레를 모두 베고, 마지막에 앞으로 길게 뻗어 꿰뚫는다"],
   snakeHook: ["뱀 물기", "풀린 날을 앞으로 던져 처음 걸린 적을 휘감아 내 앞으로 끌어오고, 감긴 채로 조여 여러 번 벤다"],
   hookSlam: ["걸어 메치기", "멀리 있는 적을 걸어 공중으로 끌어 올린 뒤 땅에 메친다"],
@@ -472,7 +495,7 @@ SH("W14+B10", "마력 폭풍궁", "W11", ["bow.2", "bow.0", "bow.1"], "runeField
 SH("W15+B10", "주문 폭풍궁", "W11", ["bow.0", "bow.1", "bow.0"], "skyRain", ART.free((B) => B.place(recolor(P.bow, "stormwood"), 0, 0).place(P.tinybook, -10, 4).place(flipX(P.feather), -9, -19).place(flipY(flipX(P.feather)), -9, 19).hand(0, 0)), "pages", { el: "wind" });
 
 // ── 2판 줄 덮어쓰기 (12/13 저녁): 채찍 줄 — 쌍마다 다른 무기 (fusion/ww09.js) ──
-Object.assign(T, row09(P), row01(P), row02(P), row03(P), row04(P), row05(P), row06(P), row07(P), row08(P), row10(P), row11(P), row12(P));
+Object.assign(T, row09(P), row01(P), row02(P), row03(P), row04(P), row05(P), row06(P), row07(P), row08(P), row10(P), row11(P), row12(P), row13(P), row15(P));
 
 // ── 만들기: 위력 · 속도 · 원형 · 설명 ──
 const GRIP_BASE = { "1h": "W01", "2h": "W02", pole: "W05", claw: "W01", bow: "W11", staff: "W14" };

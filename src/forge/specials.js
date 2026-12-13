@@ -1,7 +1,7 @@
 // 무기 특수 18종 (2026-12-03 리메이크): 아이템마다 설명에 적힌 그대로의 고유 특수
 //   W01 하늘 가르기 · W02 충전 강타 · W03 칼날 회오리 · W04 박자 찌르기 · W05 장대 도약 · W06 도끼 걸기
 //   W07 지진 강타 · W08 수확 · W09 갈고리 채찍 · W10 붙잡아 던지기 · W11 뒤로 뛰며 쏘기 · W12 볼트 발판
-//   W13 튕기는 차크람 · W14 마나 집중 · W15 페이지 넘기기 · W16 사슬 던지기 · B01 녹은 충전 강타 · B10 폭풍 화살
+//   W13 튕기는 차크람 · W14 마나 집중 · W15 책장 폭풍 · W16 사슬 던지기 · B01 녹은 충전 강타 · B10 폭풍 화살
 //   효과는 몸으로 느껴지게: 쇠 궤적 · 먼지 · 돌 조각 · 쇳불꽃 · 땅 갈라짐. 빛은 지팡이 · 마도서 · 보스 무기에만
 //   수치는 balance.js SPECIAL (기본 피해 배수) — 아이템 위력 · 강화는 (그 무기 특수 위력 ÷ 원형 특수 위력)으로 곱한다
 //   빨간 범위 표시 · 글 띄우기 없음
@@ -99,16 +99,19 @@ function glint(sc, x, y, s = 1, col = 0xfff4dc) {
 }
 // 종이 한 장 (마도서)
 function pageTex(sc) {
-  if (sc.textures.exists("spx_page")) return "spx_page";
+  if (sc.textures.exists("spx_page2")) return "spx_page2";
+  // 뜯긴 책장 9×12: 테두리 · 누런 종이 · 오른쪽 그늘 · 찢긴 위 가장자리 · 파란 글자 네 줄 · 붉은 첫 글자
   const c = document.createElement("canvas");
-  c.width = 7, c.height = 9;
-  const g = c.getContext("2d");
-  g.fillStyle = "#1c140e", g.fillRect(0, 0, 7, 9);
-  g.fillStyle = "#e8dcc0", g.fillRect(1, 1, 5, 7);
-  g.fillStyle = "#c4b494", g.fillRect(5, 1, 1, 7);
-  g.fillStyle = "#6ab0d8", g.fillRect(2, 3, 3, 1), g.fillRect(2, 5, 2, 1);
-  sc.textures.addCanvas("spx_page", c);
-  return "spx_page";
+  c.width = 9, c.height = 12;
+  const g = c.getContext("2d"), f = (col, x, y, w, h) => ((g.fillStyle = col), g.fillRect(x, y, w, h));
+  f("#1c140e", 0, 1, 9, 11), f("#1c140e", 1, 0, 3, 1), f("#1c140e", 5, 0, 3, 1);
+  f("#efe4c8", 1, 2, 7, 9), f("#efe4c8", 2, 1, 2, 1), f("#efe4c8", 5, 1, 2, 1);
+  f("#c9b893", 7, 2, 1, 9), f("#c9b893", 1, 10, 7, 1);
+  f("#b0402c", 2, 3, 2, 2);
+  f("#5a9ccc", 4, 3, 3, 1), f("#5a9ccc", 4, 4, 2, 1), f("#5a9ccc", 2, 6, 5, 1), f("#5a9ccc", 2, 8, 4, 1);
+  f("#9fd0f0", 2, 6, 1, 1), f("#9fd0f0", 5, 8, 1, 1);
+  sc.textures.addCanvas("spx_page2", c);
+  return "spx_page2";
 }
 
 // ── 장면 위 물건 (던진 차크람 · 종이 · 볼트 발판 · 룬 원 · 회오리 · 잔불) ──
@@ -316,7 +319,14 @@ S.W04 = {
       if ((!I.specialHeld && c.t > 0.08) || c.t >= B.hold) {
         c.perfect = onBeat && I.specialHeld === false;
         c.ph = 1, c.t1 = c.t, c.hs = new Set(), X.snd("dash");
-        if (c.perfect) X.fx.stop(0.05), glint(sc, p.cx + c.dir * 30, b.y - 21, 2.2), sparks(sc, p.cx + c.dir * 30, b.y - 21, 4);
+        // 내지름: 칼끝 빛이 앞으로 뻗고 · 몸 뒤로 바람 줄 (박자 맞추면 두 겹 + 큰 반짝임)
+        SKF.thrust(sc, p.cx + c.dir * 8, b.y - 20, c.dir > 0 ? 0 : Math.PI, c.perfect ? 110 : 80, { w: c.perfect ? 6 : 4, d: c.perfect ? 0.24 : 0.16 });
+        SKF.speed(sc, p, c.perfect ? 0.22 : 0.16);
+        if (c.perfect) {
+          X.fx.stop(0.06), glint(sc, p.cx + c.dir * 30, b.y - 21, 2.4), sparks(sc, p.cx + c.dir * 30, b.y - 21, 5);
+          X.sc.time.delayedCall(60, () => SKF.thrust(sc, X.p.cx + c.dir * 4, b.y - 23, c.dir > 0 ? -0.03 : Math.PI + 0.03, 120, { w: 3, d: 0.2 }));
+          X.snd("crit", 1.5);
+        }
       }
       return;
     }
@@ -324,7 +334,10 @@ S.W04 = {
       p.iframes = Math.max(p.iframes, 0.08);
       const prm = P(X, B.lunge * (c.perfect ? B.perfect : 1), { knock: 180, stagger: 0.6 });
       c.perfect && (prm.critBonus = 1);
+      const before = c.hs.size;
       X.W.hitRect(c.dir > 0 ? p.cx - 4 : p.cx - 40, b.y - 26, 44, 14, c.hs, prm);
+      // 꿰뚫은 적마다: 등 뒤로 터지는 불티 · 찌른 점 반짝
+      if (c.hs.size > before) for (const t of c.hs) t._w04 !== c && ((t._w04 = c), sparks(sc, t.body.x + c.dir * t.body.w / 2, b.y - 20, c.perfect ? 7 : 4), glint(sc, t.body.x, b.y - 20, c.perfect ? 1.6 : 1));
       streak(sc, p.cx - c.dir * 26, b.y - 20, p.cx + c.dir * 30, b.y - 20, c.perfect ? 0xfff4dc : 0xd8d0c0, c.perfect ? 2 : 1, 140);
       if (c.t - c.t1 > (c.perfect ? 0.2 : 0.15) || b.hitWall) { c.ph = 2, c.t2 = c.t, (b.vx = c.dir * 120); }
       return;
@@ -861,6 +874,7 @@ S.W13 = {
     const key = sc.textures.exists("w_bow") ? "w_bow" : "p_orb", img = sc.add.image(p.cx, p.body.y - 18, key).setDepth(21);
     let x = p.cx, y = p.body.y - 18, vx = Math.cos(ang) * 430, vy = Math.sin(ang) * 430, n = 0, back = !1, life = 2.4, hs = new Set();
     const ck = (c.ck = { x, y, n: 0, back: !1, alive: !0 }); // 융합 조합책이 따라감 (튕김 수 · 돌아옴)
+    const trail = [], tg = sc.add.graphics().setDepth(20.9).setBlendMode(1);
     X.snd("swing", 1.5);
     c.done = !0;
     addItem(X, {
@@ -871,7 +885,7 @@ S.W13 = {
         if (back || n > B.bounces || life < 1.0) {
           back || ((back = !0), (hs = new Set()));
           const dx = X.p.cx - x, dy = X.p.body.y - 18 - y, L = Math.hypot(dx, dy);
-          if (L < 14 || life <= 0) return !1;
+          if (L < 14 || life <= 0) return L < 14 && (glint(X.sc, X.p.cx, X.p.body.y - 18, 1), X.snd("crit", 2.2)), !1;
           vx = (dx / L) * 520, vy = (dy / L) * 520;
           x += vx * dt, y += vy * dt;
         } else {
@@ -886,11 +900,28 @@ S.W13 = {
         img.setPosition(x, y);
         (ck.x = x), (ck.y = y), (ck.n = n), (ck.back = back), (ck.vx = vx), (ck.vy = vy);
         Math.random() < 0.5 && streak(X.sc, x - vx * 0.03, y - vy * 0.03, x, y, 0xd8d0c0, 1, 90);
-        for (const t of alive(X)) !hs.has(t) && Math.abs(t.body.x - x) < t.body.w / 2 + 8 && y > t.body.y - t.body.h - 8 && y < t.body.y + 4 && (hs.add(t), hit(X, t, P(X, B.hit, { knock: 120, stagger: 0.4 }, Math.sign(vx) || 1)), sparks(X.sc, x, y, 3));
+        for (const t of alive(X)) {
+          if (hs.has(t) || !(Math.abs(t.body.x - x) < t.body.w / 2 + 8 && y > t.body.y - t.body.h - 8 && y < t.body.y + 4)) continue;
+          hs.add(t), hit(X, t, P(X, B.hit, { knock: 120, stagger: 0.4 }, Math.sign(vx) || 1)), sparks(X.sc, x, y, 4), X.fx.stop(0.03);
+          SKF.slash(X.sc, x, y, 11, 0, Math.PI * 2, { w: 3, ry: 11, d: 0.16, sweep: 0.6 });
+          // 적에 맞으면 튕김 하나 — 아직 안 벤 가장 가까운 적 쪽으로 꺾인다 (없으면 돌아온다)
+          if (!back) {
+            n++, X.snd("crit", 1.9);
+            let nx = null, bd = 170;
+            for (const o of alive(X)) { if (hs.has(o)) continue; const d = Math.hypot(o.body.x - x, o.body.y - o.body.h / 2 - y); d < bd && ((bd = d), (nx = o)); }
+            const sp = Math.hypot(vx, vy) || 430;
+            if (nx) { const a = Math.atan2(nx.body.y - nx.body.h / 2 - y, nx.body.x - x); (vx = Math.cos(a) * sp), (vy = Math.sin(a) * sp), streak(X.sc, x, y, x + Math.cos(a) * 18, y + Math.sin(a) * 18, 0xfff4dc, 1, 120); }
+            else (back = !0), (hs = new Set([t])); // 더 벨 적이 없으면 곧장 손으로 돌아오며 다시 벤다
+          }
+        }
+        // 도는 날의 고리 잔상
+        trail.push([x, y]), trail.length > 6 && trail.shift();
+        tg.clear();
+        trail.forEach(([tx, ty], i) => { const k = (i + 1) / trail.length; tg.lineStyle(1, 0xe8e0d0, 0.15 + 0.35 * k).strokeCircle(tx, ty, 4 + 3 * k); });
         return !0;
       },
-      kill() { img.destroy(); ck.alive = !1; },
-      shift(T) { x -= T; },
+      kill() { img.destroy(); tg.destroy(); ck.alive = !1; },
+      shift(T) { x -= T; trail.forEach((q) => (q[0] -= T)); },
     });
   },
   move: () => !1,
@@ -942,39 +973,64 @@ S.W14 = {
   pose: (F, c) => (c.t < 0.15 ? F.special[0] : F.special[1]),
 };
 
-// W15 마도서 · 페이지 넘기기: 책장이 뜯겨 부채꼴로 날아가 적을 베고, 마법 재사용 대기가 2초 줄어든다
+// W15 마도서 · 책장 폭풍: 책이 펼쳐지며 책장이 뜯겨 몸 둘레를 돈다(닿으면 벰) → 겨눈 쪽으로 부채꼴로 쏟아져 가까운 적을 쫓아 벤다
 S.W15 = {
-  dur: 0.35,
+  dur: 0.6,
   start(X, c, I) {
     const p = X.p, B = SB.W15, sc = X.sc, ang0 = X.W.aimAngle(I), key = pageTex(sc);
     c.dir = Math.cos(ang0) >= 0 ? 1 : -1, p.facing = c.dir;
     if (p.skills?.cds) for (let i = 0; i < p.skills.cds.length; i++) p.skills.cds[i] = Math.max(0, p.skills.cds[i] - B.cdCut);
-    VFX.flash(sc, p.cx + c.dir * 10, p.body.y - 22, 14, 0x6ab0d8, 260), X.snd("magic", 1.3);
-    for (let i = 0; i < B.pages; i++) {
-      const a = ang0 + (i - (B.pages - 1) / 2) * 0.14, sp = rnd(300, 360), img = sc.add.image(p.cx + c.dir * 10, p.body.y - 22, key).setDepth(21);
-      let x = img.x, y = img.y, t = 0;
-      const hs = new Set(), ph = rnd(0, 6), pg = { x, y, alive: !0, hs };
+    VFX.flash(sc, p.cx + c.dir * 10, p.body.y - 22, 16, 0x6ab0d8, 300), X.snd("magic", 1.3);
+    SKF.glint(sc, { x: p.cx + c.dir * 10, y: p.body.y - 24 }, { pal: "arcane", s: 1.4 });
+    const orbit = new Set(), N = B.pages;
+    for (let i = 0; i < N; i++) {
+      const th0 = (i / N) * Math.PI * 2, img = sc.add.image(p.cx + c.dir * 10, p.body.y - 22, key).setDepth(21).setScale(0.2);
+      let x = img.x, y = img.y, t = 0, vx = 0, vy = 0, launched = !1, lx = x, ly = y;
+      const hs = new Set(), ph = rnd(0, 6), pg = { x, y, alive: !0, hs }, go = 0.36 + i * 0.035, spread = (i - (N - 1) / 2) * 0.16;
       (c.pages ??= []).push(pg); // 융합 조합책이 따라감
       addItem(X, {
         tick(dt) {
           t += dt;
-          if (t > 0.9 || !img.scene) return !1;
-          x += Math.cos(a) * sp * dt, y += Math.sin(a) * sp * dt + Math.sin(t * 18 + ph) * 1.2;
-          img.setPosition(x, y).setRotation(Math.sin(t * 14 + ph) * 0.8).setAlpha(t > 0.7 ? (0.9 - t) / 0.2 : 1);
-          (pg.x = x), (pg.y = y);
-          if (solid(X, x, y)) return !1;
-          for (const e of alive(X)) !hs.has(e) && Math.abs(e.body.x - x) < e.body.w / 2 + 5 && y > e.body.y - e.body.h - 4 && y < e.body.y + 2 && (hs.add(e), hit(X, e, P(X, B.page, { knock: 60, stagger: 0.25 }, c.dir)), VFX.puff(X.sc, "star", "ice", x, y, 2));
+          if (t > 1.5 || !img.scene) return !1;
+          const P0 = X.p, cx = P0.cx, cy = P0.body.y - 20;
+          if (t < go) {
+            // 뜯겨 나와 몸 둘레를 돈다 (반지름이 커지며 · 앞쪽이 몸 앞)
+            const u = Math.min(1, t / 0.18), R = 8 + 20 * u, q = th0 + t * 13 * c.dir;
+            (x = cx + Math.cos(q) * R), (y = cy + Math.sin(q) * R * 0.5 - 2);
+            img.setScale(0.2 + 0.8 * u).setRotation(q + Math.PI / 2).setDepth(Math.sin(q) < 0 ? 19.5 : 21);
+            for (const e of alive(X)) !orbit.has(e) && Math.abs(e.body.x - x) < e.body.w / 2 + 4 && y > e.body.y - e.body.h - 4 && y < e.body.y + 2 && (orbit.add(e), hit(X, e, P(X, B.page * 0.5, { knock: 40, stagger: 0.2 }, Math.sign(e.body.x - cx) || 1)), VFX.puff(X.sc, "star", "ice", x, y, 2));
+          } else {
+            if (!launched) {
+              launched = !0, img.setDepth(21);
+              const a = ang0 + spread;
+              (vx = Math.cos(a) * 380), (vy = Math.sin(a) * 380);
+              i % 2 || X.snd("swing_quick", 1.6 + i * 0.05);
+            }
+            // 가까운 적을 쫓아 살짝 꺾인다
+            let tg = null, bd = 150;
+            for (const e of alive(X)) { if (hs.has(e)) continue; const d = Math.hypot(e.body.x - x, e.body.y - e.body.h / 2 - y); d < bd && (e.body.x - x) * vx >= 0 && ((bd = d), (tg = e)); }
+            if (tg) {
+              const want = Math.atan2(tg.body.y - tg.body.h / 2 - y, tg.body.x - x), cur = Math.atan2(vy, vx), da = Math.atan2(Math.sin(want - cur), Math.cos(want - cur)), na = cur + Math.max(-5 * dt, Math.min(5 * dt, da)), sp = Math.hypot(vx, vy);
+              (vx = Math.cos(na) * sp), (vy = Math.sin(na) * sp);
+            }
+            (x += vx * dt), (y += vy * dt + Math.sin(t * 18 + ph) * 0.8);
+            img.setRotation(Math.atan2(vy, vx) + Math.sin(t * 20 + ph) * 0.5).setAlpha(t > 1.3 ? (1.5 - t) / 0.2 : 1);
+            if (solid(X, x, y)) return VFX.puff(X.sc, "star", "ice", x, y, 3), !1;
+            for (const e of alive(X)) !hs.has(e) && Math.abs(e.body.x - x) < e.body.w / 2 + 5 && y > e.body.y - e.body.h - 4 && y < e.body.y + 2 && (hs.add(e), hit(X, e, P(X, B.page, { knock: 60, stagger: 0.25 }, c.dir)), VFX.puff(X.sc, "star", "ice", x, y, 3), SKF.glint(X.sc, { x, y }, { pal: "arcane", s: 0.8 }));
+          }
+          img.setPosition(x, y), (pg.x = x), (pg.y = y);
+          // 지나간 자리: 파란 글자 부스러기
+          Math.hypot(x - lx, y - ly) > 5 && (streak(X.sc, lx, ly, x, y, 0x8cc8f0, 1, 120), (lx = x), (ly = y));
           return !0;
         },
         kill() { img.destroy(); pg.alive = !1; },
-        shift(T) { x -= T; },
+        shift(T) { x -= T; lx -= T; },
       });
     }
-    c.done = !0;
   },
-  move: () => !1,
-  tick() {},
-  pose: (F) => F.special[1],
+  move(X, c, dt) { const b = X.p.body; (b.vx *= 0.8), (b.vy = Math.min(400, b.vy + 1500 * dt)); return !0; },
+  tick(X, c) { c.t > 0.5 && (c.done = !0); },
+  pose: (F, c) => F.special[c.t < 0.34 ? 1 : 0] ?? F.special[1],
 };
 
 // W16 사슬낫 · 사슬 던지기: 겨눈 쪽으로 낫을 던진다. 가벼운 적은 끌어오고, 무거운 적 · 벽이면 내가 그리로 끌려가 걷어찬다

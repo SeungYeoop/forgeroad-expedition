@@ -625,7 +625,7 @@ export const SPECIAL = {
   W12: { bolt: 5.0, platT: 6, reach: 280 }, // 볼트 발판
   W13: { hit: 1.1, bounces: 4 }, // 벽에 튕기는 차크람
   W14: { pulse: 0.3, pulses: 5, dur: 4, cdBoost: 2 }, // 마나 집중: 룬 원 안에서 마법 대기 3배로 줄어듦
-  W15: { page: 0.28, pages: 7, cdCut: 2 }, // 페이지 넘기기
+  W15: { page: 0.28, pages: 7, cdCut: 2 }, // 책장 폭풍
   W16: { chain: 3.0, kick: 4.5, reach: 200 }, // 사슬 던지기
   // 무기+무기 융합 형태 특수 (formsp.js)
   "W01+W09": { spin: 0.9, turns: 2, r: 54, lash: 3.6, reach: 120 }, // 뱀 회오리: 둘레를 두 바퀴(바퀴마다 한 번씩) + 앞으로 꿰뚫기

@@ -263,3 +263,6 @@ export function row01(PT) {
   });
   return R;
 }
+
+// 다른 줄 파일이 같이 쓰는 날 · 코등이 도구
+export const GT1 = { blade, guard, pommel, SUB };

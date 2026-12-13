@@ -1,0 +1,163 @@
+// 무기+무기 융합 형태 153쌍의 동작 계열 (12/13): 형태마다 타 부품(heroatk·2·3 계열의 타 + 여기 마무리 타 10가지)을 이어 붙인 제 계열
+//   계열 이름 = 그림 id "F_<키>" · 점프 · 대시 · 모으기 · 놓음은 쥐는 법(grip) · 갈래(kind)가 정한 몸 계열 것 · 특수 6장은 제 타에서 고른다
+//   마무리 타(fin.*)는 한 번 찍고 쥐는 법마다 손을 다시 셈: 한손 = 그대로 · 두손 = 뒷손이 자루 위(-4) · 장대 = 뒷손이 자루 끝(-7)
+//   견본 셋(W01+W09 · W05+W06 · W07+W16)은 heroatk3.js의 손으로 찍은 계열이 먼저 (hero.js famOf)
+import { seq, seq2, FAMILIES as F1 } from "./heroatk.js";
+import { FAMILIES2 } from "./heroatk2.js";
+import { FAMILIES3 } from "./heroatk3.js";
+import { WW_FORM } from "./fusion/wwform.js";
+
+// ── 마무리 타 10가지: 6장 (0·1 앞 · 2·3 휘두름 · 4 멈춤 · 5 거둠) ──
+const FIN = {
+  // 몸을 한 바퀴: 뒤로 감았다가 앞 → 등 뒤 → 다시 앞 (무기 sx가 뒤집혀 도는 것처럼)
+  spin: [
+    { lean: -2, hx: 1, fa: [-4, 1], ba: [0, 4], bf: [-6, 0], w: { a: 0.2, sx: -1, back: 1 } },
+    { lean: -3, hx: 1, dy: 2, hd: [-1, 0], fa: [-5, 0], ba: [0, 4], bf: [-7, 0], w: { a: 0.1, sx: -1, back: 1 } },
+    { lean: 2, dy: 1, fa: [7, 0], ba: [-2, 3], ff: [7, 1], w: { a: 0.1, sx: 1 } },
+    { lean: -1, hx: 1, dy: 2, fa: [-5, 1], ba: [2, 3], bf: [-6, 0], ff: [5, 0], w: { a: 0.15, sx: -1, back: 1 } },
+    { lean: 3, dy: 2, fa: [8, 1], ba: [-3, 3], ff: [7, 0], w: { a: 0.25, sx: 1 } },
+    { lean: 1, fa: [4, 2], ba: [0, 4], w: { a: 0.6 } },
+  ],
+  // 웅크렸다 뛰어 머리 위로 → 떨어지며 내려찍기
+  leap: [
+    { dy: 4, sq: 1, fa: [-2, 2], ba: [1, 4], bf: [-5, 0], w: { a: 0.9, back: 1 } },
+    { dy: -2, ty: -1, lean: -1, hx: 1, hd: [-1, -1], fa: [-2, -7], ba: [2, 2], ff: [3, 4], bf: [-2, 3], ft: 0, bt: 0, w: { a: -2.7 } },
+    { dy: -1, lean: 2, fa: [5, -5], ba: [0, 3], ff: [4, 3], bf: [-2, 2], ft: 0, bt: 0, w: { a: -0.9 } },
+    { lean: 4, dy: 5, sq: 1, fa: [8, 3], ba: [-2, 4], ff: [8, 0], bf: [-7, 0], w: { a: 1.25 } },
+    { lean: 4, dy: 5, sq: 1, hd: [1, 1], fa: [7, 4], ba: [-2, 4], ff: [8, 0], bf: [-7, 0], w: { a: 1.3 } },
+    { lean: 2, dy: 3, fa: [5, 2], ba: [0, 4], ff: [6, 0], w: { a: 0.7 } },
+  ],
+  // 낮게 웅크려 무기를 뒤 아래로 → 하늘로 올려 베며 발끝이 뜬다
+  upper: [
+    { dy: 4, sq: 1, lean: 1, fa: [-1, 5], ba: [2, 4], bf: [-6, 0], w: { a: 2.3, back: 1 } },
+    { dy: 5, sq: 1, hx: 1, hd: [0, 1], fa: [-3, 5], ba: [2, 4], bf: [-6, 0], w: { a: 2.6, back: 1 } },
+    { lean: 2, dy: 1, fa: [6, 1], ba: [-1, 4], ff: [6, 1], w: { a: 0.2 } },
+    { lean: 2, ty: -2, dy: -1, fa: [6, -7], ba: [-1, 3], ff: [6, 0], w: { a: -1.5 } },
+    { lean: 1, ty: -2, dy: -2, fa: [4, -8], ba: [0, 3], ff: [5, 2], bf: [-3, 2], ft: 0, w: { a: -1.85 } },
+    { lean: 1, fa: [4, 0], ba: [1, 4], w: { a: -0.5 } },
+  ],
+  // X: 위에서 아래로 한 번(앞 장에서) → 아래에서 위로 한 번
+  cross: [
+    { lean: -1, hx: 1, fa: [-2, -7], ba: [2, 4], w: { a: -2.4 } },
+    { lean: 3, dy: 2, fa: [7, 3], ba: [-2, 4], ff: [6, 0], w: { a: 1.0 } },
+    { lean: 2, dy: 2, fa: [5, 4], ba: [-1, 4], ff: [6, 0], w: { a: 2.2, back: 1 } },
+    { lean: 3, ty: -1, fa: [7, -5], ba: [-2, 4], ff: [7, 0], w: { a: -1.3 } },
+    { lean: 3, ty: -1, fa: [6, -6], ba: [-2, 4], ff: [7, 0], w: { a: -1.6 } },
+    { lean: 1, fa: [4, 0], ba: [1, 4], w: { a: -0.4 } },
+  ],
+  // 머리 뒤로 감아 던진다 — 3·4장은 빈손을 뻗은 채 (날아가는 무기는 flexwpn.js) · 5장에서 받음
+  throw: [
+    { lean: -1, hx: 1, fa: [-3, -6], ba: [3, 3], bf: [-6, 0], w: { a: -2.5 } },
+    { lean: -3, hx: 1, hd: [-1, 0], fa: [-5, -5], ba: [4, 2], bf: [-7, 0], w: { a: -2.9 } },
+    { lean: 3, fa: [8, -3], ba: [-2, 3], ff: [7, 1], w: { a: -0.3 } },
+    { lean: 4, dy: 1, fa: [10, -1], ba: [-3, 3], ff: [8, 0], w: { a: 0 } },
+    { lean: 3, dy: 1, fa: [9, 0], ba: [-3, 3], ff: [8, 0], w: { a: 0 } },
+    { fa: [5, -3], ba: [0, 4], w: { a: -0.8 } },
+  ],
+  // 뒤로 몸을 감았다가 몸째 던져 깊게 찌름
+  lunge: [
+    { lean: -2, hx: 1, fa: [-3, 1], ba: [1, 3], bf: [-6, 0], w: { a: 0 } },
+    { lean: -3, hx: 1, dy: 2, fa: [-5, 1], ba: [1, 3], bf: [-7, 0], w: { a: 0.05 } },
+    { lean: 4, dy: 2, fa: [8, 0], ba: [-3, 2], ff: [9, 0], w: { a: 0 } },
+    { lean: 6, dy: 4, sq: 1, fa: [12, 0], ba: [-4, 2], ff: [11, 0], bf: [-8, 0], w: { a: 0 } },
+    { lean: 6, dy: 4, sq: 1, fa: [11, 1], ba: [-4, 2], ff: [11, 0], bf: [-8, 0], w: { a: 0.05 } },
+    { lean: 2, dy: 2, fa: [5, 1], ba: [0, 4], ff: [6, 0], w: { a: 0.2 } },
+  ],
+  // 장대를 머리 위에서 눕혀 돌림 → 앞으로 내려침
+  twirl: [
+    { ty: -1, fa: [2, -8], ba: [3, 1], w: { a: -1.57, sx: 0.3 } },
+    { ty: -2, lean: -2, hx: 1, fa: [0, -8], ba: [3, 1], w: { a: -2.9, sx: -1, back: 1 } },
+    { lean: 1, ty: -1, fa: [4, -7], ba: [1, 2], w: { a: -1.4, sx: 1 } },
+    { lean: 4, dy: 4, sq: 1, fa: [8, 2], ba: [-2, 3], ff: [8, 0], bf: [-7, 0], w: { a: 1.0 } },
+    { lean: 4, dy: 4, sq: 1, fa: [7, 3], ba: [-2, 3], ff: [8, 0], bf: [-7, 0], w: { a: 1.1 } },
+    { lean: 2, dy: 2, fa: [5, 1], ba: [0, 4], w: { a: 0.5 } },
+  ],
+  // 반걸음 물러서며 무기를 겨눠 뒷손으로 시위를 당겼다 놓음 (덧붙은 활대)
+  shot: [
+    { lean: -2, fa: [3, -1], ba: [1, 1], bf: [-6, 0], w: { a: -0.05 } },
+    { lean: -2, dy: 1, fa: [5, -1], ba: [-2, -1], bf: [-6, 0], w: { a: -0.05 } },
+    { lean: 1, fa: [9, -1], ba: [-4, 0], w: { a: -0.05 } },
+    { fa: [9, -1], ba: [-5, 1], w: { a: -0.08 } },
+    { lean: -1, fa: [8, 0], ba: [-3, 2], w: { a: -0.1 } },
+    { fa: [5, 1], ba: [0, 4], w: { a: 0.3 } },
+  ],
+  // 무기를 들어 마력을 모았다가 끝을 앞으로 내밀어 쏨
+  cast: [
+    { lean: -1, ty: -1, fa: [2, -7], ba: [2, 1], w: { a: -1.4 } },
+    { lean: -2, ty: -1, hx: 1, fa: [0, -8], ba: [3, 0], w: { a: -1.7 } },
+    { lean: 2, fa: [8, -2], ba: [1, -1], ff: [6, 1], w: { a: -0.1 } },
+    { lean: 3, dy: 1, fa: [10, -1], ba: [2, -1], ff: [7, 0], w: { a: 0 } },
+    { lean: 3, dy: 1, fa: [10, -1], ba: [2, -1], ff: [7, 0], w: { a: 0 } },
+    { lean: 1, fa: [5, 0], ba: [1, 4], w: { a: 0.3 } },
+  ],
+  // 아래에서 위로 부채처럼 쓸어 올림 (책장이 흩어져 날아감)
+  pages: [
+    { lean: -1, fa: [3, 4], ba: [2, 3], w: { a: 0.7 } },
+    { lean: -2, dy: 1, hx: 1, fa: [1, 5], ba: [2, 3], w: { a: 1.0, back: 1 } },
+    { lean: 2, fa: [8, 0], ba: [-1, 3], ff: [6, 1], w: { a: -0.4 } },
+    { lean: 2, ty: -1, fa: [7, -5], ba: [-1, 2], ff: [6, 0], w: { a: -1.3 } },
+    { lean: 2, ty: -1, fa: [6, -6], ba: [-1, 2], ff: [6, 0], w: { a: -1.5 } },
+    { lean: 1, fa: [4, 0], ba: [1, 4], w: { a: -0.3 } },
+  ],
+  // 받아치기 특수: 0·1 = 무기를 세워 막는 자세 · 2 = 되받아 감기 · 3 = 내려 벰 · 4 = 멈춤 · 5 = 거둠
+  guard: [
+    { lean: -1, dy: 2, fa: [5, -2], ba: [3, 1], bf: [-6, 0], w: { a: -1.35 } },
+    { lean: -1, dy: 3, sq: 1, fa: [5, -1], ba: [3, 2], bf: [-6, 0], w: { a: -1.3 } },
+    { lean: -2, hx: 1, fa: [-2, -6], ba: [2, 4], bf: [-6, 0], w: { a: -2.5 } },
+    { lean: 4, dy: 2, fa: [8, 2], ba: [-3, 3], ff: [8, 0], w: { a: 0.8 } },
+    { lean: 4, dy: 3, fa: [7, 3], ba: [-3, 3], ff: [8, 0], w: { a: 1.0 } },
+    { lean: 1, fa: [4, 2], ba: [0, 4], w: { a: 0.6 } },
+  ],
+};
+const ONE_B = { ff: [4, 0], bf: [-4, 0], dy: 1 }, TWO_B = { ff: [5, 0], bf: [-5, 0], dy: 2 };
+const GRIP_G = { "2h": -4, pole: -7 };
+const finFor = (name, grip) => {
+  const L = GRIP_G[grip] ? seq2(GRIP_G[grip], TWO_B, FIN[name].map(({ ba, ...o }) => o)) : seq(ONE_B, FIN[name]);
+  L[4] = { ...L[4], x: Math.max(L[4].x, L[3].x + 1) }; // overshoot: 멈춤 장이 휘두름 장보다 조금 더 나아가게
+  return L;
+};
+const FIN_CACHE = {};
+const ALL = { ...F1, ...FAMILIES2, ...FAMILIES3 };
+// 타 부품 → 6장
+export function primFrames(prim, grip) {
+  const [fam, i] = prim.split(".");
+  if (fam === "fin") return (FIN_CACHE[prim + grip] ??= finFor(i, grip));
+  return ALL[fam].hits[+i];
+}
+// 몸 계열 (점프 · 대시 · 모으기 · 놓음)
+const bodyOf = (f) => (f.kind === "snake" ? "snake" : f.kind === "chain" ? "kusari" : f.grip === "staff" ? "staff" : f.grip === "bow" ? "bow" : f.grip === "claw" ? "quick" : f.grip === "2h" ? "two" : f.grip === "pole" ? "thrust" : "one");
+
+// 특수 6장: 특수 갈래(formsp.js)마다 [부품, 장] — 그 갈래의 pose가 이 차례를 쓴다
+const SPF = {
+  whirlwind: [["fin.spin", 0], ["fin.spin", 1], ["fin.spin", 2], ["fin.spin", 3], ["fin.spin", 4], ["fin.spin", 5]], // 감기 둘 · 앞 · 등 뒤 · 앞 · 거둠
+  leapQuake: [["fin.leap", 0], ["fin.leap", 1], ["fin.leap", 2], ["fin.leap", 3], ["fin.leap", 4], ["fin.leap", 5]], // 웅크림 · 솟음 · 떨어짐 · 찍음 · 박힘 · 거둠
+  launchSlam: [["fin.upper", 1], ["fin.upper", 3], ["fin.upper", 4], ["fin.leap", 1], ["fin.leap", 3], ["fin.leap", 5]], // 웅크림 · 올려 벰 · 뻗음 · 공중 들기 · 메침 · 거둠
+  dashFlurry: [["fin.lunge", 1], ["fin.lunge", 3], ["fin.lunge", 4], ["fin.cross", 1], ["fin.cross", 3], ["fin.lunge", 5]], // 감기 · 꿰뚫기 · 뻗음 · 털기 둘 · 거둠
+  counter: [["fin.guard", 0], ["fin.guard", 1], ["fin.guard", 2], ["fin.guard", 3], ["fin.guard", 4], ["fin.guard", 5]],
+  boomerang: [["fin.throw", 0], ["fin.throw", 1], ["fin.throw", 2], ["fin.throw", 3], ["fin.throw", 4], ["fin.throw", 5]], // 감기 둘 · 던짐 · 빈손 둘 · 받음
+  skyRain: [["fin.cast", 1], ["fin.cast", 0], ["fin.upper", 4], ["fin.cast", 3], ["fin.cast", 4], ["fin.cast", 5]], // 들기 둘 · 하늘로 · 앞을 겨눔 둘 · 거둠
+  volley: [["fin.shot", 0], ["fin.shot", 1], ["fin.shot", 2], ["fin.shot", 3], ["fin.shot", 4], ["fin.shot", 5]],
+  runeField: [["fin.twirl", 1], ["fin.twirl", 3], ["fin.twirl", 4], ["fin.cast", 3], ["fin.cast", 4], ["fin.twirl", 5]], // 들기 · 꽂기 · 박힘 · 맥박 둘 · 거둠
+  snakeSpin: [["snake.2", 1], ["fin.spin", 2], ["fin.spin", 3], ["snake.2", 3], ["snake.2", 4], ["snake.2", 5]], // 듦 · 휘돌림 둘 · 뻗음 둘 · 거둠
+  snakeHook: [["snake.2", 1], ["snake.2", 3], ["snake.2", 4], ["fin.lunge", 0], ["fin.cross", 3], ["snake.2", 5]], // 감기 · 던짐 · 뻗음 · 잡아챔 · 조임 · 거둠
+  hookSlam: "halb", // 미늘창 특수 장 그대로: 걸기 · 잡아챔 · 넘김 · 메침 · 박힘
+  meteorDrop: "meteor", // 유성추 특수 장: 돌림 둘 · 던져 올림 · 겨눔 · 끌어 들임
+  chainSweep: [["kusari.2", 1], ["kusari.2", 2], ["kusari.2", 3], ["kusari.2", 4], ["kusari.2", 0], ["kusari.2", 5]], // 머리 위로 돌림 (2~4 · 0 번갈아) · 거둠
+  ropeDart: [["kusari.3", 0], ["kusari.3", 1], ["kusari.3", 2], ["kusari.3", 3], ["kusari.3", 4], ["kusari.3", 5]], // 감기 둘 · 던짐 둘 · 당김 · 거둠
+};
+const spFrames = (f) => { const D = SPF[f.sp]; return typeof D === "string" ? ALL[D].special : D.map(([pr, i]) => primFrames(pr, f.grip)[i]); };
+
+export const FAMILIES4 = {}, ART_FAM4 = {}, FAM_PICK4 = {}, FORM_PRIMS = {}, HOLD_ART4 = {};
+for (const [key, f] of Object.entries(WW_FORM)) {
+  const name = "F_" + key, B = ALL[bodyOf(f)];
+  const hits = f.hits.map((h) => primFrames(h, f.grip)), L = hits[hits.length - 1];
+  const special = SPF[f.sp] ? spFrames(f) : [L[1], L[3], L[4], hits[0][3], hits[1][3], L[5]];
+  // 장은 부품 계열의 장을 그대로 (같은 물건) — hero.js가 같은 장을 한 번만 굽는다 (153쌍이라도 시트가 커지지 않게)
+  FAMILIES4[name] = { hits, jump: B.jump, dash: B.dash, charge: B.charge, release: B.release, special };
+  ART_FAM4[name] = name;
+  FAM_PICK4[name] = hits.map((_, i) => i);
+  FORM_PRIMS[name] = f.hits;
+  f.kind === "chain" && (HOLD_ART4[name] = { a: 1.2, hand: 1, ready: 0.9 }); // 사슬 무기: 손 아래로 사슬이 늘어지고 끝에 머리
+}
+// 형태 계열 → 형태 (flexwpn · formsp가 쓴다)
+export const formOfFam = (fam) => (fam?.startsWith?.("F_") ? WW_FORM[fam.slice(2)] ?? null : null);

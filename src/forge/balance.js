@@ -547,6 +547,53 @@ export const ART_HIT = {
   ],
 };
 export const STEP_HIT = { bow: [0, -3, 0], crossbow: [-2] };
+// 무기+무기 융합 형태 153쌍 (heroatk4.js): 타 부품마다 휘두름 비율 · 내딛기 · 판정 — 형태는 제 타 부품 순서대로 이것을 이어 쓴다
+//   부품이 다른 계열의 타면(one.0 · axe.2 …) 휘두름 · 내딛기는 그 계열 것, 판정은 아래 PRIM_HIT
+export const PRIM_SWING = { "fin.spin": [150, 90, 190], "fin.leap": [230, 80, 260], "fin.upper": [170, 70, 220], "fin.cross": [120, 80, 170], "fin.throw": [160, 220, 200], "fin.lunge": [150, 60, 190], "fin.twirl": [200, 80, 230], "fin.shot": [130, 40, 160], "fin.cast": [140, 50, 170], "fin.pages": [130, 60, 170] };
+export const PRIM_STEP = { "fin.spin": 4, "fin.leap": 16, "fin.upper": 6, "fin.cross": 8, "fin.throw": 0, "fin.lunge": 22, "fin.twirl": 6, "fin.shot": -10, "fin.cast": 0, "fin.pages": 2, "snake.2": 4, "meteor.1": 2, "kusari.3": 0 };
+const AH = (a) => a;
+export const PRIM_HIT = {
+  "one.0": { range: 46, height: 44, offsetY: -4 }, "one.1": { range: 44, height: 50, offsetY: -10 }, "one.2": { range: 54, height: 34, offsetY: 0, knockback: 140 },
+  "quick.0": { range: 34, height: 30, offsetY: -4 }, "quick.1": { range: 38, height: 40, offsetY: -4 }, "quick.2": { range: 36, height: 46, offsetY: -10, knockback: 120 },
+  "two.0": { range: 56, height: 48, offsetY: -4 }, "two.1": { range: 62, back: 20, height: 40, offsetY: 0 }, "two.2": { range: 58, height: 44, offsetY: 2, knockback: 220, stagger: 0.5, shake: 3 },
+  "thrust.0": { range: 76, back: -10, height: 18, offsetY: -4 }, "thrust.1": { range: 72, back: -8, height: 26, offsetY: -10 }, "thrust.2": { range: 70, height: 50, offsetY: -4, knockback: 180 },
+  "axe.0": AH(ART_HIT.W06[0]), "axe.1": AH(ART_HIT.W06[1]), "axe.2": AH(ART_HIT.W06[2]),
+  "reap.0": AH(ART_HIT.W08[0]), "reap.1": AH(ART_HIT.W08[1]),
+  "halb.0": AH(ART_HIT["W05+W06"][0]), "halb.1": AH(ART_HIT["W05+W06"][1]), "halb.2": AH(ART_HIT["W05+W06"][2]),
+  "snake.0": { range: 42, height: 42, offsetY: -4 }, "snake.1": { range: 40, height: 48, offsetY: -8 }, "snake.2": AH(ART_HIT["W01+W09"][2]),
+  "kusari.0": AH(ART_HIT.W16[0]), "kusari.1": AH(ART_HIT.W16[1]), "kusari.2": AH(ART_HIT.W16[2]), "kusari.3": AH(ART_HIT.W16[3]),
+  "meteor.0": AH(ART_HIT["W07+W16"][0]), "meteor.1": AH(ART_HIT["W07+W16"][1]), "meteor.2": AH(ART_HIT["W07+W16"][2]),
+  "bow.0": {}, "bow.1": {}, "bow.2": {}, "bow.3": {}, "staff.0": {}, "staff.1": {}, "staff.2": {},
+  "fin.spin": { range: 52, back: 44, height: 46, offsetY: -4, knockback: 160, arc: "spin" },
+  "fin.leap": { range: 60, back: 10, height: 50, offsetY: 2, knockback: 200, stagger: 0.6, shake: 4 },
+  "fin.upper": { range: 46, height: 62, offsetY: -14, knockback: 60, stagger: 0.5 },
+  "fin.cross": { range: 50, height: 54, offsetY: -6, knockback: 90, stagger: 0.4 },
+  "fin.throw": { range: 124, back: -14, height: 26, offsetY: -6, knockback: 80, stagger: 0.3 },
+  "fin.lunge": { range: 86, back: -6, height: 22, offsetY: -4, knockback: 160, stagger: 0.4, arc: "thrust" },
+  "fin.twirl": { range: 62, back: 30, height: 56, offsetY: -6, knockback: 200, shake: 3 },
+  "fin.shot": { range: 30, height: 30, offsetY: -4 }, "fin.cast": { range: 34, height: 30, offsetY: -6 }, "fin.pages": { range: 40, height: 50, offsetY: -8 },
+};
+// 형태가 덧붙여 쏘는 것 (fin.shot · fin.cast · fin.pages 타, 쏘는 형태의 매 발): 위력 = 그 타 위력 × 배수
+export const FORM_SHOT = { arrow3: { n: 3, pow: 0.45 }, bolt: { n: 1, pow: 1.1 }, storm: { n: 2, pow: 0.5 }, arcane: { n: 1, pow: 0.9 }, pages: { n: 4, pow: 0.3 }, disc: { n: 1, pow: 0.6 }, fan3: { n: 3, pow: 0.35 } };
+// 형태 특수 갈래 (formsp.js): 기본 피해 배수 · 반지름 · 거리
+export const FORM_SP = {
+  snakeSpin: { spin: 0.9, turns: 2, r: 54, lash: 3.6, reach: 120 },
+  snakeHook: { lash: 1.2, bite: 0.6, bites: 4, reach: 120 },
+  hookSlam: { hook: 1.6, slam: 5.2, reach: 110, wave: 1.4 },
+  meteorDrop: { drop: 6, splash: 2.4, r: 52, reach: 170 },
+  chainSweep: { hit: 1.4, turns: 3, r: 64, pull: 120 },
+  ropeDart: { pierce: 2.2, reach: 150, yank: 1.6 },
+  whirlwind: { hit: 0.8, turns: 5, r: 40, last: 2.4, speed: 90 },
+  leapQuake: { land: 2.6, pillar: 1.2, pillars: 5, gap: 26 },
+  skyRain: { blade: 1.1, n: 6, gap: 22, r: 18 },
+  boomerang: { out: 1.8, back: 1.8, reach: 170 },
+  dashFlurry: { pass: 1.0, cut: 0.9, dist: 120 },
+  launchSlam: { up: 1.6, down: 3.6, r: 40 },
+  counter: { parry: 0.55, riposte: 4.4, wave: 1.6 },
+  volley: { arrow: 0.9, n: 5 },
+  runeField: { pulse: 1.1, pulses: 4, r: 58 },
+};
+
 export const ATK_BUFFER = 0.15; // 다음 공격 누름을 미리 받아 두는 시간(초)
 export const DASH_ATK_WINDOW = 0.3; // 대시가 끝나고 이 안에 치면 1타 대신 찌르기 자세
 

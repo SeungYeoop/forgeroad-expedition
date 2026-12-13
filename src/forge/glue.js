@@ -170,4 +170,8 @@ export { zoneStage, moonInstall, foeBal, foeXp, zoneEdge, zoneFirst, pocketChunk
 export { toggleDestiny, toggleMapHud, zoneNameOf } from "./glue/destiny.js";
 
 export { reactFx, foeProj, foeBoom, foeTrail, pxAnim, foeProjDress, foeProjTick, foeProjEnd } from "./glue/fxbridge.js";
-export { fzSwing, fzStrike, fzHit, fzTick, fzProjHit, fzShot } from "./fusion/run.js"; // 5단계 융합 동작 고리
+export { fzSwing, fzStrike, fzHit, fzTick, fzProjHit } from "./fusion/run.js"; // 5단계 융합 동작 고리
+import { fzShot as fzShot0 } from "./fusion/run.js";
+import { formShotHook } from "./flexwpn.js";
+// 원거리 무기가 쏜 투사체 하나: 조합책 고리 + 쏘는 융합 형태의 덧붙는 발사 (flexwpn.js)
+export const fzShot = (ws, C, pr) => (fzShot0(ws, C, pr), formShotHook(ws, C));

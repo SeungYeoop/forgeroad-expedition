@@ -11,19 +11,29 @@ import { MOVES, STEPS } from "./heropose.js";
 import { FAMILIES as FAM1, FAM_OF, HIT_PICK } from "./heroatk.js";
 import { FAMILIES2, ART_FAM, FAM_PICK, HOLD_ART } from "./heroatk2.js";
 import { FAMILIES3, ART_FAM3, HOLD_ART3 } from "./heroatk3.js";
-import { SWING, SWING_LAST, DASH_ATK_WINDOW, STEP, STEP_HIT } from "./balance.js";
+import { FAMILIES4, ART_FAM4, FAM_PICK4, FORM_PRIMS, HOLD_ART4 } from "./heroatk4.js";
+import { SWING, SWING_LAST, DASH_ATK_WINDOW, STEP, STEP_HIT, PRIM_SWING, PRIM_STEP } from "./balance.js";
 import { isBowArt, bladeColors, baseArtOf, artOf } from "./weaponart.js";
 import * as HFX from "./hitfeel.js";
 import { PAL5 as PFX_PAL } from "./pfx.js";
 export { FAM_OF, DASH_ATK_WINDOW };
-const FAMILIES = { ...FAM1, ...FAMILIES2, ...FAMILIES3 };
+const FAMILIES = { ...FAM1, ...FAMILIES2, ...FAMILIES3, ...FAMILIES4 };
 // 무기(weaponset) → 동작 계열: 아이템 고유 계열(heroatk2.js ART_FAM)이 있으면 그것, 없으면 엔진 원형 계열
 //   융합 형태(heroatk3.js ART_FAM3: 그림 F_키)가 먼저 — 두 무기를 녹인 새 무기는 바탕 무기 동작을 쓰지 않는다
-export const famOf = (W) => (typeof W === "string" ? FAM_OF[W] : (W?.def && (ART_FAM3[artOf(W.def)] ?? ART_FAM[baseArtOf(W.def)])) ?? FAM_OF[W?.id]);
+export const famOf = (W) => (typeof W === "string" ? FAM_OF[W] : (W?.def && (ART_FAM3[artOf(W.def)] ?? ART_FAM4[artOf(W.def)] ?? ART_FAM[baseArtOf(W.def)])) ?? FAM_OF[W?.id]);
 // 쉴 때 쥐는 법 (아이템 고유) — 없으면 null (엔진 WEAPON_HOLD)
 export { flexDraw, famStrike } from "./flexwpn.js";
 export const hitIndex = (W, C) => hitK(W, C);
-export const holdOf = (W) => (W?.def ? (ART_FAM3[artOf(W.def)] ? HOLD_ART3[artOf(W.def)] : HOLD_ART[baseArtOf(W.def)]) ?? null : null);
+export const holdOf = (W) => {
+  if (!W?.def) return null;
+  const a = artOf(W.def);
+  return (ART_FAM3[a] ? HOLD_ART3[a] : ART_FAM4[a] ? HOLD_ART4[a] : HOLD_ART[baseArtOf(W.def)]) ?? null;
+};
+// 융합 형태: 지금 타의 부품 id (heroatk4.js FORM_PRIMS) — 형태가 아니면 null
+export const primOf = (W, C) => { const L = FORM_PRIMS[famOf(W)]; return L && C ? L[hitK(W, C) % L.length] : null; };
+// 부품 → 휘두름 비율 · 내딛기 (다른 계열의 타면 그 계열 것)
+const primSwing = (pr) => PRIM_SWING[pr] ?? SWING[pr.split(".")[0]];
+const primStep = (pr) => PRIM_STEP[pr] ?? STEP[pr.split(".")[0]] ?? 0;
 
 export const HW = 48, HH = 48, OX = 8, OY = 16;
 const LU = 4.0, LF = 4.0; // 위팔 · 아래팔
@@ -309,8 +319,9 @@ export function setPoses(As) {
   // 무기 계열 장 (heroatk.js): 들고 있는 계열만 나중에 굽는다
   COMMON_N = POSES.length;
   for (const k of Object.keys(FAM_F)) delete FAM_F[k];
+  const IDX = new Map(); // 같은 장(같은 물건)은 한 번만 — 융합 형태 계열은 부품 계열의 장을 함께 쓴다 (heroatk4.js)
   for (const [fam, D] of Object.entries(FAMILIES)) {
-    const add = (list) => list.map((q) => POSES.push(q) - 1);
+    const add = (list) => list.map((q) => IDX.get(q) ?? (IDX.set(q, POSES.length), POSES.push(q) - 1));
     const F = (FAM_F[fam] = { hits: D.hits.map(add), jump: add(D.jump)[0], dash: add(D.dash), charge: add(D.charge), release: add(D.release), special: add(D.special) });
     F.all = [...F.hits.flat(), F.jump, ...F.dash, ...F.charge, ...F.release, ...F.special];
   }
@@ -724,7 +735,7 @@ export function swingStep(wid, E, idx, n) {
   const key = fam + ":" + idx;
   let q = STEP_CACHE.get(key);
   if (q && q.src === E) return q.step;
-  const r = SWING[fam], last = n >= 2 && idx === n - 1;
+  const pr = FORM_PRIMS[fam]?.[idx], r = pr ? primSwing(pr) : SWING[fam], last = n >= 2 && idx === n - 1;
   if (E.projectile) {
     const step = { ...E }; // 쏘는 무기는 원래 발사 시점 그대로 (앞당김을 늘리면 초당 피해가 준다)
     STEP_CACHE.set(key, { src: E, step });
@@ -813,7 +824,7 @@ export function atkFrame(W, p) {
   // 채찍: 팔이 먼저 휘두르고 줄 끝이 늦게 닿으므로 그림을 앞당긴다 (끝이 판정 한가운데에 닿게 — flexwpn lag와 짝)
   const k = hitK(W, C), H = F.hits[k];
   // 줄 무기는 몸 장을 앞당긴다 (줄 끝이 손목보다 늦게 닿으니): 채찍 모든 타 · 사복검 3타(풀린 날)
-  const E = C.step, h = E.windup, m = E.active, end = Math.max(h + m + 0.08, Math.min(C.total * 0.92, h + m + 0.25)), t = C.t + (fam === "whip" || (fam === "snake" && k === 2) ? Math.min(0.11, h * 0.6) : 0);
+  const E = C.step, h = E.windup, m = E.active, end = Math.max(h + m + 0.08, Math.min(C.total * 0.92, h + m + 0.25)), t = C.t + (fam === "whip" || (fam === "snake" && k === 2) || FORM_PRIMS[fam]?.[k] === "snake.2" ? Math.min(0.11, h * 0.6) : 0);
   W._pk = { fam, k, cd: W.cd, aim: relAim(p, C.angle), proj: !!E.projectile };
   let i, u;
   if (E.projectile) {
@@ -835,7 +846,7 @@ export function atkFrame(W, p) {
 const relAim = (p, a) => (a === void 0 ? 0 : p.facing > 0 ? a : Math.PI - a);
 // 지금 타가 계열의 몇 번째 타 그림인가 (HIT_PICK: 배열 = 콤보 타 차례 · {by:"vn"} = 공격 횟수 차례)
 function hitK(W, C) {
-  const n = W.def.combo.length, pk = FAM_PICK[famOf(W)] ?? HIT_PICK[W.id];
+  const n = W.def.combo.length, fam = famOf(W), pk = FAM_PICK[fam] ?? FAM_PICK4[fam] ?? HIT_PICK[W.id];
   if (pk) return Array.isArray(pk) ? pk[C.idx % pk.length] : pk.list[(C.vn ?? 0) % pk.list.length];
   return C.idx === n - 1 && n >= 2 ? 2 : C.idx % 2;
 }
@@ -843,7 +854,7 @@ function hitK(W, C) {
 export function stepVel(W, C, decel) {
   const fam = famOf(W);
   if (!FAM_F[fam] || !famReady(W.p, fam)) return 0;
-  const k = hitK(W, C), d = STEP_HIT[W.id]?.[k % STEP_HIT[W.id].length] ?? STEP[fam] ?? 0;
+  const k = hitK(W, C), pr = FORM_PRIMS[fam]?.[k], d = pr ? primStep(pr) : STEP_HIT[W.id]?.[k % STEP_HIT[W.id].length] ?? STEP[fam] ?? 0;
   return Math.sign(d) * Math.sqrt(2 * decel * Math.abs(d));
 }
 // 무기 자리·각도(오른쪽을 볼 때 기준) — updateVisual이 쓴다. 손 좌표는 지금 몸 장의 손
@@ -947,7 +958,8 @@ export function drawSmear(W, p, wp, hx, hy) {
   g.clear();
   if (!wp?.swing || Math.abs((wp.sx ?? 1) - 1) > 0.1 || p.stow) return;
   // 채찍 · 사슬 분동은 줄 자체가 궤적 (flexwpn.js)
-  if (wp.fam === "whip" || wp.fam === "meteor" || (wp.fam === "kusari" && wp.k >= 2) || (wp.fam === "snake" && wp.k === 2)) return; // 줄 · 사슬 무기는 줄 끝이 궤적을 그린다
+  const wpr = FORM_PRIMS[wp.fam]?.[wp.k];
+  if (wp.fam === "whip" || wp.fam === "meteor" || (wp.fam === "kusari" && wp.k >= 2) || (wp.fam === "snake" && wp.k === 2) || /^(kusari|meteor)\.|snake\.2|fin\.throw/.test(wpr ?? "")) return; // 줄 · 사슬 무기는 줄 끝이 궤적을 그린다
   const T = p.facing, f = (c) => (T > 0 ? c : Math.PI - c);
   const len = W.ws.width * (1 - W.ws.originX), r1 = len + 1, r0 = len * 0.45;
   const a0 = f(wp.aFrom), a1 = f(wp.a);

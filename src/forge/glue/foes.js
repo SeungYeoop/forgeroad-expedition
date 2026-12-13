@@ -149,6 +149,7 @@ export const brokenMult = (T) => (T._brk && T.stunT > 0 ? 1.3 : 1);
 
 // 완벽 회피: 회피(대시)를 시작하고 0.3초 안에 적 공격이 무적에 막혔다 → 잠깐 느려지고 다음 한 방 확정 치명타
 export function dodgeHit(p, S) {
+  if (p._guard) return void (p._guard.hit = S); // 융합 형태 특수 「받아치기」(formsp.js): 막는 자세 중에 맞은 공격을 받아 둔다
   const sc = p.host;
   if (sc?.run && sc.fr && sd().guild?.st && p.dashFollowT <= 0.3) (sd().guild.st.dodge = (sd().guild.st.dodge ?? 0) + 0.5);
   if (!sc?.fr || sc.dying || p.dashFollowT > 0.3) return;

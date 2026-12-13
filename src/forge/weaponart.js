@@ -51,6 +51,7 @@ const LE = (a) => ({ a: a[0], b: a[1], c: a[2], d: a[3] });
 const WO = (a) => ({ e: a[0], f: a[1] });
 const BN = (a) => ({ k: a[0], l: a[1], m: a[2] });
 const GOLDT = [0xf4d47a, 0xc09a38, 0x7e5e1c];
+export const GRID_PAL = PAL; // 칸 글자 → 색 (flexwpn.js가 사슬 끝 머리 · 손잡이를 돌려 찍을 때)
 export const TIER_PAL = [
   null,
   // T1 초보: 거친 쇠 · 쇠 장식 · 무두질 안 한 가죽 · 껍질 벗긴 생나무 · 녹

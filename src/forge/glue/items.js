@@ -4,7 +4,7 @@ import { fusedWeaponGrid } from "../fusion/art.js";
 import { formOf } from "../fusion/wwform.js";
 import * as IT from "../items.js";
 import { interp } from "../interp.js";
-import { ART_HIT } from "../balance.js";
+import { ART_HIT, PRIM_HIT } from "../balance.js";
 import * as HUBART from "../hubart.js";
 import * as PK from "../passives.js";
 import { ORIG_A, ORIG_W } from "../glue.js";
@@ -59,7 +59,7 @@ function buildWeaponDef(item) {
   const combo = P.map((p, i) => {
     const t = tpl[Math.min(tpl.length - 1, Math.round((i * (tpl.length - 1)) / Math.max(1, P.length - 1)))];
     const s = { ...t, power: p * (item.power ?? 1) * IT.gradeMult(item), interval: t.interval / sp, windup: (t.windup ?? 0) / sp };
-    const AH = ART_HIT[FK] ?? ART_HIT[pid]; // 아이템 고유 판정 (balance.js ART_HIT · 융합 형태는 융합 키)
+    const AH = ART_HIT[FK] ?? (FM ? FM.hits.map((h) => PRIM_HIT[h] ?? {}) : ART_HIT[pid]); // 아이템 고유 판정 (balance.js ART_HIT · 융합 형태는 융합 키 → 없으면 제 타 부품 판정 PRIM_HIT)
     AH && Object.assign(s, AH[i % AH.length]);
     s.range && !t.projectile && (s.range = s.range * rng);
     s.height && mods.size && (s.height = s.height * (1 + mods.size));
@@ -76,7 +76,7 @@ function buildWeaponDef(item) {
     status: void 0,
     combo,
     critBonus: (o.critBonus ?? 0) + (mods.crit ?? 0),
-    special: { ...o.special, name: String(b.special ?? o.special.name).split(":")[0].slice(0, 14), desc: b.special ? String(b.special).split(":").slice(1).join(":").trim() || b.special : o.special.desc, power: o.special.power * (item.power ?? 1) * IT.gradeMult(item) }, // 설명 = 아이템 특수 설명 (원형 옛 설명 대신)
+    special: { ...o.special, name: FM ? FM.spN : String(b.special ?? o.special.name).split(":")[0].slice(0, 14), desc: FM ? FM.spD : b.special ? String(b.special).split(":").slice(1).join(":").trim() || b.special : o.special.desc, power: o.special.power * (item.power ?? 1) * IT.gradeMult(item) }, // 설명 = 아이템 특수 설명 (원형 옛 설명 대신)
     look: ec ? { blade: mixc(o.look.blade, ec, 0.55), hilt: o.look.hilt, accent: ec } : { ...o.look },
     upgrade: { ...o.upgrade, perks: [] },
     frItem: item,

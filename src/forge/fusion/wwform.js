@@ -1,128 +1,375 @@
-// 무기+무기 융합 형태 (12/13 견본): 두 무기를 녹여 아예 새 무기 한 자루로 — 그림 · 동작 계열 · 우클릭 특수가 모두 새것
+// 무기+무기 융합 형태 (12/13): 두 무기를 녹여 아예 새 무기 한 자루로 — 그림 · 동작(타 순서) · 우클릭 특수가 모두 새것. 153쌍 전부
 //   형태가 있는 쌍은 옛 "혼 무기가 마지막 타에 나타나기"(ww.js) 대신 이것을 쓴다 (defs.js · art.js · glue/items.js · hero.js · formsp.js)
-//   base = 엔진 원형을 빌릴 무기(판정 틀 · 이동) · pows · spd = 콤보 위력 · 속도 · fam = heroatk3.js 계열 · 판정 balance.js ART_HIT[키] · 특수 수치 SPECIAL[키]
-//   그림 글자 = weaponart.js PAL (쇠 W1~5 · 청동 xyz · 가죽 abcd · 나무 ef)
+//   항목: name · desc · base(엔진 원형을 빌릴 무기) · grip(1h · 2h · pole · claw · bow · staff) · hits(타 부품 id, heroatk3.js) · kind(rigid · snake · chain · shot)
+//         sp(특수 갈래, formsp.js) · grid()(그림, wwparts.js) · mat(날 재질) · el(타격 빛) · head(사슬 끝 부품) · shot(쏘는 무기의 덧붙는 발사)
+//   설명은 같은 표(타 부품 이름 · 특수 설명)에서 만들어 동작과 어긋나지 않는다 · 수치 balance.js ART_HIT(타 부품) · SPECIAL(특수 갈래)
 //   엔진 독립 (노드에서 열린다)
+import { PART as P, board, flipX, flipY, rotCW, rotCCW, recolor, snakeBlade } from "./wwparts.js";
 
-// ── 그림 만들기 도우미 ──
-const blank = (w, h) => Array.from({ length: h }, () => Array(w).fill("."));
-const put = (g, x, y, c) => y >= 0 && y < g.length && x >= 0 && x < g[0].length && (g[y][x] = c);
-const stamp = (g, x0, y0, rows) => rows.forEach((r, y) => [...r].forEach((c, x) => c !== " " && c !== "." && put(g, x0 + x, y0 + y, c)));
+export const ORDER = ["W01", "W02", "W03", "W04", "W05", "W06", "W07", "W08", "W09", "W10", "W11", "W12", "W13", "W14", "W15", "W16", "B01", "B10"];
 
-// 사복검: 장검 자루 + 마디 날 다섯 (마디마다 등에 톱니, 마디 사이로 속 사슬이 보인다)
+// ── 타 부품: 화면에 보이는 동작 이름 (설명에 쓴다) ──
+export const PRIM = {
+  "one.0": "어깨 위에서 앞 아래로 베기", "one.1": "손목을 돌려 올려 베기", "one.2": "한 발 내딛어 가로로 크게 베기",
+  "quick.0": "짧게 내지르기", "quick.1": "어깨를 돌려 크게 휘두르기", "quick.2": "파고들며 올려치기",
+  "two.0": "비스듬히 내려 베기", "two.1": "뒤에서 앞으로 크게 휩쓸기", "two.2": "머리 뒤까지 들어 땅을 내려찍기",
+  "thrust.0": "가슴 높이로 곧게 찌르기", "thrust.1": "한 발 더 디디며 위로 찌르기", "thrust.2": "머리 위로 돌려 크게 내려치기",
+  "axe.0": "어깨 너머로 내려찍기", "axe.1": "아래에서 걸어 올려치기", "axe.2": "뛰어 내려찍어 땅에 박았다 뽑기",
+  "reap.0": "머리 위에서 내려 걸어 당기기", "reap.1": "발목 높이로 몸을 돌며 휩쓸기",
+  "halb.0": "멀리 찌르기", "halb.1": "걸어서 몸 쪽으로 끌어내리기", "halb.2": "머리 위에서 내려찍기",
+  "snake.0": "내려 베기", "snake.1": "올려 베기", "snake.2": "날을 풀어 채찍처럼 멀리 후려치기",
+  "kusari.0": "줄을 내려 휘둘러 끝으로 치기", "kusari.1": "줄을 올려 휘두르기", "kusari.2": "머리 위로 돌려 둘레를 치기", "kusari.3": "앞으로 곧게 던졌다 감아 들이기",
+  "meteor.0": "옆으로 크게 돌려 치기", "meteor.1": "머리 위로 넘겨 앞 땅을 찍기", "meteor.2": "머리 위에서 두 바퀴 돌려 곧게 던지기",
+  "staff.0": "앞으로 내밀어 쏘기", "staff.1": "아래에서 쓸어 올려 쏘기", "staff.2": "두 손으로 땅을 찍어 쏘기",
+  "bow.0": "재빨리 쏘기", "bow.1": "반걸음 물러나 쏘기", "bow.2": "무릎 꿇고 강하게 쏘기", "bow.3": "어깨에 대고 쏘기",
+  "fin.spin": "몸을 한 바퀴 돌려 둘레 베기", "fin.leap": "뛰어올라 내려찍기", "fin.upper": "웅크렸다 하늘로 올려 베어 띄우기",
+  "fin.cross": "X자로 두 번 베기", "fin.throw": "회전시켜 던져 되돌아오게 하기", "fin.lunge": "몸을 던져 깊게 찌르기",
+  "fin.twirl": "장대를 머리 위로 돌려 내려치기", "fin.shot": "물러서며 덧붙은 활로 쏘기", "fin.cast": "끝에서 마력탄을 쏘기", "fin.pages": "책장을 부채꼴로 날리기",
+};
+
+// ── 특수 갈래 (formsp.js): 이름 · 화면에 보이는 그대로의 설명 ──
+export const SPA = {
+  snakeSpin: ["뱀 회오리", "날을 풀어 머리 위로 두 바퀴 휘돌려 둘레를 모두 베고, 마지막에 앞으로 길게 뻗어 꿰뚫는다"],
+  snakeHook: ["뱀 물기", "풀린 날을 앞으로 던져 처음 걸린 적을 휘감아 내 앞으로 끌어오고, 감긴 채로 조여 여러 번 벤다"],
+  hookSlam: ["걸어 메치기", "멀리 있는 적을 걸어 공중으로 끌어 올린 뒤 땅에 메친다"],
+  meteorDrop: ["낙하 강타", "머리 위에서 돌린 끝을 하늘 높이 던져 올려 겨눈 자리에 떨어뜨린다"],
+  chainSweep: ["사슬 맷돌", "줄을 길게 풀어 몸 둘레로 세 바퀴 크게 돌려, 바퀴마다 둘레 적을 치고 안으로 끌어모은다"],
+  ropeDart: ["꿰뚫어 당기기", "끝을 앞으로 곧게 던져 줄지은 적을 꿰뚫고, 가장 먼 적을 내 앞으로 끌어온다"],
+  whirlwind: ["선풍", "무기를 쥔 채 몸째 다섯 바퀴 돌며 앞으로 밀고 나가고, 마지막 바퀴에 둘레를 크게 날려 보낸다"],
+  leapQuake: ["도약 지진", "앞으로 높이 뛰어 내려찍고, 찍은 자리부터 앞으로 땅이 차례로 솟구친다"],
+  skyRain: ["검우", "무기와 똑같은 날 여섯 자루가 하늘에서 앞쪽 땅에 차례로 내리꽂힌다"],
+  boomerang: ["회귀", "무기를 회전시켜 앞으로 던지면 멀리 날아갔다가 되돌아오며, 오갈 때 모두 벤다"],
+  dashFlurry: ["섬광 연격", "앞으로 순식간에 꿰뚫고 지나간 뒤, 지나온 길의 적들에게 베인 자국이 차례로 터진다"],
+  launchSlam: ["띄워 메치기", "앞의 적을 올려 쳐 띄우고 뒤따라 뛰어올라 공중에서 땅으로 내리친다"],
+  counter: ["받아치기", "무기를 세워 잠깐 막는 자세를 잡고, 그사이 맞으면 크게 되받아 베며, 아니어도 끝에 앞으로 검기를 날린다"],
+  volley: ["뒤로 뛰며 일제 사격", "뒤로 뛰어 물러나며 공중에서 부채꼴로 다섯 발을 한꺼번에 쏜다"],
+  runeField: ["룬 진", "무기를 땅에 꽂아 둘레에 룬 원을 새기고, 원이 네 번 맥박치며 안의 적을 치고 느리게 한다"],
+};
+
+// ── 그림: 바탕 무기 몸 (자루 + 날/머리) — 손은 자루, 붙는 점(코등이)은 x = 0 ──
+const HILT = { W01: [P.hilt1, -4], W02: [P.hilt2, -10], W03: [P.dhilt, -4], W04: [P.rhilt, -3], B01: [P.mhilt, -10] };
+const BLADE = { W01: P.blade1, W02: P.blade2, W03: P.dag, W04: P.rap, B01: P.mblade };
+const LEN = (Q) => Q.rows[0].length;
+// 몸 놓기: 돌려줌 { end(날 끝 x) }
+function body(B, id, mat) {
+  if (BLADE[id]) {
+    const [h, hx] = HILT[id];
+    B.place(h, 0, 0).place(BLADE[id], 1, 0, mat).hand(hx, 0);
+    return { end: LEN(BLADE[id]), top: -3, bot: 3 };
+  }
+  if (id === "W05" || id === "W08") {
+    B.place(P.shaft, 0, 0).hand(-22, 0);
+    if (id === "W05") B.place(P.tip, 1, 0, mat);
+    else B.place(P.scy, 0, 0, mat);
+    return { end: id === "W05" ? 18 : 4, top: id === "W08" ? -18 : -4, bot: 3 };
+  }
+  // 도끼 · 망치: 짧은 자루 + 머리
+  B.place(P.hshaft, 0, 0).hand(-17, 0);
+  if (id === "W06") B.place(P.axe, 1, -1, mat);
+  else B.place(P.ham, 1, 0, mat);
+  return { end: 12, top: -8, bot: id === "W06" ? 11 : 8 };
+}
+const cut = (Q, n) => ({ ...Q, rows: Q.rows.map((r) => r.slice(0, n)) });
+const flames = (B, x0, x1, y, seed = 3) => { for (let x = x0; x < x1; x += 2) { const r = ((x * 7 + seed * 13) % 10) / 10; B.put(x, y - 1, "o"); r < 0.5 && B.put(x - 1, y - 2, "O"); r < 0.2 && B.put(x - 1, y - 3, "o"); } };
+const teeth = (B, x0, x1, y) => { for (let x = x0; x < x1; x += 4) B.put(x, y, "2"), B.put(x + 1, y, "1"), B.put(x + 1, y - 1, "W"); };
+const MAT_OF = (a, b) => (a === "B01" || b === "B01" ? "molten" : a === "B10" || b === "B10" ? "storm" : null);
+
+// ── 형태 갈래마다 그림 ──
+const ART = {
+  // 사복검: 자루 + 마디 날
+  snake: (bl, mat, style) => () => {
+    const B = board(), [h, hx] = HILT[bl];
+    B.place(h, 0, 0).hand(hx, 0);
+    const big = bl === "W02" || bl === "B01";
+    snakeBlade(B, 1, 0, bl === "W03" ? 3 : bl === "W04" ? 6 : big ? 6 : 5, mat ?? (bl === "B01" ? "molten" : "steel"), big, style);
+    // 채찍 쪽: 자루 끝에 늘어진 가죽 술
+    if (style === "cord") { const L = LEN(h); [[0, 1, "b"], [-1, 2, "a"], [-1, 3, "b"], [-2, 4, "c"], [0, 3, "c"], [-1, 5, "d"]].forEach(([dx, dy, c]) => B.put(-L + 1 + dx, dy, c)); }
+    return B.done();
+  },
+  // 사슬 무기: 채찍 쪽 = 가죽 손잡이 + 꼰 가죽줄 · 사슬낫 쪽 = 손에 낫 + 쇠사슬 · 끝 머리
+  chain: (head, mat, rope) => () => {
+    const B = board();
+    if (rope === "cord") {
+      B.place(P.whipH, 0, 0).hand(-9, 0);
+      for (let x = 1; x <= 20; x++) { const sag = Math.round(Math.sin((x / 20) * Math.PI) * 2); B.put(x, sag, x % 2 ? "a" : "b"); B.put(x, sag + 1, x % 2 ? "c" : "b"); }
+    } else {
+      B.place(P.kama, 0, 0).hand(-4, 0);
+      for (let i = 0; i < 6; i++) { const x = 1 + i * 3, sag = Math.round(Math.sin((i / 5) * Math.PI) * 2); i % 2 ? (B.put(x + 1, sag - 1, "2"), B.put(x, sag, "3"), B.put(x + 2, sag, "3"), B.put(x + 1, sag + 1, "4")) : (B.put(x, sag, "2"), B.put(x + 1, sag, "3"), B.put(x + 2, sag, "4")); }
+    }
+    const hx = rope === "cord" ? 21 : 19;
+    B.place(HEAD_ART[head] ?? HEAD[head], hx, 0, mat);
+    head === "feather" && B.place(P.arrowhead, hx, 0, "storm");
+    return B.done();
+  },
+  // 장대: 자루 + 머리 조합
+  pole: (f) => () => { const B = board(); B.place(P.shaft, 0, 0).hand(-22, 0); f(B); return B.done(); },
+  // 몸 하나 + 덧붙임
+  on: (id, f, mat) => () => { const B = board(), m = body(B, id, mat); f?.(B, m); return B.done(); },
+  free: (f) => () => { const B = board(); f(B); return B.done(); },
+};
+export const HEAD = { tip: P.tip, axe: P.axe, ham: P.ham, scy: cut(P.scyHead, 28), fist: P.fist, arrow: P.arrowhead, bolt: P.arrowhead, ring: P.ring, orb: P.orb, book: P.tinybook, sickle: P.sickle, feather: P.feather, ball: P.ball };
+export const HEAD_ART = { axe: rotCCW(P.axeHead) }; // 사슬 끝 도끼는 날이 앞을 보게 눕힌다
+// 사슬 끝 머리의 붙는 점 (flexwpn.js가 사슬 끝에 맞춘다): 부품 그대로
+// 덧붙임 부품
+const add = {
+  limbs: (B, x, mat) => B.place(mat ? recolor(P.limbs, mat) : P.limbs, x, 0),
+  prod: (B, x) => B.place(recolor(P.limbs, null), x, 0).place(P.mag, x - 2, 2),
+  ring: (B, x) => B.place(P.ring, x, 0),
+  orbPommel: (B) => B.butt(flipX(P.orb), 0),
+  bookCharm: (B, x) => (B.put(x, 1, "4"), B.put(x, 2, "3"), B.place(P.tinybook, x - 2, 6)),
+};
+
+// ── 153쌍 ──
+//   [이름, 갈래, grip, 타들, 특수, 그림, { 덧: el · head · shot · mat · base }]
+const T = {};
+const F = (k, name, cls, grip, hits, sp, grid, o = {}) => (T[k] = { name, cls, grip, hits, sp, grid, ...o });
+
+// 사복검 (날 + 채찍 · 사슬낫)
+F("W01+W09", "사복검", "snake", "1h", ["one.0", "one.1", "snake.2"], "snakeSpin", ART.snake("W01", null, "cord"), { kind: "snake", rope: "cord" });
+F("W01+W16", "쇄린검", "snake", "1h", ["snake.1", "one.2", "snake.2"], "snakeHook", ART.snake("W01", null, "chain"), { kind: "snake", rope: "chain" });
+F("W02+W09", "뱀등 대검", "snake", "1h", ["one.2", "fin.cross", "snake.2"], "snakeSpin", ART.snake("W02", null, "cord"), { kind: "snake", rope: "cord" });
+F("W02+W16", "사슬 거검", "snake", "1h", ["one.0", "snake.2", "fin.spin"], "snakeHook", ART.snake("W02", null, "chain"), { kind: "snake", rope: "chain" });
+F("W03+W09", "뱀이빨 비수", "snake", "1h", ["quick.0", "quick.2", "snake.2"], "snakeSpin", ART.snake("W03", null, "cord"), { kind: "snake", rope: "cord" });
+F("W03+W16", "사슬 비수", "snake", "1h", ["quick.1", "snake.2", "quick.2"], "snakeHook", ART.snake("W03", null, "chain"), { kind: "snake", rope: "chain" });
+F("W04+W09", "채찍 세검", "snake", "1h", ["fin.lunge", "one.1", "snake.2"], "snakeSpin", ART.snake("W04", null, "cord"), { kind: "snake", rope: "cord" });
+F("W04+W16", "사슬 세검", "snake", "1h", ["snake.2", "fin.lunge", "snake.2"], "snakeHook", ART.snake("W04", null, "chain"), { kind: "snake", rope: "chain" });
+F("W09+B01", "불뱀검", "snake", "1h", ["one.0", "snake.2", "fin.upper"], "snakeSpin", ART.snake("B01", null, "cord"), { kind: "snake", rope: "cord", el: "fire" });
+F("W16+B01", "쇄염검", "snake", "1h", ["snake.2", "one.2", "snake.2"], "snakeHook", ART.snake("B01", null, "chain"), { kind: "snake", rope: "chain", el: "fire" });
+
+// 사슬 무기 (채찍 · 사슬낫 + 머리)
+const ROPE = (k) => (k.includes("W09") ? "cord" : "chain");
+const CH = (k, name, head, hits, sp, o = {}) => F(k, name, "chain", "1h", hits, sp, ART.chain(head, o.mat, ROPE(k)), { kind: "chain", head, rope: ROPE(k), ...o });
+CH("W05+W09", "밧줄 창", "tip", ["kusari.0", "kusari.3", "kusari.2"], "ropeDart");
+CH("W05+W16", "사슬창", "tip", ["kusari.1", "kusari.2", "kusari.3"], "ropeDart");
+CH("W06+W09", "편부", "axe", ["meteor.0", "kusari.1", "meteor.1"], "chainSweep");
+CH("W06+W16", "사슬 도끼", "axe", ["kusari.0", "meteor.1", "meteor.2"], "meteorDrop");
+CH("W07+W09", "철퇴 채찍", "ham", ["meteor.1", "meteor.0", "meteor.2"], "chainSweep");
+F("W07+W16", "유성추", "chain", "1h", ["meteor.0", "meteor.1", "meteor.2"], "meteorDrop", ART.chain("ball"), { kind: "chain", head: "ball" });
+CH("W08+W09", "낫 채찍", "scy", ["kusari.0", "kusari.1", "meteor.0"], "chainSweep");
+CH("W08+W16", "쌍사슬낫", "scy", ["meteor.0", "kusari.2", "kusari.3"], "meteorDrop");
+CH("W09+W10", "비권", "fist", ["kusari.3", "meteor.0", "kusari.3"], "ropeDart");
+CH("W10+W16", "사슬 비권", "fist", ["meteor.1", "kusari.3", "meteor.2"], "meteorDrop");
+CH("W09+W11", "밧줄 화살", "arrow", ["kusari.3", "kusari.0", "kusari.2"], "ropeDart");
+CH("W09+W12", "밧줄 볼트", "bolt", ["kusari.0", "kusari.3", "kusari.3"], "ropeDart", { mat: null });
+CH("W09+W13", "채찍륜", "ring", ["kusari.2", "meteor.0", "kusari.3"], "chainSweep");
+CH("W09+W14", "마력 채찍추", "orb", ["kusari.1", "kusari.2", "meteor.1"], "runeField", { el: "arcane" });
+CH("W09+W15", "주문 채찍", "book", ["kusari.0", "kusari.1", "kusari.2"], "runeField", { el: "arcane" });
+CH("W09+W16", "철편", "sickle", ["kusari.0", "meteor.0", "kusari.2", "kusari.3"], "chainSweep");
+CH("W09+B10", "폭풍 밧줄 화살", "feather", ["kusari.3", "kusari.2", "kusari.3"], "ropeDart", { el: "wind" });
+CH("W11+W16", "사슬 화살", "arrow", ["kusari.1", "kusari.3", "meteor.0"], "ropeDart");
+CH("W12+W16", "사슬 볼트", "bolt", ["kusari.3", "kusari.1", "kusari.3"], "ropeDart");
+CH("W13+W16", "사슬륜", "ring", ["kusari.0", "meteor.1", "kusari.2"], "chainSweep");
+CH("W14+W16", "마력 사슬추", "orb", ["meteor.1", "kusari.2", "meteor.2"], "runeField", { el: "arcane" });
+CH("W15+W16", "주문 사슬", "book", ["kusari.1", "meteor.0", "kusari.2"], "runeField", { el: "arcane" });
+CH("W16+B10", "폭풍 사슬 화살", "feather", ["kusari.1", "kusari.0", "kusari.3"], "ropeDart", { el: "wind" });
+
+// 장대 (창 · 대낫 + 다른 머리)
+F("W01+W05", "참마창", "pole", "pole", ["reap.0", "thrust.0", "fin.twirl"], "whirlwind", ART.pole((B) => B.place(P.blade1, 1, 0).place(P.tip, 20, 0)));
+F("W02+W05", "대도창", "pole", "pole", ["two.1", "reap.1", "halb.2"], "whirlwind", ART.pole((B) => B.place(P.blade2, 1, 0)));
+F("W03+W05", "삼지창", "pole", "pole", ["thrust.0", "thrust.1", "fin.lunge"], "dashFlurry", ART.pole((B) => B.place(P.dag, 1, -4).place(P.dag, 1, 4).place(P.tip, 1, 0)));
+F("W04+W05", "기창", "pole", "pole", ["fin.lunge", "thrust.0", "fin.lunge"], "dashFlurry", ART.pole((B) => B.place(P.rap, 4, 0).place({ rows: ["...x", "..xy", ".xyz", "xyzz", ".xyz", "..xy", "...x"], ax: 0, ay: 3 }, 0, 0)));
+F("W05+W06", "미늘창", "pole", "pole", ["halb.0", "halb.1", "halb.2"], "hookSlam", null, { hand: 1 });
+F("W05+W07", "망치창", "pole", "pole", ["thrust.0", "two.2", "fin.leap"], "leapQuake", ART.pole((B) => B.place(P.ham, 1, 0).place(P.tip, 12, 0)));
+F("W05+W08", "낫창", "pole", "pole", ["thrust.1", "reap.0", "reap.1"], "hookSlam", ART.pole((B) => B.place(P.scy, 0, 0).tip(P.tip, 0)));
+F("W05+B01", "용암창", "pole", "pole", ["thrust.0", "fin.twirl", "halb.2"], "whirlwind", ART.pole((B) => (B.place(P.mblade, 1, 0), flames(B, 3, 30, -3))), { el: "fire" });
+F("W01+W08", "양두 낫", "pole", "pole", ["reap.0", "fin.spin", "reap.1"], "whirlwind", ART.pole((B) => B.place(P.scy, 0, 0).place(flipX(P.blade1), -39, 0)));
+F("W02+W08", "대낫검", "pole", "pole", ["two.1", "reap.0", "fin.twirl"], "hookSlam", ART.pole((B) => B.place(P.scy, 0, 0).place(P.blade2, 4, 0)));
+F("W03+W08", "비수 대낫", "pole", "pole", ["reap.1", "thrust.0", "fin.spin"], "dashFlurry", ART.pole((B) => B.place(P.scy, 0, 0).place(flipX(P.dag), -39, 0)));
+F("W04+W08", "바늘 대낫", "pole", "pole", ["fin.lunge", "reap.0", "reap.1"], "hookSlam", ART.pole((B) => B.place(P.scy, 0, 0).place(cut(P.rap, 24), 4, 0)));
+F("W06+W08", "낫도끼", "pole", "pole", ["axe.0", "reap.1", "halb.1"], "hookSlam", ART.pole((B) => B.place(P.scy, 0, 0).place(flipX(P.axe), -38, -1)));
+F("W07+W08", "망치 대낫", "pole", "pole", ["reap.0", "two.2", "fin.leap"], "leapQuake", ART.pole((B) => B.place(P.scy, 0, 0).place(flipX(P.ham), -38, 0)));
+F("W08+B01", "용암 대낫", "pole", "pole", ["reap.1", "fin.upper", "reap.0"], "whirlwind", ART.pole((B) => (B.place(P.scy, 0, 0, "molten"), flames(B, -6, 6, -16))), { el: "fire" });
+
+// 날 + 날
+F("W01+W02", "참마대도", "blades", "2h", ["two.0", "fin.spin", "two.2"], "skyRain", ART.free((B) => B.place(P.hilt2, 0, 0).place(P.blade2, 1, 0).tip(cut(P.blade1, 18), 0).hand(-10, 0)));
+F("W01+W03", "쌍날검", "blades", "1h", ["one.0", "quick.1", "fin.spin"], "whirlwind", ART.free((B) => B.place(P.hilt1, 0, 0).place(P.blade1, 1, 0).butt(flipX(P.dag), 0).hand(-4, 0)));
+F("W01+W04", "관통 장검", "blades", "1h", ["fin.lunge", "one.1", "fin.lunge"], "dashFlurry", ART.on("W01", (B) => B.place(cut(P.rap, 26), 21, 0)));
+F("W01+B01", "화염 장검", "blades", "1h", ["one.2", "fin.upper", "one.0"], "counter", ART.on("W01", (B) => flames(B, 2, 21, -2), "molten"), { el: "fire" });
+F("W02+W03", "톱날 대검", "blades", "2h", ["two.1", "fin.cross", "fin.upper"], "launchSlam", ART.on("W02", (B) => teeth(B, 2, 30, -4)));
+F("W02+W04", "찌르기 대검", "blades", "2h", ["fin.lunge", "two.0", "fin.lunge"], "counter", ART.free((B) => B.place(P.rhilt, 0, 0).place(P.blade2, 1, 0).place(cut(P.rap, 16), 32, 0).hand(-3, 0)));
+F("W02+B01", "용암 거검", "blades", "2h", ["two.2", "two.1", "fin.leap"], "skyRain", ART.on("B01", (B) => (flames(B, 2, 32, -3), flames(B, 6, 30, -5, 7))), { el: "fire" });
+F("W03+W04", "막이 세검", "blades", "1h", ["quick.0", "fin.lunge", "fin.cross"], "dashFlurry", ART.on("W04", (B) => B.place(P.dag, 1, -3)));
+F("W03+B01", "불씨 쌍날", "blades", "1h", ["quick.1", "fin.spin", "quick.2"], "whirlwind", ART.free((B) => B.place(P.dhilt, 0, 0).place(P.dag, 1, 0, "molten").butt(flipX(recolor(P.dag, "molten")), 0).hand(-4, 0)), { el: "fire" });
+F("W04+B01", "녹은 세검", "blades", "1h", ["fin.lunge", "fin.cross", "fin.lunge"], "dashFlurry", ART.on("W04", (B) => flames(B, 2, 38, -1), "molten"), { el: "fire" });
+
+// 머리 (도끼 · 망치 섞음)
+F("W06+W07", "도끼망치", "heads", "2h", ["axe.0", "two.2", "fin.leap"], "leapQuake", ART.free((B) => B.place(P.hshaft, 0, 0).place(P.ham, 1, 0).tip(P.axe, 0).hand(-17, 0)));
+F("W01+W06", "칼도끼", "heads", "1h", ["one.0", "axe.1", "fin.cross"], "counter", ART.on("W01", (B) => B.place(P.axe, 10, -1)));
+F("W01+W07", "철퇴검", "heads", "1h", ["one.2", "fin.leap", "one.0"], "launchSlam", ART.free((B) => B.place(P.hilt1, 0, 0).place(P.ham, 1, 0).tip(cut(P.blade1, 14), 0).hand(-4, 0)));
+F("W02+W06", "도끼 대검", "heads", "2h", ["two.0", "axe.1", "axe.2"], "whirlwind", ART.on("W02", (B) => B.place(P.axe, 22, -1)));
+F("W02+W07", "망치 대검", "heads", "2h", ["two.1", "two.2", "fin.leap"], "leapQuake", ART.on("W02", (B) => B.place(P.ham, 30, 0)));
+F("W03+W06", "갈고리 손도끼", "heads", "1h", ["quick.1", "axe.1", "fin.throw"], "dashFlurry", ART.free((B) => B.place(P.dhilt, 0, 0).place(P.axe, 1, -1).tip(P.dag, 0).hand(-4, 0)));
+F("W03+W07", "가시 철퇴", "heads", "1h", ["quick.2", "one.0", "fin.upper"], "launchSlam", ART.free((B) => B.place(P.dhilt, 0, 0).place(P.ham, 1, 0).place(rotCCW(P.dag), 7, -8).place(rotCW(P.dag), 5, 8).hand(-4, 0)));
+F("W04+W06", "찌르개 도끼", "heads", "1h", ["fin.lunge", "axe.0", "axe.1"], "counter", ART.on("W06", (B) => B.tip(cut(P.rap, 22), 0)));
+F("W04+W07", "부리 망치", "heads", "2h", ["axe.0", "fin.lunge", "two.2"], "leapQuake", ART.on("W07", (B) => B.place(rotCW(cut(P.rap, 14)), 7, 9)));
+F("W06+B01", "녹은 도끼", "heads", "2h", ["axe.0", "axe.2", "fin.spin"], "whirlwind", ART.on("W06", (B) => flames(B, 2, 12, -9), "molten"), { el: "fire" });
+F("W07+B01", "녹은 망치", "heads", "2h", ["two.2", "fin.upper", "fin.leap"], "leapQuake", ART.on("W07", (B) => flames(B, 2, 12, -8), "molten"), { el: "fire" });
+
+// 주먹칼 (건틀릿 + 날 · 머리)
+const CL = (k, name, f, hits, sp, o) => F(k, name, "claw", "1h", hits, sp, ART.free((B) => (B.place(P.fist, 0, 0).hand(0, 0), f(B))), o);
+CL("W01+W10", "주먹검", (B) => B.place(P.blade1, 10, 1), ["quick.0", "quick.1", "fin.lunge"], "dashFlurry");
+CL("W02+W10", "거권도", (B) => B.place(P.blade2, 10, 1), ["quick.1", "two.0", "fin.upper"], "launchSlam");
+CL("W03+W10", "범발톱", (B) => B.place(P.dag, 10, -2).place(P.dag, 10, 1).place(P.dag, 10, 4), ["quick.0", "quick.2", "fin.cross"], "dashFlurry");
+CL("W04+W10", "관통권", (B) => B.place(P.rap, 10, 1), ["fin.lunge", "quick.0", "fin.lunge"], "dashFlurry");
+CL("W05+W10", "창권", (B) => B.place(P.tip, 10, 1), ["quick.0", "fin.lunge", "quick.2"], "counter");
+CL("W06+W10", "도끼권", (B) => B.place(P.axe, 10, 0), ["quick.1", "axe.1", "fin.spin"], "whirlwind");
+CL("W07+W10", "파쇄권", (B) => B.place(P.ham, 10, 1), ["quick.2", "fin.leap", "quick.1"], "launchSlam");
+CL("W08+W10", "갈퀴권", (B) => B.tip(cut(P.scyHead, 28), 1), ["quick.0", "quick.2", "fin.upper"], "whirlwind");
+CL("W10+W13", "륜권", (B) => B.place(P.ring, 3, 1), ["quick.0", "quick.1", "fin.throw"], "boomerang");
+CL("W10+B01", "녹은 주먹검", (B) => (B.place(P.mblade, 10, 1), flames(B, 12, 40, -2)), ["quick.2", "fin.upper", "fin.leap"], "launchSlam", { el: "fire" });
+
+// 활검 (활 · 석궁 · 폭풍 깃 + 근접 무기): 근접 타 + 덧붙은 활로 쏘는 마지막 타
+const BB = (k, name, mel, bow, hits, sp, o = {}) => F(k, name, "bowblade", mel === "W05" || mel === "W08" ? "pole" : mel === "W02" || mel === "B01" || mel === "W06" || mel === "W07" ? "2h" : "1h", hits, sp, ART.on(mel, (B) => (bow === "W12" ? add.prod(B, 2) : add.limbs(B, 2, bow === "B10" ? "storm" : null), bow === "B10" && B.place(P.feather, 6, -6)), mel === "B01" ? "molten" : null), { shot: bow === "W11" ? "arrow3" : bow === "W12" ? "bolt" : "storm", el: bow === "B10" ? "wind" : mel === "B01" ? "fire" : null, ...o });
+BB("W01+W11", "궁검", "W01", "W11", ["one.0", "one.1", "fin.shot"], "volley");
+BB("W01+W12", "노검", "W01", "W12", ["one.2", "fin.shot", "one.0"], "volley");
+BB("W01+B10", "폭풍 궁검", "W01", "B10", ["one.1", "fin.shot", "fin.spin"], "volley");
+BB("W02+W11", "대궁검", "W02", "W11", ["two.0", "two.1", "fin.shot"], "skyRain");
+BB("W02+W12", "대노검", "W02", "W12", ["two.1", "fin.shot", "two.2"], "volley");
+BB("W02+B10", "폭풍 대궁검", "W02", "B10", ["fin.shot", "two.0", "fin.leap"], "volley");
+BB("W03+W11", "비수궁", "W03", "W11", ["quick.0", "fin.shot", "quick.2"], "volley");
+BB("W03+W12", "비수노", "W03", "W12", ["quick.1", "quick.0", "fin.shot"], "dashFlurry");
+BB("W03+B10", "바람 비수궁", "W03", "B10", ["fin.shot", "quick.1", "fin.shot"], "volley");
+BB("W04+W11", "바늘 궁검", "W04", "W11", ["fin.lunge", "fin.shot", "fin.lunge"], "volley");
+BB("W04+W12", "바늘 노검", "W04", "W12", ["fin.shot", "fin.lunge", "fin.shot"], "dashFlurry");
+BB("W04+B10", "폭풍 바늘검", "W04", "B10", ["fin.lunge", "fin.shot", "fin.cross"], "volley");
+BB("W05+W11", "궁창", "W05", "W11", ["thrust.0", "fin.shot", "thrust.2"], "volley");
+BB("W05+W12", "노창", "W05", "W12", ["fin.shot", "thrust.1", "fin.lunge"], "volley");
+BB("W05+B10", "폭풍 궁창", "W05", "B10", ["thrust.1", "fin.twirl", "fin.shot"], "volley");
+BB("W06+W11", "도끼궁", "W06", "W11", ["axe.0", "fin.shot", "axe.1"], "volley");
+BB("W06+W12", "도끼노", "W06", "W12", ["axe.1", "axe.0", "fin.shot"], "leapQuake");
+BB("W06+B10", "폭풍 도끼궁", "W06", "B10", ["fin.shot", "axe.2", "fin.shot"], "volley");
+BB("W07+W11", "망치궁", "W07", "W11", ["two.2", "fin.shot", "two.0"], "volley");
+BB("W07+W12", "망치노", "W07", "W12", ["fin.shot", "two.1", "two.2"], "leapQuake");
+BB("W07+B10", "폭풍 망치궁", "W07", "B10", ["two.0", "fin.shot", "fin.leap"], "volley");
+BB("W08+W11", "낫궁", "W08", "W11", ["reap.0", "fin.shot", "reap.1"], "volley");
+BB("W08+W12", "낫노", "W08", "W12", ["reap.1", "reap.0", "fin.shot"], "hookSlam");
+BB("W08+B10", "폭풍 낫궁", "W08", "B10", ["fin.shot", "reap.1", "fin.shot"], "volley");
+BB("W11+B01", "용암 궁검", "B01", "W11", ["two.0", "fin.shot", "two.2"], "volley");
+BB("W12+B01", "용암 노검", "B01", "W12", ["fin.shot", "two.1", "fin.leap"], "leapQuake");
+BB("B01+B10", "용암 폭풍검", "B01", "B10", ["two.1", "fin.shot", "fin.spin"], "volley");
+
+// 원반검 (차크람 + 근접 무기): 코등이에 고리 날, 마지막 타에 무기째 던져 되돌아옴
+const RB = (k, name, mel, hits, o = {}) => F(k, name, "ringblade", mel === "W05" || mel === "W08" ? "pole" : mel === "W02" || mel === "B01" || mel === "W06" || mel === "W07" ? "2h" : "1h", hits, "boomerang", ART.on(mel, (B) => add.ring(B, mel === "W05" || mel === "W08" ? -8 : 2), mel === "B01" ? "molten" : null), { el: mel === "B01" ? "fire" : null, ...o });
+RB("W01+W13", "윤검", "W01", ["one.1", "one.0", "fin.throw"]);
+RB("W02+W13", "대륜검", "W02", ["two.1", "fin.throw", "two.2"]);
+RB("W03+W13", "쌍륜비수", "W03", ["quick.0", "fin.throw", "quick.1"]);
+RB("W04+W13", "륜 세검", "W04", ["fin.lunge", "fin.throw", "fin.lunge"]);
+RB("W05+W13", "륜창", "W05", ["thrust.0", "fin.twirl", "fin.throw"]);
+RB("W06+W13", "륜도끼", "W06", ["axe.1", "fin.throw", "axe.0"]);
+RB("W07+W13", "륜 망치", "W07", ["two.2", "two.1", "fin.throw"]);
+RB("W08+W13", "륜 대낫", "W08", ["reap.1", "fin.throw", "reap.0"]);
+RB("W13+B01", "용암륜검", "B01", ["two.0", "fin.throw", "fin.spin"]);
+
+// 마검 (지팡이 · 마도서 + 근접 무기): 날이 마력 빛, 마지막 타에 마력탄 · 책장
+const SB = (k, name, mel, mag, hits, sp) => F(k, name, "spellblade", mel === "W05" || mel === "W08" ? "pole" : mel === "W02" || mel === "B01" || mel === "W06" || mel === "W07" ? "2h" : "1h", hits, sp, ART.on(mel, (B, m) => (mag === "W14" ? add.orbPommel(B) : add.bookCharm(B, -2)), mel === "B01" ? "molten" : "violet"), { el: mel === "B01" ? "fire" : "arcane", shot: mag === "W14" ? "arcane" : "pages" });
+SB("W01+W14", "마검", "W01", "W14", ["one.0", "one.2", "fin.cast"], "runeField");
+SB("W01+W15", "주문검", "W01", "W15", ["one.1", "fin.pages", "one.2"], "skyRain");
+SB("W02+W14", "마력 대검", "W02", "W14", ["two.0", "fin.cast", "two.2"], "runeField");
+SB("W02+W15", "주문 대검", "W02", "W15", ["fin.pages", "two.1", "fin.leap"], "skyRain");
+SB("W03+W14", "마력 비수", "W03", "W14", ["quick.0", "fin.cast", "quick.2"], "dashFlurry");
+SB("W03+W15", "주문 비수", "W03", "W15", ["quick.1", "quick.0", "fin.pages"], "runeField");
+SB("W04+W14", "마력 세검", "W04", "W14", ["fin.lunge", "fin.cast", "fin.lunge"], "dashFlurry");
+SB("W04+W15", "주문 세검", "W04", "W15", ["fin.pages", "fin.lunge", "fin.cross"], "runeField");
+SB("W05+W14", "마력창", "W05", "W14", ["thrust.0", "thrust.1", "fin.cast"], "runeField");
+SB("W05+W15", "주문창", "W05", "W15", ["fin.pages", "thrust.0", "fin.twirl"], "skyRain");
+SB("W06+W14", "마력 도끼", "W06", "W14", ["axe.0", "fin.cast", "axe.2"], "runeField");
+SB("W06+W15", "주문 도끼", "W06", "W15", ["axe.1", "fin.pages", "axe.0"], "leapQuake");
+SB("W07+W14", "마력 망치", "W07", "W14", ["two.2", "fin.cast", "fin.leap"], "runeField");
+SB("W07+W15", "주문 망치", "W07", "W15", ["fin.pages", "two.0", "two.2"], "leapQuake");
+SB("W08+W14", "마력 대낫", "W08", "W14", ["reap.0", "fin.cast", "reap.1"], "runeField");
+SB("W08+W15", "주문 대낫", "W08", "W15", ["reap.1", "fin.pages", "fin.spin"], "skyRain");
+SB("W14+B01", "마력 용암검", "B01", "W14", ["two.1", "fin.cast", "two.2"], "runeField");
+SB("W15+B01", "주문 용암검", "B01", "W15", ["fin.pages", "two.0", "fin.upper"], "skyRain");
+
+// 마력 주먹
+F("W10+W14", "마력권", "spellfist", "1h", ["quick.1", "quick.0", "fin.cast"], "runeField", ART.free((B) => B.place(recolor(P.fist, "violet"), 0, 0).place(P.orb, 9, 1).hand(0, 0)), { el: "arcane", shot: "arcane" });
+F("W10+W15", "주문권", "spellfist", "1h", ["quick.1", "fin.pages", "fin.upper"], "launchSlam", ART.free((B) => B.place(recolor(P.fist, "violet"), 0, 0).place(P.tinybook, 2, -8).hand(0, 0)), { el: "arcane", shot: "pages" });
+// 팔활 (건틀릿 + 활 · 석궁 · 폭풍 깃): 주먹 + 팔뚝 위 활대
+const AB = (k, name, bow, hits, sp) => F(k, name, "armbow", "1h", hits, sp, ART.free((B) => (B.place(P.fist, 0, 0).hand(0, 0), bow === "W12" ? B.place(P.xbow, 2, -5) : bow === "W11" ? B.place(P.bow, 5, 0) : (add.limbs(B, 6, "storm"), add.limbs(B, 3, "storm"), B.place(P.feather, 8, -8), B.place(flipY(P.feather), 8, 8)))), { shot: bow === "W11" ? "arrow3" : bow === "W12" ? "bolt" : "storm", el: bow === "B10" ? "wind" : null });
+AB("W10+W11", "팔활", "W11", ["quick.1", "fin.shot", "fin.upper"], "volley");
+AB("W10+W12", "팔쇠뇌", "W12", ["fin.shot", "quick.0", "fin.lunge"], "dashFlurry");
+AB("W10+B10", "폭풍 팔활", "B10", ["quick.1", "fin.shot", "fin.upper"], "volley");
+
+// 쏘는 무기끼리 · 마력 활 · 마도장: 활 동작 순서가 바뀌고 쏠 때마다 덧붙는 발사가 있다
+const SH = (k, name, base, hits, sp, grid, shot, o = {}) => F(k, name, "shot", base === "W14" ? "staff" : "bow", hits, sp, grid, { kind: "shot", base, shot, ...o });
+SH("W11+W12", "연노", "W12", ["bow.3", "bow.3", "bow.0"], "volley", ART.free((B) => B.place(P.xbow, 0, 0).place(P.mag, 3, -4).hand(0, 0)), "fan3");
+SH("W11+W13", "륜궁", "W11", ["bow.0", "bow.1", "bow.2"], "boomerang", ART.free((B) => B.place(P.bow, 0, 0).place(P.ring, 3, -19).place(P.ring, 3, 19).hand(0, 0)), "disc");
+SH("W11+B10", "쌍폭궁", "W11", ["bow.1", "bow.0", "bow.2"], "volley", ART.free((B) => B.place(P.bow, 0, 0).place(recolor(flipX(P.bow), "stormwood"), -6, 0).hand(0, 0)), "storm", { el: "wind" });
+SH("W12+W13", "륜 쇠뇌", "W12", ["bow.3", "bow.0", "bow.3"], "boomerang", ART.free((B) => B.place(P.xbow, 0, 0).place(P.ring, 22, -1).hand(0, 0)), "disc");
+SH("W12+B10", "폭풍 쇠뇌", "W12", ["bow.3", "bow.1", "bow.3"], "volley", ART.free((B) => (B.place(recolor(P.xbow, "storm"), 0, 0).hand(0, 0), B.place(P.feather, 12, -7))), "storm", { el: "wind" });
+SH("W13+B10", "폭풍륜", "W11", ["bow.0", "bow.2", "bow.1"], "boomerang", ART.free((B) => (B.place(recolor(P.ring, "storm"), 0, 0).hand(-5, 0), B.place(P.feather, -6, -6), B.place(flipX(P.feather), 7, 7))), "disc", { el: "wind" });
+SH("W11+W14", "마궁", "W11", ["bow.1", "fin.cast", "bow.2"], "runeField", ART.free((B) => B.place(P.bow, 0, 0).place(P.orb, -2, 0).hand(0, 0)), "arcane", { el: "arcane" });
+SH("W11+W15", "주문궁", "W11", ["bow.2", "bow.1", "fin.pages"], "skyRain", ART.free((B) => B.place(recolor(P.bow, "violetwood"), 0, 0).place(P.tinybook, -10, 4).hand(0, 0)), "pages", { el: "arcane" });
+SH("W12+W14", "마노", "W12", ["bow.3", "fin.cast", "bow.0"], "runeField", ART.free((B) => B.place(P.xbow, 0, 0).butt(flipX(P.orb), 0).hand(0, 0)), "arcane", { el: "arcane" });
+SH("W12+W15", "주문 쇠뇌", "W12", ["bow.0", "bow.3", "fin.pages"], "volley", ART.free((B) => B.place(recolor(P.xbow, "violet"), 0, 0).place(P.tinybook, 4, 6).hand(0, 0)), "pages", { el: "arcane" });
+SH("W13+W14", "마력륜", "W14", ["staff.0", "staff.1", "staff.2"], "boomerang", ART.free((B) => B.place(recolor(P.ring, "violet"), 0, 0).place(P.orb, -5, 0).hand(-5, 0)), "disc", { el: "arcane" });
+SH("W13+W15", "주문륜", "W14", ["staff.1", "staff.0", "staff.2"], "runeField", ART.free((B) => B.place(recolor(P.ring, "violet"), 0, 0).place(P.tinybook, -3, -3).hand(-5, 0)), "pages", { el: "arcane" });
+SH("W14+W15", "마도장", "W14", ["staff.0", "staff.2", "staff.1"], "runeField", ART.free((B) => B.place(P.sshaft, 0, 0).place(P.book, 1, 0).hand(-16, 0)), "pages", { el: "arcane" });
+SH("W14+B10", "마력 폭풍궁", "W11", ["bow.2", "bow.0", "bow.1"], "runeField", ART.free((B) => B.place(recolor(P.bow, "stormwood"), 0, 0).place(P.orb, -2, 0).place(flipX(P.feather), -9, -19).place(flipY(flipX(P.feather)), -9, 19).hand(0, 0)), "arcane", { el: "wind" });
+SH("W15+B10", "주문 폭풍궁", "W11", ["bow.0", "bow.1", "bow.0"], "skyRain", ART.free((B) => B.place(recolor(P.bow, "stormwood"), 0, 0).place(P.tinybook, -10, 4).place(flipX(P.feather), -9, -19).place(flipY(flipX(P.feather)), -9, 19).hand(0, 0)), "pages", { el: "wind" });
+
+// ── 만들기: 위력 · 속도 · 원형 · 설명 ──
+const GRIP_BASE = { "1h": "W01", "2h": "W02", pole: "W05", claw: "W01", bow: "W11", staff: "W14" };
+const GRIP_POW = { "1h": 1, "2h": 1.35, pole: 1.15, bow: 1, staff: 0.9 };
+const GRIP_SPD = { "1h": 1.05, "2h": 0.9, pole: 0.95, bow: 1, staff: 1 };
+const FIN = new Set(["fin.leap", "fin.upper", "fin.cross", "fin.throw", "fin.lunge", "fin.twirl", "fin.spin", "fin.shot", "fin.cast", "fin.pages", "snake.2", "meteor.1", "meteor.2", "two.2", "axe.2", "halb.2", "kusari.3", "reap.1", "thrust.2"]);
+const ARTWORD = {
+  snake: "날이 마디로 갈라져 속 사슬로 이어진 검", chain: "사슬 끝에 무게를 단 무기", pole: "긴 장대 끝에 두 머리를 단 무기", blades: "두 날을 한 자루로 벼린 검", heads: "날과 머리를 한 몸에 단 무기",
+  claw: "주먹 앞으로 날을 뻗은 권갑", bowblade: "코등이에 활대를 단 근접 무기", ringblade: "코등이에 고리 날을 두른 무기", spellblade: "날에 마력이 서린 무기", spellfist: "마력이 서린 권갑", armbow: "팔뚝에 활대를 단 권갑", shot: "쏘는 무기를 둘 합친 것",
+};
+const ROPEWORD = { snakecord: "날이 마디로 갈라져 가죽 힘줄로 이어진 검 (자루 끝에 가죽 술)", snakechain: "날이 마디로 갈라져 쇠사슬로 이어진 검 (끝에 갈고리)", chaincord: "가죽 손잡이에 꼰 가죽줄, 줄 끝에 머리를 단 무기", chainchain: "손에 낫을 쥐고, 낫 자루 끝 쇠사슬에 머리를 단 무기" };
+const SHOTWORD = { arrow3: "화살 셋이 부채꼴로", bolt: "무거운 볼트가 줄지은 적을 꿰뚫으며", storm: "바람 화살이 지나는 적을 밀어내며", arcane: "마력탄이 가까운 적을 쫓아", pages: "책장 넷이 부채꼴로", disc: "작은 원반이 날아갔다 되돌아오며", fan3: "볼트 셋이 연달아" };
+export const WW_FORM = {};
+for (const [key, f] of Object.entries(T)) {
+  const n = f.hits.length, pw = GRIP_POW[f.grip] ?? 1;
+  const pows = f.pows ?? f.hits.map((h, i) => +((FIN.has(h) || i === n - 1 ? 1.7 : 1) * pw * (n > 3 ? 0.85 : 1)).toFixed(2));
+  const [spN, spD] = SPA[f.sp];
+  const shotD = f.shot && f.kind === "shot" ? ` 쏠 때마다 ${SHOTWORD[f.shot]} 덧붙어 나간다.` : f.shot && f.hits.includes("fin.shot") ? ` 덧붙은 활로 쏘는 타에는 ${SHOTWORD[f.shot]} 나간다.` : "";
+  const art = f.rope ? ROPEWORD[f.cls + f.rope] : ARTWORD[f.cls], desc = f.desc ?? `${art}. ${f.hits.map((h) => PRIM[h]).join(" → ")}.${shotD} 특수 「${spN}」: ${spD}`;
+  // 사슬 무기를 휘두를 때 따로 찍을 부품 (flexwpn.js): 손잡이(손 자리 = 붙는 점에서 hoff칸 뒤) · 끝 머리
+  const flex = f.kind === "chain" ? { grip: f.rope === "cord" ? P.whipH : P.kama, hoff: f.rope === "cord" ? 9 : 4, head: recolor(HEAD_ART[f.head] ?? HEAD[f.head], f.mat ?? MAT_OF(...key.split("+"))), tip: f.head === "feather" ? recolor(P.arrowhead, "storm") : null, rope: f.rope } : null;
+  WW_FORM[key] = { ...f, key, desc, flex, pows, spd: f.spd ?? GRIP_SPD[f.grip] ?? 1, base: f.base ?? (f.kind === "chain" ? "W07" : GRIP_BASE[f.grip]), kind: f.kind ?? "rigid", mat: f.mat ?? MAT_OF(...key.split("+")) ?? "steel", spN, spD };
+}
+// 견본 셋은 손으로 찍은 그림 · 손본 설명 그대로 (12/13 사용자 OK)
+WW_FORM["W01+W09"].grid = snakeGrid;
+WW_FORM["W05+W06"].grid = halberdGrid;
+WW_FORM["W07+W16"].grid = meteorGrid;
+WW_FORM["W01+W09"].desc = "장검의 날이 다섯 마디로 갈라져 속 사슬로 이어진 검. 두 번은 곧은 검으로 베고, 세 번째에 날이 풀려 채찍처럼 멀리 후려친 뒤 다시 한 자루로 맞물린다. 특수 「뱀 회오리」: 날을 풀어 머리 위로 두 바퀴 휘돌려 둘레를 모두 베고, 마지막에 앞으로 길게 뻗어 꿰뚫는다";
+WW_FORM["W05+W06"].desc = "창끝 아래에 반달 도끼날, 위에 갈고리 미늘을 단 장대 무기. 멀리 찌르고 → 미늘로 걸어 내 앞으로 끌어당기고 → 머리 위에서 도끼날로 내려찍어 땅을 쪼갠다. 특수 「걸어 메치기」: 멀리 있는 적을 미늘로 걸어 공중으로 끌어 올린 뒤 도끼날로 땅에 메친다";
+WW_FORM["W07+W16"].desc = "사슬 끝에 가시 쇠공을 단 무기. 쇠공을 옆으로 크게 돌려 치고 → 머리 위로 넘겨 앞 땅을 내리찍어 둘레를 흔들고 → 머리 위에서 두 바퀴 돌려 앞으로 곧게 던졌다 감아 들인다. 특수 「유성 낙하」: 쇠공을 하늘 높이 던져 올려 겨눈 자리에 운석처럼 떨어뜨린다";
+Object.assign(WW_FORM["W01+W09"], { pows: [1, 1.1, 1.8], spd: 1 });
+Object.assign(WW_FORM["W05+W06"], { pows: [0.9, 1.1, 2.1], spd: 0.95 });
+Object.assign(WW_FORM["W07+W16"], { pows: [1.1, 1.6, 1.9], spd: 0.9 });
+Object.assign(WW_FORM["W07+W16"], { spN: "유성 낙하", spD: "쇠공을 하늘 높이 던져 올려 겨눈 자리에 운석처럼 떨어뜨린다" });
+export const formOf = (key) => (key ? WW_FORM[key] ?? null : null);
+
+// ── 견본 셋 손 그림 ──
+function blank(w, h) { return Array.from({ length: h }, () => Array(w).fill(".")); }
+function put(g, x, y, c) { y >= 0 && y < g.length && x >= 0 && x < g[0].length && (g[y][x] = c); }
+function stamp(g, x0, y0, rows) { rows.forEach((r, y) => [...r].forEach((c, x) => c !== " " && c !== "." && put(g, x0 + x, y0 + y, c))); }
 function snakeGrid() {
   const g = blank(42, 12);
-  stamp(g, 0, 0, [
-    "...........xy",
-    "...x.......yz",
-    "..xyx......yz",
-    "..yzy......yz2",
-    ".xyzzxbababyz2",
-    "..yzyybcbcbyz3",
-    "..zyzydcdcdyz3",
-    "...z.......yz3",
-    "...........zz",
-  ].map((r) => r));
-  // 마디: 5칸 간격, 4칸 날 + 1칸 틈(속 사슬)
-  const P = ["1...", "21..", "W111", "2445", "4544", "3554", "3222"];
-  for (let i = 0; i < 5; i++) {
-    const x = 14 + i * 5;
-    stamp(g, x, 1, P);
-    put(g, x + 4, 5, "5");
-  }
-  // 끝: 뾰족
+  stamp(g, 0, 0, ["...........xy", "...x.......yz", "..xyx......yz", "..yzy......yz2", ".xyzzxbababyz2", "..yzyybcbcbyz3", "..zyzydcdcdyz3", "...z.......yz3", "...........zz"]);
+  const Q = ["1...", "21..", "W111", "2445", "4544", "3554", "3222"];
+  for (let i = 0; i < 5; i++) { const x = 14 + i * 5; stamp(g, x, 1, Q); put(g, x + 4, 5, "5"); }
   stamp(g, 38, 3, ["1..", "22.", "41W", "33.", "3.."]);
   return { rows: g.map((r) => r.join("")), hand: [8, 5] };
 }
-
-// 미늘창: 물푸레 장대 + 창끝 + 아래로 반달 도끼날(날은 아래) + 위로 뒤를 향한 갈고리 미늘
 function halberdGrid() {
   const g = blank(62, 22);
-  const shaft = [
-    ".24eefeeeeeeeababababafeeeeefeeeeeeefeeeeeee",
-    ".34ffffbfffffcbcbcbcbcfbffffffbfbbfffbffffff",
-    ".34ccdcdcdccccdcdcdcdcddcdccdcdcccdcdccdcccc",
-  ];
-  stamp(g, 0, 8, shaft);
-  // 쇠 목(물미 쇠띠) + 창끝 (가운데 줄 9)
-  stamp(g, 42, 6, [
-    "....1.............",
-    "..y1y1....11......",
-    "y4344431111111....",
-    "24344432W11W11W11W",
-    "34344433333333....",
-    "..y3y3....33......",
-    "....3.............",
-  ]);
-  // 위 미늘: 쇠 목에서 위로 솟아 뒤(자루 쪽)로 굽은 갈고리
-  stamp(g, 39, 1, [
-    "21....",
-    "3321..",
-    "..4321",
-    "...432",
-    "....43",
-    "....44",
-  ]);
-  // 아래 도끼날: 쇠 목 아래로 뒤는 곧고 앞으로 벌어지는 넓은 날, 날(밝은 줄)은 아래
-  stamp(g, 43, 11, [
-    "4333.......",
-    "43334......",
-    "432234.....",
-    "4322234....",
-    "43222234...",
-    "432221234..",
-    "4322212223.",
-    "41111111113",
-    ".4W111W11W.",
-  ]);
+  stamp(g, 0, 8, [".24eefeeeeeeeababababafeeeeefeeeeeeefeeeeeee", ".34ffffbfffffcbcbcbcbcfbffffffbfbbfffbffffff", ".34ccdcdcdccccdcdcdcdcddcdccdcdcccdcdccdcccc"]);
+  stamp(g, 42, 6, ["....1.............", "..y1y1....11......", "y4344431111111....", "24344432W11W11W11W", "34344433333333....", "..y3y3....33......", "....3............."]);
+  stamp(g, 39, 1, ["21....", "3321..", "..4321", "...432", "....43", "....44"]);
+  stamp(g, 43, 11, ["4333.......", "43334......", "432234.....", "4322234....", "43222234...", "432221234..", "4322212223.", "41111111113", ".4W111W11W."]);
   return { rows: g.map((r) => r.join("")), hand: [17, 9] };
 }
-
-// 유성추: 손에 감는 가죽 고리 + 굵은 사슬 + 가시 박힌 쇠공 (아이콘 · 가방 그림. 휘두를 때 공 · 사슬은 flexwpn.js가 그린다)
 function meteorGrid() {
   const g = blank(32, 17);
-  stamp(g, 0, 6, [
-    ".bab.",
-    "ac.cb",
-    "bc.da",
-    ".bab.",
-  ]);
-  // 사슬: 고리 하나 = 가로 3칸 · 세로 3칸 번갈아
-  for (let i = 0; i < 5; i++) {
-    const x = 5 + i * 3;
-    i % 2 ? stamp(g, x, 7, [".2.", "3.3", ".4."]) : stamp(g, x, 8, ["234"]);
-  }
-  // 쇠공 (반지름 5, 가운데 25,8) + 가시 8개
+  stamp(g, 0, 6, [".bab.", "ac.cb", "bc.da", ".bab."]);
+  for (let i = 0; i < 5; i++) { const x = 5 + i * 3; i % 2 ? stamp(g, x, 7, [".2.", "3.3", ".4."]) : stamp(g, x, 8, ["234"]); }
   const cx = 25, cy = 8;
-  for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) {
-    const d = Math.hypot(x, y);
-    if (d > 5.2) continue;
-    const l = -x - y; // 왼위가 밝다
-    put(g, cx + x, cy + y, d > 4.3 ? "5" : l > 4 ? "1" : l > 1 ? "2" : l > -3 ? "3" : "4");
-  }
+  for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) { const d = Math.hypot(x, y); if (d > 5.2) continue; const l = -x - y; put(g, cx + x, cy + y, d > 4.3 ? "5" : l > 4 ? "1" : l > 1 ? "2" : l > -3 ? "3" : "4"); }
   put(g, cx - 2, cy - 2, "W");
-  for (let k = 0; k < 8; k++) {
-    const a = (k * Math.PI) / 4, x1 = Math.round(cx + Math.cos(a) * 6), y1 = Math.round(cy + Math.sin(a) * 6), x2 = Math.round(cx + Math.cos(a) * 7), y2 = Math.round(cy + Math.sin(a) * 7);
-    put(g, x1, y1, "2"), put(g, x2, y2, k % 2 ? "3" : "1");
-  }
+  for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4; put(g, Math.round(cx + Math.cos(a) * 6), Math.round(cy + Math.sin(a) * 6), "2"), put(g, Math.round(cx + Math.cos(a) * 7), Math.round(cy + Math.sin(a) * 7), k % 2 ? "3" : "1"); }
   return { rows: g.map((r) => r.join("")), hand: [2, 7] };
 }
-
-export const WW_FORM = {
-  "W01+W09": {
-    name: "사복검",
-    desc: "장검의 날이 다섯 마디로 갈라져 속 사슬로 이어진 검. 두 번은 곧은 검으로 베고, 세 번째에 날이 풀려 채찍처럼 멀리 후려친 뒤 다시 한 자루로 맞물린다. 특수 「뱀 회오리」: 날을 풀어 머리 위로 두 바퀴 휘돌려 둘레를 모두 베고, 마지막에 앞으로 길게 뻗어 꿰뚫는다",
-    base: "W01", pows: [1, 1.1, 1.8], spd: 1, fam: "snake", grid: snakeGrid, mat: "steel",
-  },
-  "W05+W06": {
-    name: "미늘창",
-    desc: "창끝 아래에 반달 도끼날, 위에 갈고리 미늘을 단 장대 무기. 멀리 찌르고 → 미늘로 걸어 내 앞으로 끌어당기고 → 머리 위에서 도끼날로 내려찍어 땅을 쪼갠다. 특수 「걸어 메치기」: 멀리 있는 적을 미늘로 걸어 공중으로 끌어 올린 뒤 도끼날로 땅에 메친다",
-    base: "W05", pows: [0.9, 1.1, 2.1], spd: 0.95, fam: "halb", grid: halberdGrid, mat: "steel",
-  },
-  "W07+W16": {
-    name: "유성추",
-    desc: "사슬 끝에 가시 쇠공을 단 무기. 쇠공을 옆으로 크게 돌려 치고 → 머리 위로 넘겨 앞 땅을 내리찍어 둘레를 흔들고 → 머리 위에서 두 바퀴 돌려 앞으로 곧게 던졌다 감아 들인다. 특수 「유성 낙하」: 쇠공을 하늘 높이 던져 올려 겨눈 자리에 운석처럼 떨어뜨린다",
-    base: "W07", pows: [1.1, 1.6, 1.9], spd: 0.9, fam: "meteor", grid: meteorGrid, mat: "steel",
-  },
-};
-export const formOf = (key) => (key ? WW_FORM[key] ?? null : null);

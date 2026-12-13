@@ -3,8 +3,10 @@
 //   처짐(slack)이 크면 마디가 아래로 늘어지고, 땅 아래로는 내려가지 않는다. 쉴 때 채찍은 허리춤에 감긴 고리, 사슬은 낫 자루 끝에서 뒷손까지 늘어진다
 //   모든 선은 1칸 단위 사각형으로 찍는다 (게임 그림처럼 또렷하게) — 바깥 짙은 선 + 안 색
 import * as VFX from "./vfx.js";
-import { famOf, hitIndex } from "./hero.js";
-import { bladeColors } from "./weaponart.js";
+import { famOf, hitIndex, primOf } from "./hero.js";
+import { bladeColors, GRID_PAL } from "./weaponart.js";
+import { formOfFam } from "./heroatk4.js";
+import { FORM_SHOT } from "./balance.js";
 import { play } from "./sndgame.js";
 
 const TAU = Math.PI * 2, R = Math.round;
@@ -174,7 +176,7 @@ function kusari(W, p, g, S, now, dt) {
 //   마디 = 5칸마다 4칸 날(등 밝은 줄 · 가운데 홈 · 배 그늘) + 등에 뒤로 굽은 톱니, 틈으로 속 사슬이 보인다
 const SN_REST = 27, SN_SEG = 5;
 const SNC = { edge: 0xece4d4, hi: 0xc4beb2, mid: 0x9e998e, dk: 0x787470, fl: 0x56545a, cab: 0x3a383e };
-function plates(g, pts, T, core) {
+function plates(g, pts, T, core, SNC) {
   const cells = [], n = pts.length - 1;
   for (let i = 0; i < n; i++) {
     const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L, tx = T * uy, ty = -T * ux; // t = 등 쪽
@@ -187,21 +189,26 @@ function plates(g, pts, T, core) {
   for (const [x, y] of cells) g.fillRect(x - 1, y - 1, 3, 3);
   for (const [x, y, c] of cells) g.fillStyle(c, 1).fillRect(x, y, 1, 1);
 }
+// 형태마다 마디 재질 (쇳물 날 = 달군 마디) · 속 줄 (채찍 쪽 = 가죽끈 · 사슬낫 쪽 = 쇠사슬)
+const SNC_MOLTEN = { edge: 0xffe0a0, hi: 0xffb860, mid: 0xff9a40, dk: 0xb84a1c, fl: 0x7a2c10, cab: 0x3a383e };
 function snake(W, p, g, S, now, dt) {
-  const ws = W.ws, T = p.facing, vis = ws.visible, sc = ws.scene;
+  const ws = W.ws, T = p.facing, vis = ws.visible, sc = ws.scene, F = formOfFam(famOf(W));
   const C = W.cur, k = C && !C.step.projectile ? hitIndex(W, C) : -1, K = W.sp?.snk;
+  const lash = k >= 0 && (F ? primOf(W, C) === "snake.2" : k === 2);
   const charging = !C && !W.sp && (p.host?.fr?.chg?.t ?? 0) >= 0.2;
-  let a = ws.rotation, want = SN_REST, slack = 0, lag = 0.003;
+  const REST = F ? Math.max(14, Math.round(ws.width * (1 - ws.originX)) - 6) : SN_REST;
+  const PC = F?.mat === "molten" ? SNC_MOLTEN : SNC, cab = F?.rope === "cord" ? 0x6e4a2c : PC.cab;
+  let a = ws.rotation, want = REST, slack = 0, lag = 0.003;
   if (K) (a = K.a), (want = K.len), (lag = K.lag ?? 0.004), (slack = K.slack ?? 0);
-  else if (k === 2) {
+  else if (lash) {
     const E = C.step, h = E.windup, m = E.active, t = C.t, Lm = (E.range ?? 100) * 0.92;
-    want = t < h * 0.35 ? SN_REST + 6 : t < h + m ? SN_REST + (Lm - SN_REST) * clamp01((t - h * 0.35) / (h * 0.65)) : Lm - (Lm - SN_REST) * clamp01((t - h - m) / 0.24);
+    want = t < h * 0.35 ? REST + 6 : t < h + m ? REST + (Lm - REST) * clamp01((t - h * 0.35) / (h * 0.65)) : Lm - (Lm - REST) * clamp01((t - h - m) / 0.24);
     (slack = t < h ? 0.12 : t < h + m ? 0 : 0.25), (lag = 0.0032);
   } else if (charging) (S.spin = (S.spin ?? 0) + dt * 15), (a = -Math.PI / 2 + T * S.spin), (want = 46), (lag = 0.004);
-  S.len = S.len || SN_REST;
+  S.len = S.len || REST;
   S.len += Math.max(-420 * dt, Math.min(1100 * dt, want - S.len));
   rec(S, now, a);
-  if (S.len <= SN_REST + 0.6 && !K && k !== 2 && !charging) return; // 곧은 검: 손에 든 그림 그대로
+  if (S.len <= REST + 0.6 && !K && !lash && !charging) return; // 곧은 검: 손에 든 그림 그대로
   ws.setVisible(false);
   if (!vis) return;
   const ca = Math.cos(a), sa = Math.sin(a), hx = ws.x, hy = ws.y, [, core] = bladeColors(W.def);
@@ -211,10 +218,10 @@ function snake(W, p, g, S, now, dt) {
   blob(g, hx - ca * 6, hy - sa * 6, 1, 0xa8803e, 0xdcb46e);
   const rx = hx + ca * 5, ry = hy + sa * 5, gy = p.body.onGround ? p.body.y - 1 : null;
   const pts = chainPts(S, now, rx, ry, S.len, SN_SEG, lag, slack, gy);
-  stroke(g, pts, () => 1, () => SNC.cab, 0.8);
-  plates(g, pts, T, core);
+  stroke(g, pts, () => 1, () => cab, 0.8);
+  plates(g, pts, T, core, PC);
   S.tip = pts[pts.length - 1];
-  if (C && k === 2 && C.t >= C.step.windup + C.step.active * 0.4 && S.crack !== C) ((S.crack = C), crackFx(sc, S.tip[0], S.tip[1], core), play("swing_quick", 1.2), play("crit", 0.45));
+  if (C && lash && C.t >= C.step.windup + C.step.active * 0.4 && S.crack !== C) ((S.crack = C), crackFx(sc, S.tip[0], S.tip[1], core), play("swing", 1.2), play("crit", 0.45));
 }
 
 // ── 유성추 (융합 형태 W07+W16): 손은 사슬, 끝에 가시 쇠공. 공의 길은 타마다 시간으로 정한다 (판정 구간에 공이 닿게) ──
@@ -280,27 +287,223 @@ function meteor(W, p, g, S, now, dt) {
   ironBall(g, ex, ey, S.rot, 0);
 }
 
+// ── 융합 형태 (heroatk4.js · fusion/wwform.js): 칸 그림을 돌려 찍기 ──
+//   Q = { rows, ax, ay } · 붙는 점을 (x, y)에 · ang = 그림 오른쪽이 향할 각도 · fy = 위아래 뒤집기 (왼쪽을 볼 때)
+//   목적 칸마다 거꾸로 돌려 원래 칸을 고른다 → 구멍 없는 도트
+function blit(g, Q, x, y, ang, fy) {
+  const H = Q.rows.length, Wd = Q.rows[0].length, r = Math.ceil(Math.hypot(Math.max(Q.ax, Wd - Q.ax), Math.max(Q.ay, H - Q.ay))) + 1;
+  const c = Math.cos(ang), s = Math.sin(ang), cells = [];
+  (x = R(x)), (y = R(y));
+  for (let dy = -r; dy <= r; dy++)
+    for (let dx = -r; dx <= r; dx++) {
+      const u = c * dx + s * dy, v = (fy ? -1 : 1) * (-s * dx + c * dy), cx = R(Q.ax + u), cy = R(Q.ay + v);
+      if (cy < 0 || cy >= H || cx < 0 || cx >= Wd) continue;
+      const col = GRID_PAL[Q.rows[cy][cx]];
+      col != null && cells.push([x + dx, y + dy, col]);
+    }
+  g.fillStyle(OUT, 1);
+  for (const [px, py] of cells) g.fillRect(px - 1, py - 1, 3, 3);
+  for (const [px, py, col] of cells) g.fillStyle(col, 1).fillRect(px, py, 1, 1);
+}
+// ── 사슬 형태: 손에 손잡이(채찍 쪽 = 가죽 손잡이 · 사슬낫 쪽 = 낫), 줄(꼰 가죽줄 · 쇠사슬) 끝에 머리 ──
+//   타 부품마다 줄 길: kusari.0·1 = 손목으로 휘둘러 머리가 늦게 큰 원 · kusari.2 = 머리 위 두 바퀴 · kusari.3 = 곧게 던졌다 감아 들임
+//                   meteor.0 = 옆으로 크게 한 바퀴 · meteor.1 = 머리 위로 넘겨 앞 땅 · meteor.2 = 두 바퀴 돌려 곧게 던짐
+const CORD = [0x9a6c44, 0x74502e];
+function chainForm(W, p, g, S, now, dt) {
+  const ws = W.ws, T = p.facing, sc = ws.scene, vis = ws.visible, X = formOfFam(famOf(W))?.flex;
+  ws.setVisible(false);
+  if (!vis || !X) return;
+  const C = W.cur, pr = C && !C.step.projectile ? primOf(W, C) : null, gy = p.body.onGround ? p.body.y - 1 : null;
+  const charging = !C && !W.sp && (p.host?.fr?.chg?.t ?? 0) >= 0.2, cf = W.sp?.cf;
+  const hx = ws.x, hy = ws.y, wa = ws.rotation, rx = hx + Math.cos(wa) * X.hoff, ry = hy + Math.sin(wa) * X.hoff;
+  let a = wa, len = 14, slack = 1, lag = 0.01, snap = false;
+  if (cf?.free) {
+    // 특수: 머리가 손을 떠나 날아다님 — 줄은 손에서 머리까지 처져 이어짐
+    const L = Math.hypot(cf.x - rx, cf.y - ry), sag = Math.min(14, L * 0.06), pts = [[rx, ry], [(rx + cf.x) / 2, (ry + cf.y) / 2 + sag], [cf.x, cf.y]];
+    X.rope === "cord" ? stroke(g, pts, () => 1, (s, i) => CORD[(i >> 1) & 1]) : stroke(g, pts, () => 1, linkCol);
+    blit(g, X.grip, rx, ry, wa, T < 0);
+    const ang = cf.ang ?? Math.atan2(cf.y - ry, cf.x - rx);
+    X.tip && blit(g, X.tip, cf.x, cf.y, ang, false);
+    blit(g, X.head, cf.x, cf.y, ang, !!S.fl);
+    S.len = 20;
+    return;
+  }
+  if (cf) (a = cf.a), (len = cf.len), (lag = cf.lag ?? 0.008), (slack = cf.slack ?? 0);
+  else if (pr) {
+    const E = C.step, h = E.windup, m = E.active, t0 = C.t, end = Math.max(h + m + 0.08, C.total * 0.92), [pf, pk] = pr.split("."), k = +pk;
+    let q = null;
+    if (pf === "kusari") {
+      if (k === 2 || (k === 3 && t0 < h)) (q = -Math.PI / 2 + ((k === 2 ? 2 * TAU : TAU) / Math.max(0.1, k === 2 ? end : h)) * t0), (len = 30), (slack = 0), (lag = 0.012);
+      else if (k === 3) {
+        const Lt = (E.range ?? 90) * 0.92, u = clamp01((t0 - h) / Math.max(0.03, m)), back = clamp01((t0 - h - m) / Math.max(0.08, end - h - m));
+        (q = -0.04), (len = back > 0 ? Lt - (Lt - 14) * back : 30 + (Lt - 30) * Math.pow(u, 0.7)), (slack = back * 0.4), (lag = 0.005);
+        t0 >= h + m * 0.8 && S.hit !== C && ((S.hit = C), VFX.puff(sc, "spark", "none", hx + T * Lt, hy, 4), play("thud", 1.8));
+      } else (len = (E.range ?? 50) * 0.72), (slack = t0 < h ? 0.25 : t0 < h + m ? 0 : clamp01((t0 - h - m) / 0.3));
+    } else if (k === 0) {
+      (len = 46), (lag = 0.006), (slack = 0), (snap = true);
+      const t = t0 + (len / 3) * lag, u = clamp01(t / h);
+      q = t < h ? 2.3 + (TAU + 0.15 - 2.3) * Math.pow(u, 1.4) : t < h + m + 0.1 ? TAU + 0.15 + 0.5 * clamp01((t - h) / (m + 0.1)) : TAU + 0.65 + 0.6 * clamp01((t - h - m - 0.1) / 0.2);
+      t > h + m + 0.1 && (slack = 0.5);
+    } else if (k === 1) {
+      (len = 56), (lag = 0.006), (slack = 0), (snap = true);
+      const t = t0 + (len / 3) * lag;
+      q = 1.9 + (TAU + 0.32 - 1.9) * Math.pow(clamp01(t / h), 1.6);
+      t > h + m + 0.1 && (slack = clamp01((t - h - m - 0.1) / 0.25));
+    } else if (t0 < h) (q = -Math.PI / 2 + ((2 * TAU) / Math.max(0.1, h)) * t0), (len = 30), (slack = 0), (lag = 0.012);
+    else {
+      const Lt = (E.range ?? 100) * 0.92, u = clamp01((t0 - h) / Math.max(0.03, m)), back = clamp01((t0 - h - m) / Math.max(0.08, end - h - m));
+      (q = -0.04), (len = back > 0 ? Lt - (Lt - 14) * back : 30 + (Lt - 30) * Math.pow(u, 0.7)), (slack = back * 0.4), (lag = 0.005);
+    }
+    q != null && (a = T > 0 ? q : Math.PI - q);
+  } else if (charging) (S.spin = (S.spin ?? 0) + dt * 14), (a = -Math.PI / 2 + T * S.spin), (len = 30), (slack = 0), (lag = 0.012);
+  if (snap) S.len = len;
+  else S.len += Math.max(-500 * dt, Math.min(700 * dt, len - S.len));
+  rec(S, now, a);
+  const pts = chainPts(S, now, rx, ry, Math.max(6, S.len), 3, lag, slack, gy);
+  X.rope === "cord" ? stroke(g, pts, (s) => (s < 0.25 ? 2 : 1), (s, i) => CORD[(i >> 1) & 1]) : stroke(g, pts, () => 1, linkCol);
+  blit(g, X.grip, rx, ry, wa, T < 0);
+  // 머리: 줄을 이어 뻗고, 날은 움직이는 쪽(빠를 때) · 바깥쪽(느릴 때)
+  const [ex, ey] = pts[pts.length - 1], [qx, qy] = pts[pts.length - 2] ?? [rx, ry], ang = Math.atan2(ey - qy, ex - qx);
+  const vx = ex - (S.ex ?? ex), vy = ey - (S.ey ?? ey), side = -Math.sin(ang) * vx + Math.cos(ang) * vy;
+  (S.ex = ex), (S.ey = ey);
+  Math.abs(side) > 0.6 && (S.fl = side > 0);
+  X.tip && blit(g, X.tip, ex, ey, ang, false);
+  blit(g, X.head, ex, ey, ang, !!S.fl);
+  S.tipPt = [ex, ey];
+}
+// ── 단단한 형태: fin.throw 타에서만 — 무기가 손을 떠나 돌며 날아갔다가 돌아온다 (그 밖엔 손에 든 그림 그대로) ──
+function rigidForm(W, p, g, S, now, dt) {
+  const ws = W.ws, C = W.cur, pr = C && !C.step.projectile ? primOf(W, C) : null;
+  if (pr !== "fin.throw" || !ws.visible) return;
+  const E = C.step, h = E.windup, m = E.active, t = C.t, end = Math.max(h + m + 0.08, C.total * 0.92);
+  if (t < h) return;
+  ws.setVisible(false);
+  const sc = ws.scene, im = (S.img ??= sc.add.image(0, 0, ws.texture.key).setDepth(20.5)), T = p.facing;
+  im.texture.key !== ws.texture.key && im.setTexture(ws.texture.key);
+  const Lt = (E.range ?? 120) * 0.82, mo = h + m * 0.55;
+  const out = clamp01((t - h) / Math.max(0.05, mo - h)), back = clamp01((t - mo) / Math.max(0.08, end - mo));
+  const d = back > 0 ? Lt * (1 - back * back) : Lt * Math.sin((out * Math.PI) / 2), arc = Math.sin((back > 0 ? 1 - back * 0.5 : out * 0.5) * Math.PI) * 7;
+  const x = p.cx + T * (10 + d), y = p.body.y - 20 - arc;
+  S.spinA = (S.spinA ?? 0) + dt * 24 * T;
+  im.setVisible(true).setPosition(R(x), R(y)).setOrigin(0.5, 0.5).setRotation(S.spinA).setFlipY(T < 0);
+  // 도는 궤적: 바깥 고리 두 칸
+  const r = Math.max(ws.width, ws.height) * 0.5;
+  g.lineStyle(1, 0xece4d4, 0.35).strokeCircle(R(x), R(y), r).lineStyle(1, 0xffffff, 0.15).strokeCircle(R(x), R(y), r - 2);
+  back > 0 && back < 1 && S.ret !== C && back > 0.9 && ((S.ret = C), play("punch", 1.4));
+}
+// 형태 계열 → 그리기
+const formFlex = (F) => (F.kind === "snake" ? snake : F.kind === "chain" ? chainForm : rigidForm);
+
+// ── 덧붙여 쏘기: 형태의 쏘는 타(fin.shot · fin.cast · fin.pages)와 쏘는 형태의 매 발 ──
+//   shot = 갈래(wwform.js SHOTWORD) · 위력 = 그 타 위력 × FORM_SHOT 배수 · 융합 고리(fzProjHit)는 다시 부르지 않는다(fzNo)
+export function formShots(W, C, shot, from) {
+  const p = W.p, PJ = p.host?.projectiles, sc = p.host, S = FORM_SHOT[shot];
+  if (!PJ || !S) return;
+  const E = C.step ?? W.def.combo[0], d = C.dir ?? p.facing, x = from?.[0] ?? p.cx + d * 12, y = from?.[1] ?? p.body.y - 16, A = C.angle ?? (d > 0 ? 0 : Math.PI);
+  const hit = (k = 1, o = {}) => ({ hit: { ...W.hitParams((E.power ?? 1) * S.pow * k, { ...E, ...o }, d), fzNo: 1 } });
+  const go = (cfg, ang, opt, k, o) => PJ.spawn(cfg, x, y, ang, "player", hit(k, o), opt);
+  const later = (ms, f) => sc?.time?.delayedCall ? sc.time.delayedCall(ms, f) : f();
+  switch (shot) {
+    case "arrow3": for (const o of [-0.14, 0, 0.14]) go({ sprite: "p_arrow", speed: 520, life: 0.7, radius: 5, gravity: 120 }, A + o, {}); play("bow", 1.1); break;
+    case "bolt": go({ sprite: "p_bigbolt", speed: 620, life: 0.6, radius: 6, pierce: 3 }, A, {}); play("shoot", 0.8); break;
+    case "storm": for (const o of [-0.06, 0.06]) go({ sprite: "p_arrow", speed: 660, life: 0.55, radius: 8, pierce: 2, trail: 1 }, A + o, { tint: 0x8ff0d0 }, 1, { knockback: 240 }); VFX.puff(sc, "leaf", "wind", x, y, 4); play("bow", 1.4); break;
+    case "arcane": go({ sprite: "p_arcane", speed: 300, life: 1.1, radius: 7, homing: 3 }, A, { tint: 0xc8a0ff }); play("magic", 1.1); break;
+    case "pages": for (let i = 0; i < 4; i++) later(i * 40, () => go({ sprite: "p_orb", speed: 380, life: 0.55, radius: 5 }, A + (i - 1.5) * 0.18, { scale: 0.6, tint: 0xf0e6cc })); play("magic", 1.3); break;
+    case "disc": {
+      const cfg = { sprite: "p_orb", speed: 440, life: 0.45, radius: 7, pierce: 99 };
+      go(cfg, A, { scale: 0.8, tint: 0xc4beb2, onDone: (n) => { const dx = p.cx - n.x, dy = p.cy - n.y, L = Math.hypot(dx, dy); L > 14 && PJ.spawn({ ...cfg, speed: 520, life: Math.min(1, L / 520), ignoreTerrain: !0 }, n.x, n.y, Math.atan2(dy, dx), "player", hit(), { pierce: 99, scale: 0.8, tint: 0xc4beb2 }); } });
+      play("swing", 1.5);
+      break;
+    }
+    case "fan3": for (let i = 0; i < 3; i++) later(i * 70, () => go({ sprite: "p_bolt", speed: 600, life: 0.55, radius: 5, pierce: 1 }, A + (i - 1) * 0.05, {})); play("shoot", 1.2); break;
+  }
+}
+// 쏘는 형태(kind shot)의 매 발 (fusion/run.js fzShot): 한 번 쏠 때 한 번만 덧붙인다
+export function formShotHook(W, C) {
+  const F = formOfFam(famOf(W));
+  if (!F?.shot || F.kind !== "shot" || !C || C._fs) return;
+  C._fs = 1;
+  formShots(W, C, F.shot);
+}
+
 // ── 매 장면: weaponset.updateVisual 끝에서 ──
 export function flexDraw(W, p, AP) {
   const fam = famOf(W), ws = W.ws, sc = ws?.scene;
   if (fam !== "kusari") W._flex?.img?.setVisible(false);
-  if (!FLEX[fam]) return void W.flexG?.clear();
+  const FM = FLEX[fam] ? null : formOfFam(fam), fn = FLEX[fam] ?? (FM && formFlex(FM));
+  if (!fn) return void W.flexG?.clear();
   if (!sc) return;
   const g = (W.flexG ??= sc.add.graphics());
   g.clear().setDepth(20.45);
   const S = (W._flex ??= { hist: [], len: 0, t0: 0 }), now = sc.time.now / 1000, dt = Math.min(0.05, Math.max(0, now - S.t0));
   S.t0 = now;
   if (p.dead || W.sheathed || p.stow) return void (ws.setVisible(false), S.img?.setVisible(false));
-  FLEX[fam](W, p, g, S, now, dt);
+  fn(W, p, g, S, now, dt);
 }
 
 const FLEX = { whip, kusari, snake, meteor };
 
 // ── 타격 순간 (weaponset.strikeFx): 계열 고유 효과 ──
+// ── 융합 형태 마무리 타의 타격 순간 (fin.*): 땅 찍기 · 띄우기 · 회전 먼지 · 덧붙은 활 · 마력 · 책장 ──
+const EL_PUFF = { fire: ["flame", "fire"], wind: ["leaf", "wind"], arcane: ["star", "none"] };
+function crackLine(sc, x, y, d, n) {
+  const g = sc.add.graphics().setDepth(9.5);
+  g.lineStyle(2, 0x120c08, 0.9).beginPath().moveTo(x - d * 6, y);
+  for (let q = 0; q < n; q++) g.lineTo(x + d * (q * 6), y + (q % 2 ? -1 : 1) * 0.8);
+  g.strokePath();
+  sc.tweens.add({ targets: g, alpha: 0, delay: 500, duration: 800, onComplete: () => g.destroy() });
+}
+function finStrike(W, C, pr, F) {
+  const p = W.p, sc = W.ws.scene, fx = p.host?.fx, d = C.dir, b = p.body, E = C.step;
+  const el = EL_PUFF[F.el];
+  el && VFX.puff(sc, el[0], el[1], p.cx + d * (E.range ?? 40) * 0.6, p.cy + (E.offsetY ?? 0), 5);
+  switch (pr) {
+    case "fin.leap": {
+      const x = p.cx + d * 44, y = b.y - 1;
+      VFX.puff(sc, "rock", "earth", x, y, 6), VFX.puff(sc, "smoke", "earth", x, y, 8);
+      fx?.shake(4), fx?.stop(0.07), play("thud", 0.95), crackLine(sc, x, y, d, 6);
+      el && VFX.puff(sc, el[0], el[1], x, y - 4, 8);
+      break;
+    }
+    case "fin.upper":
+      // 앞의 가벼운 적을 하늘로 띄운다
+      for (const t of p.host?.targets?.() ?? []) {
+        if (t.dead || t.kind === "object" || t === p.host.boss || t.isElite || (t.heavy ?? 0) >= 0.5) continue;
+        const dx = (t.body.x - p.cx) * d;
+        dx > -6 && dx < (E.range ?? 46) + 6 && Math.abs(t.body.y - b.y) < 40 && ((t.body.vy = -300), (t.body.vx = d * 40));
+      }
+      VFX.puff(sc, "smoke", "earth", p.cx + d * 20, b.y - 1, 4), play("swingHeavy", 1.2);
+      break;
+    case "fin.spin":
+      for (const s of [-1, 1]) VFX.puff(sc, "smoke", "earth", p.cx + s * 26, b.y - 1, 4);
+      fx?.shake(1.5);
+      break;
+    case "fin.twirl":
+      VFX.puff(sc, "smoke", "earth", p.cx + d * 50, b.y - 1, 6), fx?.shake(3), play("thud", 1.1), crackLine(sc, p.cx + d * 50, b.y - 1, d, 4);
+      break;
+    case "fin.lunge":
+      VFX.puff(sc, "spark", "none", p.cx + d * (E.range ?? 80) * 0.9, p.cy - 4, 4), fx?.shake(1.5);
+      break;
+    case "fin.cross":
+      VFX.puff(sc, "spark", "none", p.cx + d * 30, p.cy - 6, 5);
+      break;
+    case "fin.shot": F.shot && formShots(W, C, F.shot, [p.cx + d * 14, p.cy - 4]); break;
+    case "fin.cast": formShots(W, C, "arcane", [p.cx + d * 20, p.cy - 6]), VFX.puff(sc, "star", "none", p.cx + d * 20, p.cy - 6, 6); break;
+    case "fin.pages": formShots(W, C, "pages", [p.cx + d * 14, p.cy - 8]); break;
+  }
+}
 export function famStrike(W, C) {
-  const fam = famOf(W), p = W.p, sc = W.ws?.scene, fx = p.host?.fx;
+  const p = W.p, sc = W.ws?.scene, fx = p.host?.fx;
   if (!sc) return;
-  const k = hitIndex(W, C), d = C.dir, b = p.body;
+  let fam = famOf(W), k = hitIndex(W, C);
+  const d = C.dir, b = p.body, F = formOfFam(fam), pr = F ? primOf(W, C) : null;
+  // 융합 형태: 그 타 부품의 계열 효과를 그대로 (axe.2 = 도끼 박힘 · halb.1 = 미늘로 끌기 · meteor.1 = 땅 찍기 …) · 마무리 타는 finStrike
+  if (pr) {
+    if (pr.startsWith("fin.")) return finStrike(W, C, pr, F);
+    [fam, k] = [pr.split(".")[0], +pr.split(".")[1]];
+    const el = EL_PUFF[F.el];
+    el && VFX.puff(sc, el[0], el[1], p.cx + d * (C.step.range ?? 40) * 0.6, p.cy + (C.step.offsetY ?? 0), 3);
+  }
   if (fam === "axe") {
     // 도끼머리가 땅을 문다: 돌 조각 · 먼지 · 짧은 갈라짐 (3타는 크게)
     const x = p.cx + d * (k === 2 ? 40 : 34), y = b.y - 1;

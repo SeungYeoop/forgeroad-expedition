@@ -6,6 +6,7 @@
 //   수치는 balance.js SPECIAL (기본 피해 배수) — 아이템 위력 · 강화는 (그 무기 특수 위력 ÷ 원형 특수 위력)으로 곱한다
 //   빨간 범위 표시 · 글 띄우기 없음
 import * as VFX from "./vfx.js";
+import * as SKF from "./skillfx.js";
 import { SPECIAL as SB } from "./balance.js";
 import { artOf, baseArtOf } from "./weaponart.js";
 import { fzHit, fzSpecial } from "./fusion/run.js";
@@ -56,23 +57,15 @@ function near(X, x, y, r, pred = () => true) {
 }
 
 // ── 효과 (몸으로 느껴지는 것) ──
-// 쇠 궤적: 바깥 반지름 r, 각 a0 → a1 (오른쪽 보기 기준, 아래가 +), 가운데가 두꺼운 초승달 — 테두리 쇳빛 + 하얀 심
+// 쇠 궤적: 바깥 반지름 r, 각 a0 → a1 (오른쪽 보기 기준, 아래가 +) — 스킬 연출(skillfx.js)과 같은 도트 칼빛:
+//   머리가 a0 → a1로 쓸고 꼬리가 따라오며 가늘어진다 · 띠 네 겹(테두리 · 본색 · 밝은 날 · 심) · 색 = 든 무기 날 재질 (o.core · mid · edge로 바꿈)
+//   o.w 두께 · o.dur 남는 시간(ms) · o.ry 납작(세로 반지름 비율) · o.split 위 반은 몸 뒤 · o.el 속성색
 export function arcFx(sc, x, y, r, a0, a1, dir, o = {}) {
-  const g = sc.add.graphics().setDepth(o.depth ?? 21.5), w = o.w ?? 8, n = 22;
-  const shape = (wk, col, al) => {
-    const pts = [];
-    for (let i = 0; i <= n; i++) { const u = i / n, a = a0 + (a1 - a0) * u; pts.push([x + dir * Math.cos(a) * r, y + Math.sin(a) * r]); }
-    for (let i = n; i >= 0; i--) {
-      const u = i / n, a = a0 + (a1 - a0) * u, rr = r - wk * Math.sin(Math.PI * Math.pow(u, 0.8));
-      pts.push([x + dir * Math.cos(a) * rr, y + Math.sin(a) * rr]);
-    }
-    g.fillStyle(col, al).fillPoints(pts.map(([px, py]) => ({ x: px, y: py })), true);
-  };
-  shape(w, o.edge ?? 0x8a929c, 0.5);
-  shape(w * 0.55, o.mid ?? 0xc8c4bc, 0.75);
-  shape(w * 0.22, o.core ?? 0xfaf4e8, 0.95);
-  sc.tweens.add({ targets: g, alpha: 0, duration: o.dur ?? 170, ease: "Quad.easeIn", onComplete: () => g.destroy() });
-  return g;
+  const m = (a) => (dir > 0 ? a : Math.PI - a);
+  const pal = o.core || o.mid || o.edge
+    ? [o.core ?? 0xfaf4e8, SKF.mix(o.core ?? 0xfaf4e8, o.mid ?? 0xc8c4bc, 0.6), o.mid ?? 0xc8c4bc, o.edge ?? 0x8a929c, SKF.mix(o.edge ?? 0x8a929c, 0x0a0a10, 0.6)]
+    : void 0;
+  return SKF.slash(sc, x, y, r, m(a0), m(a1), { pal, el: o.el, w: o.w ?? 8, ry: r * (o.ry ?? 1), d: ((o.dur ?? 170) + 90) / 1000, sweep: o.sweep ?? 0.42, split: o.split });
 }
 const dust = (sc, x, y, n = 6) => (VFX.puff(sc, "smoke", "earth", x, y, n), VFX.puff(sc, "rock", "earth", x, y, Math.ceil(n / 2)));
 const sparks = (sc, x, y, n = 6) => VFX.puff(sc, "spark", "fire", x, y, n);
@@ -378,37 +371,73 @@ S.W05 = {
   pose: (F, c, p) => (c.ph === 0 ? hitF(F, 0, 2) : c.ph === 1 ? F.jump : c.ph === 2 ? F.special[1] : hitF(F, 2, 4)),
 };
 
-// W06 전투도끼 · 도끼 걸기: 수염으로 앞의 적을 걸어 끌어당겨 넘어뜨리고, 넘어진 적에게 내려찍는다
+// W06 전투도끼 · 걸어 쪼개기: 한 걸음 내디디며 수염(도끼날 아래 갈고리)을 낮게 걸어 앞의 적을 끌어당겨 무릎 꿇리고,
+//   몸을 비틀어 도끼를 머리 뒤로 넘겼다가 두 번 내리쪼갠다 — 첫 번째는 박히고, 뽑아 든 두 번째는 땅까지 쪼개 양옆으로 금이 터진다
+const AXE_PAL = [0xfff8ec, 0xe0dcd4, 0xa8a49c, 0x5a5650, 0x24221e];
 S.W06 = {
-  dur: 1.2,
-  start(X, c) { c.ph = 0, c.caught = [], X.snd("swingHeavy", 0.8); },
-  move(X, c, dt) { const b = X.p.body; (b.vx *= 0.7), (b.vy = Math.min(400, b.vy + 1500 * dt)); return !0; },
+  dur: 1.25,
+  start(X, c) {
+    c.ph = 0, c.caught = [], (X.p.body.vx = c.dir * 240);
+    SKF.dust(X.sc, X.p.cx - c.dir * 6, X.p.body.y, 4, { dir: -c.dir });
+    X.snd("swing", 0.8);
+  },
+  move(X, c, dt) {
+    const b = X.p.body;
+    c.tw && !c.c1 && c.t - c.tw < 0.12 ? (b.vy = Math.min(b.vy, -60)) : (b.vy = Math.min(420, b.vy + 1500 * dt));
+    b.vx *= c.ph === 0 ? 0.86 : 0.7;
+    return !0;
+  },
   tick(X, c) {
-    const p = X.p, b = p.body, sc = X.sc, B = SB.W06;
-    if (c.ph === 0 && c.t > 0.18) {
+    const p = X.p, b = p.body, sc = X.sc, B = SB.W06, d = c.dir;
+    // ① 걸기 (0.12초): 낮게 내민 수염이 앞에서 몸 쪽으로 긁어 들임
+    if (c.ph === 0 && c.t > 0.1) {
       c.ph = 1, c.t1 = c.t;
-      const x = c.dir > 0 ? p.cx : p.cx - 84;
-      for (const t of alive(X)) if (inRect(t, x, b.y - 40, 84, 42)) c.caught.push(t);
+      const x = d > 0 ? p.cx : p.cx - 78;
+      for (const t of alive(X)) if (inRect(t, x, b.y - 38, 78, 40)) c.caught.push(t);
+      arcFx(sc, p.cx + d * 4, b.y - 10, 40, 0.15, 1.9, d, { w: 7, dur: 150, ry: 0.55, core: AXE_PAL[0], mid: AXE_PAL[2], edge: AXE_PAL[3] });
       for (const t of c.caught) {
-        const k = isLight(X, t) ? 1 : 0.35, d = c.dir > 0 ? -1 : 1;
-        hit(X, t, { ...P(X, B.hook, { knock: B.pull * k, stagger: 1.2, arc: "heavy" }, d) }, { knockUp: 110 * k });
-        sparks(sc, t.body.x, t.body.y - t.body.h / 2, 3);
+        const k = isLight(X, t) ? 1 : 0.3;
+        hit(X, t, P(X, B.hook, { knock: B.pull * k, stagger: 1.4, arc: "heavy" }, -d), { knockUp: 60 * k });
+        SKF.glint(sc, { x: t.body.x - d * 4, y: b.y - 10 }, { pal: AXE_PAL, s: 6 }), sparks(sc, t.body.x, b.y - 10, 4);
       }
-      arcFx(sc, p.cx + c.dir * 6, b.y - 20, 56, 0.9, -1.4, c.dir, { w: 9, dur: 200 });
-      X.snd("swing"), c.caught.length && (X.fx.shake(2), X.snd("thud", 1.5));
-    } else if (c.ph === 1 && c.t - c.t1 > 0.26) {
+      SKF.dust(sc, p.cx + d * 26, b.y, 5, { dir: -d, sp: 1.3 });
+      X.snd(c.caught.length ? "thud" : "swing", c.caught.length ? 1.5 : 1.2), c.caught.length && (X.fx.shake(2), X.fx.stop(0.04));
+    }
+    // ② 비틀어 넘김 (0.22초): 몸을 젖혀 도끼를 머리 뒤로 · 날 끝이 번쩍
+    else if (c.ph === 1 && !c.tw && c.t - c.t1 > 0.12) {
+      c.tw = c.t;
+      b.onGround && (b.vy = -150);
+      SKF.glint(sc, { x: p.cx - d * 12, y: b.y - 50 }, { pal: AXE_PAL, s: 7, d: 0.3 });
+      X.snd("swingHeavy", 0.7);
+    }
+    // ③ 첫 쪼갬: 박힘
+    else if (c.ph === 1 && c.tw && !c.c1 && c.t - c.tw > 0.22) {
+      c.c1 = c.t;
+      chop(X, c, B.chop * 0.5, 44, 12, !1);
+    }
+    // ④ 뽑아 들었다가 (0.26초) 두 번째 쪼갬: 땅까지
+    else if (c.ph === 1 && c.c1 && c.t - c.c1 > 0.26) {
       c.ph = 2, c.t2 = c.t;
-      const x = p.cx + c.dir * 26;
-      const hs = new Set(c.caught.filter((t) => t.dead));
-      X.W.hitRect(c.dir > 0 ? p.cx - 4 : p.cx - 60, b.y - 50, 64, 52, hs, P(X, B.chop, { knock: 120, stagger: 0.8, arc: "smash" }));
-      arcFx(sc, p.cx, b.y - 22, 44, -2.0, 1.0, c.dir, { w: 11, dur: 210 });
-      dust(sc, x, b.y - 1, 8), sparks(sc, x, b.y - 2, 4), crackFx(sc, x - c.dir * 8, b.y, 26, c.dir);
-      X.fx.shake(4), X.fx.stop(0.06), X.snd("thud", 1.1);
-    } else c.ph === 2 && c.t - c.t2 > 0.25 && (c.done = !0);
+      chop(X, c, B.chop * 0.8, 52, 15, !0);
+    } else c.ph === 2 && c.t - c.t2 > 0.3 && (c.done = !0);
   },
   // heroatk2.js AXE 특수 장: 0 내밀어 걸기 · 1 끌어당김 · 2 높이 듦 · 3 내려찍음 · 4 박힘
-  pose: (F, c) => spF(F, c.ph === 0 ? 0 : c.ph === 1 ? (c.t - c.t1 < 0.12 ? 1 : 2) : c.t - c.t2 < 0.1 ? 3 : 4),
+  pose: (F, c) => spF(F, c.ph === 0 ? 0 : c.ph === 2 ? (c.t - c.t2 < 0.08 ? 3 : 4) : !c.tw ? 1 : !c.c1 ? 2 : c.t - c.c1 < 0.08 ? 3 : c.t - c.c1 < 0.16 ? 4 : 2),
 };
+function chop(X, c, k, r, w, split) {
+  const p = X.p, b = p.body, sc = X.sc, d = c.dir, x = p.cx + d * (r * 0.62), gy = groundY(X, x, b.y - 8);
+  arcFx(sc, p.cx - d * 2, b.y - 24, r, -2.5, 0.75, d, { w, dur: 200, split: 1, core: AXE_PAL[0], mid: AXE_PAL[1], edge: AXE_PAL[3] });
+  SKF.cut(sc, x, gy - 34, x + d * 3, gy, { pal: AXE_PAL, w: split ? 4 : 3, d: 0.22, split: split ? 3 : 0 });
+  const hs = new Set(c.caught.filter((t) => t.dead));
+  X.W.hitRect(d > 0 ? p.cx - 4 : p.cx - r - 10, b.y - 52, r + 14, 54, hs, { ...P(X, k, { knock: split ? 200 : 40, stagger: split ? 0.9 : 1.1, arc: "smash" }), knockUp: split ? 240 : 0 });
+  SKF.dust(sc, x, gy, split ? 12 : 6, { size: split ? 1.3 : 1 }), sparks(sc, x, gy - 2, split ? 6 : 3);
+  if (split) {
+    SKF.shock(sc, x, gy - 1, 46, { pal: AXE_PAL, w: 3 });
+    [-1, 1].forEach((s2) => SKF.crack(sc, x + s2 * 3, gy, 54, s2));
+    X.fx.shake(6), X.fx.stop(0.09), X.snd("thud", 0.9);
+  } else crackFx(sc, x, gy, 16, d), X.fx.shake(3), X.fx.stop(0.06), X.snd("thud", 1.2);
+}
+
 
 // W07 전투망치 · 지진 강타: 살짝 뛰어 내려찍고, 앞으로 땅이 차례로 솟구치는 충격이 달려간다
 S.W07 = {
@@ -444,34 +473,62 @@ S.W07 = {
   pose: (F, c, p) => (c.ph === 0 ? F.special[0] : c.ph === 1 ? F.special[2] : F.special[3]),
 };
 
-// W08 대낫 · 수확: 낫을 뒤로 크게 걸어 양옆의 적을 앞으로 끌어 모으고, 모인 적을 한 번에 벤다
+// W08 대낫 · 망자의 수확: 낫을 뒤로 크게 감았다가 몸째 낮게 한 바퀴 휩쓸어 둘레 적의 발을 걸어 앞으로 쓸어 모으고,
+//   짧게 떠올라 머리 위로 낫을 크게 넘겨 모인 자리에 내리긋는다 — 거대한 달빛 초승달 뒤로 그림자 낫이 한 번 더 따라 벤다
+const REAP_PAL = [0xf4f0ff, 0xc8c0e0, 0x8a80b0, 0x463e66, 0x1e1a30];
 S.W08 = {
-  dur: 1.3,
-  start(X, c) { c.ph = 0, X.snd("swingHeavy", 0.7); },
-  move(X, c, dt) { const b = X.p.body; (b.vx *= 0.7), (b.vy = Math.min(400, b.vy + 1500 * dt)); return !0; },
-  tick(X, c) {
-    const p = X.p, b = p.body, sc = X.sc, B = SB.W08;
-    if (c.ph === 0 && c.t > 0.22) {
-      c.ph = 1, c.t1 = c.t;
-      const fx = p.cx + c.dir * 24;
-      for (const t of alive(X)) {
-        const dx = t.body.x - p.cx;
-        if (Math.abs(dx) > 92 || Math.abs(t.body.y - b.y) > 40) continue;
-        const toward = t.body.x < fx ? 1 : -1, k = isLight(X, t) ? 1 : 0.4;
-        hit(X, t, P(X, B.reap, { knock: (Math.abs(t.body.x - fx) * 4 + B.pull) * k, stagger: 0.9 }, toward));
-      }
-      arcFx(sc, p.cx, b.y - 22, 74, Math.PI + 0.6, -0.2, c.dir, { w: 12, dur: 260, core: 0xe8e4f0, mid: 0xa8a4b8, edge: 0x4a4458 });
-      VFX.puff(sc, "dark", "dark", p.cx - c.dir * 30, b.y - 20, 6), VFX.puff(sc, "dark", "dark", p.cx + c.dir * 30, b.y - 20, 6);
-      X.snd("swingHeavy"), X.fx.shake(2);
-    } else if (c.ph === 1 && c.t - c.t1 > 0.24) {
-      c.ph = 2, c.t2 = c.t;
-      X.W.hitRect(c.dir > 0 ? p.cx - 6 : p.cx - 70, b.y - 48, 76, 50, new Set(), P(X, B.slash, { knock: 260, stagger: 0.8, arc: "heavy" }));
-      arcFx(sc, p.cx, b.y - 22, 58, -1.6, 1.1, c.dir, { w: 13, dur: 230, core: 0xf0ecf8, mid: 0xb4b0c4, edge: 0x4a4458 });
-      sparks(sc, p.cx + c.dir * 40, b.y - 20, 4), X.fx.shake(4), X.fx.stop(0.06), X.snd("thud", 1.3);
-    } else c.ph === 2 && c.t - c.t2 > 0.28 && (c.done = !0);
+  dur: 1.5,
+  start(X, c) { c.ph = 0, (c.f0 = X.p.facing), X.snd("swingHeavy", 0.6); SKF.converge(X.sc, () => ({ x: X.p.cx - c.dir * 20, y: X.p.body.y - 20 }), { pal: REAP_PAL, d: 0.2 }); },
+  move(X, c, dt) {
+    const b = X.p.body;
+    if (c.rise && !c.fall) return (b.vy = c.t - c.rise < 0.12 ? -220 : Math.min(b.vy + 1200 * dt, 200)), (b.vx *= 0.8), !0;
+    if (c.fall && c.ph === 1) return (b.vy = Math.max(b.vy, 520)), (b.vx *= 0.8), !0;
+    (b.vx *= 0.7), (b.vy = Math.min(400, b.vy + 1500 * dt));
+    return !0;
   },
+  tick(X, c, dt) {
+    const p = X.p, b = p.body, sc = X.sc, B = SB.W08, d = c.dir;
+    // ① 감기 (0.18초) → 휩쓸기: 발목 높이 한 바퀴 (몸이 돌아섬)
+    if (c.ph === 0 && c.t > 0.18) {
+      c.ph = 1, c.t1 = c.t;
+      const fx = p.cx + d * 26;
+      arcFx(sc, p.cx, b.y - 8, 70, Math.PI + 0.4, -0.3, d, { w: 9, ry: 0.28, dur: 220, split: 1, core: REAP_PAL[0], mid: REAP_PAL[2], edge: REAP_PAL[3] });
+      sc.time.delayedCall(90, () => !p.dead && arcFx(sc, p.cx, b.y - 8, 70, -0.3, Math.PI - 0.4, -d, { w: 7, ry: 0.28, dur: 200, split: 1, core: REAP_PAL[1], mid: REAP_PAL[2], edge: REAP_PAL[3] }));
+      for (const t of alive(X)) {
+        if (Math.abs(t.body.x - p.cx) > 110 || Math.abs(t.body.y - b.y) > 40) continue;
+        const toward = t.body.x < fx ? 1 : -1, k = isLight(X, t) ? 1 : 0.35;
+        hit(X, t, P(X, B.reap, { knock: (Math.abs(t.body.x - fx) * 4 + B.pull) * k, stagger: 1.1 }, toward), { knockUp: 90 * k });
+        VFX.puff(sc, "dark", "dark", t.body.x, b.y - 6, 4);
+      }
+      SKF.dust(sc, p.cx - 30, b.y, 5, { dir: -1 }), SKF.dust(sc, p.cx + 30, b.y, 5, { dir: 1 });
+      X.snd("swingHeavy", 0.9), X.fx.shake(2);
+    }
+    // 휩쓰는 동안 몸이 돌아선다
+    if (c.ph === 1 && !c.rise) p.facing = c.t - c.t1 < 0.16 ? (Math.floor((c.t - c.t1) / 0.055) % 2 ? -d : d) : d;
+    // ② 떠오르며 머리 위로 넘김 (단계 번호는 옛 뜻 그대로: 1 = 모음 · 2 = 내려 베는 순간 — wm/W08.js가 얹힌다)
+    if (c.ph === 1 && !c.rise && c.t - c.t1 > 0.22) {
+      c.rise = c.t, (p.facing = d);
+      SKF.glint(sc, () => ({ x: p.cx - d * 10, y: b.y - 58 }), { pal: REAP_PAL, s: 8, d: 0.3 });
+      X.snd("jump", 0.8);
+    }
+    if (c.ph === 1 && c.rise && !c.fall && c.t - c.rise > 0.24) c.fall = c.t;
+    // ③ 내리긋기: 땅에 닿거나 0.2초
+    if (c.ph === 1 && c.fall && (b.onGround || c.t - c.fall > 0.2)) {
+      c.ph = 2, c.t4 = c.t;
+      const x = p.cx + d * 34, gy = groundY(X, x, b.y - 8);
+      arcFx(sc, p.cx - d * 4, b.y - 30, 66, -2.8, 1.25, d, { w: 16, dur: 260, split: 1, core: REAP_PAL[0], mid: REAP_PAL[1], edge: REAP_PAL[3] });
+      sc.time.delayedCall(70, () => !p.dead && arcFx(sc, p.cx - d * 4, b.y - 30, 58, -2.6, 1.15, d, { w: 9, dur: 220, core: REAP_PAL[2], mid: REAP_PAL[3], edge: REAP_PAL[4] }));
+      const hs = new Set();
+      X.W.hitRect(d > 0 ? p.cx - 8 : p.cx - 78, b.y - 56, 86, 58, hs, { ...P(X, B.slash, { knock: 240, stagger: 0.9, arc: "heavy" }), knockUp: 200 });
+      // 그림자 낫 (한 박자 뒤 같은 자리를 한 번 더)
+      sc.time.delayedCall(110, () => { if (p.dead) return; X.W.hitRect(d > 0 ? p.cx - 8 : p.cx - 78, b.y - 56, 86, 58, new Set(), P(X, B.slash * 0.35, { knock: 80, stagger: 0.4 })); for (const t of hs) !t.dead && VFX.puff(sc, "dark", "dark", t.body.x, t.body.y - t.body.h / 2, 5); });
+      SKF.dust(sc, x, gy, 10, { size: 1.2 }), SKF.crack(sc, x, gy, 40, d), VFX.puff(sc, "dark", "dark", x, gy - 8, 8);
+      X.fx.shake(5), X.fx.stop(0.08), X.snd("thud", 1.2);
+    } else c.ph === 2 && c.t - c.t4 > 0.32 && (c.done = !0);
+  },
+  end(X, c) { X.p.facing = c.dir; },
   // heroatk2.js REAP 특수 장: 0 뒤로 걸기 · 1 끌어 모음 · 2 높이 듦 · 3·4 내려 벰
-  pose: (F, c) => spF(F, c.ph === 0 ? 0 : c.ph === 1 ? (c.t - c.t1 < 0.12 ? 1 : 2) : c.t - c.t2 < 0.1 ? 3 : 4),
+  pose: (F, c) => spF(F, c.ph === 0 ? 0 : c.ph === 1 ? (c.rise ? 2 : 1) : c.t - c.t4 < 0.1 ? 3 : 4),
 };
 
 // W09 채찍 · 갈고리 채찍: 겨눈 쪽으로 채찍을 던진다. 적이 먼저 걸리면 후려치고(가벼우면 끌어옴), 천장 · 벽에 걸리면 그리로 몸을 당겨 날아간다

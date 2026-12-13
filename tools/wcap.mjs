@@ -1,7 +1,8 @@
 // 무기 동작 캡처: 테스트 모드에서 무기를 쥐고 공격 · 특수를 걸어 게임을 한 장씩 밟으며 주인공 둘레를 찍어 한 장 시트로
 //   node tools/wcap.mjs <폴더> <아이템 id 또는 a+b(융합)> [동작=atk4,sp] [장 간격 ms=33] [배율=3] [방향=1|-1]
 //   동작: atkN = 좌클릭 N번(콤보) · sp = 우클릭 특수 · sk = 기술 칸 단축키(융합 기술 S01+S03 같은 id) · hold = 우클릭 누르고 0.8초 · wait = 0.4초
-//   결과: <폴더>/<이름>.png (가로 12장씩) · 오류는 콘솔
+//   결과: <폴더>/<이름>.png (가로 12장씩) · 오류는 콘솔 · 환경 FOE=몬스터id FOEN=수: 앞에 적을 세워 두고 찍기
+//   CW · CH: 찍는 칸 크기(게임 픽셀)
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 const [out, id, acts = "atk4,sp", stepMs = "33", scale = "3", face = "1"] = process.argv.slice(2);
@@ -43,6 +44,9 @@ try {
     let it = IT.makeBase(ids[0], 1);
     if (ids[1]) { const r = IT.fuse1(it, IT.makeBase(ids[1], 1)); if (!r.item) return "fuse err " + r.err; it = r.item; }
     TM.API.give(it, true);
+    // 적 세워 두기 (FOE=id · FOEN=마리 수): 걸기 · 잡기 특수가 보이게. 체력 30배 · 가만히
+    TM.API.clearAll?.();
+    if (${JSON.stringify(process.env.FOE || "")}) { TM.T.hp = 30; TM.API.spawn(${JSON.stringify(process.env.FOE || "")}, ${Number(process.env.FOEN || 1)}); }
     const E = window.__run.fr.equip;
     return it.name + (it.kind === "skill" ? (E.s1 === it ? " @KeyQ" : " @KeyE") : "");
   })()`);

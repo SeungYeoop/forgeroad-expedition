@@ -52,7 +52,8 @@ export const zoneFirst = (S) => ZN.isFirst(S);
 
 export const pocketChunk = (S) => ZN.isPocket(S);
 
-export const pocketLast = (S) => ZN.isPocket(S) && ZN.isLast(S);
+// 던전 끝 보물 상자 자리 (시험장은 상자 없음)
+export const pocketLast = (S) => ZN.isPocket(S) && ZN.isLast(S) && !ZN.zoneAtChunk(S)?.arena;
 
 export const sameZone = (a, b) => ZN.zoneAtTile(a) === ZN.zoneAtTile(b);
 

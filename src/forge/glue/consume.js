@@ -160,14 +160,15 @@ export function useBarCreate(hud, K) {
   const H = R.GAME_H, ct = R.mkText;
   buffIcons(hud);
   hud.frUse = [0, 1, 2, 3].map((i) => {
-    const cx = 246 + i * 26, cy = H - 20;
+    // 체력 판(오른쪽 끝 x204) 오른쪽에 22px 칸 넷 · 키 글자는 칸 위에 따로 (칸과 겹치지 않게)
+    const cx = 222 + i * 29, cy = H - 23;
     const o = {
-      bg: hud.add.image(cx, cy, "ui_slot").setDepth(2),
+      bg: hud.add.image(cx, cy, "ui_slot").setScale(26 / 28).setDepth(2),
       icon: hud.add.image(cx, cy, "__DEFAULT").setDepth(3).setVisible(!1),
       cd: hud.add.rectangle(cx - 10, cy - 10, 20, 20, 0x000000, 0.62).setOrigin(0).setDepth(4).setVisible(!1),
-      n: ct(hud, cx + 10, cy + 3, "", "tiny", "#ffffff", { stroke: "#140e18", strokeThickness: 3 }).setOrigin(1, 0).setDepth(6),
-      badge: hud.add.image(cx - 10, cy - 11, "ui_keybadge").setDepth(8),
-      key: ct(hud, cx - 12, cy - 15, K.keyName("use" + (i + 1)), "tiny", "#f4ecd8", { stroke: "#140e18", strokeThickness: 3 }).setDepth(9),
+      n: ct(hud, cx + 11, cy + 12, "", "tiny", "#ffffff", { stroke: "#140e18", strokeThickness: 3 }).setOrigin(1, 1).setDepth(6),
+      badge: hud.add.image(cx, cy - 21, "ui_keybadge").setDepth(8).setVisible(!1),
+      key: ct(hud, cx, cy - 20, K.keyName("use" + (i + 1)), "tiny", "#f4ecd8", { stroke: "#140e18", strokeThickness: 3 }).setOrigin(0.5).setDepth(9),
       sig: "",
     };
     K.onPress(hud, "use" + (i + 1), () => hud.run && !hud.frBag && !hud.frMap && !hud.frDestiny && !hud.modalOpen && useSlot(hud.run, i));
@@ -182,11 +183,11 @@ export function useBarUpdate(hud) {
   const L = useSlots(sc), hide = !!(sc.frLoad || sc.dying);
   hud.frUse.forEach((o, i) => {
     const s = L[i];
-    for (const k of ["bg", "badge", "key"]) o[k].setVisible(!hide).setAlpha(s ? 1 : 0.45);
+    for (const k of ["bg", "key"]) o[k].setVisible(!hide).setAlpha(s ? 1 : 0.45);
     const sig = s ? `${s.lid}|${s.n}` : "";
     if (o.sig !== sig) {
       o.sig = sig;
-      s ? o.icon.setTexture(LT.lootIcon(sc, s.lid)).setScale(0.82) : 0;
+      s ? o.icon.setTexture(LT.lootIcon(sc, s.lid)).setScale(0.86) : 0;
       o.n.setText(s && s.n > 1 ? String(s.n) : "");
     }
     o.icon.setVisible(!hide && !!s);

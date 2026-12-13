@@ -307,13 +307,14 @@ export class LevelGen {
         d.push({ id: `${S}:${d.length}`, enemy: P.id, x: sp.x, row: sp.row, traits: E.chance(m.eliteChance + a.eliteBonus) ? [E.pick(AFFIX_IDS)] : [] });
       }
     // 지하 루트: 강한 적 (정예가 많다) + 중간 보스
-    if (!e && caveOut.strong)
+    // 몬스터 명단이 빈 곳(시험장 끝 너머 등)에서는 강한 적 · 중간 보스를 만들지 않는다 (빈 목록 .id 오류)
+    if (!e && caveOut.strong && m.enemies?.length)
       for (const sp of caveOut.strong) {
         const pool = m.enemies.filter((V) => !MONSTER_BY_ID[V.id].flying && MONSTER_BY_ID[V.id].ai !== "turret");
         const P = E.chance(0.45) && m.elites?.length ? { id: E.pick(m.elites) } : E.weighted(pool.length ? pool : m.enemies, (V) => V.w);
         d.push({ id: `${S}:${d.length}`, enemy: P.id, x: sp.x, row: sp.row, traits: E.chance(0.65) ? [E.pick(AFFIX_IDS)] : [] });
       }
-    if (!e && caveOut.mid) {
+    if (!e && caveOut.mid && (m.elites?.length || m.enemies?.length)) {
       const bossId = m.elites?.length ? E.pick(m.elites) : E.weighted(m.enemies, (V) => V.w).id;
       let t1 = E.pick(AFFIX_IDS), t2 = E.pick(AFFIX_IDS);
       t2 === t1 && (t2 = AFFIX_IDS[(AFFIX_IDS.indexOf(t1) + 1) % AFFIX_IDS.length]);
@@ -326,7 +327,7 @@ export class LevelGen {
         fl.length && d.push({ id: `${S}:${d.length}`, enemy: E.pick(fl).id, x: sp.x, row: Math.max(2, sp.row), traits: [] });
       }
     // 직접 그린 맵 조각의 높은 층 적 배치
-    if (!e && S > 0 && R >= 30 && i.extraSpawns)
+    if (!e && S > 0 && R >= 30 && i.extraSpawns && m.enemies?.length)
       for (const sp of i.extraSpawns) {
         if (!E.chance(0.55)) continue;
         const P = E.weighted(m.enemies, (V) => V.w);

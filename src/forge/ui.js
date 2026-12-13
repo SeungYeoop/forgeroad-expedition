@@ -293,7 +293,7 @@ export function remakeHud(hud, R) {
     w0.key?.setVisible(!1);
   }
   // 체력·마나·경험치
-  hud.add.nineslice(48, 34, "ui_hud_panel", void 0, 180, 30, 6, 6, 6, 6) /* 마나 숫자까지 판 안에 */.setOrigin(0).setDepth(-1);
+  hud.add.nineslice(48, 34, "ui_hud_panel", void 0, 156, 30, 6, 6, 6, 6) /* 마나 바 · 숫자를 체력 바 폭 안에 */.setOrigin(0).setDepth(-1);
   const hp = hud.hpBar;
   if (hp) {
     hp.bg.setPosition(52, 37).setSize(148, 12).setDepth(4);
@@ -307,10 +307,10 @@ export function remakeHud(hud, R) {
   const ticks = hud.add.graphics().setDepth(7);
   for (let i = 1; i < 10; i++) ticks.fillStyle(0x000000, 0.35).fillRect(54 + (144 * i) / 10, 39, 1, 8);
   hud.hpText?.setPosition(126, 38).setOrigin(0.5, 0).setDepth(8);
-  hud.frManaBg?.setPosition(52, 51).setSize(148, 6).setStrokeStyle(1, 0x050308).setDepth(4);
-  hud.frMana?.setPosition(53, 52).setDepth(5).setFillStyle(0x4a8cff);
-  hud.frManaMax = 146;
-  hud.frManaText?.setPosition(223, 48).setOrigin(1, 0).setDepth(8);
+  hud.frManaBg?.setPosition(52, 51).setSize(126, 5).setStrokeStyle(1, 0x050308).setDepth(4);
+  hud.frMana?.setPosition(53, 52).setSize(0, 3).setDepth(5).setFillStyle(0x4a8cff);
+  hud.frManaMax = 124;
+  hud.frManaText?.setPosition(200, 47).setOrigin(1, 0).setDepth(8);
   hud.xpBg?.setPosition(52, 58).setSize(148, 3).setStrokeStyle(1, 0x050308).setDepth(4);
   hud.xpBar?.setPosition(53, 59).setDepth(5).setFillStyle(0x7ad0ff);
   hud.frXpMax = 146;

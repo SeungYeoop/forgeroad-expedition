@@ -4856,6 +4856,8 @@ export function drawChunk(P, z, S, r, l, s, o) {
     out.chests = out.chests.filter((q) => !inB(q));
     out.hazards = out.hazards.filter((q) => !inB(q));
   }
+  // 시험장: 상자 · 함정 · 적 자리 없음 (도구 창으로만 꺼낸다)
+  if (z.arena) (out.chests = []), (out.hazards = []), (out.spawns = []);
   return out;
 }
 

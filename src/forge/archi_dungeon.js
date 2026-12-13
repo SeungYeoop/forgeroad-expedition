@@ -177,8 +177,9 @@ function duel(K) {
 }
 // 시험장 (테스트 모드): 끝에서 끝까지 평평한 바닥 위로 하늘까지 트인 빈 자리 — 매트릭스풍 검은 평지 (그림은 testlab.js가 검은 벽 · 검은 땅 + 초록 빛 몇 점으로 덮는다)
 function arena(K) {
-  K.air(0, 14, 320, EN);
-  K.tag(0, EN - 60, 320, EN, "sanctum", { lair: 1 }), K.struct("시험장", "arena", 0, EN - 60, 320, EN);
+  const W = K.NX; // 구역 폭 그대로 (zones.js ARENA_W 조각)
+  K.air(0, 14, W, EN);
+  K.tag(0, EN - 60, W, EN, "sanctum", { lair: 1 }), K.struct("시험장", "arena", 0, EN - 60, W, EN);
 }
 export const DUNGEON_KIND = ["옛 지하 묘지", "가라앉은 예배당", "버려진 쇠광맥", "짐승 굴"];
 export const dungeonKind = (zid) => hashS(zid) % 4;

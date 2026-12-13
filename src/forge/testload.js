@@ -3,7 +3,7 @@
 import * as ALB from "./albkit.js";
 
 const W = 640, H = 360, D = 10100; // 10100부터 = 달밤 보정을 받지 않는 카메라 (moon.js splitUi)
-const STEPS = ["지형 설계", "장치 배치", "몬스터 표본", "아이템 목록", "준비 완료"];
+const STEPS = ["TERRAIN BUILD", "DEVICE SETUP", "MONSTER SAMPLES", "ITEM INDEX", "READY"], TITLE = "TEST ARENA"; // 시험장 로딩 글은 영어 (사용자 12/13)
 
 function gridTex(sc) {
   const key = "tl_grid";
@@ -37,7 +37,7 @@ export function testLoad(sc, z, R, o = {}) {
   const fx = add(sc.add.graphics(), 0.2);
   // 오른쪽 글: 이름 · 점검 목록 · 퍼센트
   const TX = 360;
-  const name = add(R.mkText(sc, TX, 76, z.name ?? "시험장", "title", "#9dffc0", ALB.darkStyle), 0.4);
+  const name = add(R.mkText(sc, TX, 76, TITLE, "title", "#9dffc0", ALB.darkStyle), 0.4);
   const rows = STEPS.map((s, i) => add(R.mkText(sc, TX + 16, 140 + i * 22, s, "small", "#1c5a32", ALB.darkStyle), 0.4));
   const pct = add(R.mkText(sc, W - 22, H - 40, "0%", "small", "#9dffc0", ALB.darkStyle).setOrigin(1, 0), 0.4);
   const ui = add(sc.add.graphics(), 0.3);
@@ -119,7 +119,7 @@ export function testLoad(sc, z, R, o = {}) {
     }
     pct.setText(`${Math.round(L.shownP * 100)}%`);
   }
-  name.setText(z.name ?? "시험장");
+  name.setText(TITLE);
   for (const x of objs) x.setAlpha(L.alpha);
   draw();
   return L;

@@ -198,7 +198,8 @@ export const roll = (...a) => hash(...a) / 4294967296;
     d.reg = reg;
     ZONES.push(d), FR_WORLD.push(reg);
     // 시험장 (타이틀 「테스트 모드」): 끝까지 평평한 바닥 · 검은 하늘 (어느 구역에도 붙지 않음 · 출구 없음)
-    const a = { id: "d_arena", kind: "dungeon", x: 0, y: 0, ring: 1, lvl: 0, c0: c + POCKET, c1: c + POCKET * 2, name: "시험장", short: "시험장", duel: 1, arena: 1 };
+    // 폭: 조각 14개 (예전 5개 — 몬스터 여럿 · 원거리 무기를 시험하기 좁았다)
+    const a = { id: "d_arena", kind: "dungeon", x: 0, y: 0, ring: 1, lvl: 0, c0: c + POCKET, c1: c + POCKET + 14, name: "시험장", short: "시험장", duel: 1, arena: 1 };
     a.reg = { ...base.reg, id: "w_arena", name: "시험장", start: a.c0 * VT - ME, end: a.c1 * VT - ME, boss: null, enemies: [], elites: [], layers: {}, zone: a, eliteChance: 0, density: 0 };
     ZONES.push(a), FR_WORLD.push(a.reg);
   }

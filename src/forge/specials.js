@@ -533,7 +533,7 @@ S.W08 = {
 
 // W09 채찍 · 갈고리 채찍: 겨눈 쪽으로 채찍을 던진다. 적이 먼저 걸리면 후려치고(가벼우면 끌어옴), 천장 · 벽에 걸리면 그리로 몸을 당겨 날아간다
 S.W09 = {
-  dur: 1.4,
+  dur: 1.6,
   start(X, c, I) {
     const p = X.p, B = SB.W09, ang = X.W.aimAngle(I), sx = p.cx, sy = p.body.y - 24;
     c.ang = ang, c.ph = 0, c.g = X.sc.add.graphics().setDepth(20.6);
@@ -543,7 +543,13 @@ S.W09 = {
       const tx = t.body.x - sx, ty = t.body.y - t.body.h / 2 - sy, along = tx * Math.cos(ang) + ty * Math.sin(ang), off = Math.abs(-tx * Math.sin(ang) + ty * Math.cos(ang));
       along > 0 && along < td && off < 12 + t.body.h / 2 && ((td = along), (tgt = t));
     }
-    const wall = ray(X, sx, sy, ang, B.reach);
+    // 줄 위에 없으면 겨눈 쪽 ±0.45 안의 가장 가까운 적 (키 작은 적을 넘겨 버리지 않게)
+    if (!tgt) for (const t of alive(X)) {
+      const tx = t.body.x - sx, ty = t.body.y - t.body.h / 2 - sy, d = Math.hypot(tx, ty), da = Math.abs(Math.atan2(Math.sin(Math.atan2(ty, tx) - ang), Math.cos(Math.atan2(ty, tx) - ang)));
+      d < td && da < 0.45 && ((td = d), (tgt = t));
+    }
+    tgt && (c.ang = Math.atan2(tgt.body.y - tgt.body.h / 2 - sy, tgt.body.x - sx));
+    const wall = ray(X, sx, sy, c.ang, tgt ? td : B.reach);
     if (tgt && (!wall || wall.d > td)) (c.kind = "foe"), (c.tgt = tgt), (c.ex = tgt.body.x), (c.ey = tgt.body.y - tgt.body.h / 2);
     else if (wall) (c.kind = "wall"), (c.ex = wall.x), (c.ey = wall.y);
     else (c.kind = "air"), (c.ex = sx + Math.cos(ang) * B.reach), (c.ey = sy + Math.sin(ang) * B.reach);
@@ -557,25 +563,87 @@ S.W09 = {
       (b.vx = (dx / L) * v), (b.vy = (dy / L) * v);
       return !0;
     }
+    // 무거운 적: 감긴 줄을 당겨 내가 그 앞으로 날아간다
+    if (c.zip && !c.zipDone) {
+      const t = c.tgt, dx = t.body.x - c.dir * (t.body.w / 2 + 14) - X.p.cx, dy = t.body.y - b.y, L = Math.hypot(dx, dy) || 1;
+      (b.vx = (dx / L) * SB.W09.pullSpeed), (b.vy = (dy / L) * SB.W09.pullSpeed * 0.6 - 40);
+      return !0;
+    }
     (b.vx *= 0.85), (b.vy = Math.min(400, b.vy + 1500 * dt));
     return !0;
   },
   tick(X, c) {
     const p = X.p, b = p.body, sc = X.sc, B = SB.W09, ws = X.W.ws, hx = ws.x + Math.cos(ws.rotation) * 6, hy = ws.y + Math.sin(ws.rotation) * 6;
-    const u = Math.min(1, c.t / 0.12), ex = hx + (c.ex - hx) * u, ey = hy + (c.ey - hy) * u;
+    const t = c.tgt, tc = () => [t.body.x, t.body.y - t.body.h / 2];
+    // 줄 끝: 날아가는 중 → 닿은 곳 (적에 걸렸으면 적을 따라감)
+    const u = Math.min(1, c.t / 0.12);
+    let [ex, ey] = c.kind === "foe" && c.ph >= 1 && !t.dead ? tc() : [c.ex, c.ey];
+    c.ph === 0 && ((ex = hx + (c.ex - hx) * u), (ey = hy + (c.ey - hy) * u));
     c.rope = !0; // 줄은 여기서 그린다 (flexwpn은 손잡이만)
-    ropeLine(c.g, hx, hy, ex, ey, c.ph === 0 ? u : 1, "whip", X.W);
+    c.slammed && c.t - c.slammed > 0.12 ? c.g.clear() : ropeLine(c.g, hx, hy, ex, ey, c.ph === 0 ? u : 1, "whip", X.W);
+    // 적을 휘감은 줄: 몸 둘레 두 바퀴 (조여 든다)
+    if (c.kind === "foe" && c.ph >= 1 && !t.dead && !c.slammed && !(c.cracks >= 3)) {
+      const k = Math.min(1, (c.t - c.t1) / 0.1), rw = t.body.w / 2 + 3 - k * 2, rh = t.body.h * 0.28, [cx, cy] = tc();
+      for (const [oy, ph] of [[-3, 0], [3, 1.4]]) {
+        c.g.lineStyle(1, 0x2a1a10, 1).beginPath();
+        for (let i = 0; i <= 18 * k; i++) { const q = ph + (i / 18) * Math.PI * 2; i ? c.g.lineTo(cx + Math.cos(q) * rw, cy + oy + Math.sin(q) * rh * 0.4) : c.g.moveTo(cx + Math.cos(q) * rw, cy + oy + Math.sin(q) * rh * 0.4); }
+        c.g.strokePath();
+        c.g.lineStyle(1, 0x9a6c44, 1).beginPath();
+        for (let i = 0; i <= 18 * k; i += 2) { const q = ph + (i / 18) * Math.PI * 2; c.g.fillStyle(0x9a6c44, 1).fillRect(Math.round(cx + Math.cos(q) * rw), Math.round(cy + oy + Math.sin(q) * rh * 0.4), 1, 1); }
+      }
+    }
     if (c.ph === 0 && u >= 1) {
       c.ph = 1, c.t1 = c.t;
       VFX.puff(sc, "spark", "none", c.ex, c.ey, 4), X.snd("crit", 1.6);
       if (c.kind === "foe") {
-        const t = c.tgt, light = isLight(X, t), d = t.body.x < p.cx ? 1 : -1;
-        hit(X, t, P(X, B.lash, { knock: light ? 380 : 60, stagger: 0.8 }, light ? d : -d), light ? { knockUp: 160 } : {});
-        // 채찍 끝이 터지며 둘레도 벤다
+        // 채찍 끝이 터지며 걸린 적과 둘레를 벤다 → 감는다
+        hit(X, t, P(X, B.crack, { knock: 0, stagger: 1.2 }));
         X.W.hitRadius(c.ex, c.ey, 26, new Set([t]), P(X, B.crack, { knock: 90, stagger: 0.4 }, c.dir));
-        sparks(sc, c.ex, c.ey, 5), X.fx.stop(0.04);
+        sparks(sc, c.ex, c.ey, 5), glint(sc, c.ex, c.ey, 1.3), X.fx.stop(0.05);
+        c.light = isLight(X, t);
       } else if (c.kind === "wall") (p.iframes = Math.max(p.iframes, 0.2)), dust(sc, c.ex, c.ey, 3);
       else X.W.hitRadius(c.ex, c.ey, 18, new Set(), P(X, B.lash * 0.6, { knock: 120, stagger: 0.4 }));
+    }
+    if (c.ph === 1 && c.kind === "foe") {
+      if (t.dead) return void (c.done = c.t - c.t1 > 0.15);
+      const tw = c.t - c.t1;
+      if (c.light) {
+        // 가벼운 적: 휘감아 머리 위로 크게 넘겨 등 뒤 땅에 메친다
+        if (tw < 0.12) return void ((t.body.vx = 0), (t.body.vy = 0));
+        if (!c.fl) {
+          c.fl = { x0: t.body.x, y0: t.body.y, x1: p.cx - c.dir * 30, t0: c.t };
+          c.fl.y1 = groundY(X, c.fl.x1, b.y - 8);
+          X.snd("swingHeavy", 0.9), p.iframes = Math.max(p.iframes, 0.5);
+        }
+        const F = c.fl, v = Math.min(1, (c.t - F.t0) / 0.34), e = v * v * (3 - 2 * v);
+        if (!c.slammed) {
+          const x = F.x0 + (F.x1 - F.x0) * e, y = F.y0 + (F.y1 - F.y0) * e - Math.sin(Math.PI * Math.min(1, v * 1.1)) * 74;
+          (t.body.x = x), (t.body.y = y), (t.body.vx = 0), (t.body.vy = 0);
+          v > 0.15 && v < 0.9 && Math.random() < 0.6 && VFX.puff(sc, "smoke", "none", x, y - t.body.h / 2, 1);
+        }
+        if (v >= 1 && !c.slammed) {
+          c.slammed = c.t;
+          const gx = F.x1, gy = F.y1;
+          hit(X, t, P(X, B.lash, { knock: 140, stagger: 1.1, arc: "heavy" }, -c.dir), { knockUp: 120 });
+          X.W.hitRadius(gx, gy - 10, 34, new Set([t]), P(X, B.crack, { knock: 220, stagger: 0.6 }, -c.dir));
+          dust(sc, gx, gy, 10), crackFx(sc, gx - 10, gy, 22, 1), crackFx(sc, gx + 10, gy, 22, -1), SKF.shock(sc, gx, gy, 38);
+          X.fx.shake(6), X.fx.stop(0.09), X.snd("thud", 0.85), X.snd("crit", 0.8);
+        }
+        c.slammed && c.t - c.slammed > 0.3 && (c.done = !0);
+      } else {
+        // 무거운 적: 감긴 줄을 당겨 내가 날아가, 끝을 세 번 튕겨 후려친다
+        tw > 0.1 && !c.zip && ((c.zip = c.t), X.snd("swing", 0.8));
+        if (c.zip && !c.zipDone && (Math.abs(t.body.x - p.cx) < t.body.w / 2 + 18 || c.t - c.zip > 0.4)) (c.zipDone = c.t), (b.vx = -c.dir * 60), (b.vy = -120), (c.cracks = 0);
+        if (c.zipDone && c.cracks < 3 && c.t - c.zipDone > 0.04 + c.cracks * 0.12) {
+          c.cracks++;
+          const [cx, cy] = tc(), ox = rnd(-8, 8), oy = rnd(-12, 8), last = c.cracks === 3;
+          hit(X, t, P(X, B.lash * (last ? 0.5 : 0.3), { knock: last ? 260 : 30, stagger: 0.6, arc: last ? "heavy" : void 0 }, c.dir));
+          arcFx(sc, p.cx, b.y - 20, 30 + c.cracks * 4, c.cracks % 2 ? -1.6 : 1.4, c.cracks % 2 ? 0.7 : -0.8, c.dir, { w: 4, dur: 120, ry: 0.8 });
+          glint(sc, cx + ox, cy + oy, last ? 1.8 : 1.2), sparks(sc, cx + ox, cy + oy, last ? 7 : 4), X.snd("crit", 1.3 + c.cracks * 0.15), X.fx.shake(last ? 4 : 2), last && X.fx.stop(0.07);
+        }
+        c.cracks >= 3 && c.t - c.zipDone > 0.5 && (c.done = !0);
+      }
+      return;
     }
     if (c.ph === 1) {
       const reached = c.kind === "wall" && Math.hypot(c.ex - p.cx, c.ey + 22 - b.y) < 18;
@@ -586,63 +654,103 @@ S.W09 = {
     }
   },
   end(X, c) { c.g?.destroy(); },
-  // heroatk2.js WHIP 특수 장: 0 던짐 · 1 당김 · 2 매달림
-  pose: (F, c) => spF(F, c.ph === 0 ? 0 : c.kind === "wall" ? 2 : 1),
+  // heroatk2.js WHIP 특수 장: 0 던짐 · 1 당김 · 2 매달림 · 3 감음(머리 위로 넘김) · 4 후려침 · 5 거둠
+  pose: (F, c) => spF(F, c.ph === 0 ? 0 : c.kind === "wall" || (c.zip && !c.zipDone) ? 2 : c.fl ? (c.slammed ? 4 : 3) : c.zipDone ? (c.cracks % 2 ? 4 : 3) : 1),
 };
 
-// W10 건틀릿 · 붙잡아 던지기: 앞의 적을 붙잡아 머리 위로 들었다가 앞으로 내던진다 — 날아간 적이 다른 적과 부딪힌다. 못 잡으면 묵직한 곧은 주먹
+// W10 건틀릿 · 붙잡아 던지기: 앞으로 파고들어 적을 붙잡아 머리 위로 들었다가 내던진다 — 날아간 적이 다른 적과 부딪힌다
+//   무거운 적 · 빈 곳이면 연타: 왼 · 오른 잽 → 허리를 틀어 곧은 주먹 (주먹 앞 공기가 터진다)
 S.W10 = {
-  dur: 1.4,
+  dur: 1.6,
   start(X, c) {
     const p = X.p;
     c.ph = 0;
-    c.tgt = near(X, p.cx + c.dir * 22, p.body.y - 16, 34, (t) => isLight(X, t) && t !== X.h.boss);
-    X.snd("punch", 0.8);
+    // 앞 90칸 안의 가장 가까운 적 (뒤 · 위아래로 먼 적 제외)
+    let best = null, bd = 92;
+    for (const t of alive(X)) { const dx = (t.body.x - p.cx) * c.dir, dy = Math.abs(t.body.y - p.body.y); dx > -8 && dx < bd && dy < 40 && ((bd = dx), (best = t)); }
+    c.tgt = best && isLight(X, best) && best !== X.h.boss ? best : null;
+    c.foe = best, c.dash = 0;
+    X.snd("swing", 0.9);
   },
-  move(X, c, dt) { const b = X.p.body; (b.vx *= 0.7), (b.vy = Math.min(400, b.vy + 1500 * dt)); return !0; },
-  tick(X, c) {
+  move(X, c, dt) {
+    const b = X.p.body, t = c.foe;
+    // 파고들기: 잡을 거리(또는 주먹 거리)까지 몸을 낮춰 미끄러진다
+    if (c.ph === 0 && t && !t.dead && c.t < 0.2 && Math.abs(t.body.x - X.p.cx) > t.body.w / 2 + 12) {
+      (b.vx = c.dir * 520), (b.vy = Math.min(400, b.vy + 1500 * dt));
+      return !0;
+    }
+    (b.vx *= 0.7), (b.vy = Math.min(400, b.vy + 1500 * dt));
+    return !0;
+  },
+  tick(X, c, dt) {
     const p = X.p, b = p.body, sc = X.sc, B = SB.W10, t = c.tgt;
+    c.ph === 0 && c.t < 0.2 && c.foe && Math.random() < 0.7 && VFX.puff(sc, "smoke", "earth", p.cx - c.dir * 6, b.y - 1, 1);
+    const close = c.foe && !c.foe.dead && Math.abs(c.foe.body.x - p.cx) <= c.foe.body.w / 2 + 14;
     if (!t || t.dead) {
-      // 못 잡음: 곧은 주먹
-      if (!c.punched && c.t > 0.1) {
-        c.punched = !0, c.tp = c.t;
-        X.W.hitRect(c.dir > 0 ? p.cx : p.cx - 52, b.y - 34, 52, 30, new Set(), P(X, B.punch, { knock: 320, stagger: 0.7, arc: "heavy" }));
-        X.fx.anim("fx_punch", p.cx + c.dir * 24, b.y - 20, { scale: 1.6 }), X.fx.shake(3), X.snd("thud", 1.4);
+      // 연타: 잽 · 잽 · 곧은 주먹 (합 = 주먹 위력)
+      if (!(close || c.t >= 0.2 || !c.foe)) return;
+      c.pn ??= 0, c.tp ??= c.t;
+      const at = [0, 0.13, 0.3][c.pn];
+      if (c.pn < 3 && c.t - c.tp >= at) {
+        const last = c.pn === 2, k = last ? 0.64 : 0.18, w = last ? 58 : 40, fx = p.cx + c.dir * (last ? 26 : 20), fy = b.y - 20 + (c.pn === 1 ? 2 : 0);
+        c.pn++, (c.tl = c.t);
+        b.vx = c.dir * (last ? 260 : 120);
+        X.W.hitRect(c.dir > 0 ? p.cx : p.cx - w, b.y - 34, w, 30, new Set(), P(X, B.punch * k, { knock: last ? 360 : 40, stagger: last ? 0.8 : 0.35, arc: last ? "heavy" : void 0 }));
+        X.fx.anim("fx_punch", fx, fy, { scale: last ? 2 : 1.1 });
+        streak(sc, p.cx, fy, fx + c.dir * 10, fy, 0xf0e4cc, last ? 3 : 1, 90);
+        if (last) {
+          c.punched = !0; // 융합 조합책(wm/W10.js)이 보는 곧은 주먹 순간
+          // 주먹 앞 공기가 터진다: 동그란 충격 고리 + 앞으로 뻗는 바람 줄
+          SKF.shock(sc, fx + c.dir * 8, fy + 6, 30, { flat: 0.9, w: 3, d: 0.3 });
+          for (const o of [-6, 0, 6]) streak(sc, fx, fy + o, fx + c.dir * rnd(34, 50), fy + o * 1.4, 0xe8dcc0, 1, 160);
+          X.fx.shake(5), X.fx.stop(0.08), X.snd("thud", 1.2), X.snd("punch", 0.7);
+        } else X.snd("punch", 1.2 + c.pn * 0.1), X.fx.shake(1.5);
       }
-      c.punched && c.t - c.tp > 0.2 && (c.done = !0);
+      c.pn >= 3 && c.t - c.tl > 0.26 && (c.done = !0);
       return;
     }
     if (c.ph === 0) {
+      if (!close && c.t < 0.2) return;
       c.ph = 1, c.t1 = c.t;
       hit(X, t, P(X, B.grab, { knock: 0, stagger: 1.2 }));
-      X.fx.stop(0.04);
+      X.fx.stop(0.05), glint(sc, t.body.x, t.body.y - t.body.h / 2, 1.2), X.snd("punch", 0.8);
     }
     if (c.ph === 1) {
-      // 들어 올림: 앞 → 머리 위
-      const u = Math.min(1, (c.t - c.t1) / 0.3);
-      t.body.x = p.cx + c.dir * 18 * (1 - u), t.body.y = b.y - 6 - 34 * u, t.body.vx = 0, t.body.vy = 0;
+      // 들어 올림: 앞 → 머리 위 (무게에 무릎이 굽는다)
+      const u = Math.min(1, (c.t - c.t1) / 0.3), e = u * u * (3 - 2 * u);
+      t.body.x = p.cx + c.dir * 18 * (1 - e), t.body.y = b.y - 6 - 36 * e, t.body.vx = 0, t.body.vy = 0;
       if (u >= 1) {
         c.ph = 2, c.t2 = c.t;
-        t.body.vx = c.dir * 560, t.body.vy = -180;
-        hit(X, t, P(X, B.throw, { knock: 0, stagger: 1.0, arc: "heavy" }));
-        X.snd("swingHeavy"), X.fx.shake(2);
-        // 날아가는 적 = 무기: 부딪힌 적 · 땅에 떨어질 때
+        hit(X, t, P(X, B.throw, { knock: 0, stagger: 1.4, arc: "heavy" }));
+        X.snd("swingHeavy"), X.fx.shake(3), dust(sc, p.cx, b.y, 5);
+        // 날아가는 적 = 무기: 머리 위에서 앞으로 크게 포물선 (벽이면 벽 앞에 떨어짐) — 길에 닿은 적 · 떨어진 자리
+        const x0 = t.body.x, y0 = t.body.y, wl = ray(X, x0, y0 - t.body.h / 2, c.dir > 0 ? 0 : Math.PI, 120), x1 = wl ? wl.x - c.dir * (t.body.w / 2 + 2) : x0 + c.dir * 120, y1 = groundY(X, x1, y0 + 30);
         const hs = new Set([t]);
-        let life = 0.8;
+        let T = 0, lx = x0, ly = y0 - t.body.h / 2;
         addItem(X, {
           tick(dt) {
-            life -= dt;
-            if (life <= 0 || t.dead) return !1;
-            for (const o of alive(X)) !hs.has(o) && Math.abs(o.body.x - t.body.x) < (o.body.w + t.body.w) / 2 && Math.abs(o.body.y - t.body.y) < 20 && (hs.add(o), hit(X, o, P(X, B.splash, { knock: 280, stagger: 0.8 }, Math.sign(t.body.vx) || 1), { knockUp: 180 }), dust(X.sc, o.body.x, o.body.y - 10, 5), X.snd("thud", 1.3), X.fx.shake(3));
-            if (t.body.onGround && life < 0.65) { dust(X.sc, t.body.x, t.body.y, 8), X.fx.shake(2); return !1; }
+            T += dt;
+            if (t.dead) return !1;
+            const v = Math.min(1, T / 0.42), x = x0 + (x1 - x0) * v, y = y0 + (y1 - y0) * v * v - Math.sin(Math.PI * v) * 26;
+            (t.body.x = x), (t.body.y = y), (t.body.vx = 0), (t.body.vy = 0);
+            streak(X.sc, lx, ly, x, y - t.body.h / 2, 0xe8dcc0, 2, 140), (lx = x), (ly = y - t.body.h / 2);
+            for (const o of alive(X)) !hs.has(o) && Math.abs(o.body.x - x) < (o.body.w + t.body.w) / 2 && Math.abs(o.body.y - y) < 24 && (hs.add(o), hit(X, o, P(X, B.splash, { knock: 280, stagger: 0.8 }, c.dir), { knockUp: 180 }), dust(X.sc, o.body.x, o.body.y - 10, 5), X.snd("thud", 1.3), X.fx.shake(3));
+            if (v >= 1) {
+              // 떨어진 자리: 땅이 울리고 둘레가 다친다 · 던져진 적은 튀어 오른다
+              hit(X, t, P(X, B.splash * 0.4, { knock: 80, stagger: 0.8 }, c.dir), { knockUp: 140 });
+              dust(X.sc, x, y1, 10), crackFx(X.sc, x - 8, y1, 18, -1), crackFx(X.sc, x + 8, y1, 18, 1), SKF.shock(X.sc, x, y1, 34);
+              X.W.hitRadius(x, y1 - 10, 34, hs, P(X, B.splash * 0.6, { knock: 160, stagger: 0.5 }));
+              X.fx.shake(5), X.fx.stop(0.06), X.snd("thud", 0.9);
+              return !1;
+            }
             return !0;
           },
         });
       }
     }
-    c.ph === 2 && c.t - c.t2 > 0.25 && (c.done = !0);
+    c.ph === 2 && c.t - c.t2 > 0.28 && (c.done = !0);
   },
-  pose: (F, c) => (c.ph === 0 || (!c.tgt && !c.punched) ? hitF(F, 0, 3) : !c.tgt || c.tgt.dead ? hitF(F, 2, 3) : c.ph === 1 ? F.special[4] : F.special[5]),
+  pose: (F, c) => (c.tgt && !c.tgt.dead ? (c.ph === 0 ? hitF(F, 0, 1) : c.ph === 1 ? F.special[4] : F.special[5]) : c.pn ? hitF(F, c.pn - 1, c.t - c.tl < 0.08 ? 3 : 4) : hitF(F, 0, 1)),
 };
 
 // W11 장궁 · 뒤로 뛰며 쏘기: 뒤로 몸을 날리며 겨눈 쪽으로 세 발 (관통)

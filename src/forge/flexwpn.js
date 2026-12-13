@@ -170,19 +170,131 @@ function kusari(W, p, g, S, now, dt) {
   img.setVisible(true).setPosition(R(ex), R(ey)).setRotation(ang).setFlipY(fl).setOrigin(1.5 / ws.width, fl ? 1 - oy : oy);
 }
 
+// ── 사복검 (융합 형태 W01+W09): 쉴 때 · 1·2타는 곧은 검(손에 든 그림), 3타 · 모으기 · 특수에서 마디 날이 속 사슬로 풀린다 ──
+//   마디 = 5칸마다 4칸 날(등 밝은 줄 · 가운데 홈 · 배 그늘) + 등에 뒤로 굽은 톱니, 틈으로 속 사슬이 보인다
+const SN_REST = 27, SN_SEG = 5;
+const SNC = { edge: 0xece4d4, hi: 0xc4beb2, mid: 0x9e998e, dk: 0x787470, fl: 0x56545a, cab: 0x3a383e };
+function plates(g, pts, T, core) {
+  const cells = [], n = pts.length - 1;
+  for (let i = 0; i < n; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L, tx = T * uy, ty = -T * ux; // t = 등 쪽
+    const at = (s, w, c) => cells.push([R(x0 + ux * s + tx * w), R(y0 + uy * s + ty * w), c]);
+    for (let s = 0; s <= 3.5; s += 0.5) { at(s, 1, SNC.edge); at(s, 0.5, SNC.hi); at(s, 0, SNC.fl); at(s, -0.5, SNC.dk); at(s, -1, SNC.mid); }
+    at(0, 2, SNC.mid), at(0, 3, SNC.hi), at(1, 2, SNC.hi);
+    if (i === n - 1) for (const [s, w, c] of [[4, 0.5, SNC.hi], [4, 0, SNC.mid], [4.5, 0, core], [5, 0, SNC.edge], [5.5, 0, core]]) at(s, w, c);
+  }
+  g.fillStyle(OUT, 1);
+  for (const [x, y] of cells) g.fillRect(x - 1, y - 1, 3, 3);
+  for (const [x, y, c] of cells) g.fillStyle(c, 1).fillRect(x, y, 1, 1);
+}
+function snake(W, p, g, S, now, dt) {
+  const ws = W.ws, T = p.facing, vis = ws.visible, sc = ws.scene;
+  const C = W.cur, k = C && !C.step.projectile ? hitIndex(W, C) : -1, K = W.sp?.snk;
+  const charging = !C && !W.sp && (p.host?.fr?.chg?.t ?? 0) >= 0.2;
+  let a = ws.rotation, want = SN_REST, slack = 0, lag = 0.003;
+  if (K) (a = K.a), (want = K.len), (lag = K.lag ?? 0.004), (slack = K.slack ?? 0);
+  else if (k === 2) {
+    const E = C.step, h = E.windup, m = E.active, t = C.t, Lm = (E.range ?? 100) * 0.92;
+    want = t < h * 0.35 ? SN_REST + 6 : t < h + m ? SN_REST + (Lm - SN_REST) * clamp01((t - h * 0.35) / (h * 0.65)) : Lm - (Lm - SN_REST) * clamp01((t - h - m) / 0.24);
+    (slack = t < h ? 0.12 : t < h + m ? 0 : 0.25), (lag = 0.0032);
+  } else if (charging) (S.spin = (S.spin ?? 0) + dt * 15), (a = -Math.PI / 2 + T * S.spin), (want = 46), (lag = 0.004);
+  S.len = S.len || SN_REST;
+  S.len += Math.max(-420 * dt, Math.min(1100 * dt, want - S.len));
+  rec(S, now, a);
+  if (S.len <= SN_REST + 0.6 && !K && k !== 2 && !charging) return; // 곧은 검: 손에 든 그림 그대로
+  ws.setVisible(false);
+  if (!vis) return;
+  const ca = Math.cos(a), sa = Math.sin(a), hx = ws.x, hy = ws.y, [, core] = bladeColors(W.def);
+  // 자루: 가죽 손잡이 · 청동 코등이(가로) · 끝 장식
+  stroke(g, [[hx - ca * 4, hy - sa * 4], [hx + ca * 3, hy + sa * 3]], () => 2, (s, i) => (i % 2 ? 0x523820 : 0x74502e));
+  stroke(g, [[hx + ca * 4 - sa * 4, hy + sa * 4 + ca * 4], [hx + ca * 4 + sa * 4, hy + sa * 4 - ca * 4]], () => 1, (s) => (s < 0.5 ? 0xdcb46e : 0xa8803e));
+  blob(g, hx - ca * 6, hy - sa * 6, 1, 0xa8803e, 0xdcb46e);
+  const rx = hx + ca * 5, ry = hy + sa * 5, gy = p.body.onGround ? p.body.y - 1 : null;
+  const pts = chainPts(S, now, rx, ry, S.len, SN_SEG, lag, slack, gy);
+  stroke(g, pts, () => 1, () => SNC.cab, 0.8);
+  plates(g, pts, T, core);
+  S.tip = pts[pts.length - 1];
+  if (C && k === 2 && C.t >= C.step.windup + C.step.active * 0.4 && S.crack !== C) ((S.crack = C), crackFx(sc, S.tip[0], S.tip[1], core), play("swing_quick", 1.2), play("crit", 0.45));
+}
+
+// ── 유성추 (융합 형태 W07+W16): 손은 사슬, 끝에 가시 쇠공. 공의 길은 타마다 시간으로 정한다 (판정 구간에 공이 닿게) ──
+//   1타 = 뒤 아래 → 뒤 위 → 머리 위 → 앞으로 한 바퀴 돌려 침 · 2타 = 머리 위로 넘겨 앞 땅을 찍음 · 3타 = 머리 위 두 바퀴 → 곧게 던졌다 감아 들임
+function ironBall(g, x, y, rot, hot) {
+  x = R(x), y = R(y);
+  const C = [];
+  for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (Math.hypot(dx, dy) <= 4.3) { const l = -dx - dy; C.push([dx, dy, l > 4 ? 0xc4beb2 : l > 1 ? 0x9e998e : l > -3 ? 0x787470 : 0x56545a]); }
+  for (let k = 0; k < 6; k++) { const q = rot + (k * TAU) / 6; C.push([R(Math.cos(q) * 5.2), R(Math.sin(q) * 5.2), 0x9e998e], [R(Math.cos(q) * 6.4), R(Math.sin(q) * 6.4), 0xc4beb2]); }
+  C.push([-2, -2, 0xece4d4]);
+  g.fillStyle(OUT, 1);
+  for (const [dx, dy] of C) g.fillRect(x + dx - 1, y + dy - 1, 3, 3);
+  for (const [dx, dy, c] of C) g.fillStyle(hot ? (c > 0x9e0000 ? 0xffe0a0 : c > 0x780000 ? 0xff9a40 : 0xb84a1c) : c, 1).fillRect(x + dx, y + dy, 1, 1);
+}
+const MCH = [0x787470, 0x4a4648];
+function meteor(W, p, g, S, now, dt) {
+  const ws = W.ws, T = p.facing, sc = ws.scene, vis = ws.visible;
+  ws.setVisible(false);
+  if (!vis) return;
+  const hx = ws.x, hy = ws.y, C = W.cur, k = C && !C.step.projectile ? hitIndex(W, C) : -1, M = W.sp?.mt, gy = p.body.onGround ? p.body.y - 4 : null;
+  const charging = !C && !W.sp && (p.host?.fr?.chg?.t ?? 0) >= 0.2;
+  S.rot = (S.rot ?? 0) + dt * 3;
+  if (M?.free) {
+    // 특수: 공이 손을 떠나 날아다님 — 사슬은 손에서 공까지
+    const L = Math.hypot(M.x - hx, M.y - hy), sag = Math.min(14, L * 0.06);
+    stroke(g, [[hx, hy], [(hx + M.x) / 2, (hy + M.y) / 2 + sag], [M.x, M.y]], () => 1, (s, i) => MCH[(i >> 1) & 1]);
+    S.rot += dt * 14, ironBall(g, M.x, M.y, S.rot, M.hot), (S.len = 28);
+    return;
+  }
+  let q = null, len = 12, slack = 1, lag = 0.011, a = ws.rotation;
+  if (M) (a = M.a), (len = M.len), (lag = M.lag), (slack = M.slack), (S.rot += dt * 12);
+  else if (k >= 0) {
+    const E = C.step, h = E.windup, m = E.active, t0 = C.t;
+    if (k === 0) {
+      (len = 46), (lag = 0.006), (slack = 0);
+      const t = t0 + (len / 3) * lag, u = clamp01(t / h);
+      q = t < h ? 2.3 + (TAU + 0.15 - 2.3) * Math.pow(u, 1.4) : t < h + m + 0.1 ? TAU + 0.15 + 0.5 * clamp01((t - h) / (m + 0.1)) : TAU + 0.65 + 0.6 * clamp01((t - h - m - 0.1) / 0.2);
+      t > h + m + 0.1 && (slack = 0.5);
+      S.rot += dt * 18;
+    } else if (k === 1) {
+      (len = 56), (lag = 0.006), (slack = 0);
+      const t = t0 + (len / 3) * lag, u = clamp01(t / h);
+      q = 1.9 + (TAU + 0.32 - 1.9) * Math.pow(u, 1.6);
+      t > h + m + 0.1 && (slack = clamp01((t - h - m - 0.1) / 0.25));
+      S.rot += dt * (t < h ? 16 : 0);
+    } else {
+      const end = Math.max(h + m + 0.08, C.total * 0.92);
+      if (t0 < h) (q = -Math.PI / 2 + ((2 * TAU) / Math.max(0.1, h)) * t0), (len = 30), (slack = 0), (lag = 0.012), (S.rot += dt * 20);
+      else {
+        const Lt = (E.range ?? 100) * 0.92, u = clamp01((t0 - h) / Math.max(0.03, m)), back = clamp01((t0 - h - m) / Math.max(0.08, end - h - m));
+        (q = -0.04), (len = back > 0 ? Lt - (Lt - 14) * back : 30 + (Lt - 30) * Math.pow(u, 0.7)), (slack = back * 0.4), (lag = 0.005);
+        if (t0 >= h + m * 0.8 && S.hit !== C) (S.hit = C), VFX.puff(sc, "rock", "earth", hx + T * Lt, hy, 3), play("thud", 1.4), p.host?.fx?.shake(2);
+      }
+    }
+    q != null && (a = T > 0 ? q : Math.PI - q);
+  } else if (charging) (S.spin = (S.spin ?? 0) + dt * 13), (a = -Math.PI / 2 + T * S.spin), (len = 30), (slack = 0), (lag = 0.012), (S.rot += dt * 16);
+  if (k >= 0 && !M) S.len = len; // 타마다 길이를 바로 (공의 길이 판정과 맞게)
+  else S.len += Math.max(-400 * dt, Math.min(700 * dt, len - S.len));
+  rec(S, now, a);
+  const pts = chainPts(S, now, hx, hy, Math.max(6, S.len), 3, lag, slack, gy);
+  stroke(g, pts, () => 1, (s, i) => MCH[(i >> 1) & 1]);
+  const [ex, ey] = pts[pts.length - 1];
+  ironBall(g, ex, ey, S.rot, 0);
+}
+
 // ── 매 장면: weaponset.updateVisual 끝에서 ──
 export function flexDraw(W, p, AP) {
   const fam = famOf(W), ws = W.ws, sc = ws?.scene;
   if (fam !== "kusari") W._flex?.img?.setVisible(false);
-  if (fam !== "whip" && fam !== "kusari") return void W.flexG?.clear();
+  if (!FLEX[fam]) return void W.flexG?.clear();
   if (!sc) return;
   const g = (W.flexG ??= sc.add.graphics());
   g.clear().setDepth(20.45);
   const S = (W._flex ??= { hist: [], len: 0, t0: 0 }), now = sc.time.now / 1000, dt = Math.min(0.05, Math.max(0, now - S.t0));
   S.t0 = now;
   if (p.dead || W.sheathed || p.stow) return void (ws.setVisible(false), S.img?.setVisible(false));
-  fam === "whip" ? whip(W, p, g, S, now, dt) : kusari(W, p, g, S, now, dt);
+  FLEX[fam](W, p, g, S, now, dt);
 }
+
+const FLEX = { whip, kusari, snake, meteor };
 
 // ── 타격 순간 (weaponset.strikeFx): 계열 고유 효과 ──
 export function famStrike(W, C) {
@@ -217,6 +329,38 @@ export function famStrike(W, C) {
     sc.tweens.add({ targets: g, alpha: 0, duration: 180, ease: "Quad.easeIn", onComplete: () => g.destroy() });
     VFX.puff(sc, "leaf", "wind", cx + d * 30, b.y - 3, 4);
   } else if (fam === "reap" && k === 0) fx?.shake(1.5);
+  else if (fam === "halb") {
+    if (k === 0) VFX.puff(sc, "spark", "none", p.cx + d * 74, b.y - 20, 3);
+    else if (k === 1) {
+      // 미늘로 걸어 당김: 앞의 가벼운 적이 내 쪽으로 끌려온다
+      for (const t of p.host?.targets?.() ?? []) {
+        if (t.dead || t.kind === "object" || t === p.host.boss || t.isElite || (t.heavy ?? 0) >= 0.5) continue;
+        const dx = (t.body.x - p.cx) * d;
+        dx > 8 && dx < 80 && t.body.y > b.y - 50 && t.body.y - t.body.h < b.y + 4 && ((t.body.vx = -d * Math.min(320, 90 + dx * 3)), (t.body.vy = Math.min(t.body.vy, -60)));
+      }
+      VFX.puff(sc, "spark", "none", p.cx + d * 40, b.y - 26, 2);
+    } else {
+      // 도끼날이 땅을 쪼갬
+      const x = p.cx + d * 50, y = b.y - 1;
+      sc.time.delayedCall(30, () => {
+        VFX.puff(sc, "rock", "earth", x, y, 5), VFX.puff(sc, "smoke", "earth", x, y, 7);
+        fx?.shake(3), fx?.stop(0.06), play("thud", 1.0);
+        const gr = sc.add.graphics().setDepth(9.5);
+        gr.lineStyle(2, 0x120c08, 0.9).beginPath().moveTo(x - d * 10, y);
+        for (let q = 0; q < 6; q++) gr.lineTo(x + d * (q * 6 - 4), y + (q % 2 ? -1 : 1) * 0.8);
+        gr.strokePath();
+        sc.tweens.add({ targets: gr, alpha: 0, delay: 500, duration: 800, onComplete: () => gr.destroy() });
+      });
+    }
+  } else if (fam === "meteor") {
+    if (k === 1) {
+      // 쇠공이 앞 땅을 찍는다: 흙 · 돌 · 양옆으로 퍼지는 먼지
+      const x = p.cx + d * 52, y = b.y - 1;
+      VFX.puff(sc, "rock", "earth", x, y, 6), VFX.puff(sc, "smoke", "earth", x, y, 9);
+      fx?.shake(4), fx?.stop(0.07), play("thud", 0.9);
+      sc.time.delayedCall(70, () => [-1, 1].forEach((s) => VFX.puff(sc, "smoke", "earth", x + s * 22, y, 4)));
+    } else if (k === 0) fx?.shake(2), play("thud", 1.5);
+  }
 }
 
 // ── 특수가 쓰는 던진 줄 (갈고리 채찍 · 사슬 던지기): 날아가는 동안 물결치다가 닿으면 곧게 ──

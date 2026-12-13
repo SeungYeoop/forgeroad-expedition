@@ -509,10 +509,10 @@ export const DG_RANK = (tier) => [[2, 2], [2, 2], [2, 3], [3, 3], [4, 4], [4, 5]
 // ── 주인공 무기 휘두름 (퀄리티 계획 ① 2-4) ──
 // 계열별 앞당김 · 판정 · 뒤 비율(ms). 콤보 한 타의 전체 길이(간격)와 위력은 무기 정의 그대로 두고 그 안을 이 비율로 나눈다
 //   → 초당 피해량은 바뀌지 않는다 (합격선 ±5%). 마지막 타는 앞 ×1.35 · 뒤 ×1.4
-export const SWING = { one: [90, 70, 140], quick: [50, 50, 80], two: [190, 80, 240], thrust: [110, 60, 160], bow: [160, 0, 150], staff: [120, 60, 180], axe: [210, 70, 260], reap: [180, 90, 230], whip: [150, 60, 170], kusari: [80, 60, 120] };
+export const SWING = { one: [90, 70, 140], quick: [50, 50, 80], two: [190, 80, 240], thrust: [110, 60, 160], bow: [160, 0, 150], staff: [120, 60, 180], axe: [210, 70, 260], reap: [180, 90, 230], whip: [150, 60, 170], kusari: [80, 60, 120], snake: [100, 70, 150], halb: [150, 70, 200], meteor: [200, 90, 240] };
 export const SWING_LAST = { wind: 1.35, rec: 1.4 };
 // 휘두름이 시작될 때 앞으로 내딛는 거리(px, 음수 = 뒤로). STEP_HIT은 무기마다 타별로 덮어씀 (활: 반걸음 물러나 쏘기 · 석궁: 반동)
-export const STEP = { one: 6, quick: 5, two: 9, thrust: 10, bow: 0, staff: 3, axe: 8, reap: 6, whip: 3, kusari: 5 };
+export const STEP = { one: 6, quick: 5, two: 9, thrust: 10, bow: 0, staff: 3, axe: 8, reap: 6, whip: 3, kusari: 5, snake: 5, halb: 9, meteor: 4 };
 // 아이템 고유 무기 판정 (12/13, heroatk2.js 계열과 짝): 콤보 타마다 원형 판정의 자리 · 크기만 덮어쓴다 (간격 · 위력은 그대로)
 //   back < 0 = 몸 앞 그만큼은 비움 (채찍 · 분동은 끝으로 친다)
 export const ART_HIT = {
@@ -528,6 +528,22 @@ export const ART_HIT = {
     { range: 52, back: -6, height: 48, offsetY: -8, arc: "chain" },
     { range: 44, back: 40, height: 60, offsetY: -16, knockback: 130, arc: "spin" },
     { range: 98, back: -22, height: 16, offsetY: -2, knockback: 40, stagger: 0.5, arc: "chain" },
+  ],
+  // 무기+무기 융합 형태 (fusion/wwform.js · heroatk3.js): 키 = 융합 키
+  "W01+W09": [
+    { range: 42, height: 42, offsetY: -4 },
+    { range: 40, height: 48, offsetY: -8 },
+    { range: 100, back: -10, height: 30, offsetY: -4, knockback: 120, stagger: 0.4, shake: 2, arc: "whip" },
+  ],
+  "W05+W06": [
+    { range: 78, back: -10, height: 18, offsetY: -4, knockback: 80 },
+    { range: 72, back: -14, height: 40, offsetY: -8, knockback: 0, stagger: 0.6 },
+    { range: 70, back: -6, height: 46, offsetY: 0, knockback: 220, stagger: 0.6, shake: 3 },
+  ],
+  "W07+W16": [
+    { range: 60, back: -10, height: 36, offsetY: -6, knockback: 170, stagger: 0.4, arc: "chain" },
+    { range: 70, back: -26, height: 40, offsetY: 4, knockback: 60, stagger: 0.7, shake: 4 },
+    { range: 106, back: -22, height: 22, offsetY: -4, knockback: 260, stagger: 0.7, arc: "chain" },
   ],
 };
 export const STEP_HIT = { bow: [0, -3, 0], crossbow: [-2] };
@@ -556,6 +572,10 @@ export const SPECIAL = {
   W14: { pulse: 0.3, pulses: 5, dur: 4, cdBoost: 2 }, // 마나 집중: 룬 원 안에서 마법 대기 3배로 줄어듦
   W15: { page: 0.28, pages: 7, cdCut: 2 }, // 페이지 넘기기
   W16: { chain: 3.0, kick: 4.5, reach: 200 }, // 사슬 던지기
+  // 무기+무기 융합 형태 특수 (formsp.js)
+  "W01+W09": { spin: 0.9, turns: 2, r: 54, lash: 3.6, reach: 120 }, // 뱀 회오리: 둘레를 두 바퀴(바퀴마다 한 번씩) + 앞으로 꿰뚫기
+  "W05+W06": { hook: 1.6, slam: 5.2, reach: 110, wave: 1.4 }, // 걸어 메치기
+  "W07+W16": { drop: 6.0, splash: 2.4, r: 52, reach: 170 }, // 유성 낙하
 };
 
 // ── 타격 순서 (품질 계획 ② 2-1) ── 멈춤(초) · 카메라 밀림(px)은 무기 무게마다

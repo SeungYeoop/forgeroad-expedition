@@ -5,6 +5,7 @@
 //   만든 그림은 WGRID에 `F_<키>`로 넣는다 → 손에 든 그림 · 아이콘(drawWeaponIcon)이 그대로 쓴다. 같은 조합 = 같은 그림(시드 고정)
 import { WGRID } from "../weapongrid.js";
 import { setBladeOf } from "../weaponart.js";
+import { formOf } from "./wwform.js";
 
 const hs = (a, b, c = 0) => { let x = (a * 374761393 + b * 668265263 + c * 1274126177) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 const MAT = {
@@ -24,6 +25,8 @@ const BRONZE = new Set(["x", "y", "z"]);
 export function fusedWeaponGrid(key, baseId, art) {
   const id = `F_${key}`;
   if (WGRID[id]) return id;
+  const FM = formOf(key); // 무기+무기 융합 형태: 아예 새 그림 (fusion/wwform.js)
+  if (FM) return (WGRID[id] = FM.grid()), setBladeOf(id, FM.mat), id;
   if (art.ww) { const R = spliceWW(baseId, art.ww); if (R) return (WGRID[id] = { ...WGRID[baseId], ...R }), id; }
   const G = WGRID[baseId];
   if (!G) return baseId;

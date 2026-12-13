@@ -7,6 +7,7 @@ import { SMBOOK } from "./sm.js";
 import { AMBOOK } from "./am.js";
 import { SSBOOK } from "./ssbook.js";
 import { AABOOK } from "./aabook.js";
+import { WW_FORM } from "./wwform.js";
 
 export const FUSE_DEFS = {
   // ── 견본 6종 (5-5 ②) ──
@@ -57,6 +58,8 @@ for (const [w, Wi] of Object.entries(WEAPON_INFO)) for (const [m, Si] of Object.
   const B = WMBOOK[key];
   FUSE_DEFS[key] = B ? { name: B.n, desc: B.d, art: Si.art, beh: "book" } : { name: `${Si.nm[h % Si.nm.length]} ${Wi.nn[(h >>> 3) % Wi.nn.length]}`, desc: `${Si.lt}. 특수 「${Wi.sp}」: ${Si.bg}`, art: Si.art, beh: "book" };
 }
+// ── 무기 + 무기 융합 형태 (fusion/wwform.js): 새 그림 · 새 동작 · 새 특수 — 혼 덧붙이기 동작(beh) 없음 ──
+for (const [key, F] of Object.entries(WW_FORM)) FUSE_DEFS[key] = { name: F.name, desc: F.desc, art: { form: 1 }, beh: null };
 // ── 무기 + 무기 (WW) 153쌍 · 무기 + 스킬 (WS) 432쌍: 조합책(fusion/ww.js · ws.js)에 있는 나머지 쌍 ──
 for (const [key, B] of Object.entries(WMBOOK)) { const soul = key.split("+")[1]; FUSE_DEFS[key] ??= { name: B.n, desc: B.d, art: /^(W\d\d|B01|B10)$/.test(soul) ? { ww: soul } : {}, beh: "book" }; } // 무기+무기 그림: 바탕 머리 + 혼 손잡이 (fusion/art.js spliceWW)
 // ── 스킬 + 마법 (SM) 816쌍: 스킬 동작이 지나는 자리마다 그 마법 (fusion/sm.js · smagic.js runSM) — beh 없음(스킬 동작표에 없는 이름) ──

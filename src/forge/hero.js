@@ -10,18 +10,20 @@ import { PARTS as C } from "./char.js";
 import { MOVES, STEPS } from "./heropose.js";
 import { FAMILIES as FAM1, FAM_OF, HIT_PICK } from "./heroatk.js";
 import { FAMILIES2, ART_FAM, FAM_PICK, HOLD_ART } from "./heroatk2.js";
+import { FAMILIES3, ART_FAM3, HOLD_ART3 } from "./heroatk3.js";
 import { SWING, SWING_LAST, DASH_ATK_WINDOW, STEP, STEP_HIT } from "./balance.js";
-import { isBowArt, bladeColors, baseArtOf } from "./weaponart.js";
+import { isBowArt, bladeColors, baseArtOf, artOf } from "./weaponart.js";
 import * as HFX from "./hitfeel.js";
 import { PAL5 as PFX_PAL } from "./pfx.js";
 export { FAM_OF, DASH_ATK_WINDOW };
-const FAMILIES = { ...FAM1, ...FAMILIES2 };
+const FAMILIES = { ...FAM1, ...FAMILIES2, ...FAMILIES3 };
 // 무기(weaponset) → 동작 계열: 아이템 고유 계열(heroatk2.js ART_FAM)이 있으면 그것, 없으면 엔진 원형 계열
-export const famOf = (W) => (typeof W === "string" ? FAM_OF[W] : (W?.def && ART_FAM[baseArtOf(W.def)]) ?? FAM_OF[W?.id]);
+//   융합 형태(heroatk3.js ART_FAM3: 그림 F_키)가 먼저 — 두 무기를 녹인 새 무기는 바탕 무기 동작을 쓰지 않는다
+export const famOf = (W) => (typeof W === "string" ? FAM_OF[W] : (W?.def && (ART_FAM3[artOf(W.def)] ?? ART_FAM[baseArtOf(W.def)])) ?? FAM_OF[W?.id]);
 // 쉴 때 쥐는 법 (아이템 고유) — 없으면 null (엔진 WEAPON_HOLD)
 export { flexDraw, famStrike } from "./flexwpn.js";
 export const hitIndex = (W, C) => hitK(W, C);
-export const holdOf = (W) => (W?.def ? HOLD_ART[baseArtOf(W.def)] ?? null : null);
+export const holdOf = (W) => (W?.def ? (ART_FAM3[artOf(W.def)] ? HOLD_ART3[artOf(W.def)] : HOLD_ART[baseArtOf(W.def)]) ?? null : null);
 
 export const HW = 48, HH = 48, OX = 8, OY = 16;
 const LU = 4.0, LF = 4.0; // 위팔 · 아래팔
@@ -809,8 +811,9 @@ export function atkFrame(W, p) {
     return { f, key: f, from: f, u: 1, i: 5, k: K.k, slot: "hit", aim: K.aim };
   }
   // 채찍: 팔이 먼저 휘두르고 줄 끝이 늦게 닿으므로 그림을 앞당긴다 (끝이 판정 한가운데에 닿게 — flexwpn lag와 짝)
-  const E = C.step, h = E.windup, m = E.active, end = Math.max(h + m + 0.08, Math.min(C.total * 0.92, h + m + 0.25)), t = C.t + (fam === "whip" ? Math.min(0.11, h * 0.6) : 0);
   const k = hitK(W, C), H = F.hits[k];
+  // 줄 무기는 몸 장을 앞당긴다 (줄 끝이 손목보다 늦게 닿으니): 채찍 모든 타 · 사복검 3타(풀린 날)
+  const E = C.step, h = E.windup, m = E.active, end = Math.max(h + m + 0.08, Math.min(C.total * 0.92, h + m + 0.25)), t = C.t + (fam === "whip" || (fam === "snake" && k === 2) ? Math.min(0.11, h * 0.6) : 0);
   W._pk = { fam, k, cd: W.cd, aim: relAim(p, C.angle), proj: !!E.projectile };
   let i, u;
   if (E.projectile) {
@@ -944,7 +947,7 @@ export function drawSmear(W, p, wp, hx, hy) {
   g.clear();
   if (!wp?.swing || Math.abs((wp.sx ?? 1) - 1) > 0.1 || p.stow) return;
   // 채찍 · 사슬 분동은 줄 자체가 궤적 (flexwpn.js)
-  if (wp.fam === "whip" || (wp.fam === "kusari" && wp.k >= 2)) return;
+  if (wp.fam === "whip" || wp.fam === "meteor" || (wp.fam === "kusari" && wp.k >= 2) || (wp.fam === "snake" && wp.k === 2)) return; // 줄 · 사슬 무기는 줄 끝이 궤적을 그린다
   const T = p.facing, f = (c) => (T > 0 ? c : Math.PI - c);
   const len = W.ws.width * (1 - W.ws.originX), r1 = len + 1, r0 = len * 0.45;
   const a0 = f(wp.aFrom), a1 = f(wp.a);

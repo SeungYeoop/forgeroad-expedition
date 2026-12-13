@@ -14,11 +14,11 @@ const quake = (S, X, x, gy, r = 60, m = X.N.md) => {
 
 export const SS1 = {
   // ══ 회전베기 줄 ══
-  "S01+S01": { n: "칼날 태풍", d: "든 무기가 몸 둘레를 일곱 바퀴 돌며 돌수록 원이 넓어지고, 도는 채로 앞으로 천천히 나아간다",
+  "S01+S01": { n: "칼날 태풍", d: "무기를 쥔 채 몸째 일곱 바퀴 돌며 앞으로 밀고 나간다. 돌수록 칼빛 고리가 넓어지고 둘레 적이 안으로 빨려 들며, 마지막 바퀴에 바깥으로 크게 터져 날려 보낸다",
     f: (S, X) => { const d = D(S); S.K.ent({ dur: 1.2, upd: () => (S.p.body.vx = d * 100) }); X.whirl(S, { turns: 7, per: 0.17, r: (u) => 30 + u * 42, cd: 0.14 }); } },
   "S01+S02": { n: "회전 돌격", d: "몸이 앞으로 돌진하는 동안 든 무기가 몸 둘레를 쉬지 않고 돌아, 지나는 길의 적을 갈아 벤다",
     f: (S, X) => { S.dash({ spd: 470, dur: 0.5, m: X.N.lt, kb: 120 }); X.whirl(S, { turns: 3, per: 0.17, r: 30 }); } },
-  "S01+S03": { n: "낙하 선풍", d: "높이 뛰어올라 무기를 몸 둘레로 돌리며 떨어지고, 돌던 칼날이 땅에 박히는 순간 둘레 땅이 둥글게 패이며 적이 튀어 오른다",
+  "S01+S03": { n: "낙하 선풍", d: "높이 뛰어 공중에서 몸째 돌며 걸린 적을 띄우고, 그대로 내리꽂혀 착지한다. 땅에 둥근 충격이 두 겹 퍼지고 양쪽으로 금이 가며 둘레로 바위 가시가 차례로 솟는다",
     f: (S, X) => { X.whirl(S, { turns: 4, per: 0.15, r: 32 }); S.slam({ vy: -460, delay: 0.3, r: 80, m: X.N.hv, land: (x, gy) => (S.slash(x, gy - 6, 70, 0, PI * 2, "earth", 6, 300), S.puff("rock", x - 50, gy, 5, "earth"), S.puff("rock", x + 50, gy, 5, "earth")) }); } },
   "S01+S04": { n: "상승 선풍", d: "무기를 몸 둘레로 돌리며 하늘로 솟구쳐, 칼날에 걸린 적들이 함께 떠오른다",
     f: (S, X) => { S.p.body.vy = -480; X.whirl(S, { turns: 4, per: 0.16, r: 40, each: (t) => X.canMove(t) && (t.body.vy = -430) }); } },
@@ -70,7 +70,7 @@ export const SS1 = {
     f: (S, X) => { X.hold(S, 0.2); S.dash({ spd: 560, dur: 0.2, m: X.N.lt, end: () => { const d = D(S); S.p.body.vx = d * 260; X.hold(S, 0.6, { ang: () => PI / 2 }); S.slam({ force: 1, vy: -420, delay: 0.25, r: 64, m: X.N.hv, land: (x) => S.crack({ x: x + d * 16, dir: d, n: 5, m: X.N.md }) }); } }); } },
   "S02+S04": { n: "돌파 올려치기", d: "앞으로 돌진하며 무기 끝에 걸린 적을 들어 올려 달리고, 끝에서 크게 올려 베어 하늘로 던진다",
     f: (S, X) => { const got = []; X.hold(S, 0.3); S.dash({ spd: 520, dur: 0.3, m: X.N.lt, kb: 0, hit: (t) => X.canMove(t) && got.push(t), path: [0.016, () => got.forEach((t) => X.alive(t) && ((t.body.x = S.p.cx + D(S) * 18), (t.body.y = S.p.body.y - 10), (t.body.vy = 0)))], end: () => { got.forEach((t) => X.alive(t) && (t.body.vy = -620)); S.launch({ m: X.N.hv, up: 560, w: 56 }); } }); } },
-  "S02+S05": { n: "돌진 검기", d: "무기 끝에 초승달 검기를 매단 채 돌진하고, 멈추는 순간 그 검기가 떨어져 나가 앞으로 계속 날아간다",
+  "S02+S05": { n: "월광 관통", d: "웅크렸다가 앞의 적들을 꿰뚫고 지나간 뒤, 돌아서며 크게 그어 내린 초승달 검기가 지나온 길을 거슬러 날아가 꿰뚫린 적들을 한 번 더 크게 벤다",
     f: (S, X) => { X.hold(S, 0.32); const d = D(S); S.dash({ spd: 560, dur: 0.32, m: X.N.md, path: [0.03, (x) => S.slash(S.p.cx + d * 22, S.p.cy, 18, d > 0 ? -1.2 : PI + 1.2, d > 0 ? 1.2 : PI - 1.2, "phys", 5, 120)], end: (x, y) => S.wave({ x: x + d * 24, y: y - 20, ang: X.fwd(S), m: X.N.hv, scale: 2, life: 0.8 }) }); } },
   "S02+S06": { n: "돌격 연타", d: "앞으로 달려 나가는 내내 무기를 쉴 새 없이 내질러, 앞을 막는 적을 찌르기 소나기로 밀어붙인다",
     f: (S, X) => { S.dash({ spd: 360, dur: 0.45, m: X.N.lt, kb: 60 }); S.rapid({ n: 9, dur: 0.45, w: 52, m: X.N.tick, at: () => X.me(S) }); } },

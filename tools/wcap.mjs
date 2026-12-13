@@ -1,6 +1,6 @@
 // 무기 동작 캡처: 테스트 모드에서 무기를 쥐고 공격 · 특수를 걸어 게임을 한 장씩 밟으며 주인공 둘레를 찍어 한 장 시트로
 //   node tools/wcap.mjs <폴더> <아이템 id 또는 a+b(융합)> [동작=atk4,sp] [장 간격 ms=33] [배율=3] [방향=1|-1]
-//   동작: atkN = 좌클릭 N번(콤보) · sp = 우클릭 특수 · hold = 우클릭 누르고 0.8초 · wait = 0.4초
+//   동작: atkN = 좌클릭 N번(콤보) · sp = 우클릭 특수 · sk = 기술 칸 단축키(융합 기술 S01+S03 같은 id) · hold = 우클릭 누르고 0.8초 · wait = 0.4초
 //   결과: <폴더>/<이름>.png (가로 12장씩) · 오류는 콘솔
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -42,7 +42,8 @@ try {
     let it = IT.makeBase(ids[0], 1);
     if (ids[1]) { const r = IT.fuse1(it, IT.makeBase(ids[1], 1)); if (!r.item) return "fuse err " + r.err; it = r.item; }
     TM.API.give(it, true);
-    return it.name;
+    const E = window.__run.fr.equip;
+    return it.name + (it.kind === "skill" ? (E.s1 === it ? " @KeyQ" : " @KeyE") : "");
   })()`);
   console.log("equip", eq);
   await sleep(1200);
@@ -70,6 +71,14 @@ try {
     else if (a === "hold") { await M("mousePressed", aimX, aimY, "right"); await run(800); await M("mouseReleased", aimX, aimY, "right"); await run(1000); }
     else if (a.startsWith("hold") && a !== "hold") { await M("mousePressed", aimX, aimY); await run(Number(a.slice(4))); await M("mouseReleased", aimX, aimY); await run(500); }
     else if (a === "wait") await run(400);
+    else if (a === "sk") {
+      // 융합 기술 쓰기 (기술 칸 단축키)
+      const code = String(eq).includes("@KeyE") ? "KeyE" : "KeyQ", key = code.slice(3).toLowerCase(), vk = key.toUpperCase().charCodeAt(0);
+      await send("Input.dispatchKeyEvent", { type: "keyDown", code, key, windowsVirtualKeyCode: vk });
+      await ev(`window.__step(16)`);
+      await send("Input.dispatchKeyEvent", { type: "keyUp", code, key, windowsVirtualKeyCode: vk });
+      await run(1800);
+    }
     else if (a === "bake") { for (let i = 0; i < 90; i++) await ev(`window.__step(16)`); }
     [px, py, k] = await loc();
   }

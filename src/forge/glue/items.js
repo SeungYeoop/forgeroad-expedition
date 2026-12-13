@@ -1,6 +1,7 @@
 // 무기·방어구 원형 덮어쓰기 · 장비 칸 능력치
 import { fuseDefOf } from "../fusion/defs.js";
 import { fusedWeaponGrid } from "../fusion/art.js";
+import { formOf } from "../fusion/wwform.js";
 import * as IT from "../items.js";
 import { interp } from "../interp.js";
 import { ART_HIT } from "../balance.js";
@@ -13,8 +14,12 @@ import { mkItem } from "./shops.js";
 import { progOf } from "./combat.js";
 
 // ── 무기·방어구 원형 덮어쓰기 ───────────────────────
+// 무기+무기 융합 형태 (fusion/wwform.js): 두 무기를 녹인 새 무기 — 원형은 형태가 정한 무기, 위력 · 속도도 형태 것
+const formItem = (item) => (item?.cat === "WW" && !item.same ? formOf(fuseDefOf(item)?.key) : null);
 function weaponPrimary(item) {
   if (!item) return "W01";
+  const F = formItem(item);
+  if (F) return F.base;
   if (item.tier === 0) return item.id;
   const m = [item.primary, item.secondary, item.third, ...(item.mats ?? [])].find((x) => x && IT.BASE[x]?.kind === "weapon");
   return m ?? "W01";
@@ -32,7 +37,8 @@ function weaponMods(item) {
 
 function buildWeaponDef(item) {
   const pid = weaponPrimary(item);
-  const [arch, pows, spd] = IT.weaponArch(pid);
+  const FM = formItem(item), FK = FM ? fuseDefOf(item).key : null;
+  const [arch, pows0, spd0] = IT.weaponArch(pid), pows = FM?.pows ?? pows0, spd = FM?.spd ?? spd0;
   const o = ORIG_W[arch];
   const tpl = o.combo;
   const mods = weaponMods(item);
@@ -41,7 +47,7 @@ function buildWeaponDef(item) {
   let P = pows.slice();
   const WSP = item.tier > 0 && !fuseDefOf(item) ? interp(item) : null; // 새 융합은 설명 해석(덧붙이기) 안 씀
   if (item.same) P = [...P, Math.max(...P) * 1.2];
-  if (item.cat === "WW" && !item.same) {
+  if (item.cat === "WW" && !item.same && !FM) {
     const b = IT.weaponArch([item.primary, item.secondary].find((x) => x !== pid) ?? pid)[1];
     P = [...P.slice(0, -1), Math.max(P[P.length - 1], b[b.length - 1]) * 1.25];
   }
@@ -53,7 +59,7 @@ function buildWeaponDef(item) {
   const combo = P.map((p, i) => {
     const t = tpl[Math.min(tpl.length - 1, Math.round((i * (tpl.length - 1)) / Math.max(1, P.length - 1)))];
     const s = { ...t, power: p * (item.power ?? 1) * IT.gradeMult(item), interval: t.interval / sp, windup: (t.windup ?? 0) / sp };
-    const AH = ART_HIT[pid]; // 아이템 고유 판정 (balance.js ART_HIT)
+    const AH = ART_HIT[FK] ?? ART_HIT[pid]; // 아이템 고유 판정 (balance.js ART_HIT · 융합 형태는 융합 키)
     AH && Object.assign(s, AH[i % AH.length]);
     s.range && !t.projectile && (s.range = s.range * rng);
     s.height && mods.size && (s.height = s.height * (1 + mods.size));

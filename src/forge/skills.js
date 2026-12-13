@@ -8,6 +8,7 @@ import { SBOOK2 } from "./sbook2.js";
 import { runSM } from "./smagic.js";
 import { fzSkill } from "./fusion/run.js";
 import { SSBOOK, ssKey } from "./fusion/ssbook.js";
+import { SS_CRAFT } from "./fusion/sscraft.js";
 import * as SX from "./fusion/sskit.js";
 
 const PI = Math.PI;
@@ -18,6 +19,8 @@ export function skillOf(it) {
   const fz = fzSkill(it);
   if (fz) return fz;
   // 5단계 스킬+스킬 조합책 (fusion/ss*.js)
+  const cr = it?.cat === "SS" && SS_CRAFT[ssKey(it.primary, it.secondary)]; // 손질본 (몸으로 하는 융합 기술)
+  if (cr) return (S) => cr(S, SX);
   const ss = it?.cat === "SS" && SSBOOK[ssKey(it.primary, it.secondary)];
   if (ss) return (S) => ss.f(S, SX);
   if (it?.cat === "SM" && it.primary?.startsWith("S") && it.secondary?.startsWith("M")) return (S) => runSM(S, it);

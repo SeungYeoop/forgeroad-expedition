@@ -191,6 +191,8 @@ function miniCreate(hud) {
   hud.frMiniShade = hud.add.image(x, y, miniShadeKey(hud)).setOrigin(0).setDepth(1.5);
   hud.frMiniG = hud.add.graphics().setDepth(2);
   hud.frMiniAll = [hud.frMiniFrame, hud.frMiniBg, hud.frMiniImg, hud.frMiniShade, hud.frMiniG];
+  // 작은 지도 조각은 모두 한 칸에 (터치 = 오른쪽 위 6 · PC = 오른쪽 아래 8) — 지도 그림은 매 프레임 움직여서 저절로 정하면 가운데로 떨어져 갈라진다
+  for (const o of hud.frMiniAll) (o.__anc = TOUCH.active ? 6 : 8), (o.__ap = null);
   // 확대·축소: 마우스 휠 · 키보드 +/−
   const kb = hud.input.keyboard;
   for (const k of ["PLUS", "NUMPAD_ADD"]) kb.on(`keydown-${k}`, () => miniZoom(hud, -1));

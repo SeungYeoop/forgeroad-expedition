@@ -44,8 +44,11 @@ export class WeaponSet {
     return this.lvl;
   }
   refresh() {
-    const S = this.p.stats.loadout;
-    ((this.ids = [S.weapons[0], S.weapons[1]]), this.ids[this.slot] || (this.slot = 0), this.load());
+    // 휘두르는 중 · 특수 동작 중에 장비가 바뀌면 그 동작을 끊고 시작한다 (옛 무기 동작이 새 무기에 남아 자세가 굳지 않게)
+    const S = this.p.stats.loadout, was = this.ids?.[this.slot];
+    ((this.ids = [S.weapons[0], S.weapons[1]]), this.ids[this.slot] || (this.slot = 0));
+    this.ids[this.slot] !== was && ((this.cur || this.sp) && this.interrupt(), (this._pk = null));
+    this.load();
   }
   load() {
     ((this.def = WEAPON_BY_ID[this.id]),

@@ -24,10 +24,12 @@ import { FREE_KEYS, itemKey } from "./shops.js";
 import { progOf } from "./combat.js";
 import { isUsable, setUseSlot, useSlotAt } from "./consume.js";
 import { zoneNameOf } from "./destiny.js";
+import { designPt } from "../view.js";
 
 // ── 끌어다 놓기 ──
 // split: 우클릭 끌기 = 쌓인 것의 절반만 집는다 (마인크래프트식). 끌지 않고 놓으면 우클릭 바로 하기
 function dragStart(h, ent, p, split = 0) {
+  p = designPt(h, p); // 넓은 화면: 화면 좌표 → 창 좌표 (view.js)
   const B = h.frBag;
   const it = ent.where === "forge" ? entItem(B.sc.fr, B.forge[ent.key]) : entItem(B.sc.fr, ent);
   if (!it) return;
@@ -43,6 +45,7 @@ function groundOk(B, p) {
 }
 
 export function dragMove(h, p) {
+  p = designPt(h, p); // 넓은 화면: 화면 좌표 → 창 좌표 (view.js)
   const B = h.frBag;
   if (!B) return;
   moveTip(h, p);
@@ -83,6 +86,7 @@ function hitAt(B, x, y) {
 }
 
 export function dragEnd(h, p) {
+  p = designPt(h, p); // 넓은 화면: 화면 좌표 → 창 좌표 (view.js)
   const B = h.frBag;
   const D = B?.drag;
   if (!D) return;
@@ -770,7 +774,7 @@ function setBar(h, add, x, y, hh, n, VR, s, go, d) {
   const th = Math.max(12, Math.round((hh * VR) / n)), ty = (s2) => y + Math.round(((hh - th) * s2) / (n - VR));
   const thumb = add(h.add.image(x, ty(s), ALB.thumbKey(h, th)).setOrigin(0).setDepth(d + 0.5));
   const zone = add(h.add.zone(x - 4, y, 13, hh).setOrigin(0).setDepth(d + 1).setInteractive({ useHandCursor: !0 }));
-  const at = (p) => go(Math.round(((p.y - y - th / 2) / Math.max(1, hh - th)) * (n - VR)));
+  const at = (p) => go(Math.round(((designPt(h, p).y - y - th / 2) / Math.max(1, hh - th)) * (n - VR)));
   zone.on("pointerdown", at);
   zone.on("pointermove", (p) => p.isDown && at(p));
   return { set: (s2) => thumb.setY(ty(s2)) };

@@ -196,7 +196,9 @@ export function chargeInput(sc, held) {
     return held;
   }
   const info = chargeInfo(fr.equip.weapon);
-  if (!info) return held;
+  // 모으던 중 무기를 바꿨는데 새 무기는 모으기가 없다 → 모으기를 끝낸다 (안 끝내면 모으는 자세 · 고리가 그대로 굳는다)
+  if (!info) return fr.chg && chargeCancel(sc), held;
+  fr.chg && fr.chg.info.w !== info.w && chargeCancel(sc); // 다른 모으기 무기로 바꿨으면 처음부터
   const dt = Math.min(0.05, (sc.game?.loop?.delta ?? 16) / 1000);
   if (held) {
     const C = (fr.chg = fr.chg ?? { t: 0, lv: 0, info });

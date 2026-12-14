@@ -58,7 +58,8 @@ function patchPhaser(Phaser) {
     // 상자(Container) 안 물체는 상자가 이미 골라졌다
     if (this.parentContainer) return wr0.call(this, cam);
     // 가장자리에 붙은 물체는 그 칸 카메라에서만 (창이 열려 있으면 가운데 = 원래 카메라)
-    const a = this.__anc, on = a != null && a !== 4 && !this.scene?.__ancOff;
+    // 창이 열려도(일시정지 · 가방 …) 이미 붙인 HUD는 제자리 — 창 조각은 열린 동안 칸을 정하지 않으므로 가운데로 그려진다
+    const a = this.__anc, on = a != null && a !== 4;
     if (cam.__anchor != null) return on && a === cam.__anchor && wr0.call(this, cam);
     if (on) return !1;
     return wr0.call(this, cam) && (!cam.__keep || cam.__keep(this));
@@ -183,7 +184,7 @@ const modalOf = {
 // 물체가 그려지는 자리의 어긋남 (게임 좌표): 터치로 HUD 칸을 누를 때 쓴다
 export function anchorShift(o) {
   const a = o?.__anc;
-  if (a == null || a === ANC_C || o.scene?.__ancOff) return { x: 0, y: 0 };
+  if (a == null || a === ANC_C) return { x: 0, y: 0 };
   const q = ANC_OFF[a]?.();
   if (q) return { x: q.x - VIEW.ox, y: q.y - VIEW.oy };
   return { x: ((a / 3 | 0) - 1) * VIEW.ox, y: ((a % 3) - 1) * VIEW.oy };
@@ -259,3 +260,12 @@ export function installView(game, Phaser) {
 }
 globalThis.__view = VIEW;
 globalThis.__anchorShift = anchorShift;
+
+// 포인터 → 장면 디자인 좌표 (640×360 가운데 기준). 넓어진 화면에선 카메라가 (ox, oy)만큼 옮겨 그리므로 p.x를 그대로 쓰면 어긋난다
+//   창(UI) 카메라가 따로 있으면(moon.js "mnUi") 그 카메라로, 없으면 주 카메라로 바꾼다
+export function designPt(sc, p) {
+  const cam = sc?.cameras?.getCamera?.("mnUi") || sc?.cameras?.main;
+  if (!cam || !p) return p;
+  const q = cam.getWorldPoint(p.x, p.y);
+  return { x: q.x, y: q.y };
+}

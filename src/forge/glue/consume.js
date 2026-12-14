@@ -38,7 +38,9 @@ export function setUseSlot(sc, i, lid) {
 export function useSlotAt(hud, x, y) {
   const U = hud?.frUse;
   if (!U) return -1;
-  return U.findIndex((o) => o.bg.visible && Math.abs(x - o.bg.x) <= 14 && Math.abs(y - o.bg.y) <= 14);
+  // 칸은 화면 가장자리에 옮겨 그려진다(view.js 붙임) → 그린 자리로 잰다
+  const sh = (o) => globalThis.__anchorShift?.(o) ?? { x: 0, y: 0 };
+  return U.findIndex((o) => o.bg.visible && Math.abs(x - o.bg.x - sh(o.bg).x) <= 14 && Math.abs(y - o.bg.y - sh(o.bg).y) <= 14);
 }
 const cdOf = (sc) => (sc.frUseCd ??= {});
 export const useCd = (sc, key) => cdOf(sc)[key] ?? 0;

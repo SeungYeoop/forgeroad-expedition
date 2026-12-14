@@ -361,11 +361,13 @@ export function hudTopLayout(hud, on) {
   if (on) for (const b of hud.buffIcons ?? []) for (const [o, y] of [[b.img, dy + 72], [b.bar, dy + 78]]) o.y !== y && ((o.y = y), (o.__anc = ANC_HUD), (o.__nb = 1), (o.__ap = [o.x, o.y]));
   if (T.on === on) return;
   T.on = on;
-  const mv = (o, x, y) => (o.__bp ??= [o.x, o.y], o.setPosition(o.__bp[0] + x, o.__bp[1] + y), (o.__anc = on ? ANC_HUD : void 0), (o.__ap = [o.x, o.y]));
+  // 원래 붙임 칸(__a0)을 기억했다가 PC(위 배치 끔)에선 그대로 되돌린다 — 소모품 칸처럼 일부러 한 칸(2)에 묶은 것이 갈라지지 않게
+  const keep = (o) => (o.__a0 === void 0 && (o.__a0 = o.__anc ?? null), o.__a0 ?? void 0);
+  const mv = (o, x, y) => (keep(o), o.__bp ??= [o.x, o.y], o.setPosition(o.__bp[0] + x, o.__bp[1] + y), (o.__anc = on ? ANC_HUD : keep(o)), (o.__ap = [o.x, o.y]));
   for (const o of T.medal) mv(o, 0, 0);
   for (const o of T.panel) mv(o, 0, on ? -30 : 0);
   for (const o of T.uses) mv(o, on ? -156 : 0, on ? 1 : 0);
-  for (const o of T.skills) o.__anc = on ? ANC_HIDE : void 0;
+  for (const o of T.skills) o.__anc = on ? ANC_HIDE : keep(o);
   // 터치는 체력판을 짧게 (화면을 덜 가린다) — 막대 폭은 hp.w · frManaMax · frXpMax로 다시 계산된다
   const W = on ? -40 : 0, hp = hud.hpBar;
   hud.frPanel?.setSize(156 + W, 30);
@@ -376,7 +378,7 @@ export function hudTopLayout(hud, on) {
   hud.xpBg?.setSize(148 + W, 3);
   hud.frXpMax = 146 + W;
   for (const [o, dx] of [[hud.hpText, W / 2], [hud.frManaText, W]]) o && (o.x += dx, (o.__ap = [o.x, o.y]));
-  hud.frShade.__anc = on ? ANC_HUD : void 0;
+  hud.frShade.__anc = on ? ANC_HUD : keep(hud.frShade);
   shadeDraw(hud.frShade, on);
   if (!on) for (const b of hud.buffIcons ?? []) (b.img.y = R0.GAME_H - 94), (b.bar.y = R0.GAME_H - 88);
 }

@@ -350,12 +350,15 @@ export function hudTopLayout(hud, on) {
     const uses = [];
     for (const u of hud.frUse ?? []) for (const k of ["bg", "icon", "cd", "n", "badge", "key"]) u[k] && uses.push(u[k]);
     const known = new Set([...medal, ...skills, ...uses, hud.frShade]);
+    // 옛 엔진 HUD 판(hud.js mkPanel 168×22 · 심장 그림)은 새 판에 가려 있던 것 → 위 배치에선 숨긴다
+    for (const o of hud.children.list) /^pp_ui_panel_168x22|^icon_heart$/.test(o.texture?.key ?? "") && o.y >= dy - 2 && skills.push(o);
+    known.clear(), [...medal, ...skills, ...uses, hud.frShade].forEach((o) => known.add(o));
     const panel = hud.children.list.filter((o) => !known.has(o) && o.x !== void 0 && o.x < 236 && o.y >= dy - 2 && o.y <= R0.GAME_H && !(o.width > 236) && o.type !== "Zone" && !o.__q);
     hud.frTop = { medal, skills, uses, panel, on: null };
   }
   const T = hud.frTop;
   // 버프 줄은 생길 때마다 만들어진다 → 위 배치면 매번 자리를 맞춘다
-  if (on) for (const b of hud.buffIcons ?? []) for (const [o, y] of [[b.img, dy + 72], [b.bar, dy + 78]]) o.y !== y && ((o.y = y), (o.__anc = ANC_HUD), (o.__ap = [o.x, o.y]));
+  if (on) for (const b of hud.buffIcons ?? []) for (const [o, y] of [[b.img, dy + 72], [b.bar, dy + 78]]) o.y !== y && ((o.y = y), (o.__anc = ANC_HUD), (o.__nb = 1), (o.__ap = [o.x, o.y]));
   if (T.on === on) return;
   T.on = on;
   const mv = (o, x, y) => (o.__bp ??= [o.x, o.y], o.setPosition(o.__bp[0] + x, o.__bp[1] + y), (o.__anc = on ? ANC_HUD : void 0), (o.__ap = [o.x, o.y]));

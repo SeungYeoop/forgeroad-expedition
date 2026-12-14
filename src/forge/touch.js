@@ -68,15 +68,15 @@ const SVG = {
     <path d="M27 4 L28 5 L28 9 L13.5 23.5 L8.5 18.5 L23 4 Z" fill="url(#tcg)" stroke="#2a1a0c" stroke-width="1.2" stroke-linejoin="round"/><path d="M24.5 6.2 L10.6 20.1" stroke="#fff8e0" stroke-width=".9" opacity=".7"/>
     <path d="M5.5 16.5 L15.5 26.5" stroke="#2a1a0c" stroke-width="4.4" stroke-linecap="round"/><path d="M5.5 16.5 L15.5 26.5" stroke="#d6a24a" stroke-width="2.6" stroke-linecap="round"/>
     <path d="M9 23 L4.5 27.5" stroke="#2a1a0c" stroke-width="4" stroke-linecap="round"/><path d="M9 23 L4.5 27.5" stroke="#7a4a26" stroke-width="2.2" stroke-linecap="round"/><circle cx="3.8" cy="28.2" r="1.9" fill="#e2b866" stroke="#2a1a0c" stroke-width="1"/>`,
-  jump: `<path d="M7 17 L16 8 L25 17" /><path d="M7 25 L16 16 L25 25" opacity=".6"/>`,
+  jump: `<path d="M16 22 V6" stroke-width="2.8"/><path d="M8.5 13 L16 5.5 L23.5 13" stroke-width="2.8"/><path d="M7 27 H25" stroke-width="2.2" opacity=".55"/>`,
   dash: `<path d="M4 11 H12 M2 16 H11 M4 21 H12" stroke-width="2.4" opacity=".75"/><path d="M14 8 L27 16 L14 24 Z" fill="currentColor"/>`,
   // 특수 동작: 칼 + 휘두른 궤적 (12/14: 별 모양이 표창 같다고 해서 칼로)
   spc: `<path d="M4.5 21 A14 14 0 0 1 21 4.5" stroke-width="2.2" opacity=".55"/><path d="M7.5 25.5 A17 17 0 0 1 4.8 15" stroke-width="1.6" opacity=".35"/>
     <path d="M25.5 5 L27 5 L27 6.5 L15 18.5 L13.5 17 Z" fill="currentColor" stroke-width="1.3"/><path d="M10.5 15.5 L16.5 21.5" stroke-width="2.6"/><path d="M12.5 19.5 L8 24" stroke-width="2.8"/>`,
-  grd: `<path d="M16 3.5 L26.5 7.5 V15 C26.5 22 21.5 26.5 16 28.5 C10.5 26.5 5.5 22 5.5 15 V7.5 Z" fill="currentColor" fill-opacity=".22"/><path d="M16 8 V24 M10 13.5 H22" stroke-width="2.2"/>`,
-  int: `<path d="M11 28 C8 25 7 21 7 17.5 V13 a1.7 1.7 0 0 1 3.4 0 V16 V7.5 a1.7 1.7 0 0 1 3.4 0 V15 V5.5 a1.7 1.7 0 0 1 3.4 0 V15 V7.5 a1.7 1.7 0 0 1 3.4 0 V16 V11 a1.7 1.7 0 0 1 3.4 0 V19 C24.6 24 22 28 18 28 Z" fill="currentColor" fill-opacity=".25" stroke-width="1.8"/>`,
+  grd: `<path d="M16 3.5 L26.5 7.5 V15 C26.5 22 21.5 26.5 16 28.5 C10.5 26.5 5.5 22 5.5 15 V7.5 Z" fill="currentColor" stroke-width="1.6"/><path d="M16 7.5 V24.5 M9.5 13.5 H22.5" stroke="#3a2f22" stroke-width="2.4"/><path d="M8 9 L16 6 L24 9" stroke="#fff" stroke-opacity=".45" stroke-width="1"/>`,
+  int: `<path d="M11 28 C8 25 7 21 7 17.5 V13 a1.7 1.7 0 0 1 3.4 0 V16 V7.5 a1.7 1.7 0 0 1 3.4 0 V15 V5.5 a1.7 1.7 0 0 1 3.4 0 V15 V7.5 a1.7 1.7 0 0 1 3.4 0 V16 V11 a1.7 1.7 0 0 1 3.4 0 V19 C24.6 24 22 28 18 28 Z" fill="currentColor" stroke-width="1.6"/><path d="M13.8 9 V15.5 M17.2 7 V15.5 M20.6 9 V16" stroke="#3a2f22" stroke-width="1" opacity=".7"/>`,
   swap: `<path d="M7 13 A9.5 9.5 0 0 1 24.5 10.5"/><path d="M25.5 5 L25 11 L19 10.5"/><path d="M25 19 A9.5 9.5 0 0 1 7.5 21.5"/><path d="M6.5 27 L7 21 L13 21.5"/>`,
-  bag: `<path d="M12 11 V9 a4 4 0 0 1 8 0 V11"/><path d="M7.5 11 H24.5 L26 27.5 H6 Z" fill="currentColor" fill-opacity=".25"/><path d="M11 17 H21" opacity=".7"/>`,
+  bag: `<path d="M12 11 V9 a4 4 0 0 1 8 0 V11"/><path d="M7.5 11 H24.5 L26 27.5 H6 Z" fill="currentColor" stroke-width="1.8"/><path d="M11 17 H21" stroke="#3a2f22" stroke-width="1.8"/>`,
   dst: `<circle cx="16" cy="16" r="11" opacity=".55"/><path d="M16 6 L18 14 L26 16 L18 18 L16 26 L14 18 L6 16 L14 14 Z" fill="currentColor" stroke-width="1"/>`,
   rcl: `<path d="M8.5 27.5 V14 a7.5 7.5 0 0 1 15 0 V27.5"/><path d="M5 27.5 H27"/><path d="M16 23 a3.5 3.5 0 1 1 3.5 -3.5" opacity=".75"/>`,
   pause: `<rect x="9" y="8" width="4.5" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="18.5" y="8" width="4.5" height="16" rx="1" fill="currentColor" stroke="none"/>`,
@@ -84,7 +84,8 @@ const SVG = {
   // 자물쇠: 고리 위 5.5 ~ 몸통 아래 26.5 → 세로 가운데 16 · 가로 가운데 16 (단추 한가운데)
   lock: `<path d="M11.2 14 V10.6 a4.8 4.8 0 0 1 9.6 0 V14" stroke-width="2.4"/><path d="M13.6 14 V10.9 a2.4 2.4 0 0 1 4.8 0 V14" stroke-width="1" opacity=".35"/><rect x="8" y="14" width="16" height="12.5" rx="2.2" fill="currentColor" fill-opacity=".9" stroke-width="1.4"/><path d="M8.8 16.2 H23.2" stroke="#fff" stroke-opacity=".28" stroke-width=".9"/><circle cx="16" cy="19.4" r="1.9" fill="#15171c" stroke="none"/><path d="M16 20.4 V23.6" stroke="#15171c" stroke-width="1.9"/>`,
 };
-const svg = (k) => `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${SVG[k]}</svg>`;
+// 그림 밑에 같은 모양을 굵은 검은 선으로 한 번 더 (테두리) → 어떤 배경 위에서도 또렷하게
+const svg = (k) => `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${k === "sword" ? "" : `<g class="ol">${SVG[k]}</g>`}${SVG[k]}</svg>`;
 
 const CSS = `
 #tc{--u:1vmin;position:fixed;inset:0;z-index:20;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-family:Galmuri11,monospace;display:none;--ts:1;--ta:1}
@@ -96,6 +97,12 @@ const CSS = `
   box-shadow:0 0 0 calc(.22*var(--u)) rgba(6,6,8,.95),inset 0 0 0 calc(.22*var(--u)) rgba(0,0,0,.85),inset 0 calc(.55*var(--u)) calc(.7*var(--u)) rgba(255,255,255,.13),inset 0 -calc(.9*var(--u)) calc(1.3*var(--u)) rgba(0,0,0,.65),0 calc(.7*var(--u)) calc(1.4*var(--u)) rgba(0,0,0,.5);
   transition:transform .06s,filter .06s,opacity .2s;opacity:calc(.86*var(--ta))}
 #tc .b::after{content:"";position:absolute;inset:-18%;border-radius:50%} /* 누르는 자리는 그림보다 넓게 */
+/* 위쪽 유리 반짝임 (판이 볼록해 보이게) */
+#tc .b::before{content:"";position:absolute;left:15%;right:15%;top:6%;height:42%;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;background:linear-gradient(rgba(255,255,255,.24),rgba(255,255,255,.04) 70%,rgba(255,255,255,0));pointer-events:none;z-index:1}
+#tc .b svg{position:relative;z-index:2}
+#tc .b .cd{z-index:3}
+#tc .b svg .ol *{stroke:#07060a!important;stroke-opacity:.92!important;opacity:1!important;stroke-width:4.8px!important}
+#tc .b svg .ol [fill="currentColor"]{fill:#07060a!important;fill-opacity:.92!important}
 #tc .b svg{width:56%;height:56%;filter:drop-shadow(0 0 calc(.12*var(--u)) #000) drop-shadow(0 calc(.28*var(--u)) 0 rgba(0,0,0,.8));pointer-events:none}
 #tc .b svg [stroke="currentColor"],#tc .b svg[stroke="currentColor"]{stroke:url(#tcIco)}
 #tc .b svg [fill="currentColor"]{fill:url(#tcIco)}
@@ -104,6 +111,12 @@ const CSS = `
   box-shadow:0 0 0 calc(.25*var(--u)) #070504,inset 0 0 0 calc(.25*var(--u)) rgba(0,0,0,.85),inset 0 0 0 calc(.7*var(--u)) rgba(255,226,160,.07),inset 0 calc(.6*var(--u)) calc(1*var(--u)) rgba(255,240,200,.16),inset 0 -calc(1.1*var(--u)) calc(1.7*var(--u)) rgba(0,0,0,.65),0 calc(1*var(--u)) calc(2*var(--u)) rgba(0,0,0,.55);opacity:calc(.94*var(--ta))}
 #tc .b.atk svg{width:66%;height:66%;filter:drop-shadow(0 calc(.4*var(--u)) 0 rgba(0,0,0,.8))}
 #tc .b.m{opacity:calc(.8*var(--ta))}
+/* 위계 (12/14): 점프 · 공격 = 가장 큼 (공격 = 금) > 싸움(특수 · 기술 = 금테 + 색 판) > 움직임(회피 = 초록 · 점프 = 파랑, 쇠테) > 보조(막기 · 상호작용 · 무기 · 창 = 작은 회색) */
+#tc .b[data-id=jump]{border-width:calc(calc(.85*var(--u))*var(--ts));background:radial-gradient(circle at 50% 28%,#5596cc 0%,#26547f 52%,#0c1b2e 100%) padding-box,conic-gradient(from 210deg,#5d5a52,#c9c2ae 12%,#6a665c 24%,#2c2b28 38%,#8d8676 52%,#e4dcc4 63%,#77715f 76%,#34322d 88%,#5d5a52) border-box;opacity:calc(.94*var(--ta))}
+#tc .b[data-id=jump] svg{width:60%;height:60%}
+#tc .b[data-id=dash]{background:radial-gradient(circle at 50% 28%,#4fae86 0%,#22604a 52%,#0a2219 100%) padding-box,conic-gradient(from 210deg,#5d5a52,#c9c2ae 12%,#6a665c 24%,#2c2b28 38%,#8d8676 52%,#e4dcc4 63%,#77715f 76%,#34322d 88%,#5d5a52) border-box;opacity:calc(.92*var(--ta))}
+#tc .b[data-id=spc]{border-width:calc(calc(.72*var(--u))*var(--ts));background:radial-gradient(circle at 50% 28%,#c2504a 0%,#6e2024 52%,#250a0c 100%) padding-box,conic-gradient(from 200deg,#6a4a1c,#f3d58c 10%,#a7782e 22%,#4a3210 36%,#c99a48 50%,#fff0bc 61%,#a0702a 74%,#4a3210 87%,#6a4a1c) border-box;opacity:calc(.95*var(--ta))}
+#tc .b.m:not(.near){background:radial-gradient(circle at 50% 28%,#4a4d55 0%,#272a30 55%,#121317 100%) padding-box,conic-gradient(from 210deg,#3e3d3a,#8f8b80 14%,#4a4843 30%,#232220 50%,#6e6a60 66%,#33322e 85%,#3e3d3a) border-box}
 #tc .b.m svg{width:52%;height:52%}
 /* 기술: 기술 그림이 원을 채운다 · 다시 쓰기 대기 = 시계 방향으로 걷히는 그늘 + 남은 초 */
 #tc .b.sk{border-width:calc(calc(.72*var(--u))*var(--ts));background:var(--ico,none) center/112% no-repeat padding-box,radial-gradient(circle at 50% 26%,#5a606c 0%,#2c3038 48%,#14161b 100%) padding-box,conic-gradient(from 200deg,#6a4a1c,#f3d58c 10%,#a7782e 22%,#4a3210 36%,#c99a48 50%,#fff0bc 61%,#a0702a 74%,#4a3210 87%,#6a4a1c) border-box;image-rendering:pixelated;
@@ -125,7 +138,7 @@ const CSS = `
 #tc .b.no{animation:tcno .28s ease-out}
 @keyframes tcno{0%,100%{translate:0}20%{translate:-calc(1*var(--u))}45%{translate:calc(.9*var(--u))}70%{translate:-calc(.5*var(--u))}}
 /* 상호작용: 가까이 무언가 있을 때만 빛난다 */
-#tc .b.ctx{opacity:calc(.32*var(--ta))}
+#tc .b.ctx{opacity:calc(.5*var(--ta))}
 #tc .b.ctx.near{opacity:1;color:#ffe9a8;animation:tcglow 1.1s ease-in-out infinite}
 #tc .b.ctx.near{background:radial-gradient(circle at 50% 26%,#5a606c 0%,#2c3038 48%,#14161b 100%) padding-box,conic-gradient(from 200deg,#6a4a1c,#f3d58c 10%,#a7782e 22%,#4a3210 36%,#c99a48 50%,#fff0bc 61%,#a0702a 74%,#4a3210 87%,#6a4a1c) border-box}
 @keyframes tcglow{0%,100%{box-shadow:0 0 0 calc(.22*var(--u)) #060608,inset 0 0 0 calc(.22*var(--u)) #000,0 0 calc(1.2*var(--u)) calc(.6*var(--u)) rgba(255,206,110,.5)}50%{box-shadow:0 0 0 calc(.22*var(--u)) #060608,inset 0 0 0 calc(.22*var(--u)) #000,0 0 calc(2.6*var(--u)) calc(1.2*var(--u)) rgba(255,214,120,.8)}}
@@ -166,26 +179,32 @@ const CSS = `
 @media (orientation:portrait){body.touch #rot{display:flex}}
 `;
 
-// 버튼 배치: 큰 공격 단추를 두고 두 겹 부채꼴 (vmin, 오른쪽 아래에서 잰 자리). a = 왼쪽(0°)에서 위로 잰 각도
-//   안쪽 = 점프 · 특수 · 회피 (엄지가 공격에서 바로) · 바깥 = 막기 · 기술 셋 · 상호작용 · 무기
-const C0 = [17, 17];
-const ring = (r, a, s) => ({ r: C0[0] + r * Math.cos((a * Math.PI) / 180) - s / 2, b: C0[1] + r * Math.sin((a * Math.PI) / 180) - s / 2, s });
+// 버튼 배치 (12/14 5판 · 구조): 모든 것이 한 규칙에서 나온다 — 화면 여백 M · 엄지 축(점프 가운데 J)에서 잰 두 겹 호
+//   0겹(축) = 점프: 오른손 엄지가 쉬는 구석, 오른쪽 · 아래 끝이 여백 선에 닿는다
+//   1겹(R1) = 공격 0° · 특수 45° · 회피 90° — 엄지를 한 칸 옮기면 닿는 것
+//   2겹(R2) = 기술 셋 18° · 45° · 72° (고른 간격) — 한 칸 더
+//   보조 = 여백 선 위: 막기 · 무기 바꾸기 = 아래 여백 줄 · 상호작용 = 오른쪽 여백 줄
+//   자리는 단추 가운데 (vmin, 오른쪽 · 아래에서 잰 값). a = 왼쪽(0°)에서 위로 잰 각도
+export const EDGE_M = 2.5; // 화면 여백 (vmin) — HUD · 작은 지도 · 단추 줄 · 의뢰도 같은 여백 (placeMenu · 칸 옮김)
+const JS = 18, J = EDGE_M + JS / 2, R1 = 21, R2 = 37;
+const at = (cx, cy, s) => ({ r: cx - s / 2, b: cy - s / 2, s });
+const arc = (r, a, s) => at(J + r * Math.cos((a * Math.PI) / 180), J + r * Math.sin((a * Math.PI) / 180), s);
 const BTN = [
-  { id: "atk", ic: "sword", act: "attack", r: C0[0] - 12.5, b: C0[1] - 12.5, s: 25, cls: "atk play" },
-  { id: "jump", ic: "jump", act: "jump", ...ring(24, -8, 16), cls: "play" },
-  { id: "spc", ic: "spc", act: "special", ...ring(24, 42, 13), cls: "play" },
-  { id: "dash", ic: "dash", act: "dash", ...ring(24, 92, 14), cls: "play" },
-  { id: "grd", ic: "grd", act: "guard", ...ring(43, -6, 12), cls: "play runonly" },
-  { id: "s1", ic: "lock", act: "skill1", sk: 0, ...ring(44, 15, 14), cls: "play sk" },
-  { id: "s2", ic: "lock", act: "skill2", sk: 1, ...ring(44, 36, 14), cls: "play sk" },
-  { id: "s3", ic: "lock", act: "skill3", sk: 2, ...ring(44, 57, 14), cls: "play sk" },
-  { id: "int", ic: "int", act: "interact", ...ring(43, 79, 12.5), cls: "play ctx" },
-  { id: "swap", ic: "swap", fn: "swap", ...ring(42, 101, 10), cls: "play m" },
+  { id: "jump", ic: "jump", act: "jump", ...at(J, J, JS), cls: "play" },
+  { id: "atk", ic: "sword", act: "attack", ...arc(R1, 0, 17), cls: "atk play" },
+  { id: "spc", ic: "spc", act: "special", ...arc(R1, 45, 12.5), cls: "play" },
+  { id: "dash", ic: "dash", act: "dash", ...arc(R1, 90, 13), cls: "play" },
+  { id: "s1", ic: "lock", act: "skill1", sk: 0, ...arc(R2, 18, 12), cls: "play sk" },
+  { id: "s2", ic: "lock", act: "skill2", sk: 1, ...arc(R2, 45, 12), cls: "play sk" },
+  { id: "s3", ic: "lock", act: "skill3", sk: 2, ...arc(R2, 72, 12), cls: "play sk" },
+  { id: "grd", ic: "grd", act: "guard", ...at(J + R2 + 0.5, EDGE_M + 5, 10), cls: "play runonly m" },
+  { id: "swap", ic: "swap", fn: "swap", ...at(J + R2 + 12, EDGE_M + 5, 9), cls: "play m" },
+  { id: "int", ic: "int", act: "interact", ...at(EDGE_M + 5, J + R2 + 0.5, 10), cls: "play ctx m" },
   // 왼쪽 가장자리 세로 줄 (창) — 넓은 휴대폰에선 화면 옆 검은 여백 안. 지도는 오른쪽 위 작은 지도를 누른다
-  { id: "pause", ic: "pause", key: "ESC", t: 3, l: 2.5, s: 10, cls: "play m" },
-  { id: "bag", ic: "bag", act: "bag", t: 16, l: 2.5, s: 10, cls: "play m" },
-  { id: "dst", ic: "dst", act: "destiny", t: 29, l: 2.5, s: 10, cls: "play m" },
-  { id: "rcl", ic: "rcl", act: "recall", t: 42, l: 2.5, s: 10, cls: "play runonly m" },
+  { id: "pause", ic: "pause", key: "ESC", t: 3, l: 2.5, s: 8.5, cls: "play m" },
+  { id: "bag", ic: "bag", act: "bag", t: 16, l: 2.5, s: 8.5, cls: "play m" },
+  { id: "dst", ic: "dst", act: "destiny", t: 29, l: 2.5, s: 8.5, cls: "play m" },
+  { id: "rcl", ic: "rcl", act: "recall", t: 42, l: 2.5, s: 8.5, cls: "play runonly m" },
   { id: "close", ic: "close", key: "ESC", t: 3, r: 3, s: 11, cls: "modalonly m" },
 ];
 
@@ -727,29 +746,61 @@ export function initTouch(opts = {}) {
     if (now - cluT < 400) return clu;
     cluT = now;
     const h = scn()?.getScene("Hud");
-    let x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    let x1 = -1e9, y0 = 1e9, y1 = -1e9, qx0 = 1e9, qx1 = -1e9;
     if (h?.sys?.isActive()) for (const o of h.children.list) {
-      if (o.__anc !== 2 || !o.visible) continue;
+      if (o.__anc === 0 && o.visible && o.type !== "Graphics") {
+        const b = o.getBounds?.();
+        b && b.width > 0 && b.width < 400 && ((qx0 = Math.min(qx0, b.x)), (qx1 = Math.max(qx1, b.right)));
+      }
+      if (o.__anc !== 2 || !o.visible || o.__nb || !(o.alpha > 0.05)) continue; // __nb = 버프 줄 (길이 재기에서 뺀다)
       const b = o.getBounds?.();
       b && b.width > 0 && ((x1 = Math.max(x1, b.right)), (y0 = Math.min(y0, b.y)), (y1 = Math.max(y1, b.bottom)));
     }
-    clu = y1 > y0 ? { x1, y0, y1 } : null;
+    clu = y1 > y0 ? { x1, y0, y1, qx0, qx1 } : null;
     return clu;
   };
   // HUD 묶음(ui.js hudTopLayout) 왼쪽 위 = 게임 좌표 (0, GAME_H - 72) → 화면 (2, 2)
-  setAnchorOffset(2, () => (TOUCH.active && cluster() ? { x: 2, y: 2 - (360 - 72) } : null));
-  setAnchorOffset(0, () => { const c = TOUCH.active && cluster(); return c ? { x: 0, y: Math.round(c.y1 - c.y0 + 6) } : null; });
+  let mg = 4; // 여백 M (게임 화면 픽셀) — placeMenu가 화면 크기로 다시 잰다
+  setAnchorOffset(2, () => (TOUCH.active && cluster() ? { x: Math.round(mg), y: Math.round(mg - (360 - 72)) } : null));
+  // 작은 지도 칸(오른쪽 위) = 오른쪽 · 위 끝이 여백 선에
+  setAnchorOffset(6, () => {
+    const h = TOUCH.active && scn()?.getScene("Hud"), f = h?.frMiniFrame;
+    if (!f?.visible) return null;
+    const b = f.getBounds();
+    return { x: Math.round(VIEW.w - mg - b.right), y: Math.round(mg - b.y) };
+  });
+  // 의뢰 목록(맨 위 y 5) = HUD 묶음 바로 밑: 화면 y = HUD 아래끝(c.y1 - 286) + 2
+  // 의뢰 목록 = 알비온처럼 오른쪽: 작은 지도 · 단추 줄 밑, 화면 오른쪽 끝에 맞춘다 (qTop = placeMenu가 잰 화면 y)
+  let qTop = 0;
+  setAnchorOffset(0, () => {
+    const c = TOUCH.active && cluster();
+    if (!c || !qTop || !(c.qx1 > c.qx0)) return null;
+    return { x: Math.round(VIEW.w - mg - c.qx1), y: Math.round(qTop - 5) };
+  });
   function placeMenu() {
     const c = canvas()?.getBoundingClientRect(), k = c?.width ? c.width / VIEW.w : 0, q = cluster();
     const U = unitPx() * CFG.size * BASE;
+    k && (mg = (EDGE_M * unitPx()) / k);
     // HUD 묶음 오른쪽 (탐험) · 의뢰 목록 오른쪽 (거점)
     const x0 = Math.max(2.5 * U, (c?.left ?? 0) + (q ? q.x1 + 8 : 160) * k);
     zone.style.top = `${Math.round(Math.max(18 * U, (c?.height ?? 0) * 0.42))}px`;
-    MENU.forEach((B, i) => {
+    // 탐험: 알비온처럼 오른쪽 위 작은 지도 바로 밑에 작은 단추 줄 (지도 오른쪽 끝에 맞춘다) · 그 밖: HUD/의뢰 오른쪽
+    const h = scn()?.getScene("Hud"), mf = h?.sys?.isActive() && h.frMiniFrame?.visible ? h.frMiniFrame : null;
+    const mb = mf?.getBounds?.(), sh = mf ? anchorShift(mf) : null;
+    const vis = MENU.filter((B) => B.el && getComputedStyle(B.el).display !== "none");
+    MENU.forEach((B) => {
       const el = B.el;
       if (!el) return;
-      el.style.left = `${(x0 + i * 13 * U).toFixed(1)}px`;
-      el.style.top = `calc(${(2 * U).toFixed(1)}px + env(safe-area-inset-top,0px))`;
+      const i = vis.indexOf(B), sz = B.s * U;
+      if (mb && c && i >= 0) {
+        const right = c.left + (mb.right + VIEW.ox + sh.x) * k, top = c.top + (mb.bottom + VIEW.oy + sh.y) * k + 1.5 * U;
+        el.style.left = `${(right - (vis.length - i) * sz - (vis.length - 1 - i) * 1.5 * U).toFixed(1)}px`;
+        el.style.top = `${top.toFixed(1)}px`;
+        qTop = (top + sz + 1.5 * U - c.top) / k;
+      } else {
+        el.style.left = `${(x0 + Math.max(0, i) * 13 * U).toFixed(1)}px`;
+        el.style.top = `calc(${(2 * U).toFixed(1)}px + env(safe-area-inset-top,0px))`;
+      }
     });
   }
   applyCfg = () => {

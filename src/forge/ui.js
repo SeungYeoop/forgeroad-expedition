@@ -247,6 +247,7 @@ export function makeUiTextures(scene, ht, lt) {
 
 // HUD 재배치: 왼쪽 위 메달 + 스킬 줄 + 체력/마나/경험치, 오른쪽 위 재화, 아래쪽은 비운다
 export function remakeHud(hud, R) {
+  R0 = R;
   const W = R.GAME_W;
   for (const o of hud.children.list.slice()) {
     if (o.type === "NineSlice" && Math.abs(o.x - 4) < 1 && Math.abs(o.y - 4) < 1) o.setVisible(!1);
@@ -256,8 +257,8 @@ export function remakeHud(hud, R) {
   }
   hud.armorIcon?.setVisible(!1);
   // 뒷받침 그늘
-  const shade = hud.add.graphics().setDepth(-2);
-  for (let i = 0; i < 26; i++) shade.fillStyle(0x07050c, 0.55 * (1 - i / 26)).fillRect(0, 69 - i * 3, 230 - i * 2, 3);
+  const shade = (hud.frShade = hud.add.graphics().setDepth(-2));
+  shadeDraw(shade, !1);
   // 메달 + 얼굴
   hud.frPortraitBg = hud.add.image(27, 28, "ui_medal").setDepth(2);
   hud.frFace = hud.add.sprite(27, 60, "player_cloth", 0).setOrigin(0.5, 1).setScale(1.8).setDepth(3);
@@ -293,7 +294,7 @@ export function remakeHud(hud, R) {
     w0.key?.setVisible(!1);
   }
   // 체력·마나·경험치
-  hud.add.nineslice(48, 34, "ui_hud_panel", void 0, 156, 30, 6, 6, 6, 6) /* 마나 바 · 숫자를 체력 바 폭 안에 */.setOrigin(0).setDepth(-1);
+  hud.frPanel = hud.add.nineslice(48, 34, "ui_hud_panel", void 0, 156, 30, 6, 6, 6, 6) /* 마나 바 · 숫자를 체력 바 폭 안에 */.setOrigin(0).setDepth(-1);
   const hp = hud.hpBar;
   if (hp) {
     hp.bg.setPosition(52, 37).setSize(148, 12).setDepth(4);
@@ -304,8 +305,8 @@ export function remakeHud(hud, R) {
   }
   hud.frHpShine = hud.add.rectangle(54, 39, 144, 2, 0xffffff, 0.28).setOrigin(0).setDepth(7);
   hud.frHpShade = hud.add.rectangle(54, 45, 144, 2, 0x000000, 0.3).setOrigin(0).setDepth(7);
-  const ticks = hud.add.graphics().setDepth(7);
-  for (let i = 1; i < 10; i++) ticks.fillStyle(0x000000, 0.35).fillRect(54 + (144 * i) / 10, 39, 1, 8);
+  const ticks = (hud.frTicks = hud.add.graphics().setDepth(7));
+  ticksDraw(ticks, 144);
   hud.hpText?.setPosition(126, 38).setOrigin(0.5, 0).setDepth(8);
   hud.frManaBg?.setPosition(52, 51).setSize(126, 5).setStrokeStyle(1, 0x050308).setDepth(4);
   hud.frMana?.setPosition(53, 52).setSize(0, 3).setDepth(5).setFillStyle(0x4a8cff);
@@ -319,10 +320,64 @@ export function remakeHud(hud, R) {
   for (const o of hud.children.list.slice())
     o !== hud.distText && o !== hud.goldText && o !== hud.goldIcon && o !== hud.killText && o.x < 236 && o.y < 72 && o.y > -20 && o.y !== void 0 && !((o.width ?? 0) > 200) && ![hud.bossName, hud.bossMark].includes(o) && (o.y += dy);
   mask.y += dy;
+  hud.frHudDy = dy;
   // 위 가운데 맵 이름 패널과 오른쪽 위 돈 패널은 쓰지 않는다 (2026-11-28). 돈은 가방에서 본다
   hud.frTopHidden = [hud.distText, hud.bestText, hud.progBg, hud.progFill, hud.progBest, hud.progSkull, hud.progText, hud.goldText, hud.goldIcon, hud.killText];
   for (const o of hud.frTopHidden) o?.setVisible(!1);
 }
+// 뒷받침 그늘: 아래 배치 = 아래가 넓은 삼각형(아래에서 위로 옅어짐) · 위 배치(터치) = 위가 넓은 역삼각형
+function ticksDraw(g, w) {
+  g.clear();
+  for (let i = 1; i < 10; i++) g.fillStyle(0x000000, 0.35).fillRect(54 + Math.round((w * i) / 10), 39, 1, 8);
+}
+function shadeDraw(g, top) {
+  g.clear();
+  // 위 배치: 왼쪽 위 모서리에서 퍼지는 어두운 판 — 위가 넓고 아래로 갈수록 좁고 옅어지는 역삼각형
+  if (top) for (let i = 0; i < 30; i++) g.fillStyle(0x05040a, 0.82 * Math.pow(1 - i / 30, 1.4)).fillRect(0, i * 2.5, Math.round(190 * (1 - i / 34)), 2.5);
+  else for (let i = 0; i < 26; i++) g.fillStyle(0x07050c, 0.55 * (1 - i / 26)).fillRect(0, 69 - i * 3, 230 - i * 2, 3);
+}
+// 터치(모바일) HUD = 알비온 모바일처럼 왼쪽 위 (2026-12-14): 체력판이 맨 위 · 그 아래 소모품 칸 · 버프 줄 · 기술/무기 칸은 숨김(터치 단추가 같은 일)
+//   화면 맨 위로 옮기는 일은 view.js 가장자리 카메라(칸 2)가 한다 — 여기서는 묶음 안의 배치만 바꾼다. 물체 좌표가 바뀌므로 판정도 그대로 맞다
+export const ANC_HUD = 2, ANC_HIDE = 10;
+export function hudTopLayout(hud, on) {
+  const dy = hud.frHudDy;
+  if (dy == null || !hud.frShade) return;
+  if (!hud.frTop) {
+    const medal = [hud.frPortraitBg, hud.frFace, hud.frPortraitRing, hud.frLvBadge, hud.lvText].filter(Boolean);
+    const skills = [];
+    for (const g of [...(hud.sSlots ?? []), ...(hud.wSlots ?? [])]) for (const o of Object.values(g ?? {})) o?.setPosition && skills.push(o);
+    for (const a of [hud.frFrames, hud.frKeyBadges, hud.frRarImgs, hud.frKindTags]) for (const o of a ?? []) o && skills.push(o);
+    const uses = [];
+    for (const u of hud.frUse ?? []) for (const k of ["bg", "icon", "cd", "n", "badge", "key"]) u[k] && uses.push(u[k]);
+    const known = new Set([...medal, ...skills, ...uses, hud.frShade]);
+    const panel = hud.children.list.filter((o) => !known.has(o) && o.x !== void 0 && o.x < 236 && o.y >= dy - 2 && o.y <= R0.GAME_H && !(o.width > 236) && o.type !== "Zone" && !o.__q);
+    hud.frTop = { medal, skills, uses, panel, on: null };
+  }
+  const T = hud.frTop;
+  // 버프 줄은 생길 때마다 만들어진다 → 위 배치면 매번 자리를 맞춘다
+  if (on) for (const b of hud.buffIcons ?? []) for (const [o, y] of [[b.img, dy + 72], [b.bar, dy + 78]]) o.y !== y && ((o.y = y), (o.__anc = ANC_HUD), (o.__ap = [o.x, o.y]));
+  if (T.on === on) return;
+  T.on = on;
+  const mv = (o, x, y) => (o.__bp ??= [o.x, o.y], o.setPosition(o.__bp[0] + x, o.__bp[1] + y), (o.__anc = on ? ANC_HUD : void 0), (o.__ap = [o.x, o.y]));
+  for (const o of T.medal) mv(o, 0, 0);
+  for (const o of T.panel) mv(o, 0, on ? -30 : 0);
+  for (const o of T.uses) mv(o, on ? -156 : 0, on ? 1 : 0);
+  for (const o of T.skills) o.__anc = on ? ANC_HIDE : void 0;
+  // 터치는 체력판을 짧게 (화면을 덜 가린다) — 막대 폭은 hp.w · frManaMax · frXpMax로 다시 계산된다
+  const W = on ? -40 : 0, hp = hud.hpBar;
+  hud.frPanel?.setSize(156 + W, 30);
+  if (hp) (hp.bg.setSize(148 + W, 12), (hp.w = 148 + W), hp.set(hp.lagV ?? 1));
+  hud.frTicks && ticksDraw(hud.frTicks, 144 + W);
+  hud.frManaBg?.setSize(126 + W, 5);
+  hud.frManaMax = 124 + W;
+  hud.xpBg?.setSize(148 + W, 3);
+  hud.frXpMax = 146 + W;
+  for (const [o, dx] of [[hud.hpText, W / 2], [hud.frManaText, W]]) o && (o.x += dx, (o.__ap = [o.x, o.y]));
+  hud.frShade.__anc = on ? ANC_HUD : void 0;
+  shadeDraw(hud.frShade, on);
+  if (!on) for (const b of hud.buffIcons ?? []) (b.img.y = R0.GAME_H - 94), (b.bar.y = R0.GAME_H - 88);
+}
+let R0 = { GAME_H: 360 };
 export function updateHud(hud) {
   const sc = hud.run;
   const p = sc?.player;

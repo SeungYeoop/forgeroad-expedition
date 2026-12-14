@@ -81,7 +81,8 @@ const SVG = {
   rcl: `<path d="M8.5 27.5 V14 a7.5 7.5 0 0 1 15 0 V27.5"/><path d="M5 27.5 H27"/><path d="M16 23 a3.5 3.5 0 1 1 3.5 -3.5" opacity=".75"/>`,
   pause: `<rect x="9" y="8" width="4.5" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="18.5" y="8" width="4.5" height="16" rx="1" fill="currentColor" stroke="none"/>`,
   close: `<path d="M9 9 L23 23 M23 9 L9 23" stroke-width="3.2"/>`,
-  lock: `<rect x="9" y="14" width="14" height="11" rx="1.5" fill="currentColor" fill-opacity=".3"/><path d="M12 14 V11 a4 4 0 0 1 8 0 V14"/>`,
+  // 자물쇠: 고리 위 5.5 ~ 몸통 아래 26.5 → 세로 가운데 16 · 가로 가운데 16 (단추 한가운데)
+  lock: `<path d="M11.2 14 V10.6 a4.8 4.8 0 0 1 9.6 0 V14" stroke-width="2.4"/><path d="M13.6 14 V10.9 a2.4 2.4 0 0 1 4.8 0 V14" stroke-width="1" opacity=".35"/><rect x="8" y="14" width="16" height="12.5" rx="2.2" fill="currentColor" fill-opacity=".9" stroke-width="1.4"/><path d="M8.8 16.2 H23.2" stroke="#fff" stroke-opacity=".28" stroke-width=".9"/><circle cx="16" cy="19.4" r="1.9" fill="#15171c" stroke="none"/><path d="M16 20.4 V23.6" stroke="#15171c" stroke-width="1.9"/>`,
 };
 const svg = (k) => `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${SVG[k]}</svg>`;
 
@@ -108,9 +109,14 @@ const CSS = `
 #tc .b.sk{border-width:calc(calc(.72*var(--u))*var(--ts));background:var(--ico,none) center/112% no-repeat padding-box,radial-gradient(circle at 50% 26%,#5a606c 0%,#2c3038 48%,#14161b 100%) padding-box,conic-gradient(from 200deg,#6a4a1c,#f3d58c 10%,#a7782e 22%,#4a3210 36%,#c99a48 50%,#fff0bc 61%,#a0702a 74%,#4a3210 87%,#6a4a1c) border-box;image-rendering:pixelated;
   box-shadow:0 0 0 calc(.22*var(--u)) #060608,inset 0 0 0 calc(.25*var(--u)) rgba(0,0,0,.9),inset 0 0 calc(1.4*var(--u)) rgba(0,0,0,.7),inset 0 calc(.5*var(--u)) calc(.5*var(--u)) rgba(255,255,255,.12),0 calc(.7*var(--u)) calc(1.4*var(--u)) rgba(0,0,0,.5);opacity:calc(.95*var(--ta))}
 #tc .b.sk.empty{--ico:none!important;opacity:calc(.45*var(--ta))}
-#tc .b.sk.lock{--ico:none!important;opacity:calc(.45*var(--ta))}
+/* 잠긴 칸 = 금테 대신 쇠테 · 움푹 꺼진 어두운 판 · 가운데 은빛 자물쇠 (다른 단추보다 튀지 않게) */
+#tc .b.sk.lock{--ico:none!important;opacity:calc(.62*var(--ta));color:#b9b4a8;
+  background:radial-gradient(circle at 50% 62%,#262a31 0%,#181b20 55%,#0c0d10 100%) padding-box,conic-gradient(from 210deg,#4a4842,#a8a292 12%,#56534b 24%,#232220 38%,#76705f 52%,#c2bba6 63%,#615c4e 76%,#2a2925 88%,#4a4842) border-box;
+  box-shadow:0 0 0 calc(.22*var(--u)) #060608,inset 0 0 0 calc(.25*var(--u)) rgba(0,0,0,.9),inset 0 calc(.9*var(--u)) calc(1.6*var(--u)) rgba(0,0,0,.75),0 calc(.5*var(--u)) calc(1*var(--u)) rgba(0,0,0,.45)}
+#tc .b.sk.lock svg [stroke="currentColor"],#tc .b.sk.lock svg[stroke="currentColor"]{stroke:url(#tcLock)}
+#tc .b.sk.lock svg [fill="currentColor"]{fill:url(#tcLock)}
 #tc .b.sk svg{display:none}
-#tc .b.sk.lock svg{display:block;width:44%;height:44%}
+#tc .b.sk.lock svg{display:block;width:54%;height:54%;filter:drop-shadow(0 0 calc(.15*var(--u)) #000)}
 #tc .b.sk.aim{transform:scale(1.08);filter:brightness(1.25);opacity:1}
 #tc .b .cd{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:calc(calc(4.2*var(--u))*var(--ts));color:#fff;
   text-shadow:0 0 calc(.5*var(--u)) #000,0 calc(.3*var(--u)) 0 #000;pointer-events:none}
@@ -249,7 +255,7 @@ export function initTouch(opts = {}) {
   defs.setAttribute("width", "0");
   defs.setAttribute("height", "0");
   defs.style.position = "absolute";
-  defs.innerHTML = `<defs><linearGradient id="tcIco" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="28"><stop offset="0" stop-color="#fffaf0"/><stop offset=".5" stop-color="#ece0c4"/><stop offset="1" stop-color="#b89a68"/></linearGradient></defs>`;
+  defs.innerHTML = `<defs><linearGradient id="tcIco" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="28"><stop offset="0" stop-color="#fffaf0"/><stop offset=".5" stop-color="#ece0c4"/><stop offset="1" stop-color="#b89a68"/></linearGradient><linearGradient id="tcLock" gradientUnits="userSpaceOnUse" x1="0" y1="5" x2="0" y2="27"><stop offset="0" stop-color="#e9e6de"/><stop offset=".45" stop-color="#a9a597"/><stop offset=".55" stop-color="#8c8778"/><stop offset="1" stop-color="#5d594d"/></linearGradient></defs>`;
   root.appendChild(defs);
 
   window.__touch = TOUCH; // 시험 손잡이
@@ -486,7 +492,7 @@ export function initTouch(opts = {}) {
     return cssToGame(cx, cy, canvas());
   };
   const hit = (o, g, pad = 3) => {
-    if (!o?.active || !o.visible) return !1;
+    if (!o?.active || !o.visible || o.__anc === 10) return !1; // 10 = 숨긴 HUD 칸 (view.js)
     const b = o.getBounds?.(), d = anchorShift(o); // 화면 끝에 붙어 그려지는 만큼 (view.js)
     return b && g.x >= b.x + d.x - pad && g.x <= b.right + d.x + pad && g.y >= b.y + d.y - pad && g.y <= b.bottom + d.y + pad;
   };
@@ -657,7 +663,8 @@ export function initTouch(opts = {}) {
   function live(mode) {
     const p = curPlayer(), S = p?.skills, open = window.__save?.data?.skillSlots ?? 3;
     for (const B of SKB) {
-      const i = B.sk, id = S?.slots?.[i], el = B.el, st = i >= open ? "lock" : id ? "" : "empty";
+      const i = B.sk, id = S?.slots?.[i], el = B.el, fr = scn()?.getScene?.("Run")?.fr ?? scn()?.getScene?.("Hub")?.fr, none = id && fr?.slotItems && !fr.slotItems[id];
+      const st = i >= open || none ? "lock" : id ? "" : "empty"; // 장비 안 낀 칸 = 자물쇠 (게임의 도트 자물쇠 그림을 기술 그림으로 쓰지 않는다)
       if (B.st !== st + id) {
         B.st = st + id;
         el.classList.toggle("lock", st === "lock");
@@ -729,7 +736,8 @@ export function initTouch(opts = {}) {
     clu = y1 > y0 ? { x1, y0, y1 } : null;
     return clu;
   };
-  setAnchorOffset(2, () => { const c = TOUCH.active && cluster(); return c ? { x: 0, y: Math.round(3 - c.y0) } : null; });
+  // HUD 묶음(ui.js hudTopLayout) 왼쪽 위 = 게임 좌표 (0, GAME_H - 72) → 화면 (2, 2)
+  setAnchorOffset(2, () => (TOUCH.active && cluster() ? { x: 2, y: 2 - (360 - 72) } : null));
   setAnchorOffset(0, () => { const c = TOUCH.active && cluster(); return c ? { x: 0, y: Math.round(c.y1 - c.y0 + 6) } : null; });
   function placeMenu() {
     const c = canvas()?.getBoundingClientRect(), k = c?.width ? c.width / VIEW.w : 0, q = cluster();

@@ -170,7 +170,7 @@ function fit(sc, world) {
 const ANC_C = 4;
 // 칸마다 옮김을 바꾸는 손잡이 (touch.js): fn() → {x, y} 화면(게임 크기) 픽셀 · 없거나 null이면 기본
 const ANC_OFF = { 9: () => ({ x: 0, y: 0 }) }; // 칸 9 = 넓어진 화면 좌표 그대로 (옮김 없음: 화면 위 목표 표시처럼 스스로 화면 전체 좌표로 그리는 것)
-export const ANC_RAW = 9;
+export const ANC_RAW = 9, ANC_HIDE = 10; // 10 = 그리지 않음 (어느 카메라에도 없다)
 export const setAnchorOffset = (a, fn) => (ANC_OFF[a] = fn);
 const ANC = {
   Hud: () => !0, // HUD 장면 카메라는 움직이지 않는다 → 스크롤 비율과 상관없이 모두 화면 물체
@@ -213,7 +213,7 @@ function anchors(sc, key) {
       if (o.__anc != null) {
         // 스스로 자리를 옮기는 물체(화면 위 표시 · 떠오르는 글)는 붙이지 않는다 — 처음 정한 자리에서 움직이면 가운데로
         o.__ap && o.__anc !== ANC_C && (Math.abs(o.x - o.__ap[0]) > 1 || Math.abs(o.y - o.__ap[1]) > 1) && ((o.__anc = ANC_C), (o.__noAnc = 1));
-        o.__anc !== ANC_C && cam(o.__anc);
+        o.__anc !== ANC_C && o.__anc !== ANC_HIDE && cam(o.__anc);
         continue;
       }
       if (!o.visible || o.__noAnc) continue;

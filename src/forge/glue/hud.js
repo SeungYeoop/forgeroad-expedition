@@ -58,6 +58,7 @@ export function hudCreate(hud) {
 }
 
 export function hudUpdate(hud) {
+  UI.hudTopLayout(hud, TOUCH.active); // 터치면 HUD를 왼쪽 위 배치로 (ui.js)
   const sc = hud.run;
   const fr = sc?.fr;
   if (!fr || !hud.frMana) return;

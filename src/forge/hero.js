@@ -13,20 +13,20 @@ import { FAMILIES2, ART_FAM, FAM_PICK, HOLD_ART } from "./heroatk2.js";
 import { FAMILIES3, ART_FAM3, HOLD_ART3 } from "./heroatk3.js";
 import { FAMILIES4, ART_FAM4, FAM_PICK4, FORM_PRIMS, HOLD_ART4 } from "./heroatk4.js";
 import { SWING, SWING_LAST, DASH_ATK_WINDOW, STEP, STEP_HIT, PRIM_SWING, PRIM_STEP } from "./balance.js";
-import { isBowArt, bladeColors, baseArtOf, artOf } from "./weaponart.js";
+import { isBowArt, bladeColors, baseArtOf, artOf, artKey } from "./weaponart.js";
 import * as HFX from "./hitfeel.js";
 import { PAL5 as PFX_PAL } from "./pfx.js";
 export { FAM_OF, DASH_ATK_WINDOW };
 const FAMILIES = { ...FAM1, ...FAMILIES2, ...FAMILIES3, ...FAMILIES4 };
 // 무기(weaponset) → 동작 계열: 아이템 고유 계열(heroatk2.js ART_FAM)이 있으면 그것, 없으면 엔진 원형 계열
 //   융합 형태(heroatk3.js ART_FAM3: 그림 F_키)가 먼저 — 두 무기를 녹인 새 무기는 바탕 무기 동작을 쓰지 않는다
-export const famOf = (W) => (typeof W === "string" ? FAM_OF[W] : (W?.def && (ART_FAM3[artOf(W.def)] ?? ART_FAM4[artOf(W.def)] ?? ART_FAM[baseArtOf(W.def)])) ?? FAM_OF[W?.id]);
+export const famOf = (W) => (typeof W === "string" ? FAM_OF[W] : (W?.def && (ART_FAM3[artKey(W.def)] ?? ART_FAM4[artKey(W.def)] ?? ART_FAM[baseArtOf(W.def)])) ?? FAM_OF[W?.id]);
 // 쉴 때 쥐는 법 (아이템 고유) — 없으면 null (엔진 WEAPON_HOLD)
 export { flexDraw, famStrike } from "./flexwpn.js";
 export const hitIndex = (W, C) => hitK(W, C);
 export const holdOf = (W) => {
   if (!W?.def) return null;
-  const a = artOf(W.def);
+  const a = artKey(W.def); // 2차 융합(~속성)도 형태의 쥐는 법
   return (ART_FAM3[a] ? HOLD_ART3[a] : ART_FAM4[a] ? HOLD_ART4[a] : HOLD_ART[baseArtOf(W.def)]) ?? null;
 };
 // 융합 형태: 지금 타의 부품 id (heroatk4.js FORM_PRIMS) — 형태가 아니면 null

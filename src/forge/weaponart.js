@@ -77,7 +77,9 @@ const STEEL = new Set(["W", "1", "2", "3", "4", "5"]);
 export const BASE_ART = { sword: "W01", greatsword: "W02", dual: "W03", spear: "W05", hammer: "W07", scythe: "W08", gauntlet: "W10", bow: "W11", crossbow: "W12", staff: "W14" };
 export const artOf = (A) => (A?.art && WGRID[A.art] ? A.art : BASE_ART[A?.id] ?? "W01");
 // 융합 무기 그림(F_바탕+혼)이면 바탕 무기 id — 그림이 아닌 것(특수기 · 동작 갈래)을 찾을 때 (12/12: 융합 창 우클릭이 옛 특수로 떨어지던 것)
-export const baseArtOf = (A) => { const a = artOf(A); return a.startsWith("F_") ? a.slice(2).split("+")[0] : a; };
+// 표를 찾을 때 쓰는 그림 키: 2차 융합(형태 + 마법) 그림 "F_재료+재료~속성"은 형태 키 "F_재료+재료"로 (동작 계열 · 쥐는 법 · 특수 · 날 색 표가 모두 이 키)
+export const artKey = (A) => artOf(A).split("~")[0];
+export const baseArtOf = (A) => { const a = artKey(A); return a.startsWith("F_") ? a.slice(2).split("+")[0] : a; };
 // 휘두름 궤적 색 (품질 계획 ② 2-5): 날 재질마다 [테두리, 심] — 아이템 그림의 날 재질을 따른다
 const BLADE_MAT = {
   steel: [0x9eb4c8, 0xfff6e8], bronze: [0xc8903a, 0xffe0a0], bone: [0xc4b494, 0xfff4dc], leather: [0x9a6c44, 0xe8c8a0],
@@ -86,7 +88,7 @@ const BLADE_MAT = {
   stone: [0xa07a48, 0xf0dcb0], venom: [0x5aa02c, 0xe0ffb0], radiant: [0xf0c050, 0xfffbe8], shadow: [0x6a3ab0, 0xe8d0ff],
 };
 const BLADE_OF = { W09: "leather", W13: "bronze", B01: "molten", B10: "storm", W14: "violet", W15: "violet" };
-export const bladeColors = (A) => BLADE_MAT[BLADE_OF[artOf(A)] ?? "steel"];
+export const bladeColors = (A) => BLADE_MAT[BLADE_OF[artOf(A)] ?? BLADE_OF[artKey(A)] ?? "steel"];
 // 융합 무기 그림의 날 재질 등록 (fusion/art.js)
 export const setBladeOf = (id, mat) => (BLADE_OF[id] = mat);
 // 활 그림인가 (시위를 선으로 다시 그릴지) — 차크람처럼 활 동작을 빌린 무기는 아니다

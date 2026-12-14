@@ -8,7 +8,7 @@
 import * as VFX from "./vfx.js";
 import * as SKF from "./skillfx.js";
 import { SPECIAL as SB } from "./balance.js";
-import { artOf, baseArtOf } from "./weaponart.js";
+import { artOf, artKey, baseArtOf } from "./weaponart.js";
 import { fzHit, fzSpecial } from "./fusion/run.js";
 import { wwmSpecial } from "./fusion/wwm.js";
 import { ropeLine } from "./flexwpn.js";
@@ -1110,4 +1110,6 @@ S.W16 = {
 // 5단계 융합 무기는 바탕 특수를 혼이 바꾼 것 (fusion/run.js fzSpecial)
 // 무기+무기 융합 형태(formsp.js)는 그림 F_키로 제 특수를 가진다
 Object.assign(S, formSpecials({ P, hit, alive, isLight, groundY, spF, sparks, dust, crackFx, arcFx, SB, VFX, streak, glint, addItem, solid }));
-export const get = (def) => wwmSpecial(def, fzSpecial(def, S[artOf(def)] ?? S[baseArtOf(def)] ?? null)); // 2차 융합 마법은 그 위에 (fusion/wwm.js)
+// 2차 융합(무기+무기 형태 + 마법)의 그림 이름은 "F_재료+재료~속성" → 형태 특수(formsp.js S["F_재료+재료"])를 찾을 땐 "~속성"을 뗀다
+//   (12/14: 떼지 않아 재료 바탕 특수로 떨어지던 것) · 마법은 그 위에 얹는다 (fusion/wwm.js)
+export const get = (def) => wwmSpecial(def, fzSpecial(def, S[artOf(def)] ?? S[artKey(def)] ?? S[baseArtOf(def)] ?? null));

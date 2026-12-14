@@ -5,6 +5,7 @@ import { undergroundState } from "./underground.js";
 import * as SCAPE from "./scape.js";
 import { palOf } from "./vfx.js";
 import { pixelizeCanvas } from "./bgpix.js";
+import { VIEW } from "./view.js";
 let R = null;
 export const bindMoon = (r) => (R = r);
 const W = 640, H = 360, KEY = "MoonGrade";
@@ -13,6 +14,7 @@ const FRAG = `
 precision mediump float;
 uniform sampler2D uMainSampler;
 uniform vec2 uPx;
+uniform vec2 uRes;
 uniform float uMode;
 uniform float uCave;
 uniform float uExp;
@@ -67,7 +69,7 @@ void main() {
   vec3 nr = normalize(vec3(-gx * 2.2, -gy * 2.2, 1.0)), li = vec3(0.0);
   for (int i = 0; i < 12; i++) {
     vec4 q = uL[i];
-    vec2 d = (q.xy - outTexCoord) * vec2(640.0, 360.0);
+    vec2 d = (q.xy - outTexCoord) * uRes;
     float k = length(d) / max(q.z, 1.0);
     if (k < 1.0 && q.w > 0.0) {
       vec3 ld = normalize(vec3(d, q.z * 0.4));
@@ -110,6 +112,7 @@ function pipe(game) {
     }
     onPreRender() {
       this.set2f("uPx", 1 / this.renderer.width, 1 / this.renderer.height);
+      this.set2f("uRes", this.renderer.width, this.renderer.height);
       this.set1f("uMode", this.mode);
       this.set1f("uCave", this.cave);
       this.set1f("uExp", this.exp ?? 1);
@@ -143,19 +146,22 @@ export function ungrade(sc) {
 //   거점 창은 같은 장면에 그려지므로, 깊이 98부터는 보정 없는 둘째 카메라가 그린다 (마우스 판정이 어긋나지 않게 스크롤을 똑같이 맞춘다)
 const UI_DEPTH = 98;
 function splitUi(sc, from = UI_DEPTH, on = null) {
-  const cm = sc.cameras, main = cm.main, ui = cm.add(0, 0, W, H, !1, "mnUi");
+  const cm = sc.cameras, main = cm.main, ui = cm.add(0, 0, VIEW.w, VIEW.h, !1, "mnUi");
   cm.main = main;
   ui.transparent = !0;
-  cm.getVisibleChildren = (list, cam) => list.filter((o) => o.willRender(cam) && (o.depth >= from) === (cam === ui));
+  // 나누기는 view.js가 willRender에 건다 (패드에서 월드만 확대될 때는 화면에 붙은 것만 창 카메라로)
+  sc.__isUi = (o) => o.depth >= from && (!(main.__vz > 1) || o.scrollFactorX === 0);
+  ui.__keep = sc.__isUi;
+  main.__keep ??= (o) => !sc.__isUi(o);
   const f = () => {
     ui.setVisible(!on || on());
-    ui.setScroll(main.scrollX, main.scrollY).setZoom(main.zoom);
+    ui.setScroll(main.scrollX, main.scrollY).setZoom(main.zoom / (main.__vz || 1));
     const fe = main.fadeEffect;
     ui.setAlpha(fe?.isRunning || fe?.isComplete ? 1 - (fe.alpha ?? 0) : 1);
   };
   sc.events.on("prerender", f);
   sc.events.on("postupdate", f);
-  sc.events.once("shutdown", () => (sc.events.off("prerender", f), sc.events.off("postupdate", f), delete cm.getVisibleChildren));
+  sc.events.once("shutdown", () => (sc.events.off("prerender", f), sc.events.off("postupdate", f)));
 }
 export function install(game) {
   const go = () => {
@@ -343,7 +349,7 @@ function nightBg(sc) {
 function lights(sc, p, dark) {
   p.lights ??= new Float32Array(NL * 4);
   p.lcols ??= new Float32Array(NL * 3);
-  const cam = sc.cameras.main, v = cam.worldView, z = cam.zoom || 1, L = [];
+  const W = VIEW.w, H = VIEW.h, cam = sc.cameras.main, v = cam.worldView, z = cam.zoom || 1, L = [];
   const put = (x, y, r, col, a) => { const sx = (x - v.x) * z, sy = (y - v.y) * z; sx > -r && sx < W + r && sy > -r && sy < H + r && a > 0.01 && L.push([sx, sy, r * z, col, a]); };
   const b = sc.player?.body;
   b && dark > 0.05 && put(b.x, b.y - 22, 120, 0xb8c8e8, 0.13 * dark);

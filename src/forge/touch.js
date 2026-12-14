@@ -1,6 +1,9 @@
 // 모바일 터치: 조작 버튼(행동을 keys.js에 바로 넣음) + 게임 화면 터치를 마우스로 바꾸기(탭 · 끌기 · 길게=우클릭 · 쓸기=휠 · 집기=확대) + HUD 칸 탭
 //   조작 버튼은 키를 흉내 내지 않고 행동(attack · jump …)을 누른다 → 키를 바꿔도 그대로. ESC만 키 이벤트(엔진이 Phaser 키로 읽음)
 import * as K from "./keys.js";
+import { VIEW, cssToGame } from "./view.js";
+
+const GW = 640;
 
 export const TOUCH = { active: !1, aimDir: null, target: null };
 
@@ -345,7 +348,7 @@ export function initTouch(opts = {}) {
   const w2c = (sc, x, y) => {
     const cam = sc?.cameras?.main, r = canvas()?.getBoundingClientRect();
     if (!cam || !r?.width) return null;
-    const k = r.width / 640;
+    const k = r.width / VIEW.w;
     return { x: r.left + (x - cam.worldView.x) * cam.zoom * k, y: r.top + (y - cam.worldView.y) * cam.zoom * k, s: cam.zoom * k };
   };
   // 매 프레임: 화살을 주인공에 붙이고 · 고른 대상에 꺾쇠
@@ -482,9 +485,7 @@ export function initTouch(opts = {}) {
   // ── HUD 칸 탭 (탐험 중 · 창이 닫혀 있을 때): 기술 · 무기 · 소모품 · 작은 지도 ──
   const canvas = () => window.__game?.canvas;
   const toGame = (cx, cy) => {
-    const r = canvas()?.getBoundingClientRect();
-    if (!r || !r.width) return null;
-    return { x: ((cx - r.left) * 640) / r.width, y: ((cy - r.top) * 360) / r.height };
+    return cssToGame(cx, cy, canvas());
   };
   const hit = (o, g, pad = 3) => {
     if (!o?.active || !o.visible) return !1;
@@ -592,7 +593,7 @@ export function initTouch(opts = {}) {
         else leftDown();
       }
       if (G.mode === "scroll") {
-        const r = canvas()?.getBoundingClientRect(), step = Math.max(8, (20 * (r?.height || 360)) / 360);
+        const r = canvas()?.getBoundingClientRect(), step = Math.max(8, (20 * (r?.height || VIEW.h)) / VIEW.h);
         while (G.sy - G.y >= step) (wheel(G.x0, G.y0, 100), (G.sy -= step));
         while (G.y - G.sy >= step) (wheel(G.x0, G.y0, -100), (G.sy += step));
       } else if (G.mode === "down") mouse("mousemove", G.x, G.y, 0, 1);
@@ -714,7 +715,9 @@ export function initTouch(opts = {}) {
   // 창 단추 줄: 화면 옆에 여백이 있으면(넓은 휴대폰) 왼쪽 세로 줄, 위아래에 여백이 있으면(패드) 위 여백에 가로 줄
   const MENU = BTN.filter((B) => B.l !== void 0);
   function placeMenu() {
-    const r = canvas()?.getBoundingClientRect();
+    // 기준은 가운데 640×360 자리 (view.js: 둘레는 게임 화면이 더 보이는 곳 = 옛 여백)
+    const c = canvas()?.getBoundingClientRect(), k = c?.width ? c.width / VIEW.w : 0;
+    const r = c && { left: c.left + VIEW.ox * k, top: c.top + VIEW.oy * k, width: GW * k };
     const U = unitPx() * CFG.size * BASE, s = 10 * U;
     const row = r && r.width > 0 && r.left < s + 3 * U && r.top >= s + 2 * U;
     // 조이스틱 자리는 창 단추 줄 아래에서 시작 (겹치면 엄지가 단추를 누른다)

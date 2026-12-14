@@ -56,7 +56,7 @@ const T = {
   },
   // 게임 좌표(640×360) → 화면 CSS 좌표
   async g2c(gx, gy) {
-    return T.ev(`const r=window.__game.canvas.getBoundingClientRect();return {x:r.left+${gx}*r.width/640,y:r.top+${gy}*r.height/360};`);
+    return T.ev(`const r=window.__game.canvas.getBoundingClientRect(),V=window.__view;return {x:r.left+(${gx}+V.ox)*r.width/V.w,y:r.top+(${gy}+V.oy)*r.height/V.h};`);
   },
 };
 

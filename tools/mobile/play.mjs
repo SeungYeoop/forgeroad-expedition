@@ -79,7 +79,7 @@ export default async (T) => {
 
   check("✕에 놓으면 취소", await T.ev(`return !window.__touch.aimDir && !document.getElementById("tc").classList.contains("xon")`));
   // 미니맵 탭 → 지도
-  const mm = await T.ev(`const h=window.__game.scene.getScene("Hud"),b=h.frMiniBg.getBounds(),r=window.__game.canvas.getBoundingClientRect();return {x:r.left+(b.x+12)*r.width/640,y:r.top+(b.y+12)*r.height/360}`);
+  const mm = await T.g2c(...(await T.ev(`const b=window.__game.scene.getScene("Hud").frMiniBg.getBounds();return [b.x+12,b.y+12]`)));
   console.log("미니맵", JSON.stringify(mm), await T.ev(`const h=window.__game.scene.getScene("Hud");const e=document.elementFromPoint(${mm.x},${mm.y});return [e?.tagName,e?.className,h.frMiniBg.visible,h.frMiniBg.active,JSON.stringify(h.frMiniBg.getBounds())].join(" ")`));
   await T.tap(mm.x, mm.y);
   await T.wait(700);

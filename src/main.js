@@ -6,6 +6,7 @@ import * as KEYS from "./forge/keys.js";
 import { installFastCanvasTex } from "./forge/fasttex.js";
 import { setExtraRows, setOpenKeys } from "./engine/settings.js";
 import { initTouch, touchRows } from "./forge/touch.js";
+import { VIEW, installView } from "./forge/view.js";
 import { GAME_H, GAME_W, INK, OREF, TOPR, UGR, WORLD_PX_H, WORLD_ROWS } from "./engine/consts.js";
 import { PixelCanvas, addSheet, addTex } from "./engine/pixel.js";
 import { ARMORS, ARMOR_BY_ID, HERO_POSES } from "./engine/data/armors.js";
@@ -35,8 +36,9 @@ installFastCanvasTex(Phaser); // 캔버스 텍스처를 다시 읽지 않게 (�
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: "game",
-  width: GAME_W,
-  height: GAME_H,
+  // 화면 비율대로 넓힌다 (여백 없이) — 장면은 가운데 640×360 기준 그대로 (forge/view.js)
+  width: VIEW.w,
+  height: VIEW.h,
   backgroundColor: "#0b0a10",
   pixelArt: !0,
   roundPixels: !0,
@@ -66,6 +68,7 @@ window.__keys = KEYS;
 setOpenKeys(FG.openKeyEditor);
 setExtraRows(touchRows);
 
+installView(game, Phaser);
 FG.moonInstall(game);
 
 initTouch({ resume: () => sound.resume() });

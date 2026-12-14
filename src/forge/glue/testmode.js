@@ -12,6 +12,7 @@ import { slotFits } from "./stash.js";
 import { labTick, labOff } from "./testlab.js";
 import { openPanel, closePanel, showPanel } from "./testpanel.js";
 import { renderBag } from "./inventory.js";
+import { cssToGame } from "../view.js";
 
 let loop = null;
 export const T = { god: !0, nocd: !1, mana: !1, still: !0, hp: 1, n: 1, grade: 1, over: {} };
@@ -192,7 +193,7 @@ function takeGameDrag() {
 function bagHitAt(cx, cy) {
   const h = bagUI(), c = window.__game?.canvas?.getBoundingClientRect();
   if (!h?.frBag || !c) return null;
-  const x = ((cx - c.left) * 640) / c.width, y = ((cy - c.top) * 360) / c.height;
+  const { x, y } = cssToGame(cx, cy);
   return h.frBag.hits.find((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) ?? null;
 }
 // 게임 화면에 놓기: 장착 칸이면 그 칸에 장착(맞지 않으면 가방에) · 그 밖은 가방에

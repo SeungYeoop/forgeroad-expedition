@@ -1,6 +1,6 @@
 // 하는 일: 화면 비율에 맞춰 게임 화면을 넓혀 여백(검은 띠)을 없앤다 — 게임 코드는 그대로 가운데 640×360을 기준으로 그리고, 카메라가 둘레를 더 보여 준다
 //   · 모든 카메라를 (넓어진 만큼 / 2) 옮긴다 → 장면 코드 입장에서 화면은 여전히 640×360, 그 둘레가 더 보일 뿐
-//   · 화면에 붙은 먼 배경(깊이 < 0, 스크롤 비율 < 1)은 확대 카메라(env)가 화면 전체를 덮게 그린다
+//   · 화면에 붙은 먼 배경(깊이 < 0, 스크롤 비율 < 1)은 그리는 순간에만 확대해 화면 전체를 덮는다
 //   · 화면 전체를 덮는 판(어둡게 덮기 · 비네트 · 배경 그림)은 그리는 순간에만 넓혀 그린다
 import { GAME_H, GAME_W } from "../engine/consts.js";
 
@@ -28,7 +28,9 @@ function patchPhaser(Phaser) {
   const Cam = Phaser.Cameras.Scene2D.Camera.prototype;
   const pre0 = Cam.preRender, clX = Cam.clampX, clY = Cam.clampY;
   Cam.preRender = function () {
-    const { ox, oy } = VIEW;
+    // 가장자리 카메라(anchors): 왼쪽·위 끝 = 0, 가운데 = 둘레, 오른쪽·아래 끝 = 둘레 × 2
+    const o2 = this.__anchor != null && ANC_OFF[this.__anchor]?.();
+    const ox = o2 ? o2.x : this.__ax == null ? VIEW.ox : this.__ax * VIEW.ox, oy = o2 ? o2.y : this.__ay == null ? VIEW.oy : this.__ay * VIEW.oy;
     if (!ox && !oy) return pre0.call(this);
     const f = this._follow && this.followOffset;
     f && ((f.x -= ox), (f.y -= oy));
@@ -54,7 +56,12 @@ function patchPhaser(Phaser) {
   const GO = Phaser.GameObjects.GameObject.prototype, wr0 = GO.willRender;
   GO.willRender = function (cam) {
     // 상자(Container) 안 물체는 상자가 이미 골라졌다
-    return wr0.call(this, cam) && (!cam.__keep || !!this.parentContainer || cam.__keep(this));
+    if (this.parentContainer) return wr0.call(this, cam);
+    // 가장자리에 붙은 물체는 그 칸 카메라에서만 (창이 열려 있으면 가운데 = 원래 카메라)
+    const a = this.__anc, on = a != null && a !== 4 && !this.scene?.__ancOff;
+    if (cam.__anchor != null) return on && a === cam.__anchor && wr0.call(this, cam);
+    if (on) return !1;
+    return wr0.call(this, cam) && (!cam.__keep || cam.__keep(this));
   };
   const Gp = Phaser.GameObjects.Graphics.prototype, gFill = Gp.fillRect, gStroke = Gp.strokeRect, gClear = Gp.clear;
   const ext = (g, x, y, w, h) => {
@@ -66,24 +73,17 @@ function patchPhaser(Phaser) {
   Gp.clear = function () { this.__ext = null; return gClear.call(this); };
 }
 
-// ── 장면마다: 카메라 나누기 ──
-//   env = 먼 배경(깊이 < 0, 스크롤 비율 < 1)을 화면 가득 · main = 월드 · ui = 창(거점은 moon.js의 둘째 카메라)
-//   나누기는 willRender에 건다 → 그리기와 마우스·터치 판정이 같은 기준
-//   패드처럼 세로가 긴 화면: 높이가 360뿐인 거점 · 타이틀은 월드를 확대(가로는 조금 덜 보임) · 창은 그대로
+// ── 장면마다: 카메라 · 화면 띠 ──
+//   먼 배경(깊이 < 0, 스크롤 비율 < 1)은 같은 카메라에서 그리는 순간에만 화면을 덮게 확대한다 (깊이 순서가 그대로 — 따로 카메라로 그리면 월드의 어두운 판이 배경을 덮는다)
+//   패드처럼 세로가 긴 화면: 높이가 360뿐인 거점 · 타이틀은 월드를 확대(가로는 조금 덜 보임) · 창은 확대 없는 둘째 카메라(거점은 moon.js)
+//   카메라 나누기는 willRender에 건다 → 그리기와 마우스·터치 판정이 같은 기준
 const isBg = (o) => o.depth < 0 && o.scrollFactorX < 1;
 const TALL = { Hub: 98, Title: 71 }; // 타이틀 70 = 위아래 띠 그림(월드와 같이 확대)
 export const tallZoom = () => (VIEW.oy > 0 ? VIEW.h / GAME_H : 1);
-const COPY = ["mode", "cave", "exp", "look"];
-function addEnv(sc, key) {
-  const cm = sc.cameras, main = cm.main, env = cm.add(0, 0, VIEW.w, VIEW.h, !1, "vEnv");
-  cm.main = main;
-  cm.cameras.splice(cm.cameras.indexOf(env), 1);
-  cm.cameras.unshift(env);
-  env.inputEnabled = !1;
-  env.__keep = isBg;
-  main.__keep = (o) => !isBg(o) && !sc.__isUi?.(o);
+function setupCams(sc, key) {
+  const cm = sc.cameras, main = cm.main;
+  main.__keep = (o) => !sc.__isUi?.(o);
   main.__vz = 1;
-  // 타이틀은 창 카메라가 따로 없다 → 여기서 (거점은 moon.js)
   let ui = null;
   if (key === "Title") {
     const from = TALL.Title;
@@ -94,21 +94,10 @@ function addEnv(sc, key) {
     ui.__keep = sc.__isUi;
   }
   const f = () => {
-    if (!env.scene) return;
+    if (!main.scene) return;
     const vz = key in TALL ? tallZoom() : 1;
     vz !== main.__vz && (main.setZoom((main.zoom / main.__vz) * vz), (main.__vz = vz));
-    env.setVisible(main.visible);
-    // 바탕색은 env가 칠하고 주 카메라는 비운다 (먼 배경이 바탕색에 덮이지 않게)
-    if (!main.transparent) env.setBackgroundColor(main.backgroundColor), (main.transparent = !0);
-    env.setScroll(main.scrollX, main.scrollY).setZoom((main.zoom / main.__vz) * VIEW.z).setRotation(main.rotation);
     ui?.setScroll(main.scrollX, main.scrollY).setZoom(main.zoom / main.__vz);
-    // 달빛 보정 같은 후처리도 똑같이
-    for (const p of main.postPipelines) {
-      let q = env.postPipelines.find((x) => x.name === p.name);
-      if (!q && p.name) env.setPostPipeline(p.name), (q = env.postPipelines.find((x) => x.name === p.name));
-      if (q) for (const k of COPY) q[k] = p[k];
-    }
-    for (const q of [...env.postPipelines]) main.postPipelines.some((p) => p.name === q.name) || env.removePostPipeline(q);
   };
   f();
   sc.events.on("prerender", f);
@@ -116,7 +105,7 @@ function addEnv(sc, key) {
   sc.events.once("shutdown", () => (sc.events.off("prerender", f), sc.events.off("postupdate", f), delete sc.__isUi));
 }
 // 화면에 붙은 판(스크롤 비율 != 1)이 화면 폭을 다 덮게 그려졌으면, 그리는 동안만 넓힌다
-//   반복 무늬(TileSprite)는 폭을 늘리고(한 번) · 화면 전체 판은 가운데 기준 확대 · 가로 띠는 가로로만 늘린다
+//   먼 배경 = 가운데 기준 확대 · 반복 무늬(TileSprite) 띠는 폭을 늘리고(한 번) · 화면 전체 판은 확대 · 가로 띠는 가로로만 늘린다
 function boxOf(o) {
   if (o.type === "Graphics") {
     const b = o.__ext;
@@ -125,10 +114,11 @@ function boxOf(o) {
   return o.type === "Container" ? null : o.getBounds?.();
 }
 const PAD = 8;
-function fit(sc, env) {
+function fit(sc, world) {
   let list = [], n = 0;
   const kind = (o) => {
-    if (o.scrollFactorX === 1 || (env && isBg(o))) return 0;
+    if (world && o.scrollFactorX === 1) return 0;
+    if (world && isBg(o)) return 4;
     const b = boxOf(o);
     if (!b || b.x > PAD || b.right < GAME_W - PAD) return 0;
     if (o.type === "TileSprite" && o.originX === 0 && o.scaleX === 1) return 1;
@@ -141,11 +131,20 @@ function fit(sc, env) {
       list = [];
       for (const o of sc.children.list) { const k = o.visible && kind(o); k && list.push([o, k]); }
     }
-    const { ox, z } = VIEW, kx = VIEW.w / GAME_W, cx = GAME_W / 2, cy = GAME_H / 2;
+    const main = sc.cameras.main, vz = main.__vz ?? 1, { ox, z } = VIEW, kx = VIEW.w / GAME_W, cx = GAME_W / 2, cy = GAME_H / 2;
+    const zb = z / vz, sx = main.scrollX, sy = main.scrollY;
     for (const [o, k] of list) {
       if (!o.scene || !o.visible) continue;
       o.__cv = [o.x, o.y, o.scaleX, o.scaleY];
-      if (k === 1) {
+      if (k === 4) {
+        // 먼 배경: 화면 위치(스크롤 비율 반영)를 가운데 기준으로 zb배
+        if (zb === 1) continue;
+        const px = sx * o.scrollFactorX, py = sy * o.scrollFactorY;
+        o.x = cx + (o.x - px - cx) * zb + px;
+        o.y = cy + (o.y - py - cy) * zb + py;
+        o.scaleX *= zb;
+        o.scaleY *= zb;
+      } else if (k === 1) {
         if (!ox) continue;
         const w = Math.round(o.__w0 ?? o.width), want = w + 2 * Math.ceil(ox);
         o.__w0 ??= w;
@@ -153,7 +152,7 @@ function fit(sc, env) {
         o.x -= Math.ceil(ox);
       } else if (k === 2) {
         // 확대된 월드 카메라(패드의 거점·타이틀)로 그려지는 판은 이미 화면을 덮는다
-        if (sc.cameras.main.__vz > 1 && !sc.__isUi?.(o)) continue;
+        if (vz > 1 && !sc.__isUi?.(o)) continue;
         (o.x = cx + (o.x - cx) * z), (o.y = cy + (o.y - cy) * z), (o.scaleX *= z), (o.scaleY *= z);
       } else if (ox) (o.x = cx + (o.x - cx) * kx), (o.scaleX *= kx);
     }
@@ -165,13 +164,80 @@ function fit(sc, env) {
   sc.events.on("render", post);
   sc.events.once("shutdown", () => (sc.events.off("prerender", pre), sc.events.off("render", post), (list = [])));
 }
-const ENV_SCENES = new Set(["Hub", "Run", "Title"]);
+// ── 화면 가장자리에 붙이기: HUD · 의뢰 · 미니맵 (넓어진 화면의 끝으로) ──
+//   화면에 붙은 창 조각을 처음 보일 때 자리로 9칸(왼·가운데·오른 × 위·가운데·아래) 중 하나로 정하고, 그 칸 카메라가 끝 쪽으로 옮겨 그린다
+//   (물체 좌표는 그대로 · 카메라 행렬만 다르다 → 마우스 판정도 맞다). 창(가방 · 지도 · 일시정지 …)이 열려 있으면 모두 가운데로
+const ANC_C = 4;
+// 칸마다 옮김을 바꾸는 손잡이 (touch.js): fn() → {x, y} 화면(게임 크기) 픽셀 · 없거나 null이면 기본
+const ANC_OFF = { 9: () => ({ x: 0, y: 0 }) }; // 칸 9 = 넓어진 화면 좌표 그대로 (옮김 없음: 화면 위 목표 표시처럼 스스로 화면 전체 좌표로 그리는 것)
+export const ANC_RAW = 9;
+export const setAnchorOffset = (a, fn) => (ANC_OFF[a] = fn);
+const ANC = {
+  Hud: () => !0, // HUD 장면 카메라는 움직이지 않는다 → 스크롤 비율과 상관없이 모두 화면 물체
+  Hub: (o) => o.scrollFactorX === 0 && o.depth >= 98 && o.depth < 200,
+};
+const modalOf = {
+  Hud: (sc) => !!(sc.modalOpen || sc.frBag || sc.frMap || sc.frDestiny || sc.scene.isPaused("Run")),
+  Hub: (sc) => !!(sc.panelOpen || sc.frDestiny || globalThis.__FG?.hubBagOpen?.(sc)),
+};
+// 물체가 그려지는 자리의 어긋남 (게임 좌표): 터치로 HUD 칸을 누를 때 쓴다
+export function anchorShift(o) {
+  const a = o?.__anc;
+  if (a == null || a === ANC_C || o.scene?.__ancOff) return { x: 0, y: 0 };
+  const q = ANC_OFF[a]?.();
+  if (q) return { x: q.x - VIEW.ox, y: q.y - VIEW.oy };
+  return { x: ((a / 3 | 0) - 1) * VIEW.ox, y: ((a % 3) - 1) * VIEW.oy };
+}
+function anchors(sc, key) {
+  const want = ANC[key], cams = {};
+  sc.__ancOff = !1;
+  const cam = (a) => {
+    if (cams[a]) return;
+    const c = (cams[a] = sc.cameras.add(0, 0, VIEW.w, VIEW.h, !1, "vAnc" + a));
+    c.transparent = !0;
+    c.__anchor = a;
+    c.__ax = a === ANC_RAW ? 0 : a / 3 | 0;
+    c.__ay = a === ANC_RAW ? 0 : a % 3;
+  };
+  let n = 0;
+  const f = () => {
+    sc.__ancOff = modalOf[key](sc);
+    // 주 카메라를 숨기거나 흐리게 하면(로딩 · 장면 넘김) 같이
+    const m = sc.cameras.main;
+    for (const k in cams) cams[k].setVisible(m.visible).setAlpha(m.alpha);
+    if (--n > 0) return;
+    n = 10;
+    for (const o of sc.children.list) {
+      // 창이 열려 있는 동안(로딩 포함)은 정하지 않는다 — 그때 처음 보인 HUD가 가운데로 굳지 않게
+      if (sc.__ancOff) break;
+      if (o.__anc != null) {
+        // 스스로 자리를 옮기는 물체(화면 위 표시 · 떠오르는 글)는 붙이지 않는다 — 처음 정한 자리에서 움직이면 가운데로
+        o.__ap && o.__anc !== ANC_C && (Math.abs(o.x - o.__ap[0]) > 1 || Math.abs(o.y - o.__ap[1]) > 1) && ((o.__anc = ANC_C), (o.__noAnc = 1));
+        o.__anc !== ANC_C && cam(o.__anc);
+        continue;
+      }
+      if (!o.visible || o.__noAnc) continue;
+      if (!want(o)) { o.__anc = ANC_C; continue; }
+      const b = o.type === "Container" ? o.getBounds() : boxOf(o);
+      if (!b || !(b.right > b.x)) continue;
+      o.__ap = [o.x, o.y];
+      const cx = (b.x + b.right) / 2, cy = (b.y + b.bottom) / 2, ax = cx < 280 ? 0 : cx > 440 ? 2 : 1, ay = cy < GAME_H / 3 ? 0 : cy > (GAME_H * 2) / 3 ? 2 : 1;
+      o.__anc = ax * 3 + ay;
+      o.__anc !== ANC_C && cam(o.__anc);
+    }
+  };
+  sc.events.on("prerender", f);
+  sc.events.on("postupdate", f);
+  sc.events.once("shutdown", () => (sc.events.off("prerender", f), sc.events.off("postupdate", f)));
+}
+
+const WORLD_SCENES = new Set(["Hub", "Run", "Title"]);
 export function installView(game, Phaser) {
   patchPhaser(Phaser);
   const go = () => {
     for (const s of game.scene.scenes) {
-      const k = s.sys.settings.key, env = ENV_SCENES.has(k);
-      s.sys.events.on("create", () => (env && addEnv(s, k), fit(s, env)));
+      const k = s.sys.settings.key, world = WORLD_SCENES.has(k);
+      s.sys.events.on("create", () => (world && setupCams(s, k), fit(s, world), ANC[k] && anchors(s, k)));
     }
   };
   game.isRunning ? go() : game.events.once("ready", go);
@@ -192,3 +258,4 @@ export function installView(game, Phaser) {
   document.addEventListener("fullscreenchange", re);
 }
 globalThis.__view = VIEW;
+globalThis.__anchorShift = anchorShift;

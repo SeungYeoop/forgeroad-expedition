@@ -3,6 +3,7 @@
 import * as GU from "./guild.js";
 import * as LT from "./loot.js";
 import * as ZN from "./zones.js";
+import { ANC_RAW, VIEW } from "./view.js";
 import * as QA from "./questart.js";
 import { preloadRegion, ensure } from "./foes/core.js";
 import * as KEYS from "./keys.js";
@@ -183,6 +184,9 @@ export class QuestHud {
     this.onKey = () => !this.dead && this.vis && this.toggle();
     KEYS.onPress(h, "quest", this.onKey);
     (this.arrow = h.add.graphics().setScrollFactor(0).setDepth(depth + 4)), (this.mark = h.add.graphics().setScrollFactor(0).setDepth(depth - 1));
+    // 화면 끝 붙이기(view.js): 줄 표시는 목록과 같이 왼쪽 위 끝 · 목표 표시는 넓어진 화면 전체 좌표(칸 0 = 옮김 없음)로 그린다
+    this.arrow.__anc = 0;
+    this.mark.__anc = ANC_RAW;
     this.distT = put(R.mkText(h, 0, 0, "", "tiny", "#ffe08a", { stroke: "#140e18", strokeThickness: 2 }), 4);
     h.events.once("shutdown", () => (this.dead = 1));
   }
@@ -294,7 +298,7 @@ export class QuestHud {
     moving || (m <= 2 ? (A.fillStyle(0x1a0e06).fillCircle(ax, ay, 4.5), A.fillStyle(0xffd060).fillCircle(ax, ay, 3)) : draw(A, ax, ay, Math.atan2(dy, dx), 0.75, 0xffd060, 1));
     if (tg.y == null) return;
     // 화면 안이면 목표 위 갈매기표, 밖이면 화면 가장자리 화살표
-    const z = cam.zoom || 1, sx = (tg.x - cam.worldView.x) * z, sy = (tg.y - cam.worldView.y) * z, pad = 26, VW = R.GAME_W, VH = R.GAME_H;
+    const z = cam.zoom || 1, sx = (tg.x - cam.worldView.x) * z, sy = (tg.y - cam.worldView.y) * z, pad = 26, VW = VIEW.w, VH = VIEW.h;
     if (sx > 4 && sx < VW - 4 && sy > 8 && sy < VH - 4) {
       const bob = Math.round(Math.sin(now / 190) * 2), x = Math.round(sx), y = Math.round(sy) - 14 + bob;
       M.fillStyle(0x1a0e06, 0.9).fillTriangle(x - 7, y - 6, x + 7, y - 6, x, y + 4).fillStyle(0xffd060).fillTriangle(x - 5, y - 5, x + 5, y - 5, x, y + 2).fillStyle(0xfff4c0).fillRect(x - 4, y - 5, 8, 1);

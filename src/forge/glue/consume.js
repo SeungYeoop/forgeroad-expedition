@@ -220,6 +220,8 @@ export function useBarCreate(hud, K) {
       key: ct(hud, cx, cy - 20, K.keyName("use" + (i + 1)), "tiny", "#f4ecd8", { stroke: "#140e18", strokeThickness: 3 }).setOrigin(0.5).setDepth(9),
       sig: "",
     };
+    // 화면 끝 붙이기(view.js): 체력 판과 한 묶음(칸 2 = 왼쪽·아래) — 오른쪽 칸이 가운데로 갈라지지 않게
+    for (const k of ["bg", "icon", "cd", "n", "badge", "key"]) o[k].__anc = 2;
     K.onPress(hud, "use" + (i + 1), () => hud.run && !hud.frBag && !hud.frMap && !hud.frDestiny && !hud.modalOpen && useSlot(hud.run, i));
     // 가방이 열려 있을 때 칸을 우클릭하면 비운다
     o.bg.setInteractive().on("pointerdown", (ptr) => hud.frBag && hud.run && ptr.rightButtonDown() && selOf(hud.run)[i] && setUseSlot(hud.run, i, null));

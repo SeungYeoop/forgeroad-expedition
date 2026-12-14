@@ -216,7 +216,9 @@ function makeItem(e, grade = T.grade) {
 }
 function fuse(a, b, grade = T.grade) {
   if (!a || !b) return { err: "" };
-  const r = IT.fuse1(IT.makeBase(a.id, grade), IT.makeBase(b.id, grade));
+  // 칸에 실제 아이템(1차 결과물)이 있으면 2차 융합 (융합로와 같은 규칙: guild.js)
+  const x = a.it ?? IT.makeBase(a.id, grade), y = b.it ?? IT.makeBase(b.id, grade);
+  const r = x.tier >= 1 || y.tier >= 1 ? IT.fuse2(x, y) : IT.fuse1(x, y);
   return r.item ? r : { err: r.err ?? "만들 수 없는 조합" };
 }
 function goZone(id) {

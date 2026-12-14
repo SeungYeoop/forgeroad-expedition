@@ -1,9 +1,7 @@
 // 모바일 터치: 조작 버튼(행동을 keys.js에 바로 넣음) + 게임 화면 터치를 마우스로 바꾸기(탭 · 끌기 · 길게=우클릭 · 쓸기=휠 · 집기=확대) + HUD 칸 탭
 //   조작 버튼은 키를 흉내 내지 않고 행동(attack · jump …)을 누른다 → 키를 바꿔도 그대로. ESC만 키 이벤트(엔진이 Phaser 키로 읽음)
 import * as K from "./keys.js";
-import { VIEW, cssToGame } from "./view.js";
-
-const GW = 640;
+import { VIEW, anchorShift, cssToGame, setAnchorOffset } from "./view.js";
 
 export const TOUCH = { active: !1, aimDir: null, target: null };
 
@@ -489,8 +487,8 @@ export function initTouch(opts = {}) {
   };
   const hit = (o, g, pad = 3) => {
     if (!o?.active || !o.visible) return !1;
-    const b = o.getBounds?.();
-    return b && g.x >= b.x - pad && g.x <= b.right + pad && g.y >= b.y - pad && g.y <= b.bottom + pad;
+    const b = o.getBounds?.(), d = anchorShift(o); // 화면 끝에 붙어 그려지는 만큼 (view.js)
+    return b && g.x >= b.x + d.x - pad && g.x <= b.right + d.x + pad && g.y >= b.y + d.y - pad && g.y <= b.bottom + d.y + pad;
   };
   function hudTap(cx, cy) {
     if (lastMode !== "run" || nearStickBusy()) return !1;
@@ -697,6 +695,7 @@ export function initTouch(opts = {}) {
       stickHome();
       placeMenu();
     }
+    tickN % 30 === 0 && placeMenu(); // HUD 묶음 폭이 바뀌면(버프 · 로딩 끝) 단추 줄도
     root.classList.toggle("nocancel", !cancel);
     (mode === "run" || mode === "hub") && tickN % 3 === 0 && live(mode);
     drawAim(mode);
@@ -712,26 +711,37 @@ export function initTouch(opts = {}) {
     }
   };
   requestAnimationFrame(tick);
-  // 창 단추 줄: 화면 옆에 여백이 있으면(넓은 휴대폰) 왼쪽 세로 줄, 위아래에 여백이 있으면(패드) 위 여백에 가로 줄
+  // 알비온 모바일처럼 (12/14): HUD 왼쪽 아래 묶음(초상 · 체력 · 기술 칸 · 소모품)을 화면 왼쪽 위 끝으로 · 의뢰 목록은 그 아래 · 창 단추는 HUD 오른쪽 위 가로 줄
+  //   옮김은 view.js 가장자리 카메라 (칸 2 = 왼쪽·아래 → 위로, 칸 0 = 왼쪽·위 의뢰 → HUD 아래로). 물체 좌표는 그대로라 판정도 맞다
   const MENU = BTN.filter((B) => B.l !== void 0);
+  let clu = null, cluT = 0;
+  const cluster = () => {
+    const now = performance.now();
+    if (now - cluT < 400) return clu;
+    cluT = now;
+    const h = scn()?.getScene("Hud");
+    let x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    if (h?.sys?.isActive()) for (const o of h.children.list) {
+      if (o.__anc !== 2 || !o.visible) continue;
+      const b = o.getBounds?.();
+      b && b.width > 0 && ((x1 = Math.max(x1, b.right)), (y0 = Math.min(y0, b.y)), (y1 = Math.max(y1, b.bottom)));
+    }
+    clu = y1 > y0 ? { x1, y0, y1 } : null;
+    return clu;
+  };
+  setAnchorOffset(2, () => { const c = TOUCH.active && cluster(); return c ? { x: 0, y: Math.round(3 - c.y0) } : null; });
+  setAnchorOffset(0, () => { const c = TOUCH.active && cluster(); return c ? { x: 0, y: Math.round(c.y1 - c.y0 + 6) } : null; });
   function placeMenu() {
-    // 기준은 가운데 640×360 자리 (view.js: 둘레는 게임 화면이 더 보이는 곳 = 옛 여백)
-    const c = canvas()?.getBoundingClientRect(), k = c?.width ? c.width / VIEW.w : 0;
-    const r = c && { left: c.left + VIEW.ox * k, top: c.top + VIEW.oy * k, width: GW * k };
-    const U = unitPx() * CFG.size * BASE, s = 10 * U;
-    const row = r && r.width > 0 && r.left < s + 3 * U && r.top >= s + 2 * U;
-    // 조이스틱 자리는 창 단추 줄 아래에서 시작 (겹치면 엄지가 단추를 누른다)
-    zone.style.top = row ? "" : `${(Math.max(...MENU.map((B) => B.t)) + 10 + 4) * U}px`;
+    const c = canvas()?.getBoundingClientRect(), k = c?.width ? c.width / VIEW.w : 0, q = cluster();
+    const U = unitPx() * CFG.size * BASE;
+    // HUD 묶음 오른쪽 (탐험) · 의뢰 목록 오른쪽 (거점)
+    const x0 = Math.max(2.5 * U, (c?.left ?? 0) + (q ? q.x1 + 8 : 160) * k);
+    zone.style.top = `${Math.round(Math.max(18 * U, (c?.height ?? 0) * 0.42))}px`;
     MENU.forEach((B, i) => {
       const el = B.el;
       if (!el) return;
-      if (row) {
-        el.style.left = `calc(${(2.5 * U + i * 13 * U).toFixed(1)}px + env(safe-area-inset-left,0px))`;
-        el.style.top = `${Math.max(2 * U, (r.top - s) / 2).toFixed(1)}px`;
-      } else {
-        el.style.left = `calc(${B.l} * var(--u) * var(--ts) + env(safe-area-inset-left,0px))`;
-        el.style.top = `calc(${B.t} * var(--u) * var(--ts) + env(safe-area-inset-top,0px))`;
-      }
+      el.style.left = `${(x0 + i * 13 * U).toFixed(1)}px`;
+      el.style.top = `calc(${(2 * U).toFixed(1)}px + env(safe-area-inset-top,0px))`;
     });
   }
   applyCfg = () => {

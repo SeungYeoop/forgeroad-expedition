@@ -392,7 +392,7 @@ export function openPanel(api) {
       end();
       if (right) return;
       const t = document.elementFromPoint(x, y), fz = t?.closest?.(".tm-fzs");
-      if (fz) return void (e?.gear ? putFz(+fz.dataset.i, e) : say("융합 재료가 아님", 1));
+      if (fz) return void (e?.gear ? putFz(+fz.dataset.i, e) : item ? putFz(+fz.dataset.i, fzOf(item)) : say("융합 재료가 아님", 1));
       if (t?.closest?.(".tm")) return;
       toBag(e, item, shift, [x, y]);
     };
@@ -404,7 +404,8 @@ export function openPanel(api) {
     setTimeout(() => P.hold === H && window.addEventListener("pointerdown", down, !0), 0);
     window.addEventListener("keydown", esc, !0);
   }
-  // 융합 칸
+  // 융합 칸 (e.it = 실제 아이템: 1차 결과물 → 2차 융합)
+  const fzOf = (it) => ({ t: "item", it, name: it.name, gear: 1, sub: KIND[it.kind] ?? "" });
   function putFz(i, e) {
     P.fz[i] = e;
     drawFz();
@@ -414,7 +415,7 @@ export function openPanel(api) {
     for (const [i, node] of [[0, fa], [1, fb]]) {
       node.replaceChildren();
       const e = P.fz[i];
-      e && s && node.append(itemThumb(s, previewItem(e, T.grade)) ?? "");
+      e && s && node.append(itemThumb(s, e.it ?? previewItem(e, T.grade)) ?? "");
     }
     fr.replaceChildren();
     P.fzRes = null;
@@ -443,7 +444,8 @@ export function openPanel(api) {
     if (!it) return;
     const fz = document.elementFromPoint(ev.clientX, ev.clientY)?.closest?.(".tm-fzs"), b = it.tier === 0 && IT.BASE[it.id];
     if (!fz) return;
-    if (!b || !KIND[b.kind]) return say("융합 재료가 아님", 1);
+    // 1차 융합 결과(가방의 융합 무기 등)도 2차 융합 재료로
+    if (!b || !KIND[b.kind]) return it.tier >= 1 && KIND[it.kind] ? putFz(+fz.dataset.i, fzOf(it)) : say("융합 재료가 아님", 1);
     putFz(+fz.dataset.i, { t: "item", id: b.id, name: b.name, gear: 1, sub: KIND[b.kind] });
   }, !0);
 

@@ -25,9 +25,9 @@ await new Promise((r) => (ws.onopen = r));
 const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 await send("Runtime.enable");
 await send("Page.enable");
-await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 2, mobile: !0, screenOrientation: { type: W > H ? "landscapePrimary" : "portraitPrimary", angle: W > H ? 90 : 0 } });
-await send("Emulation.setTouchEmulationEnabled", { enabled: !0, maxTouchPoints: 5 });
-await send("Emulation.setEmitTouchEventsForMouse", { enabled: !0, configuration: "mobile" });
+const DESK = !!process.env.DESK; // DESK=1: PC 흉내 (터치 없음)
+await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: DESK ? 1 : 2, mobile: !DESK, screenOrientation: { type: W > H ? "landscapePrimary" : "portraitPrimary", angle: W > H ? 90 : 0 } });
+DESK || (await send("Emulation.setTouchEmulationEnabled", { enabled: !0, maxTouchPoints: 5 }), await send("Emulation.setEmitTouchEventsForMouse", { enabled: !0, configuration: "mobile" }));
 await send("Page.navigate", { url });
 
 const T = {

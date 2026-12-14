@@ -6,7 +6,7 @@ import * as SPX from "../../forge/specials.js";
 import * as HF from "../../forge/hitfeel.js";
 import * as DE from "../../forge/death.js";
 import * as K from "../../forge/keys.js";
-import { touchAim } from "../../forge/touch.js";
+import { TOUCH, touchAim } from "../../forge/touch.js";
 import { CHUNK_TILES, DIST_OFS, FONT_SMALL, GAME_H, GAME_W, OREF, TILE, UGR, WORLD_PX_H, WORLD_ROWS, defField } from "../consts.js";
 import { addTex } from "../pixel.js";
 import { WEAPON_BY_ID } from "../data/weapons.js";
@@ -132,11 +132,13 @@ export class RunScene extends Phaser.Scene {
       C = () => {
         ((this.mouseLock = !0), this.pad.poll());
       };
-    (this.game.events.on(Phaser.Core.Events.BLUR, T),
+    // 터치(휴대폰 · 패드)는 포커스 잃음으로 멈추지 않는다: 전체 화면이 풀릴 때도 BLUR가 와서 끌다가 일시정지되던 문제 (12/14). 앱을 떠나면 HIDDEN이 멈춘다
+    const Tb = () => TOUCH.active || T();
+    (this.game.events.on(Phaser.Core.Events.BLUR, Tb),
       this.game.events.on(Phaser.Core.Events.HIDDEN, T),
       this.events.on("resume", C),
       this.events.once("shutdown", () => {
-        (this.game.events.off(Phaser.Core.Events.BLUR, T),
+        (this.game.events.off(Phaser.Core.Events.BLUR, Tb),
           this.game.events.off(Phaser.Core.Events.HIDDEN, T),
           this.events.off("resume", C));
       }),

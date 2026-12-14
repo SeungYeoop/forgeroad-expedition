@@ -4,8 +4,8 @@ import "./style.css";
 import * as FG from "./forge/glue.js";
 import * as KEYS from "./forge/keys.js";
 import { installFastCanvasTex } from "./forge/fasttex.js";
-import { setOpenKeys } from "./engine/settings.js";
-import { initTouch } from "./forge/touch.js";
+import { setExtraRows, setOpenKeys } from "./engine/settings.js";
+import { initTouch, touchRows } from "./forge/touch.js";
 import { GAME_H, GAME_W, INK, OREF, TOPR, UGR, WORLD_PX_H, WORLD_ROWS } from "./engine/consts.js";
 import { PixelCanvas, addSheet, addTex } from "./engine/pixel.js";
 import { ARMORS, ARMOR_BY_ID, HERO_POSES } from "./engine/data/armors.js";
@@ -64,6 +64,7 @@ window.__game = game;
 game.isBooted ? KEYS.install(game.canvas) : game.events.once("ready", () => KEYS.install(game.canvas));
 window.__keys = KEYS;
 setOpenKeys(FG.openKeyEditor);
+setExtraRows(touchRows);
 
 FG.moonInstall(game);
 

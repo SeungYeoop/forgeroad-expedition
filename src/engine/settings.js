@@ -25,11 +25,14 @@ export const emptyInput = () => ({
 // 조작 바꾸기 창 여는 함수 (main.js가 forge의 openKeyEditor를 넣는다 · 엔진이 forge를 직접 부르지 않게)
 let openKeys = null;
 export const setOpenKeys = (f) => (openKeys = f);
+// 터치 설정 줄 (main.js가 forge/touch.js의 touchRows를 넣는다): 터치면 "조작: 바꾸기" 자리에 단추 크기 · 진하기 · 조이스틱 · 자동 조준
+let extraRows = null;
+export const setExtraRows = (f) => (extraRows = f);
 
 export function settingsRows(A) {
   const S = save.data.settings;
   let T = A.scale.isFullscreen;
-  return [
+  const rows = [
     {
       label: () => "조작: 바꾸기",
       apply: () => openKeys?.(A, () => A.panelOpen?.render?.()),
@@ -109,4 +112,7 @@ export function settingsRows(A) {
       },
     },
   ];
+  const tr = extraRows?.();
+  tr && rows.splice(0, 1, ...tr);
+  return rows;
 }

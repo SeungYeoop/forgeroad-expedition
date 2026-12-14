@@ -2,7 +2,31 @@
 //   조작 버튼은 키를 흉내 내지 않고 행동(attack · jump …)을 누른다 → 키를 바꿔도 그대로. ESC만 키 이벤트(엔진이 Phaser 키로 읽음)
 import * as K from "./keys.js";
 
-export const TOUCH = { active: !1 };
+export const TOUCH = { active: !1, aimDir: null, target: null };
+
+// ── 터치 설정 (기기마다 · localStorage): 단추 크기 · 진하기 · 조이스틱 고정 · 자동 조준 (알비온 모바일 HUD 설정) ──
+const CFG_KEY = "forgeroad.touch";
+const CFG = { size: 1, alpha: 1, fixed: !1, aim: !0 };
+try { Object.assign(CFG, JSON.parse(localStorage.getItem(CFG_KEY) ?? "{}") ?? {}); } catch {}
+let applyCfg = () => {};
+const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch {} applyCfg(); };
+const BASE = 0.87; // 기본 크기 (12/14 줄임)
+const UNIT_MAX = 4.1; // 단추 단위 상한 px — 패드처럼 큰 화면에서 단추가 화면 비례로 커지지 않게 (12/14)
+const unitPx = () => Math.min(Math.min(innerWidth, innerHeight) / 100, UNIT_MAX);
+const SIZES = [[0.85, "작게"], [1, "보통"], [1.15, "크게"], [1.3, "아주 크게"]];
+const ALPHAS = [[1.15, "진하게"], [1, "보통"], [0.7, "옅게"], [0.45, "아주 옅게"]];
+const nextOf = (L, v) => L[(L.findIndex((x) => x[0] === v) + 1) % L.length][0];
+const nameOf = (L, v) => (L.find((x) => x[0] === v) ?? L[1])[1];
+// 설정 창 줄 (터치일 때 "조작: 바꾸기" 자리에 들어간다 · engine/settings.js setExtraRows)
+export function touchRows() {
+  if (!TOUCH.active) return null;
+  return [
+    { label: () => `터치 단추 크기: ${nameOf(SIZES, CFG.size)}`, apply: () => ((CFG.size = nextOf(SIZES, CFG.size)), saveCfg()) },
+    { label: () => `터치 단추 진하기: ${nameOf(ALPHAS, CFG.alpha)}`, apply: () => ((CFG.alpha = nextOf(ALPHAS, CFG.alpha)), saveCfg()) },
+    { label: () => `조이스틱: ${CFG.fixed ? "고정" : "누른 자리"}`, apply: () => ((CFG.fixed = !CFG.fixed), saveCfg()) },
+    { label: () => `자동 조준: ${CFG.aim ? "켜짐" : "꺼짐"}`, apply: () => ((CFG.aim = !CFG.aim), saveCfg()) },
+  ];
+}
 
 // ── 목록 스크롤 자리 (창이 등록): 이 안에서 위아래로 쓸면 휠로 바꾼다 ──
 //   rect() → {x,y,w,h} · 그 배열 (게임 좌표) 또는 null(지금 없음). alive()가 거짓이 되거나 장면이 꺼지면 빠진다
@@ -45,7 +69,9 @@ const SVG = {
     <path d="M9 23 L4.5 27.5" stroke="#2a1a0c" stroke-width="4" stroke-linecap="round"/><path d="M9 23 L4.5 27.5" stroke="#7a4a26" stroke-width="2.2" stroke-linecap="round"/><circle cx="3.8" cy="28.2" r="1.9" fill="#e2b866" stroke="#2a1a0c" stroke-width="1"/>`,
   jump: `<path d="M7 17 L16 8 L25 17" /><path d="M7 25 L16 16 L25 25" opacity=".6"/>`,
   dash: `<path d="M4 11 H12 M2 16 H11 M4 21 H12" stroke-width="2.4" opacity=".75"/><path d="M14 8 L27 16 L14 24 Z" fill="currentColor"/>`,
-  spc: `<path d="M16 3 L19 12.5 L29 16 L19 19.5 L16 29 L13 19.5 L3 16 L13 12.5 Z" fill="currentColor" stroke-width="1.2"/><circle cx="16" cy="16" r="3" fill="#2a2018" stroke="none"/>`,
+  // 특수 동작: 칼 + 휘두른 궤적 (12/14: 별 모양이 표창 같다고 해서 칼로)
+  spc: `<path d="M4.5 21 A14 14 0 0 1 21 4.5" stroke-width="2.2" opacity=".55"/><path d="M7.5 25.5 A17 17 0 0 1 4.8 15" stroke-width="1.6" opacity=".35"/>
+    <path d="M25.5 5 L27 5 L27 6.5 L15 18.5 L13.5 17 Z" fill="currentColor" stroke-width="1.3"/><path d="M10.5 15.5 L16.5 21.5" stroke-width="2.6"/><path d="M12.5 19.5 L8 24" stroke-width="2.8"/>`,
   grd: `<path d="M16 3.5 L26.5 7.5 V15 C26.5 22 21.5 26.5 16 28.5 C10.5 26.5 5.5 22 5.5 15 V7.5 Z" fill="currentColor" fill-opacity=".22"/><path d="M16 8 V24 M10 13.5 H22" stroke-width="2.2"/>`,
   int: `<path d="M11 28 C8 25 7 21 7 17.5 V13 a1.7 1.7 0 0 1 3.4 0 V16 V7.5 a1.7 1.7 0 0 1 3.4 0 V15 V5.5 a1.7 1.7 0 0 1 3.4 0 V15 V7.5 a1.7 1.7 0 0 1 3.4 0 V16 V11 a1.7 1.7 0 0 1 3.4 0 V19 C24.6 24 22 28 18 28 Z" fill="currentColor" fill-opacity=".25" stroke-width="1.8"/>`,
   swap: `<path d="M7 13 A9.5 9.5 0 0 1 24.5 10.5"/><path d="M25.5 5 L25 11 L19 10.5"/><path d="M25 19 A9.5 9.5 0 0 1 7.5 21.5"/><path d="M6.5 27 L7 21 L13 21.5"/>`,
@@ -59,45 +85,73 @@ const SVG = {
 const svg = (k) => `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${SVG[k]}</svg>`;
 
 const CSS = `
-#tc{position:fixed;inset:0;z-index:20;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-family:Galmuri11,monospace;display:none}
+#tc{--u:1vmin;position:fixed;inset:0;z-index:20;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-family:Galmuri11,monospace;display:none;--ts:1;--ta:1}
 #tc.on{display:block}
 #tc .b,#tc .zone{pointer-events:auto;touch-action:none}
 /* 단추 = 강철 원반 + 쇠 테 + 옅은 금빛 테 (알비온 모바일) */
 #tc .b{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;box-sizing:border-box;color:#ece3cf;
-  background:radial-gradient(circle at 50% 28%,rgba(84,90,102,.9) 0%,rgba(38,41,49,.9) 52%,rgba(16,17,21,.92) 100%);
-  box-shadow:0 0 0 .35vmin #0a0b0e,0 0 0 .75vmin rgba(150,136,104,.85),0 0 0 1.05vmin rgba(10,11,14,.85),inset 0 .5vmin .8vmin rgba(255,255,255,.16),inset 0 -.8vmin 1.2vmin rgba(0,0,0,.6),0 .8vmin 1.6vmin rgba(0,0,0,.45);
-  transition:transform .06s,filter .06s,opacity .2s;opacity:.86}
+  border:calc(calc(.62*var(--u))*var(--ts)) solid transparent;background:radial-gradient(circle at 50% 26%,#5a606c 0%,#2c3038 48%,#14161b 100%) padding-box,conic-gradient(from 210deg,#5d5a52,#c9c2ae 12%,#6a665c 24%,#2c2b28 38%,#8d8676 52%,#e4dcc4 63%,#77715f 76%,#34322d 88%,#5d5a52) border-box;
+  box-shadow:0 0 0 calc(.22*var(--u)) rgba(6,6,8,.95),inset 0 0 0 calc(.22*var(--u)) rgba(0,0,0,.85),inset 0 calc(.55*var(--u)) calc(.7*var(--u)) rgba(255,255,255,.13),inset 0 -calc(.9*var(--u)) calc(1.3*var(--u)) rgba(0,0,0,.65),0 calc(.7*var(--u)) calc(1.4*var(--u)) rgba(0,0,0,.5);
+  transition:transform .06s,filter .06s,opacity .2s;opacity:calc(.86*var(--ta))}
 #tc .b::after{content:"";position:absolute;inset:-18%;border-radius:50%} /* 누르는 자리는 그림보다 넓게 */
-#tc .b svg{width:56%;height:56%;filter:drop-shadow(0 .3vmin 0 rgba(0,0,0,.75));pointer-events:none}
+#tc .b svg{width:56%;height:56%;filter:drop-shadow(0 0 calc(.12*var(--u)) #000) drop-shadow(0 calc(.28*var(--u)) 0 rgba(0,0,0,.8));pointer-events:none}
+#tc .b svg [stroke="currentColor"],#tc .b svg[stroke="currentColor"]{stroke:url(#tcIco)}
+#tc .b svg [fill="currentColor"]{fill:url(#tcIco)}
 #tc .b.dn{transform:scale(.9);filter:brightness(1.35);opacity:1}
-#tc .b.atk{background:radial-gradient(circle at 50% 30%,rgba(92,84,74,.94) 0%,rgba(44,38,34,.94) 55%,rgba(18,15,14,.95) 100%);
-  box-shadow:0 0 0 .4vmin #0a0806,0 0 0 1.1vmin #b8924c,0 0 0 1.5vmin #2a1c0c,inset 0 .6vmin 1vmin rgba(255,240,200,.18),inset 0 -1vmin 1.6vmin rgba(0,0,0,.6),0 1vmin 2vmin rgba(0,0,0,.5);opacity:.92}
-#tc .b.atk svg{width:66%;height:66%;filter:drop-shadow(0 .4vmin 0 rgba(0,0,0,.8))}
-#tc .b.m{opacity:.8}
+#tc .b.atk{border-width:calc(calc(.95*var(--u))*var(--ts));background:radial-gradient(circle at 50% 28%,#615a52 0%,#2e2a27 50%,#141110 100%) padding-box,conic-gradient(from 200deg,#6a4a1c,#f3d58c 10%,#a7782e 22%,#4a3210 36%,#c99a48 50%,#fff0bc 61%,#a0702a 74%,#4a3210 87%,#6a4a1c) border-box;
+  box-shadow:0 0 0 calc(.25*var(--u)) #070504,inset 0 0 0 calc(.25*var(--u)) rgba(0,0,0,.85),inset 0 0 0 calc(.7*var(--u)) rgba(255,226,160,.07),inset 0 calc(.6*var(--u)) calc(1*var(--u)) rgba(255,240,200,.16),inset 0 -calc(1.1*var(--u)) calc(1.7*var(--u)) rgba(0,0,0,.65),0 calc(1*var(--u)) calc(2*var(--u)) rgba(0,0,0,.55);opacity:calc(.94*var(--ta))}
+#tc .b.atk svg{width:66%;height:66%;filter:drop-shadow(0 calc(.4*var(--u)) 0 rgba(0,0,0,.8))}
+#tc .b.m{opacity:calc(.8*var(--ta))}
 #tc .b.m svg{width:52%;height:52%}
 /* 기술: 기술 그림이 원을 채운다 · 다시 쓰기 대기 = 시계 방향으로 걷히는 그늘 + 남은 초 */
-#tc .b.sk{background-color:#15161a;background-size:118%;background-position:center;image-rendering:pixelated;
-  box-shadow:0 0 0 .35vmin #0a0b0e,0 0 0 .8vmin rgba(196,170,112,.9),0 0 0 1.1vmin rgba(10,11,14,.85),inset 0 0 1.2vmin rgba(0,0,0,.75),0 .8vmin 1.6vmin rgba(0,0,0,.45);opacity:.94}
-#tc .b.sk.empty{background-image:none!important;opacity:.45}
-#tc .b.sk.lock{background-image:none!important;opacity:.4}
+#tc .b.sk{border-width:calc(calc(.72*var(--u))*var(--ts));background:var(--ico,none) center/112% no-repeat padding-box,radial-gradient(circle at 50% 26%,#5a606c 0%,#2c3038 48%,#14161b 100%) padding-box,conic-gradient(from 200deg,#6a4a1c,#f3d58c 10%,#a7782e 22%,#4a3210 36%,#c99a48 50%,#fff0bc 61%,#a0702a 74%,#4a3210 87%,#6a4a1c) border-box;image-rendering:pixelated;
+  box-shadow:0 0 0 calc(.22*var(--u)) #060608,inset 0 0 0 calc(.25*var(--u)) rgba(0,0,0,.9),inset 0 0 calc(1.4*var(--u)) rgba(0,0,0,.7),inset 0 calc(.5*var(--u)) calc(.5*var(--u)) rgba(255,255,255,.12),0 calc(.7*var(--u)) calc(1.4*var(--u)) rgba(0,0,0,.5);opacity:calc(.95*var(--ta))}
+#tc .b.sk.empty{--ico:none!important;opacity:calc(.45*var(--ta))}
+#tc .b.sk.lock{--ico:none!important;opacity:calc(.45*var(--ta))}
 #tc .b.sk svg{display:none}
 #tc .b.sk.lock svg{display:block;width:44%;height:44%}
-#tc .b .cd{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:4.2vmin;color:#fff;
-  text-shadow:0 0 .5vmin #000,0 .3vmin 0 #000;pointer-events:none}
+#tc .b.sk.aim{transform:scale(1.08);filter:brightness(1.25);opacity:1}
+#tc .b .cd{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:calc(calc(4.2*var(--u))*var(--ts));color:#fff;
+  text-shadow:0 0 calc(.5*var(--u)) #000,0 calc(.3*var(--u)) 0 #000;pointer-events:none}
 #tc .b.ready{animation:tcready .35s ease-out}
 @keyframes tcready{0%{filter:brightness(2.2)}100%{filter:none}}
+#tc .b.no{animation:tcno .28s ease-out}
+@keyframes tcno{0%,100%{translate:0}20%{translate:-calc(1*var(--u))}45%{translate:calc(.9*var(--u))}70%{translate:-calc(.5*var(--u))}}
 /* 상호작용: 가까이 무언가 있을 때만 빛난다 */
-#tc .b.ctx{opacity:.32}
+#tc .b.ctx{opacity:calc(.32*var(--ta))}
 #tc .b.ctx.near{opacity:1;color:#ffe9a8;animation:tcglow 1.1s ease-in-out infinite}
-@keyframes tcglow{0%,100%{box-shadow:0 0 0 .35vmin #0a0b0e,0 0 0 .8vmin #e0b860,0 0 1.2vmin .8vmin rgba(255,206,110,.55)}50%{box-shadow:0 0 0 .35vmin #0a0b0e,0 0 0 .8vmin #ffe39a,0 0 2.6vmin 1.4vmin rgba(255,214,120,.8)}}
+#tc .b.ctx.near{background:radial-gradient(circle at 50% 26%,#5a606c 0%,#2c3038 48%,#14161b 100%) padding-box,conic-gradient(from 200deg,#6a4a1c,#f3d58c 10%,#a7782e 22%,#4a3210 36%,#c99a48 50%,#fff0bc 61%,#a0702a 74%,#4a3210 87%,#6a4a1c) border-box}
+@keyframes tcglow{0%,100%{box-shadow:0 0 0 calc(.22*var(--u)) #060608,inset 0 0 0 calc(.22*var(--u)) #000,0 0 calc(1.2*var(--u)) calc(.6*var(--u)) rgba(255,206,110,.5)}50%{box-shadow:0 0 0 calc(.22*var(--u)) #060608,inset 0 0 0 calc(.22*var(--u)) #000,0 0 calc(2.6*var(--u)) calc(1.2*var(--u)) rgba(255,214,120,.8)}}
 #tc .zone{position:absolute;left:0;bottom:0;width:42vw;top:18vh}
 #tc .base,#tc .knob{position:absolute;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);transition:opacity .2s}
-#tc .base{width:30vmin;height:30vmin;background:radial-gradient(circle,rgba(20,22,28,.05) 52%,rgba(20,22,28,.32) 70%,rgba(20,22,28,.12) 100%);
-  box-shadow:0 0 0 .5vmin rgba(200,190,170,.28),inset 0 0 0 .3vmin rgba(0,0,0,.3)}
-#tc .knob{width:14vmin;height:14vmin;background:radial-gradient(circle at 50% 30%,rgba(120,126,138,.9),rgba(40,43,52,.92) 70%);
-  box-shadow:0 0 0 .4vmin #0a0b0e,0 0 0 .8vmin rgba(170,154,118,.8),inset 0 .5vmin .8vmin rgba(255,255,255,.2),0 .8vmin 1.4vmin rgba(0,0,0,.5)}
-#tc .idle{opacity:.45}
-#tc:not(.play) .play,#tc:not(.run) .runonly,#tc:not(.modal) .modalonly,#tc.nocancel .modalonly{display:none}
+#tc .base{width:calc(calc(28*var(--u))*var(--ts));height:calc(calc(28*var(--u))*var(--ts));background:radial-gradient(circle,rgba(20,22,28,.05) 52%,rgba(20,22,28,.32) 70%,rgba(20,22,28,.12) 100%);
+  box-shadow:0 0 0 calc(.5*var(--u)) rgba(200,190,170,.28),inset 0 0 0 calc(.3*var(--u)) rgba(0,0,0,.3)}
+#tc .knob{width:calc(calc(13*var(--u))*var(--ts));height:calc(calc(13*var(--u))*var(--ts));box-sizing:border-box;border:calc(calc(.6*var(--u))*var(--ts)) solid transparent;
+  background:radial-gradient(circle at 50% 28%,#757b88,#30343d 62%,#191b20) padding-box,conic-gradient(from 210deg,#5d5a52,#c9c2ae 12%,#6a665c 24%,#2c2b28 38%,#8d8676 52%,#e4dcc4 63%,#77715f 76%,#34322d 88%,#5d5a52) border-box;
+  box-shadow:0 0 0 calc(.22*var(--u)) #060608,inset 0 calc(.5*var(--u)) calc(.7*var(--u)) rgba(255,255,255,.18),inset 0 -calc(.7*var(--u)) calc(1*var(--u)) rgba(0,0,0,.55),0 calc(.8*var(--u)) calc(1.4*var(--u)) rgba(0,0,0,.5)}
+#tc .idle{opacity:calc(.45*var(--ta))}
+/* 끌어 조준: 주인공에서 뻗는 화살 · 손을 놓으면 취소되는 ✕ 자리 */
+#tc svg.aimv{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:none;pointer-events:none}
+#tc.aiming svg.aimv{display:block}
+#tc svg.aimv.off{opacity:.35}
+#tc .xz{position:absolute;right:calc(calc(50*var(--u)) + env(safe-area-inset-right,0px));top:calc(calc(4*var(--u)) + env(safe-area-inset-top,0px));width:calc(15*var(--u));height:calc(15*var(--u));border-radius:50%;display:none;
+  align-items:center;justify-content:center;color:#f0d0c0;box-sizing:border-box;border:calc(.6*var(--u)) solid transparent;
+  background:radial-gradient(circle at 50% 30%,rgba(110,30,24,.75),rgba(34,8,8,.8)) padding-box,conic-gradient(from 210deg,#5d5a52,#c9c2ae 12%,#6a665c 24%,#2c2b28 38%,#8d8676 52%,#e4dcc4 63%,#77715f 76%,#34322d 88%,#5d5a52) border-box;
+  box-shadow:0 0 0 calc(.22*var(--u)) #060608,inset 0 0 calc(1.2*var(--u)) rgba(0,0,0,.7),0 calc(.7*var(--u)) calc(1.4*var(--u)) rgba(0,0,0,.5);transition:transform .08s,filter .08s}
+#tc .xz svg{width:50%;height:50%}
+#tc.xon .xz{display:flex}
+#tc .xz.hot{transform:scale(1.15);filter:brightness(1.6) saturate(1.3);color:#fff}
+/* 고른 대상: 네 귀퉁이 꺾쇠 (붉은 금빛, 숨 쉬듯) */
+#tc .tgt{position:absolute;display:none;pointer-events:none;transform:translate(-50%,-50%)}
+#tc .tgt.on{display:block}
+#tc .tgt i{position:absolute;width:28%;height:28%;max-width:calc(2.6*var(--u));max-height:calc(2.6*var(--u));border-color:#ff9a6a;border-style:solid;border-width:0;filter:drop-shadow(0 0 calc(.4*var(--u)) rgba(255,80,40,.9));animation:tcbr 1s ease-in-out infinite}
+#tc .tgt i:nth-child(1){left:0;top:0;border-left-width:calc(.6*var(--u));border-top-width:calc(.6*var(--u))}
+#tc .tgt i:nth-child(2){right:0;top:0;border-right-width:calc(.6*var(--u));border-top-width:calc(.6*var(--u))}
+#tc .tgt i:nth-child(3){left:0;bottom:0;border-left-width:calc(.6*var(--u));border-bottom-width:calc(.6*var(--u))}
+#tc .tgt i:nth-child(4){right:0;bottom:0;border-right-width:calc(.6*var(--u));border-bottom-width:calc(.6*var(--u))}
+@keyframes tcbr{0%,100%{opacity:.75}50%{opacity:1}}
+#tc .tgt.pick i{border-color:#ffe08a;animation:none}
+#tc:not(.play) .play,#tc:not(.run) .runonly,#tc:not(.modal) .modalonly,#tc.nocancel .modalonly,#tc:not(.run) .tgt{display:none}
 #rot{position:fixed;inset:0;z-index:30;background:#0b0a10;color:#e8d9a8;display:none;align-items:center;justify-content:center;
   flex-direction:column;gap:14px;font-family:Galmuri11,monospace;font-size:18px;text-align:center}
 #rot .ph{width:46px;height:78px;border:3px solid #e8d9a8;border-radius:8px;animation:rot 1.8s ease-in-out infinite}
@@ -128,22 +182,39 @@ const BTN = [
   { id: "close", ic: "close", key: "ESC", t: 3, r: 3, s: 11, cls: "modalonly m" },
 ];
 
-// 터치 자동 조준: 가까운 적 (조이스틱을 기울이면 그쪽만). 없으면 null → 보는 방향
+// 터치 자동 조준 (알비온 모바일): 끌어 조준 중이면 그 방향에 가장 맞는 적(없으면 그 방향),
+//   아니면 고른 대상을 놓지 않고(대상 고정) — 죽거나 멀어지거나 조이스틱을 반대로 기울이면 가까운 적(보는 방향 우선)으로 바꾼다
+const alive = (e) => e && !e.dead && !e.removed && e.body && Number.isFinite(e.cx) && Number.isFinite(e.cy);
 export function touchAim(sc, p, dir) {
   if (!TOUCH.active || !p) return null;
   const L = [...(sc?.enemies ?? [])];
   sc?.boss && L.push(sc.boss);
+  const D = TOUCH.aimDir;
+  if (D) {
+    let best = null, bs = -1;
+    for (const e of L) {
+      if (!alive(e)) continue;
+      const dx = e.cx - p.cx, dy = e.cy - p.cy, d = Math.hypot(dx, dy) || 1;
+      if (d > 300) continue;
+      const c = (dx * D.x + dy * D.y) / d - d / 3000;
+      c > 0.84 && c > bs && ((bs = c), (best = e));
+    }
+    TOUCH.target = best;
+    return best ? { x: best.cx, y: best.cy } : { x: p.cx + D.x * 160, y: p.cy + D.y * 160 };
+  }
+  if (!CFG.aim) return (TOUCH.target = null), null;
+  const away = (e) => dir && Math.sign(e.cx - p.cx) !== dir && Math.abs(e.cx - p.cx) > 14;
+  const T = TOUCH.target;
+  if (alive(T) && Math.abs(T.cx - p.cx) < 300 && Math.abs(T.cy - p.cy) < 190 && !away(T)) return { x: T.cx, y: T.cy };
   let best = null, bd = 1e9;
   for (const e of L) {
-    if (!e || e.dead || e.removed) continue;
-    const ex = e.cx, ey = e.cy;
-    if (!Number.isFinite(ex) || !Number.isFinite(ey)) continue;
-    const dx = ex - p.cx, dy = ey - p.cy;
-    if (Math.abs(dx) > 240 || Math.abs(dy) > 150) continue;
-    if (dir && Math.sign(dx) !== dir && Math.abs(dx) > 14) continue;
+    if (!alive(e)) continue;
+    const dx = e.cx - p.cx, dy = e.cy - p.cy;
+    if (Math.abs(dx) > 240 || Math.abs(dy) > 150 || away(e)) continue;
     const d = Math.hypot(dx, dy * 1.6) + (!dir && Math.sign(dx) !== p.facing ? 50 : 0);
     d < bd && ((bd = d), (best = e));
   }
+  TOUCH.target = best;
   return best ? { x: best.cx, y: best.cy } : null;
 }
 
@@ -173,7 +244,14 @@ export function initTouch(opts = {}) {
   const root = document.createElement("div");
   root.id = "tc";
   document.body.appendChild(root);
+  const defs = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  defs.setAttribute("width", "0");
+  defs.setAttribute("height", "0");
+  defs.style.position = "absolute";
+  defs.innerHTML = `<defs><linearGradient id="tcIco" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="28"><stop offset="0" stop-color="#fffaf0"/><stop offset=".5" stop-color="#ece0c4"/><stop offset="1" stop-color="#b89a68"/></linearGradient></defs>`;
+  root.appendChild(defs);
 
+  window.__touch = TOUCH; // 시험 손잡이
   let enabled = !1;
   const enable = () => {
     if (enabled) return;
@@ -192,16 +270,17 @@ export function initTouch(opts = {}) {
   knob.className = "knob idle";
   zone.append(base, knob);
   root.appendChild(zone);
-  let stick = null;
+  let stick = null, home = { x: 0, y: 0 };
   const dirs = { left: !1, right: !1, up: !1, down: !1 };
   const setDir = (id, on) => dirs[id] !== on && ((dirs[id] = on), K.vPress(id, on));
   const stickHome = () => {
-    const h = zone.clientHeight, v = Math.min(innerWidth, innerHeight) / 100;
+    const h = zone.clientHeight, v = unitPx() * CFG.size * BASE;
     const x = 21 * v, y = h - 21 * v;
+    home = { x, y };
     for (const el of [base, knob]) (el.style.left = x + "px"), (el.style.top = y + "px"), el.classList.add("idle");
   };
   const stickSet = (cx, cy) => {
-    const R = (Math.min(innerWidth, innerHeight) / 100) * 12;
+    const R = unitPx() * 11 * CFG.size * BASE;
     let dx = cx - stick.x, dy = cy - stick.y;
     const d = Math.hypot(dx, dy);
     if (d > R) (dx *= R / d), (dy *= R / d);
@@ -216,27 +295,92 @@ export function initTouch(opts = {}) {
   zone.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     if (stick) return;
-    // HUD 칸(기술 · 무기 · 소모품) 위면 조이스틱 대신 그 칸을 누른다
-    if (hudTap(e.clientX, e.clientY)) return;
+    // 조이스틱 자리 안은 늘 조이스틱 — 아래 HUD 칸(기술 · 무기 · 소모품)이 엄지에 눌리지 않게 (12/14)
     zone.setPointerCapture?.(e.pointerId);
     const r = zone.getBoundingClientRect();
-    stick = { id: e.pointerId, x: e.clientX - r.left, y: e.clientY - r.top, r };
+    // 고정이면 늘 같은 자리가 가운데 (누른 곳으로 바로 기운다) · 아니면 누른 자리에 생긴다
+    stick = CFG.fixed ? { id: e.pointerId, x: home.x, y: home.y, r } : { id: e.pointerId, x: e.clientX - r.left, y: e.clientY - r.top, r };
     for (const el of [base, knob]) (el.style.left = stick.x + "px"), (el.style.top = stick.y + "px"), el.classList.remove("idle");
-    stickSet(stick.x, stick.y);
+    stickSet(e.clientX - r.left, e.clientY - r.top);
   });
   zone.addEventListener("pointermove", (e) => {
     if (!stick || e.pointerId !== stick.id) return;
     e.preventDefault();
     stickSet(e.clientX - stick.r.left, e.clientY - stick.r.top);
   });
+  // 조이스틱을 쓰는 중 · 막 놓은 뒤 0.35초는 그 근처(왼쪽 창 단추 · HUD 칸)를 누르지 않는다 — 엄지가 미끄러져 귀환 · 가방이 눌리던 것 (12/14)
+  let stickOffT = -1e9;
+  const nearStickBusy = () => !!stick || performance.now() - stickOffT < 350;
   const stickEnd = (e) => {
     if (e && (!stick || e.pointerId !== stick.id)) return;
+    stick && (stickOffT = performance.now());
     stick = null;
     for (const k in dirs) setDir(k, !1);
     stickHome();
   };
   zone.addEventListener("pointerup", stickEnd);
   zone.addEventListener("pointercancel", stickEnd);
+
+  // ── 끌어 조준 화살 · 취소 ✕ 자리 · 대상 꺾쇠 ──
+  const NS = "http://www.w3.org/2000/svg";
+  const aimSvg = document.createElementNS(NS, "svg");
+  aimSvg.setAttribute("class", "aimv");
+  aimSvg.innerHTML = `<defs><linearGradient id="tcaimg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff2c8" stop-opacity=".15"/><stop offset=".7" stop-color="#ffe3a0" stop-opacity=".6"/><stop offset="1" stop-color="#fff6d8" stop-opacity=".95"/></linearGradient></defs>
+    <ellipse class="foot" fill="none" stroke="#ffe3a0" stroke-opacity=".75" stroke-width="2" stroke-dasharray="5 4"/>
+    <g class="arw"><path class="shaft" fill="url(#tcaimg)" stroke="#fff0c0" stroke-opacity=".8" stroke-width="1.2" stroke-linejoin="round"/></g>`;
+  root.appendChild(aimSvg);
+  const xz = document.createElement("div");
+  xz.className = "xz";
+  xz.innerHTML = svg("close");
+  root.appendChild(xz);
+  const overX = (cx, cy) => {
+    const r = xz.getBoundingClientRect();
+    return r.width > 0 && Math.hypot(cx - (r.left + r.width / 2), cy - (r.top + r.height / 2)) < r.width * 0.75;
+  };
+  const tgt = document.createElement("div");
+  tgt.className = "tgt";
+  tgt.innerHTML = "<i></i><i></i><i></i><i></i>";
+  root.appendChild(tgt);
+  // 월드 좌표 → 화면(CSS) 좌표
+  const w2c = (sc, x, y) => {
+    const cam = sc?.cameras?.main, r = canvas()?.getBoundingClientRect();
+    if (!cam || !r?.width) return null;
+    const k = r.width / 640;
+    return { x: r.left + (x - cam.worldView.x) * cam.zoom * k, y: r.top + (y - cam.worldView.y) * cam.zoom * k, s: cam.zoom * k };
+  };
+  // 매 프레임: 화살을 주인공에 붙이고 · 고른 대상에 꺾쇠
+  function drawAim(mode) {
+    const sm = scn(), sc = mode === "run" ? sm?.getScene("Run") : mode === "hub" ? sm?.getScene("Hub") : null, p = sc?.player;
+    const T = TOUCH.target;
+    const P = alive(T) && mode === "run" ? w2c(sc, T.cx, T.cy) : null;
+    if (P) {
+      const w = Math.max(16, (T.body.w ?? 16) + 10) * P.s, h = Math.max(18, (T.body.h ?? 20) + 10) * P.s;
+      tgt.style.left = P.x + "px";
+      tgt.style.top = P.y + "px";
+      tgt.style.width = w + "px";
+      tgt.style.height = h + "px";
+    }
+    tgt.classList.toggle("on", !!P);
+    tgt.classList.toggle("pick", !!(P && TOUCH.aimDir));
+    if (!root.classList.contains("aiming") || !p) return;
+    const c = w2c(sc, p.cx, p.cy);
+    if (!c) return;
+    const D = TOUCH.aimDir;
+    // 취소 자세(단추 위 · ✕ 위)면 화살을 숨긴다
+    if (!D) return void aimSvg.querySelector(".shaft").setAttribute("d", "");
+    // 대상이 잡혔으면 화살 끝을 대상까지, 아니면 기본 사거리
+    let L = 150 * c.s;
+    if (P && TOUCH.aimDir) L = Math.max(40 * c.s, Math.hypot(P.x - c.x, P.y - c.y) - 6 * c.s);
+    const n = { x: -D.y, y: D.x }, at = (t, w) => [c.x + D.x * t + n.x * w, c.y + D.y * t + n.y * w];
+    const s0 = 12 * c.s, hw = 3.2 * c.s, hh = 8 * c.s, hl = 16 * c.s;
+    const pts = [at(s0, hw), at(L - hl, hw), at(L - hl, hh), at(L, 0), at(L - hl, -hh), at(L - hl, -hw), at(s0, -hw)];
+    aimSvg.querySelector(".shaft").setAttribute("d", "M" + pts.map((q) => q.map((v) => v.toFixed(1)).join(" ")).join(" L") + " Z");
+    const f = aimSvg.querySelector(".foot");
+    f.setAttribute("cx", c.x.toFixed(1));
+    f.setAttribute("cy", (c.y + 9 * c.s).toFixed(1));
+    f.setAttribute("rx", (14 * c.s).toFixed(1));
+    f.setAttribute("ry", (4.5 * c.s).toFixed(1));
+  }
 
   // ── 버튼 ──
   const held = new Map(); // pointerId → btn
@@ -253,10 +397,11 @@ export function initTouch(opts = {}) {
     el.dataset.id = B.id;
     el.innerHTML = svg(B.ic) + (B.sk !== void 0 ? `<div class="cd"></div>` : "");
     B.cd = el.querySelector(".cd");
-    const u = (n) => `${n.toFixed(2)}vmin`;
+    const u = (n) => `calc(${n.toFixed(2)} * var(--u) * var(--ts))`;
     el.style.width = el.style.height = u(B.s);
     if (B.l !== void 0) el.style.left = `calc(${u(B.l)} + env(safe-area-inset-left,0px))`;
     else el.style.right = `calc(${u(B.r)} + env(safe-area-inset-right,0px))`;
+    // 위에서 잰 창 단추는 크기와 상관없이 같은 간격으로 (크게 해도 겹치지 않게 간격도 같이 늘린다)
     if (B.t !== void 0) el.style.top = `calc(${u(B.t)} + env(safe-area-inset-top,0px))`;
     else el.style.bottom = `calc(${u(B.b)} + env(safe-area-inset-bottom,0px))`;
     B.el = el;
@@ -264,13 +409,54 @@ export function initTouch(opts = {}) {
       e.preventDefault();
       el.setPointerCapture?.(e.pointerId);
       if ([...held.values()].includes(B)) return;
+      if (B.l !== void 0 && nearStickBusy()) return;
       held.set(e.pointerId, B);
-      press(B, !0);
+      const r = el.getBoundingClientRect();
+      B.drag = { x0: e.clientX, y0: e.clientY, cx: r.left + r.width / 2, cy: r.top + r.height / 2, rad: r.width / 2, aim: !1 };
+      // 기술은 손을 뗄 때 쓴다 (끌어 조준할 수 있게) · 나머지는 누르는 즉시
+      B.sk !== void 0 ? (el.classList.add("dn"), navigator.vibrate?.(8)) : press(B, !0);
+    });
+    el.addEventListener("pointermove", (e) => {
+      const D = B.drag;
+      if (!D || held.get(e.pointerId) !== B || !(B.sk !== void 0 || B.id === "atk")) return;
+      const dx = e.clientX - D.cx, dy = e.clientY - D.cy, far = Math.hypot(e.clientX - D.x0, e.clientY - D.y0) > (B.sk !== void 0 ? 14 : 20);
+      if (!D.aim && far) {
+        D.aim = !0;
+        B.sk !== void 0 && (el.classList.add("aim"), root.classList.add("xon"));
+        root.classList.add("aiming");
+        navigator.vibrate?.(6);
+      }
+      if (!D.aim) return;
+      const d = Math.hypot(dx, dy);
+      // 단추 위로 돌아오면 취소 자세 (화살이 흐려진다)
+      D.back = B.sk !== void 0 && d < D.rad * 1.05;
+      D.x = !D.back && overX(e.clientX, e.clientY);
+      xz.classList.toggle("hot", !!D.x);
+      aimSvg.classList.toggle("off", D.back || D.x);
+      TOUCH.aimDir = d > 4 && !D.back && !D.x ? { x: dx / d, y: dy / d } : null;
     });
     const up = (e) => {
       if (held.get(e.pointerId) !== B) return;
       held.delete(e.pointerId);
-      press(B, !1);
+      const D = B.drag;
+      B.drag = null;
+      // 취소 판정은 ✕ 자리가 아직 보일 때 · 놓은 자리로 다시 (마지막 움직임을 놓쳐도)
+      const cancel = !!D?.aim && B.sk !== void 0 && (D.back || D.x || overX(e.clientX, e.clientY) || Math.hypot(e.clientX - D.cx, e.clientY - D.cy) < D.rad * 1.05);
+      if (B.id === "atk" || B.sk !== void 0) aimEnd();
+      if (B.sk === void 0) return press(B, !1), B.id === "atk" && (TOUCH.aimDir = null);
+      el.classList.remove("dn", "aim");
+      if (e.type === "pointercancel" || cancel) return (TOUCH.aimDir = null), navigator.vibrate?.([10, 40, 10]);
+      // 못 쓰는 기술(잠김 · 빈 칸 · 대기 중): 흔들고 짧게 두 번 떨림
+      if (el.classList.contains("lock") || el.classList.contains("empty") || B.cdT) {
+        TOUCH.aimDir = null;
+        el.classList.remove("no"), void el.offsetWidth, el.classList.add("no");
+        return navigator.vibrate?.([14, 30, 14]);
+      }
+      D?.aim || (TOUCH.aimDir = null);
+      tapAct(B.act);
+      navigator.vibrate?.(12);
+      // 조준 방향은 기술이 읽을 때까지 잠깐 남긴다
+      D?.aim && setTimeout(() => !aimingNow() && (TOUCH.aimDir = null), 220);
     };
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
@@ -278,8 +464,17 @@ export function initTouch(opts = {}) {
     root.appendChild(el);
   }
 
+  const aimingNow = () => [...held.values()].some((B) => B.drag?.aim);
+  function aimEnd() {
+    if (aimingNow()) return;
+    root.classList.remove("aiming", "xon");
+    xz.classList.remove("hot");
+    aimSvg.classList.remove("off");
+  }
   const releaseAll = () => {
-    for (const [id, B] of held) press(B, !1), held.delete(id);
+    for (const [id, B] of held) (B.sk === void 0 ? press(B, !1) : B.el.classList.remove("dn", "aim")), (B.drag = null), held.delete(id);
+    TOUCH.aimDir = null;
+    aimEnd();
     stickEnd();
     K.vReleaseAll();
   };
@@ -297,7 +492,7 @@ export function initTouch(opts = {}) {
     return b && g.x >= b.x - pad && g.x <= b.right + pad && g.y >= b.y - pad && g.y <= b.bottom + pad;
   };
   function hudTap(cx, cy) {
-    if (lastMode !== "run") return !1;
+    if (lastMode !== "run" || nearStickBusy()) return !1;
     const hud = scn()?.getScene("Hud"), g = toGame(cx, cy);
     if (!hud?.sys?.isActive() || !g) return !1;
     for (let i = 0; i < 3; i++) if (hit(hud.sSlots?.[i]?.bg, g)) return tapAct("skill" + (i + 1)), navigator.vibrate?.(8), !0;
@@ -420,6 +615,10 @@ export function initTouch(opts = {}) {
     if (mine) (e.preventDefault(), e.stopImmediatePropagation());
   };
   const opt = { capture: !0, passive: !1 };
+  // 화면 어디서든 끌어도 브라우저가 가져가지 않게 (아래로 끌면 전체 화면이 풀리고 · 당겨서 새로 고침 · 확대 · 뒤로 가기 몸짓)
+  //   단추 · 조이스틱은 포인터 이벤트로 받으니 터치 기본 동작을 막아도 된다
+  document.addEventListener("touchmove", (e) => e.cancelable && e.preventDefault(), { passive: !1 });
+  document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: !1 }); // iOS 두 손가락 확대
   window.addEventListener("touchstart", onStart, opt);
   window.addEventListener("touchmove", onMove, opt);
   window.addEventListener("touchend", onEnd, opt);
@@ -465,7 +664,7 @@ export function initTouch(opts = {}) {
         el.classList.toggle("lock", st === "lock");
         el.classList.toggle("empty", st === "empty");
         const u = id && !st ? iconURL("icon_s_" + id) : "";
-        el.style.backgroundImage = u ? `url(${u})` : "";
+        el.style.setProperty("--ico", u ? `url(${u})` : "none");
       }
       const cd = id && !st ? S.cds?.[i] ?? 0 : 0, mx = Math.max(0.01, S?.maxCds?.[i] ?? 1);
       const f = cd > 0 ? Math.min(1, cd / mx) : 0;
@@ -488,17 +687,20 @@ export function initTouch(opts = {}) {
   const tick = () => {
     requestAnimationFrame(tick);
     if (!enabled) return;
+    tickN++;
     const [mode, cancel] = modeNow();
     if (mode !== lastMode) {
       releaseAll();
       lastMode = mode;
       root.className = CLS[mode];
       stickHome();
+      placeMenu();
     }
     root.classList.toggle("nocancel", !cancel);
     (mode === "run" || mode === "hub") && tickN % 3 === 0 && live(mode);
+    drawAim(mode);
     // HUD의 키 글자(Q · E · R · Z …)는 터치에선 숨긴다 (칸을 바로 누른다)
-    if (mode === "run" && ++tickN % 20 === 0) {
+    if (mode === "run" && tickN % 20 === 0) {
       const hud = scn()?.getScene("Hud");
       const hide = (o) => o?.visible && o.setVisible?.(!1);
       if (hud?.sys?.isActive()) {
@@ -509,6 +711,35 @@ export function initTouch(opts = {}) {
     }
   };
   requestAnimationFrame(tick);
+  // 창 단추 줄: 화면 옆에 여백이 있으면(넓은 휴대폰) 왼쪽 세로 줄, 위아래에 여백이 있으면(패드) 위 여백에 가로 줄
+  const MENU = BTN.filter((B) => B.l !== void 0);
+  function placeMenu() {
+    const r = canvas()?.getBoundingClientRect();
+    const U = unitPx() * CFG.size * BASE, s = 10 * U;
+    const row = r && r.width > 0 && r.left < s + 3 * U && r.top >= s + 2 * U;
+    // 조이스틱 자리는 창 단추 줄 아래에서 시작 (겹치면 엄지가 단추를 누른다)
+    zone.style.top = row ? "" : `${(Math.max(...MENU.map((B) => B.t)) + 10 + 4) * U}px`;
+    MENU.forEach((B, i) => {
+      const el = B.el;
+      if (!el) return;
+      if (row) {
+        el.style.left = `calc(${(2.5 * U + i * 13 * U).toFixed(1)}px + env(safe-area-inset-left,0px))`;
+        el.style.top = `${Math.max(2 * U, (r.top - s) / 2).toFixed(1)}px`;
+      } else {
+        el.style.left = `calc(${B.l} * var(--u) * var(--ts) + env(safe-area-inset-left,0px))`;
+        el.style.top = `calc(${B.t} * var(--u) * var(--ts) + env(safe-area-inset-top,0px))`;
+      }
+    });
+  }
+  applyCfg = () => {
+    root.style.setProperty("--ts", String(CFG.size * BASE));
+    root.style.setProperty("--u", unitPx() + "px");
+    placeMenu();
+    root.style.setProperty("--ta", String(CFG.alpha));
+    stickHome();
+    CFG.aim || (TOUCH.target = null);
+  };
+  applyCfg();
 
   // ── 첫 터치: 전체 화면 · 가로 고정 · 소리 켜기 ──
   const fullscreen = () => {
@@ -526,7 +757,7 @@ export function initTouch(opts = {}) {
   window.addEventListener("pointerdown", first, { capture: !0 });
   window.addEventListener("pointerup", first, { capture: !0 });
   if (coarse && touchCap) enable();
-  const relayout = () => setTimeout(stickHome, 60);
+  const relayout = () => setTimeout(applyCfg, 60);
   window.addEventListener("resize", relayout);
   window.addEventListener("orientationchange", relayout);
   window.addEventListener("blur", releaseAll);

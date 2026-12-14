@@ -1,6 +1,7 @@
 // 시험장(테스트 모드) 로딩 화면: 매트릭스풍 검정 · 초록 — 흐르는 눈금 격자 · 철사로 엮은 구(돌아가는 경선) · 훑는 빛줄 · 점검 목록 · 칸 진행 막대
 //   loadscreen.js showLoad와 같은 L 모양을 돌려준다 (zonesys startLoad가 그대로 쓴다)
 import * as ALB from "./albkit.js";
+import { VIEW } from "./view.js";
 
 const W = 640, H = 360, D = 10100; // 10100부터 = 달밤 보정을 받지 않는 카메라 (moon.js splitUi)
 const STEPS = ["TERRAIN BUILD", "DEVICE SETUP", "MONSTER SAMPLES", "ITEM INDEX", "READY"], TITLE = "TEST ARENA"; // 시험장 로딩 글은 영어 (사용자 12/13)
@@ -30,16 +31,18 @@ function vignetteTex(sc) {
 
 export function testLoad(sc, z, R, o = {}) {
   const objs = [];
-  const add = (x, d = 0) => (objs.push(x), x.setScrollFactor(0).setDepth(D + d), x);
-  add(sc.add.rectangle(0, 0, W, H, 0x000000).setOrigin(0), 0);
-  const grid = add(sc.add.tileSprite(W / 2, H / 2, W, H, gridTex(sc)));
-  add(sc.add.image(0, 0, vignetteTex(sc)).setOrigin(0), 0.1);
+  // 넓어진 화면(view.js): 디자인 좌표로 X0 … X0+VW · Y0 … Y0+VH가 보인다 → 바탕 · 빛줄 · 막대는 그 끝까지, 달 · 글은 가운데 그대로 (늘리지 않음 __noFit)
+  const X0 = -VIEW.ox, Y0 = -VIEW.oy, VW = VIEW.w, VH = VIEW.h;
+  const add = (x, d = 0) => (objs.push(x), (x.__noFit = 1), x.setScrollFactor(0).setDepth(D + d), x);
+  add(sc.add.rectangle(X0, Y0, VW, VH, 0x000000).setOrigin(0), 0);
+  const grid = add(sc.add.tileSprite(X0 + VW / 2, Y0 + VH / 2, VW, VH, gridTex(sc)));
+  add(sc.add.image(X0, Y0, vignetteTex(sc)).setOrigin(0).setDisplaySize(VW, VH), 0.1);
   const fx = add(sc.add.graphics(), 0.2);
   // 오른쪽 글: 이름 · 점검 목록 · 퍼센트
   const TX = 360;
   const name = add(R.mkText(sc, TX, 76, TITLE, "title", "#9dffc0", ALB.darkStyle), 0.4);
   const rows = STEPS.map((s, i) => add(R.mkText(sc, TX + 16, 140 + i * 22, s, "small", "#1c5a32", ALB.darkStyle), 0.4));
-  const pct = add(R.mkText(sc, W - 22, H - 40, "0%", "small", "#9dffc0", ALB.darkStyle).setOrigin(1, 0), 0.4);
+  const pct = add(R.mkText(sc, X0 + VW - 22, Y0 + VH - 40, "0%", "small", "#9dffc0", ALB.darkStyle).setOrigin(1, 0), 0.4);
   const ui = add(sc.add.graphics(), 0.3);
   const MX = 196, MY = 168, MR = 74; // 철사 달
   const L = {
@@ -97,9 +100,9 @@ export function testLoad(sc, z, R, o = {}) {
     }
     g.lineStyle(1, 0x28c060, 0.4).lineBetween(MX - MR - 34, MY, MX - MR - 12, MY).lineBetween(MX + MR + 12, MY, MX + MR + 34, MY).lineBetween(MX, MY - MR - 34, MX, MY - MR - 12).lineBetween(MX, MY + MR + 12, MX, MY + MR + 34);
     // 훑는 빛줄 (위에서 아래로)
-    const sy = ((t * 70) % (H + 60)) - 30;
-    for (let i = 0; i < 14; i++) g.fillStyle(0x40ff90, 0.012 * (14 - i)).fillRect(0, sy - i * 2, W, 2);
-    g.fillStyle(0xb0ffd0, 0.18).fillRect(0, sy, W, 1);
+    const sy = Y0 + ((t * 70) % (VH + 60)) - 30;
+    for (let i = 0; i < 14; i++) g.fillStyle(0x40ff90, 0.012 * (14 - i)).fillRect(X0, sy - i * 2, VW, 2);
+    g.fillStyle(0xb0ffd0, 0.18).fillRect(X0, sy, VW, 1);
     // 점검 목록: 진행에 따라 하나씩 켜진다
     const u = ui.clear(), n = STEPS.length;
     for (let i = 0; i < n; i++) {
@@ -110,8 +113,8 @@ export function testLoad(sc, z, R, o = {}) {
     }
     u.fillStyle(0x9dffc0, 0.8).fillRect(TX, 120, 220, 1).fillStyle(0x1e8a48, 0.6).fillRect(TX, 121, 220, 1);
     // 칸 진행 막대 (40칸)
-    const N = 40, bx = 20, by = H - 22, cw = (W - 40) / N, lit = L.shownP * N;
-    u.fillStyle(0x000000).fillRect(bx - 3, by - 3, W - 34, 12).fillStyle(0x1e8a48).fillRect(bx - 2, by - 2, W - 36, 1).fillRect(bx - 2, by + 7, W - 36, 1);
+    const N = 40, bx = X0 + 20, by = Y0 + VH - 22, cw = (VW - 40) / N, lit = L.shownP * N;
+    u.fillStyle(0x000000).fillRect(bx - 3, by - 3, VW - 34, 12).fillStyle(0x1e8a48).fillRect(bx - 2, by - 2, VW - 36, 1).fillRect(bx - 2, by + 7, VW - 36, 1);
     for (let i = 0; i < N; i++) {
       const f = Math.max(0, Math.min(1, lit - i));
       u.fillStyle(0x04140a).fillRect(bx + i * cw, by, cw - 2, 6);

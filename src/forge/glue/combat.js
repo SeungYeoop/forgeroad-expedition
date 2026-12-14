@@ -1,6 +1,5 @@
 // 속성 스탯 · 막기 · 충전 공격
 import * as IT from "../items.js";
-import * as VFX from "../vfx.js";
 import * as FOES from "../foes/core.js";
 import { sahar } from "../foes/m6.js";
 import { kryos } from "../foes/m5.js";
@@ -223,30 +222,14 @@ function chargeCancel(sc) {
   sc.fr.chg = null;
 }
 
+// 모으는 동안 (12/14 사용자: 모으기 이펙트 · "최대 충전!" 글 없앰) — 걸음 늦추기 · 단계 소리만
 function chargeFx(sc, C) {
   const p = sc.player;
-  const el = C.info.w.el;
-  const col = el ? elColor(el) : 0xffe0a0;
   const k = Math.min(1, (C.t - 0.2) / C.info.full);
-  if (!C.g) {
-    C.g = sc.add.image(p.cx, p.cy, "vx_glow").setTint(col).setBlendMode(R.Phaser.BlendModes.ADD).setDepth(31);
-    C.g2 = sc.add.image(p.cx, p.cy, "vx_ring").setTint(col).setBlendMode(R.Phaser.BlendModes.ADD).setDepth(31);
-  }
-  const hx = p.cx + p.facing * 8, hy = p.cy - 6;
-  C.g.setPosition(hx, hy).setScale(0.3 + k * 0.7).setAlpha(0.4 + k * 0.4 + Math.sin(sc.time.now / 40) * 0.1);
-  C.g2.setPosition(hx, hy).setScale(1.2 - ((sc.time.now / 300) % 1) * 0.9).setAlpha(0.6 * (1 - ((sc.time.now / 300) % 1)));
-  if (Math.random() < 0.6) {
-    const a = Math.random() * 6.28, r = 26 + Math.random() * 14;
-    const s = sc.add.image(hx + Math.cos(a) * r, hy + Math.sin(a) * r, "vx_soft").setTint(col).setBlendMode(R.Phaser.BlendModes.ADD).setDepth(31).setScale(0.5);
-    sc.tweens.add({ targets: s, x: hx, y: hy, scale: 0.1, duration: 220, onComplete: () => s.destroy() });
-  }
-  el && Math.random() < 0.4 && VFX.trail(sc, el, hx, hy);
   p.body.vx *= 0.85;
   const lv = k >= 1 ? 2 : k >= 0.5 ? 1 : 0;
   if (lv > C.lv) {
     C.lv = lv;
-    sc.fx.burst("spark", hx, hy, lv === 2 ? 16 : 8, col);
-    lv === 2 && sc.fx.text(p.cx, p.body.y - 38, "최대 충전!", "#ffd84a");
     R.sound.play(lv === 2 ? "levelup" : "click", lv === 2 ? 0.5 : 0.8);
   }
 }

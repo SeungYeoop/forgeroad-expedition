@@ -118,6 +118,7 @@ const PAD = 8;
 function fit(sc, world) {
   let list = [], n = 0;
   const kind = (o) => {
+    if (o.__noFit) return 0; // 스스로 넓어진 화면(VIEW)에 맞춰 그리는 것 (testload.js 등)
     if (world && o.scrollFactorX === 1) return 0;
     if (world && isBg(o)) return 4;
     const b = boxOf(o);

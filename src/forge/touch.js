@@ -12,7 +12,7 @@ try { Object.assign(CFG, JSON.parse(localStorage.getItem(CFG_KEY) ?? "{}") ?? {}
 let applyCfg = () => {};
 const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch {} applyCfg(); };
 const BASE = 0.87; // 기본 크기 (12/14 줄임)
-const UNIT_MAX = 4.1; // 단추 단위 상한 px — 패드처럼 큰 화면에서 단추가 화면 비례로 커지지 않게 (12/14)
+const UNIT_MAX = 5.0; // 단추 단위 상한 px — 패드처럼 큰 화면에서 단추가 화면 비례로 커지지 않게 (12/14)
 const unitPx = () => Math.min(Math.min(innerWidth, innerHeight) / 100, UNIT_MAX);
 const SIZES = [[0.85, "작게"], [1, "보통"], [1.15, "크게"], [1.3, "아주 크게"]];
 const ALPHAS = [[1.15, "진하게"], [1, "보통"], [0.7, "옅게"], [0.45, "아주 옅게"]];

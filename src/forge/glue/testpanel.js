@@ -46,7 +46,7 @@ const CSS = `
 .tm-chip:hover{color:#fff;box-shadow:inset 0 0 0 1px #7a80c0}
 .tm-chip.on{color:#2a1a04;background:linear-gradient(180deg,#ffe6a8,#e0a850);box-shadow:inset 0 0 0 1px #fff0c8}
 .tm-sep{width:1px;background:#3a3c6a;margin:0 3px}
-.tm-grid{flex:1;min-height:250px;overflow-y:auto;display:grid;grid-template-columns:repeat(8,38px);grid-auto-rows:38px;gap:2px;align-content:start;padding:2px;background:#0b0a1c;box-shadow:inset 0 0 0 1px #05040e;scrollbar-width:thin;scrollbar-color:#6a70b0 #0b0a1c}
+.tm-grid{flex:1;min-height:150px;overflow-y:auto;display:grid;grid-template-columns:repeat(8,38px);grid-auto-rows:38px;gap:2px;align-content:start;padding:2px;background:#0b0a1c;box-shadow:inset 0 0 0 1px #05040e;scrollbar-width:thin;scrollbar-color:#6a70b0 #0b0a1c}
 .tm-g{grid-column:1/-1;height:auto!important;display:flex;align-items:center;gap:6px;padding:4px 2px 1px;color:#a8b4f0;font:11px Galmuri9,sans-serif;letter-spacing:1px}
 .tm-g:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#5a5c98,transparent)}
 .tm-sl{width:38px;height:38px;display:grid;place-items:center;cursor:pointer;background:#141230;box-shadow:inset 1px 1px 0 #05040e,inset -1px -1px 0 #3c3e70;position:relative}
@@ -61,7 +61,7 @@ const CSS = `
 .tm-row b{font-weight:normal;color:#ffd88a}
 .tm-row span{margin-left:auto;color:#8a90c8;font-size:11px}
 .tm-fz{display:flex;align-items:center;gap:6px;margin-top:6px;padding:5px 6px;background:#100f26;box-shadow:inset 0 0 0 1px #3a3c6a}
-.tm-fz .tm-sl{width:40px;height:40px}
+.tm-fz .tm-sl{width:40px;height:40px;flex-shrink:0}
 .tm-fz .tm-sl.res{box-shadow:inset 0 0 0 1px #ffd88a,inset 0 0 8px rgba(255,200,110,.25)}
 .tm-op{color:#8a90c8;font:13px Galmuri11,sans-serif}
 .tm-m{flex:1;min-width:0;font:11px Galmuri9,sans-serif;color:#a8e8b0;line-height:1.35;overflow:hidden;text-overflow:ellipsis;max-height:30px}
@@ -258,13 +258,24 @@ export function closePanel() {
   P.el.remove(), P.tip.remove();
   P.io?.disconnect();
   clearInterval(P.retry);
+  removeEventListener("resize", fitPanel);
   P = null;
+}
+// 작은 창(휴대폰 모양으로 줄인 창 등): 창 전체를 줄여 화면 높이 · 폭(40%)에 맞춘다 — 넘치면 아래 줄이 겹치던 것
+function fitPanel() {
+  const r = P?.el;
+  if (!r || !r.getClientRects().length) return; // 숨겨져 있으면 (position:fixed라 offsetParent는 늘 null)
+  r.style.zoom = "1", (r.style.maxHeight = "none");
+  const nh = Math.min(560, r.offsetHeight || 560), z = // 기준 높이 560 (목록은 그 안에서 스크롤)
+    Math.max(0.5, Math.min(1, (innerHeight - 16) / nh, (innerWidth * 0.42) / 356));
+  r.style.zoom = String(z), (r.style.maxHeight = `${(innerHeight - 16) / z}px`);
 }
 // 가방이 열렸는지에 따라 나오고 들어간다
 export function showPanel(on) {
   if (!P || P.shown === on) return;
   P.shown = on;
   P.el.classList.toggle("show", on);
+  on && fitPanel();
   on || ((P.tip.style.display = "none"), document.activeElement?.blur?.());
 }
 export function openPanel(api) {
@@ -304,6 +315,8 @@ export function openPanel(api) {
   bLeave.onclick = () => api.leave();
   body.append(tabs, win, fzRow, foot);
   document.body.append(root, tip);
+  addEventListener("resize", fitPanel);
+  fitPanel();
 
   const say = (s, bad) => ((msg.textContent = s ?? ""), msg.classList.toggle("bad", !!bad));
   const sc = () => api.run();

@@ -24,7 +24,7 @@ import { FREE_KEYS, itemKey } from "./shops.js";
 import { progOf } from "./combat.js";
 import { isUsable, setUseSlot, useSlotAt } from "./consume.js";
 import { zoneNameOf } from "./destiny.js";
-import { designPt } from "../view.js";
+import { VIEW, designPt } from "../view.js";
 
 // ── 끌어다 놓기 ──
 // split: 우클릭 끌기 = 쌓인 것의 절반만 집는다 (마인크래프트식). 끌지 않고 놓으면 우클릭 바로 하기
@@ -874,7 +874,8 @@ function albBag(h, B, add, slotBox, res, D) {
   B.alb = 1;
   const W = R.GAME_W, Hh = R.GAME_H;
   const ink = (x, y, s, st = "tiny", col = ALB.C.ink, o = {}) => add(mkText(h, x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(95));
-  const WW = 176, WH = Hh - 16, WX = W - WW - 6, WY = 8;
+  // 넓어진 화면(view.js)에선 화면 오른쪽 끝에 붙인다 — 디자인 좌표는 -ox … 640+ox까지 보인다
+  const WW = 176, WH = Hh - 16, WX = W + VIEW.ox - WW - 6, WY = 8;
   B.albWin = { WX, WY, WW, WH };
   // 뒤에 겹친 종이 한 장 + 본 종이
   add(h.add.image(WX - 4, WY + 6, ALB.parchKey(h, WW, WH - 10, { seed: 23, tone: -0.14 })).setOrigin(0).setDepth(90.5));

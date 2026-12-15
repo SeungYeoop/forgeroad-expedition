@@ -39,8 +39,11 @@ export function useSlotAt(hud, x, y) {
   const U = hud?.frUse;
   if (!U) return -1;
   // 칸은 화면 가장자리에 옮겨 그려진다(view.js 붙임) → 그린 자리로 잰다
-  const sh = (o) => globalThis.__anchorShift?.(o) ?? { x: 0, y: 0 };
-  return U.findIndex((o) => o.bg.visible && Math.abs(x - o.bg.x - sh(o.bg).x) <= 14 && Math.abs(y - o.bg.y - sh(o.bg).y) <= 14);
+  const at = (o) => globalThis.__anchorPt?.(o, o.x, o.y) ?? { x: o.x, y: o.y, z: 1 };
+  return U.findIndex((o) => {
+    const p = o.bg.visible && at(o.bg);
+    return p && Math.abs(x - p.x) <= 14 * p.z && Math.abs(y - p.y) <= 14 * p.z;
+  });
 }
 const cdOf = (sc) => (sc.frUseCd ??= {});
 export const useCd = (sc, key) => cdOf(sc)[key] ?? 0;

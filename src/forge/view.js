@@ -30,6 +30,11 @@ function patchPhaser(Phaser) {
   Cam.preRender = function () {
     // 가장자리 카메라(anchors): 왼쪽·위 끝 = 0, 가운데 = 둘레, 오른쪽·아래 끝 = 둘레 × 2
     const o2 = this.__anchor != null && ANC_OFF[this.__anchor]?.();
+    // 칸마다 크기도 (touch.js 배치: {x, y, z}) — 왼쪽 위를 기준으로 키운다 → 그린 자리 = (물체 좌표 + 옮김) × z
+    if (this.__anchor != null) {
+      const z = (o2 && o2.z) || 1;
+      this.zoom !== z && this.setOrigin(0, 0).setZoom(z);
+    }
     const ox = o2 ? o2.x : this.__ax == null ? VIEW.ox : this.__ax * VIEW.ox, oy = o2 ? o2.y : this.__ay == null ? VIEW.oy : this.__ay * VIEW.oy;
     if (!ox && !oy) return pre0.call(this);
     const f = this._follow && this.followOffset;
@@ -190,6 +195,16 @@ export function anchorShift(o) {
   if (q) return { x: q.x - VIEW.ox, y: q.y - VIEW.oy };
   return { x: ((a / 3 | 0) - 1) * VIEW.ox, y: ((a % 3) - 1) * VIEW.oy };
 }
+// 물체 좌표 (x, y)가 실제로 그려지는 자리 (가운데 카메라 좌표 = 포인터 좌표) — 칸 크기(z)까지 반영
+export function anchorPt(o, x, y) {
+  const a = o?.__anc;
+  const q = a != null && a !== ANC_C ? ANC_OFF[a]?.() : null;
+  if (!q || !q.z || q.z === 1) {
+    const d = anchorShift(o);
+    return { x: x + d.x, y: y + d.y, z: 1 };
+  }
+  return { x: (x + q.x) * q.z - VIEW.ox, y: (y + q.y) * q.z - VIEW.oy, z: q.z };
+}
 function anchors(sc, key) {
   const want = ANC[key], cams = {};
   sc.__ancOff = !1;
@@ -261,6 +276,7 @@ export function installView(game, Phaser) {
 }
 globalThis.__view = VIEW;
 globalThis.__anchorShift = anchorShift;
+globalThis.__anchorPt = anchorPt;
 
 // 포인터 → 장면 디자인 좌표 (640×360 가운데 기준). 넓어진 화면에선 카메라가 (ox, oy)만큼 옮겨 그리므로 p.x를 그대로 쓰면 어긋난다
 //   창(UI) 카메라가 따로 있으면(moon.js "mnUi") 그 카메라로, 없으면 주 카메라로 바꾼다

@@ -28,7 +28,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;touch-action:none
   <span id="nm">-</span>
   <button id="mi">−</button><input id="sz" type="range" min="40" max="250" value="100"><button id="pl">+</button>
   <span id="pc">100%</span>
-  <button id="rs">초기화</button><button id="cp">복사</button><button id="mv">⇅</button>
+  <button id="rs">초기화</button><button id="cp">복사</button><button id="mv">⇅</button><button id="fs">⛶</button>
 </div>
 <textarea id="out" readonly></textarea>
 <div id="rot">가로로 돌려주세요</div>
@@ -157,6 +157,15 @@ $("cp").onclick = async () => {
   catch { out.value = t; out.style.display = "block"; out.select(); }
 };
 addEventListener("resize", drawAll);
+// 전체 화면 · 가로 고정: 처음 터치할 때 (게임과 같게) + ⛶ 버튼
+const full = () => {
+  const d = document.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen;
+  if (document.fullscreenElement || document.webkitFullscreenElement || !rq) return;
+  Promise.resolve(rq.call(d, { navigationUI: "hide" })).then(() => screen.orientation?.lock?.("landscape").catch(() => {})).catch(() => {});
+};
+addEventListener("pointerdown", full, { capture: true });
+$("fs").onclick = full;
+document.addEventListener("fullscreenchange", () => setTimeout(drawAll, 200));
 drawAll();
 </script>
 </body>

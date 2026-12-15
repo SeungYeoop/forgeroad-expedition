@@ -578,9 +578,15 @@ export function initTouch(opts = {}) {
         G.t2 = setTimeout(() => {
           if (moved() || !(G.mode === "down" || G.mode === "wait")) return;
           G.mode === "down" && mouse("mouseup", G.x0, G.y0, 0, 0);
-          mouse("mousedown", G.x0, G.y0, 2, 2);
-          G.mode = "right";
+          // 왼쪽을 떼면 창이 칸을 새로 만든다 → 새 칸이 눌림을 받게 되는 다음 프레임 뒤에 우클릭 (12/16: 길게 눌러도 장착이 안 되던 버그)
+          G.mode = "right0";
           navigator.vibrate?.(18);
+          const id = G.id;
+          G.t3 = setTimeout(() => {
+            mouse("mousedown", G.x0, G.y0, 2, 2);
+            if (G.mode === "right0" && G.id === id) G.mode = "right";
+            else mouse("mouseup", G.x0, G.y0, 2, 0);
+          }, 70);
         }, 520);
       } else {
         // 두 번째 손가락: 하던 것을 끝내고 집기(확대 · 축소)로
@@ -641,7 +647,7 @@ export function initTouch(opts = {}) {
   const opt = { capture: !0, passive: !1 };
   // 화면 어디서든 끌어도 브라우저가 가져가지 않게 (아래로 끌면 전체 화면이 풀리고 · 당겨서 새로 고침 · 확대 · 뒤로 가기 몸짓)
   //   단추 · 조이스틱은 포인터 이벤트로 받으니 터치 기본 동작을 막아도 된다
-  document.addEventListener("touchmove", (e) => e.cancelable && e.preventDefault(), { passive: !1 });
+  document.addEventListener("touchmove", (e) => e.cancelable && !e.target.closest?.(".mu .sc") && e.preventDefault(), { passive: !1 }); // 모바일 창(src/mobile)의 목록은 그대로 스크롤
   document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: !1 }); // iOS 두 손가락 확대
   window.addEventListener("touchstart", onStart, opt);
   window.addEventListener("touchmove", onMove, opt);

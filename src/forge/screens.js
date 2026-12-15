@@ -31,14 +31,14 @@ export function panelFrame(P, S, title, R) {
   S.__win = null; // 창 자리 (view.js uiZoom) — 알비온식 창은 win()이 채운다
   // 알비온식 창 (P.alb): 틀은 build()가 그린다 — 여기서는 어둡게 깔기만 (2026-11-28)
   if (P.alb) {
-    add(S.add.rectangle(0, 0, W, H, 0x08060c, 0.55).setOrigin(0).setInteractive());
+    add(S.add.rectangle(-480, -320, W + 960, H + 640, 0x08060c, 0.55).setOrigin(0).setInteractive());
     const goldText = add(mkText(S, -200, -200, "", "tiny", "#000000")).setVisible(!1);
     P.hintText = add(mkText(S, -200, -200, "", "tiny", "#000000")).setVisible(!1);
     P.switchTo = () => {};
     return { objs: out, goldText };
   }
   // 공통 UI 틀 (2026-11-28): 어두운 나무판 + 단조 철 테두리 + 붉은 리본 제목
-  add(S.add.rectangle(0, 0, W, H, 0x08060c, 0.72).setOrigin(0).setInteractive());
+  add(S.add.rectangle(-480, -320, W + 960, H + 640, 0x08060c, 0.72).setOrigin(0).setInteractive());
   add(UK.frame(S, 4, 4, W - 8, H - 8, {}), 1);
   const [main, sub] = title.split(" · ");
   const rb = UK.ribbon(S, W / 2, 6, Math.max(120, main.length * 16 + 40), main, { font: "big", h: 26 });

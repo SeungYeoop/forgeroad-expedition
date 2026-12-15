@@ -285,7 +285,7 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
   const add = (o, d = 0) => (objs.push(o), o.setScrollFactor?.(0), o.setDepth(460 + d), o);
   ALB.makeArt(hud);
   const APRI = "#e2bf98", DIM = "#a89a8a", DS = ALB.darkStyle;
-  add(hud.add.rectangle(0, 0, W, H, 0x050408, 0.7).setOrigin(0).setInteractive());
+  add(hud.add.rectangle(-480, -320, W + 960, H + 640, 0x050408, 0.7).setOrigin(0).setInteractive());
   const FX = 14, FY = 10, FW = W - 28, FH = H - 20;
   add(hud.add.image(FX, FY, ALB.darkPanelKey(hud, FW, FH, 15)).setOrigin(0));
   add(mkText(hud, FX + 14, FY + 9, "구역 지도", "body", APRI, DS), 2);

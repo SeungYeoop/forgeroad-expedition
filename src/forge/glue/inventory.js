@@ -789,7 +789,7 @@ export function pauseUI(h, view, L) {
   const set = view === "settings", NR = set ? L.filter((e) => !e.back).length : 0, VR = Math.min(NR, 8);
   const PW = set ? 256 : 236, PH = set ? 30 + (VR + 1) * 18 + 26 : 170;
   const px = Math.round((W - PW) / 2), py = Math.round((Hh - PH) / 2);
-  add(h.add.rectangle(0, 0, W, Hh, 0x060508, 0.55).setOrigin(0).setDepth(90).setInteractive());
+  add(h.add.rectangle(-480, -320, W + 960, Hh + 640, 0x060508, 0.55).setOrigin(0).setDepth(90).setInteractive());
   add(UK.vignette(h, 0.7, 90.5));
   darkHead(h, add, { x: px, y: py, w: PW, h: PH, title: set ? "설정" : "일시정지", sub: set ? "" : zoneNameOf(run) ?? "" }, 91);
   let y = py + 36;

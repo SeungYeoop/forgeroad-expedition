@@ -3,7 +3,7 @@ const CSS = `
 #tc .mh{position:absolute;left:calc(2.2*var(--u) + env(safe-area-inset-left,0px));top:calc(1.8*var(--u) + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:calc(1.4*var(--u));pointer-events:none;color:#eef3ff;
   font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
 #tc:not(.play) .mh{display:none}
-#tc .mh .pf{position:relative;width:calc(10*var(--u));height:calc(10*var(--u));border-radius:50%;border:calc(.3*var(--u)) solid rgba(200,216,255,.6);background:rgba(10,14,28,.5) center 18%/260% no-repeat;image-rendering:pixelated;box-sizing:border-box;flex:0 0 auto}
+#tc .mh .pf{position:relative;width:calc(10*var(--u));height:calc(10*var(--u));border-radius:50%;border:calc(.3*var(--u)) solid rgba(200,216,255,.6);background:rgba(10,14,28,.5) center/100% no-repeat;image-rendering:pixelated;box-sizing:border-box;flex:0 0 auto}
 #tc .mh .lv{position:absolute;left:50%;bottom:calc(-1.4*var(--u));transform:translateX(-50%);font-size:calc(2.3*var(--u));font-weight:700;padding:0 calc(.8*var(--u));border-radius:calc(1*var(--u));background:rgba(10,14,28,.78);border:calc(.2*var(--u)) solid rgba(200,216,255,.45);white-space:nowrap}
 #tc .mh .lv:empty{display:none}
 #tc .mh .br{display:flex;flex-direction:column;gap:calc(.6*var(--u))}
@@ -38,8 +38,17 @@ function faceURL() {
     if (!f) return "";
     const c = document.createElement("canvas");
     (c.width = f.cutWidth), (c.height = f.cutHeight);
-    c.getContext("2d").drawImage(f.source.image, f.cutX, f.cutY, f.cutWidth, f.cutHeight, 0, 0, f.cutWidth, f.cutHeight);
-    face = c.toDataURL();
+    const g = c.getContext("2d");
+    g.drawImage(f.source.image, f.cutX, f.cutY, f.cutWidth, f.cutHeight, 0, 0, f.cutWidth, f.cutHeight);
+    // 그림이 있는 칸만 찾아 머리 쪽 정사각형을 잘라낸다 (틀 대부분이 빈칸)
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let x0 = c.width, x1 = -1, y0 = c.height;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 20) (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (y0 = Math.min(y0, y));
+    if (x1 < 0) return "";
+    const s = Math.max(8, Math.round((x1 - x0 + 1) * 0.9)), o = document.createElement("canvas");
+    (o.width = s), (o.height = s);
+    o.getContext("2d").drawImage(c, Math.round((x0 + x1) / 2 - s / 2), Math.max(0, y0 - 1), s, s, 0, 0, s, s);
+    face = o.toDataURL();
   } catch {}
   return face;
 }

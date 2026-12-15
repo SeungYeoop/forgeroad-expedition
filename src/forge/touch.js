@@ -24,7 +24,7 @@ const HUD_LAY = {
   uses: { r: 8.59, y: 172, w: 147.55 }, // 12/16 오른쪽 아래 묶음과 같이 조금 아래로
   quest: { r: 142.26, y: 4.51, w: 125.54 },
   mini: { r: 3.64, y: 3.59, w: 139.59 },
-  dst: { x: 209.89, y: 6.05, w: 28.03 },
+  dst: { x: 209.89, y: 7.75, w: 28.03 }, // 체력판과 가운데 높이 같게
   gear: { r: 93.83, y: 108.94, w: 24.51 },
 };
 const UNIT_MAX = 5.0; // 단추 단위 상한 px — 패드처럼 큰 화면에서 단추가 화면 비례로 커지지 않게 (12/14)
@@ -48,8 +48,9 @@ export function touchRows() {
 // ── 목록 스크롤 자리 (창이 등록): 이 안에서 위아래로 쓸면 휠로 바꾼다 ──
 //   rect() → {x,y,w,h} · 그 배열 (게임 좌표) 또는 null(지금 없음). alive()가 거짓이 되거나 장면이 꺼지면 빠진다
 const SCROLLS = new Set();
-export function touchScroll(scene, rect, alive) {
-  const z = { rect, alive };
+// drag(phase, dy, box): 있으면 손가락만큼 부드럽게 (phase = start · move · end, dy = 게임 픽셀) — 없거나 start에서 false면 줄 단위 휠
+export function touchScroll(scene, rect, alive, drag) {
+  const z = { rect, alive, drag };
   SCROLLS.add(z);
   const off = () => SCROLLS.delete(z);
   scene?.events?.once("shutdown", off);
@@ -64,9 +65,9 @@ const inScroll = (gx, gy) => {
     }
     let r = null;
     try { r = z.rect(); } catch {}
-    for (const b of [].concat(r ?? [])) if (b && gx >= b.x && gx <= b.x + b.w && gy >= b.y && gy <= b.y + b.h) return !0;
+    for (const b of [].concat(r ?? [])) if (b && gx >= b.x && gx <= b.x + b.w && gy >= b.y && gy <= b.y + b.h) return { z, b };
   }
-  return !1;
+  return null;
 };
 
 const KEYEV = { ESC: ["Escape", "Escape", 27] };
@@ -132,6 +133,9 @@ const CSS = `
 #tc .b[data-id=jump]{border-width:calc(calc(.85*var(--u))*var(--ts));background:radial-gradient(circle at 50% 28%,#5596cc 0%,#26547f 52%,#0c1b2e 100%) padding-box,conic-gradient(from 210deg,#5d5a52,#c9c2ae 12%,#6a665c 24%,#2c2b28 38%,#8d8676 52%,#e4dcc4 63%,#77715f 76%,#34322d 88%,#5d5a52) border-box;opacity:calc(.94*var(--ta))}
 #tc .b[data-id=jump] svg{width:60%;height:60%}
 #tc .b[data-id=dash]{background:radial-gradient(circle at 50% 28%,#4fae86 0%,#22604a 52%,#0a2219 100%) padding-box,conic-gradient(from 210deg,#5d5a52,#c9c2ae 12%,#6a665c 24%,#2c2b28 38%,#8d8676 52%,#e4dcc4 63%,#77715f 76%,#34322d 88%,#5d5a52) border-box;opacity:calc(.92*var(--ta))}
+#tc.hub .b[data-id=rcl]{filter:grayscale(1) brightness(.55);opacity:calc(.55*var(--ta))}
+#tc .b .wi{position:absolute;inset:14%;background:var(--ico) center/contain no-repeat;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 calc(.3*var(--u)) 0 rgba(0,0,0,.8))}
+#tc .b.wico svg{display:none}
 #tc .b[data-id=spc]{border-width:calc(calc(.72*var(--u))*var(--ts));background:radial-gradient(circle at 50% 28%,#c2504a 0%,#6e2024 52%,#250a0c 100%) padding-box,conic-gradient(from 200deg,#6a4a1c,#f3d58c 10%,#a7782e 22%,#4a3210 36%,#c99a48 50%,#fff0bc 61%,#a0702a 74%,#4a3210 87%,#6a4a1c) border-box;opacity:calc(.95*var(--ta))}
 #tc .b.m:not(.near){background:radial-gradient(circle at 50% 28%,#4a4d55 0%,#272a30 55%,#121317 100%) padding-box,conic-gradient(from 210deg,#3e3d3a,#8f8b80 14%,#4a4843 30%,#232220 50%,#6e6a60 66%,#33322e 85%,#3e3d3a) border-box}
 #tc .b.m svg{width:52%;height:52%}
@@ -207,15 +211,15 @@ export const EDGE_M = 2.5; // 화면 여백 (vmin) — HUD · 작은 지도 · �
 // 12/16 사용자가 배치 도구(public/layout)로 정한 자리 (오른쪽 아래 묶음은 뒤에 3 내림) — r · b = 오른쪽 · 아래에서 잰 단추 모서리, s = 크기 (vmin × 단추 크기)
 const BTN = [
   { id: "atk", ic: "sword", act: "attack", r: 20.78, b: 6.84, s: 21, cls: "atk play" },
-  { id: "spc", ic: "spc", act: "special", r: 44.82, b: 8.24, s: 17.25, cls: "play" },
+  { id: "spc", ic: "spc", act: "special", r: 44.82, b: 8.72, s: 17.25, cls: "play" }, // 공격과 가운데 높이 같게
   { id: "jump", ic: "jump", act: "jump", r: 16.56, b: 30.01, s: 14.28, cls: "play" },
-  { id: "dash", ic: "dash", act: "dash", r: 33.54, b: 28.81, s: 14.56, cls: "play" },
+  { id: "dash", ic: "dash", act: "dash", r: 33.54, b: 29.87, s: 14.56, cls: "play" }, // 점프와 가운데 높이 같게
   { id: "s1", ic: "lock", act: "skill1", sk: 0, r: 65.46, b: 7.87, s: 13, cls: "play sk" },
   { id: "s2", ic: "lock", act: "skill2", sk: 1, r: 64.15, b: 24.21, s: 13, cls: "play sk" },
   { id: "s3", ic: "lock", act: "skill3", sk: 2, r: 53.92, b: 36.77, s: 13, cls: "play sk" },
   { id: "grd", ic: "grd", act: "guard", r: 4.58, b: 10.47, s: 12.1, cls: "play runonly m" },
-  { id: "rcl", ic: "rcl", act: "recall", r: 15.76, b: 68.55, s: 11.55, cls: "play runonly m" },
-  { id: "bag", ic: "bag", act: "bag", r: 2.25, b: 68.18, s: 12.1, cls: "play m" },
+  { id: "rcl", ic: "rcl", act: "recall", r: 15.76, b: 68.55, s: 11.55, cls: "play m" }, // 거점에서는 흐리게 (못 누름)
+  { id: "bag", ic: "bag", act: "bag", r: 2.53, b: 68.55, s: 11.55, cls: "play m" }, // 귀환과 같은 크기 · 높이
   // 위: 운명 보드 = 체력판 옆 · 설정 = 작은 지도 밑 오른쪽 (placeMenu)
   { id: "dst", ic: "dst", act: "destiny", t: 3, l: 2.5, s: 9.5, cls: "play m" },
   { id: "pause", ic: "gear", fn: "gear", key: "ESC", t: 3, l: 2.5, s: 8, cls: "play m" },
@@ -443,6 +447,7 @@ export function initTouch(opts = {}) {
   // ── 버튼 ──
   const held = new Map(); // pointerId → btn
   const press = (B, on) => {
+    if (on && B.id === "rcl" && lastMode === "hub") return; // 거점: 귀환 못 함
     B.el.classList.toggle("dn", on);
     if (B.act) K.vPress(B.act, on);
     B.fn === "gear" && on && (globalThis.__fgGear = 1); // 톱니 = 일시정지 대신 설정 (engine/scenes/hud.js openPause)
@@ -453,7 +458,7 @@ export function initTouch(opts = {}) {
     const el = document.createElement("div");
     el.className = "b " + B.cls;
     el.dataset.id = B.id;
-    el.innerHTML = svg(B.ic) + (B.sk !== void 0 ? `<div class="cd"></div>` : "");
+    el.innerHTML = svg(B.ic) + (B.id === "spc" ? `<i class="wi"></i>` : "") + (B.sk !== void 0 || B.id === "spc" ? `<div class="cd"></div>` : "");
     B.cd = el.querySelector(".cd");
     const u = (n) => `calc(${n.toFixed(2)} * var(--u) * var(--ts))`;
     el.style.width = el.style.height = u(B.s);
@@ -586,6 +591,7 @@ export function initTouch(opts = {}) {
     if (G.mode === "wait") mouse("mousedown", G.x0, G.y0, 0, 1), mouse("mouseup", G.x0, G.y0, 0, 0);
     else if (G.mode === "down") mouse("mouseup", G.x, G.y, 0, 0);
     else if (G.mode === "right") mouse("mouseup", G.x, G.y, 2, 0);
+    else if (G.mode === "scroll" && G.zok) G.zs.z.drag("end", 0, G.zs.b);
     G.mode = "";
   };
   const onStart = (e) => {
@@ -605,7 +611,9 @@ export function initTouch(opts = {}) {
         }
         mouse("mousemove", G.x0, G.y0, 0, 0);
         const g = toGame(G.x0, G.y0);
-        if (g && inScroll(g.x, g.y)) (G.mode = "wait"), (G.sy = G.y0);
+        const zs = g && inScroll(g.x, g.y);
+        G.zs = zs;
+        if (zs) (G.mode = "wait"), (G.sy = G.y0);
         else leftDown();
         // 목록 안: 잠깐(0.26초) 가만히 누르면 끌기(물건 옮기기)로
         G.t1 = setTimeout(() => G.mode === "wait" && !moved() && leftDown(), 260);
@@ -647,10 +655,15 @@ export function initTouch(opts = {}) {
       G.x = t.clientX;
       G.y = t.clientY;
       if (G.mode === "wait" && moved()) {
-        if (Math.abs(G.y - G.y0) >= Math.abs(G.x - G.x0)) G.mode = "scroll";
+        if (Math.abs(G.y - G.y0) >= Math.abs(G.x - G.x0)) (G.mode = "scroll"), (G.zok = !!G.zs?.z.drag && G.zs.z.drag("start", 0, G.zs.b) !== !1), (G.ly = G.y);
         else leftDown();
       }
-      if (G.mode === "scroll") {
+      if (G.mode === "scroll" && G.zok) {
+        // 부드럽게: 손가락이 움직인 만큼 (게임 픽셀)
+        const r = canvas()?.getBoundingClientRect(), k = (r?.height || VIEW.h) / VIEW.h;
+        G.zs.z.drag("move", (G.y - G.ly) / k, G.zs.b);
+        G.ly = G.y;
+      } else if (G.mode === "scroll") {
         const r = canvas()?.getBoundingClientRect(), step = Math.max(8, (20 * (r?.height || VIEW.h)) / VIEW.h);
         while (G.sy - G.y >= step) (wheel(G.x0, G.y0, 100), (G.sy -= step));
         while (G.y - G.sy >= step) (wheel(G.x0, G.y0, -100), (G.sy += step));
@@ -710,6 +723,12 @@ export function initTouch(opts = {}) {
   function walkTick(mode) {
     const W = walk;
     if (!W) return;
+    // 상자 · 채집: 다 열릴 때까지 상호작용을 쥐고 있는다 (탭 한 번으로 90ms만 눌러 여는 도중 끊기던 것, 12/16)
+    if (W.hold) {
+      const now = performance.now(), busy = W.obj.prompt === void 0 && W.obj.alive !== !1; // 여는 동안 이름표가 숨는다
+      if (stick || mode !== "run" || now - W.hold > 12000 || (now - W.hold > 300 && !busy)) (K.vPress("interact", !1), (walk = null));
+      return;
+    }
     const p = W.sc.player, done = () => (W.dir && K.vPress(W.dir < 0 ? "left" : "right", !1), (walk = null));
     const px = p?.cx ?? p?.x, now = performance.now();
     Math.abs(px - (W.lx ?? -1e9)) > 2 && ((W.lx = px), (W.t = now)); // 막혀서 못 가면(1.5초 그대로) 그만
@@ -718,6 +737,7 @@ export function initTouch(opts = {}) {
     if (d !== W.dir) (W.dir && K.vPress(W.dir < 0 ? "left" : "right", !1), d && K.vPress(d < 0 ? "left" : "right", !0), (W.dir = d));
     if (d) return;
     const near = mode === "hub" ? W.sc.near === W.obj : W.sc.evm?.nearest === W.obj;
+    if (near && mode === "run") return void (W.dir && K.vPress(W.dir < 0 ? "left" : "right", !1), (W.dir = 0), K.vPress("interact", !0), (W.hold = performance.now()));
     near && tapAct("interact");
     done();
   }
@@ -757,9 +777,30 @@ export function initTouch(opts = {}) {
     u && ICON.set(key, u);
     return u;
   };
-  const SKB = BTN.filter((B) => B.sk !== void 0);
+  const SKB = BTN.filter((B) => B.sk !== void 0), SPC = BTN.find((B) => B.id === "spc");
+  // 강공격 단추: 든 무기 그림 + 특수 동작 다시 쓰기 대기 (12/16)
+  const cdPaint = (B, cd, mx) => {
+    const f = cd > 0 ? Math.min(1, cd / Math.max(0.01, mx)) : 0, txt = cd > 0 ? (cd >= 1 ? String(Math.ceil(cd)) : cd.toFixed(1)) : "";
+    if (B.cdT === txt) return;
+    B.cd.textContent = txt;
+    B.cd.style.background = f > 0 ? `conic-gradient(rgba(0,0,0,0) 0 ${(1 - f) * 360}deg, rgba(4,5,8,.68) ${(1 - f) * 360}deg 360deg)` : "";
+    B.cdT && !txt && (B.el.classList.remove("ready"), void B.el.offsetWidth, B.el.classList.add("ready"));
+    B.cdT = txt;
+  };
   function live(mode) {
     const p = curPlayer(), S = p?.skills, open = window.__save?.data?.skillSlots ?? 3;
+    const W = p?.weapons, wid = W?.ids?.[W.slot ?? 0];
+    if (SPC?.el) {
+      if (SPC.wid !== wid) {
+        SPC.wid = wid;
+        const u = wid ? iconURL("w_" + wid) : "";
+        SPC.el.style.setProperty("--ico", u ? `url(${u})` : "none");
+        SPC.el.classList.toggle("wico", !!u);
+      }
+      let cd = 0, mx = 1;
+      try { wid && ((mx = W.specialCooldownMax(wid)), (cd = mx > 0 ? W.specialCd?.[wid] ?? 0 : 0)); } catch {}
+      cdPaint(SPC, cd, mx);
+    }
     for (const B of SKB) {
       const i = B.sk, id = S?.slots?.[i], el = B.el, fr = scn()?.getScene?.("Run")?.fr ?? scn()?.getScene?.("Hub")?.fr, none = id && fr?.slotItems && !fr.slotItems[id];
       const st = i >= open || none ? "lock" : id ? "" : "empty"; // 장비 안 낀 칸 = 자물쇠 (게임의 도트 자물쇠 그림을 기술 그림으로 쓰지 않는다)
@@ -888,7 +929,10 @@ export function initTouch(opts = {}) {
   // 의뢰 목록 = 작은 지도 왼쪽 — 탐험 · 거점 같은 자리
   setAnchorOffset(0, () => {
     const c = TOUCH.active && cluster()?.q;
-    return c ? fitTo(HUD_LAY.quest, { x: c.qx0, y: c.qy0, width: c.qx1 - c.qx0 }) : null; // 거점도 탐험과 같은 자리 (12/16 통일)
+    if (!c) return null;
+    // 의뢰는 크기를 바꾸지 않는다 — 작은 도트 글씨가 확대 · 축소로 깨진다 (12/16). 오른쪽 끝 · 위만 맞춘다
+    const L = HUD_LAY.quest, right = VIEW.w - L.r;
+    return { x: Math.round(right - c.qx1), y: Math.round(L.y - c.qy0) }; // 거점도 탐험과 같은 자리
   });
   function placeMenu() {
     const c = canvas()?.getBoundingClientRect(), k = c?.width ? c.width / VIEW.w : 0, mb = miniB();

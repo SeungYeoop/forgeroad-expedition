@@ -206,6 +206,7 @@ export function openBagOn(h, sc, opts) {
       return void (s !== B.stScroll && ((B.stScroll = s), renderBag(h)));
     }
     if (!inB(G)) return;
+    if (G.grid && B.gScr) return void B.gScr.by(dy > 0 ? 1 : -1); // 부드럽게 (inventory.js albBag)
     const s = Math.max(0, Math.min(G.rows - G.VR, B.scroll + (dy > 0 ? 1 : -1)));
     s !== B.scroll && ((B.scroll = s), renderBag(h));
   };
@@ -214,7 +215,7 @@ export function openBagOn(h, sc, opts) {
   h.input.on("pointerupoutside", B.onUp); // 게임 화면 밖에서 놓아도 끌던 그림이 남지 않게
   h.input.on("wheel", B.onWheel);
   // 터치: 넘칠 만큼 찬 칸 상자 안에서 위아래로 쓸면 줄 넘기기 (forge/touch.js)
-  touchScroll(h, () => [B.opts.chest && B.chestBox, B.stashBox, B.gridBox].filter((G) => G && G.rows > G.VR), () => h.frBag === B);
+  touchScroll(h, () => [B.opts.chest && B.chestBox, B.stashBox, B.gridBox].filter((G) => G && G.rows > G.VR), () => h.frBag === B, (ph, dy, b) => (ph === "start" && !(b?.grid && B.gScr) ? !1 : B.gScr?.drag(ph, dy)));
   R.sound.play("open");
   renderBag(h);
 }
@@ -226,6 +227,7 @@ export function closeBag(h) {
   h.input.off("pointerup", B.onUp);
   h.input.off("pointerupoutside", B.onUp);
   h.input.off("wheel", B.onWheel);
+  B.gScr?.kill(), B.gridMask?.destroy();
   B.valTw?.remove();
   B.drag?.ghost?.destroy();
   B.hlImg?.destroy();

@@ -25,6 +25,7 @@ import { FREE_KEYS, itemKey } from "./shops.js";
 import { progOf } from "./combat.js";
 import { isUsable, setUseSlot, useSlotAt, useSlots } from "./consume.js";
 import { TOUCH } from "../touch.js";
+import { makeScroller } from "../smoothscroll.js";
 import { zoneNameOf } from "./destiny.js";
 import { VIEW, designPt } from "../view.js";
 
@@ -506,6 +507,17 @@ export const parRar = () => "#3a2a1a";
  // 희귀도 색은 쓰지 않는다 (2026-11-29)
 export const LIGHT = "#f4e4c4", LIGHT2 = "#c8b08a";
 
+// 가방 칸을 소수 줄만큼 위로 옮겨 그린다 (부드러운 스크롤)
+function gridShift(B, f) {
+  const P = 31, d = Math.round(f * P);
+  for (const o of B.gridObjs ?? []) o.active && o.__gy != null && (o.y = o.__gy - d);
+  for (const r of B.gridHits ?? []) r.y = r.__gy - d;
+  // 가려진 칸(넘친 줄)은 누르지 못하게
+  const A = B.gridArea, G = new Set(B.gridObjs ?? []);
+  if (A) for (const S of B.slots ?? []) if (G.has(S.bg) && S.bg.input) { const cy = S.bg.y; S.bg.input.enabled = cy > A[0] + 4 && cy < A[1] - 4; }
+  const t = B.gridThumb;
+  t?.active && (t.y = Math.round(t.__y0 + t.__k * (B.scroll + f)));
+}
 export function renderBag(h) {
   const B = h.frBag;
   for (const o of [...B.objs, ...(B.det ?? [])]) (h.tweens.killTweensOf(o), o.destroy());
@@ -987,26 +999,41 @@ function albBag(h, B, add, slotBox, res, D) {
   const COLS = 5, VR = 6, P = 31, GX = WX + 8 + 14, GY = WY + 126 + DN + 14;
   const rows = Math.ceil(fr.bagMax / COLS);
   B.scroll = Math.max(0, Math.min(rows - VR, B.scroll ?? 0));
-  for (let r = 0; r < VR; r++)
+  // 부드러운 스크롤 (12/16): 정수 줄이 바뀔 때만 다시 그리고, 그 사이는 칸을 옮겨 그린다 (smoothscroll.js)
+  const S = (B.gScr ??= makeScroller(h, { rowPx: P, onRow: (i) => h.frBag === B && ((B.scroll = i), renderBag(h)), onFrac: (f) => h.frBag === B && gridShift(B, f) }));
+  S.setMax(rows - VR);
+  Math.floor(S.v + 1e-6) !== B.scroll && ((S.v = B.scroll), (S.target = null), (S.vel = 0));
+  S.i = B.scroll;
+  const o0 = B.objs.length, h0 = B.hits.length;
+  const mk = h.make.graphics({ add: !1 }).fillRect(GX - P / 2 - 2, GY - P / 2 - 1, COLS * P + 4, VR * P + 1);
+  B.objs.push(mk);
+  for (let r = 0; r < VR + 1; r++)
     for (let c = 0; c < COLS; c++) {
       const i = (B.scroll + r) * COLS + c;
-      i < fr.bagMax && slotBox(GX + c * P, GY + r * P, { where: "bag", key: i }, { type: "bag", key: i }, "alb");
+      B.scroll + r < rows && i < fr.bagMax && slotBox(GX + c * P, GY + r * P, { where: "bag", key: i }, { type: "bag", key: i }, "alb");
     }
+  B.gridMask?.destroy();
+  const gm = (B.gridMask = mk.createGeometryMask());
+  B.gridArea = [GY - P / 2 - 1, GY - P / 2 + VR * P];
+  B.gridObjs = B.objs.slice(o0 + 1);
+  for (const o of B.gridObjs) (o.setMask?.(gm), (o.__gy = o.y));
+  B.gridHits = B.hits.slice(h0);
+  for (const r of B.gridHits) r.__gy = r.y;
   // 스크롤: 주황 끝 단추 + 남색 철 홈 + 은 손잡이
   const sx = WX + WW - 13, sy0 = WY + 130 + DN, sh = VR * P - 3; // 스크롤: 칸보다 살짝 아래로 (2026-11-29)
   const up = add(h.add.image(sx - 1, sy0, "alb_arr_up").setOrigin(0).setDepth(94).setInteractive({ useHandCursor: !0 }));
   const dn = add(h.add.image(sx - 1, sy0 + sh - 6, "alb_arr_dn").setOrigin(0).setDepth(94).setInteractive({ useHandCursor: !0 }));
-  const scr = (d) => {
-    const s = Math.max(0, Math.min(rows - VR, B.scroll + d));
-    s !== B.scroll && ((B.scroll = s), R.sound.play("click"), renderBag(h));
-  };
+  const scr = (d) => (R.sound.play("click"), S.by(d));
   up.on("pointerdown", () => scr(-1));
   dn.on("pointerdown", () => scr(1));
   const rh = sh - 16;
   add(h.add.image(sx, sy0 + 8, ALB.railKey(h, rh)).setOrigin(0).setDepth(93));
   const th = Math.max(12, Math.round((rh * VR) / rows));
-  add(h.add.image(sx, sy0 + 8 + Math.round(((rh - th) * B.scroll) / Math.max(1, rows - VR)), ALB.thumbKey(h, th)).setOrigin(0).setDepth(94));
-  B.gridBox = { x: WX + 6, y: WY + 126 + DN, w: WW - 12, h: VR * P, rows, VR };
+  B.gridThumb = add(h.add.image(sx, sy0 + 8, ALB.thumbKey(h, th)).setOrigin(0).setDepth(94));
+  B.gridThumb.__y0 = sy0 + 8;
+  B.gridThumb.__k = (rh - th) / Math.max(1, rows - VR);
+  B.gridBox = { x: WX + 6, y: WY + 126 + DN, w: WW - 12, h: VR * P, rows, VR, grid: 1 };
+  gridShift(B, S.v - B.scroll);
   // ── 추정 가치 (알비온식 · 2026-12-01): 가방 + 장착한 것을 판매소에 팔 때 값. 바뀌면 숫자가 굴러간다 ──
   {
     const val = [...SLOT_KEYS.map((k) => fr.equip[k]), ...fr.bag].reduce((s, it) => s + sellValue(it), 0), vy = WY + WH - 17;

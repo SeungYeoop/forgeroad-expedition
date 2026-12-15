@@ -220,7 +220,7 @@ export class WeaponSet {
       (this.cd = t),
       (this.comboTimer = t + COMBAT.comboWindow),
       (this.combo = (this.combo + 1) % C.length),
-      E.lunge && T.body.onGround && (T.body.vx = h * E.lunge),
+      E.lunge && T.body.onGround && !globalThis.__touch?.active && (T.body.vx = h * E.lunge), // 모바일: 휘두를 때 앞으로 나가지 않는다 (12/16)
       this.evolved())
     ) {
       const a = ++this.evoSwings;
@@ -287,7 +287,7 @@ export class WeaponSet {
     if (C.t >= h && !C.stepped) {
       C.stepped = !0;
       const v = FG.HERO.stepVel(this, C, PHYS.decelGround), b = T.body, d = C.dir;
-      v && b.onGround && (b.vx = v > 0 ? d * Math.max(d * b.vx, v) : d * v);
+      v && b.onGround && !(v > 0 && globalThis.__touch?.active) && (b.vx = v > 0 ? d * Math.max(d * b.vx, v) : d * v); // 모바일: 앞으로 내딛기 없음 (물러나기는 그대로)
     }
     if (E.projectile) {
       (!C.fired && C.t >= h && ((C.fired = !0), this.fireProjectile(C, E)), C.t > h + 0.12 && (this.cur = null));

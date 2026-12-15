@@ -10,6 +10,8 @@ const CFG_KEY = "forgeroad.touch";
 const CFG = { size: 1, alpha: 1, fixed: !1, aim: !0, pick: !0 };
 try { Object.assign(CFG, JSON.parse(localStorage.getItem(CFG_KEY) ?? "{}") ?? {}); } catch {}
 let applyCfg = () => {};
+// 기본 배치 (사용자가 배치 도구 public/layout.html 에서 보내 준 값): { 단추 id: { r, b, s } } — 오른쪽 · 아래에서 잰 단위, 크기
+const DEFAULT_LAY = {};
 export const autoPick = () => TOUCH.active && CFG.pick; // 휴대폰: 지나가면 저절로 줍기 (glue/loot.js)
 const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch {} applyCfg(); };
 const BASE = 0.87; // 기본 크기 (12/14 줄임)
@@ -189,22 +191,23 @@ const CSS = `
 //   보조 = 여백 선 위: 막기 · 무기 바꾸기 = 아래 여백 줄 · 상호작용 = 오른쪽 여백 줄
 //   자리는 단추 가운데 (vmin, 오른쪽 · 아래에서 잰 값). a = 왼쪽(0°)에서 위로 잰 각도
 export const EDGE_M = 2.5; // 화면 여백 (vmin) — HUD · 작은 지도 · 단추 줄 · 의뢰도 같은 여백 (placeMenu · 칸 옮김)
-// 12/16 2판: 구석에서 안쪽으로 (CM) · 공격이 축 · 1겹 점프 90°(위) · 회피 48°(점프 옆) · 특수 0° · 2겹 기술 · 아래 줄 막기 · 귀환 · 오른쪽 줄 가방
-const CM = 10, AS = 21, J = CM + AS / 2, R2 = 44;
+// 12/16 4판: 지그재그 세 줄 (위로 갈수록 반 칸씩 오른쪽)
+//            스킬3
+//      스킬2   대시  점프
+//  스킬1   강공격   공격
+const CM = 9, AS = 21, J = CM + AS / 2;
 const at = (cx, cy, s) => ({ r: cx - s / 2, b: cy - s / 2, s });
-const arc = (r, a, s) => at(J + r * Math.cos((a * Math.PI) / 180), J + r * Math.sin((a * Math.PI) / 180), s);
 const BTN = [
-  // 두 쌍: 아래 줄 = 공격 · 강공격(특수) / 위 줄 = 점프 · 대시 (점프가 공격 바로 위)
-  { id: "atk", ic: "sword", act: "attack", ...at(J, J, AS), cls: "atk play" },
-  { id: "spc", ic: "spc", act: "special", ...at(J + 19.5, J + 1.5, 15), cls: "play" },
-  { id: "jump", ic: "jump", act: "jump", ...at(J, J + 23.5, 17), cls: "play" },
-  { id: "dash", ic: "dash", act: "dash", ...at(J + 17.5, J + 23.5, 15), cls: "play" },
-  { id: "s1", ic: "lock", act: "skill1", sk: 0, ...arc(R2, 15, 13), cls: "play sk" },
-  { id: "s2", ic: "lock", act: "skill2", sk: 1, ...arc(R2, 45, 13), cls: "play sk" },
-  { id: "s3", ic: "lock", act: "skill3", sk: 2, ...arc(R2, 75, 13), cls: "play sk" },
-  { id: "grd", ic: "grd", act: "guard", ...at(J + R2 + 4, CM + 5, 11), cls: "play runonly m" },
-  { id: "rcl", ic: "rcl", act: "recall", ...at(J + R2 + 17, CM + 5, 11), cls: "play runonly m" },
-  { id: "bag", ic: "bag", act: "bag", ...at(CM + 5.5, J + R2 + 4, 11), cls: "play m" },
+  { id: "atk", ic: "sword", act: "attack", ...at(J + 4, J, AS), cls: "atk play" },
+  { id: "spc", ic: "spc", act: "special", ...at(J + 23, J, 15), cls: "play" },
+  { id: "jump", ic: "jump", act: "jump", ...at(J, J + 20, 17), cls: "play" },
+  { id: "dash", ic: "dash", act: "dash", ...at(J + 17, J + 19, 14), cls: "play" },
+  { id: "s1", ic: "lock", act: "skill1", sk: 0, ...at(J + 40, J, 13), cls: "play sk" },
+  { id: "s2", ic: "lock", act: "skill2", sk: 1, ...at(J + 32, J + 18, 13), cls: "play sk" },
+  { id: "s3", ic: "lock", act: "skill3", sk: 2, ...at(J + 9, J + 36, 13), cls: "play sk" },
+  { id: "grd", ic: "grd", act: "guard", ...at(J + 54, J - 5, 11), cls: "play runonly m" },
+  { id: "rcl", ic: "rcl", act: "recall", ...at(J + 66, J - 5, 11), cls: "play runonly m" },
+  { id: "bag", ic: "bag", act: "bag", ...at(J - 5, J + 37.5, 11), cls: "play m" },
   // 위: 운명 보드 = 체력판 옆 · 설정 = 작은 지도 밑 오른쪽 (placeMenu)
   { id: "dst", ic: "dst", act: "destiny", t: 3, l: 2.5, s: 9.5, cls: "play m" },
   { id: "pause", ic: "gear", fn: "gear", key: "ESC", t: 3, l: 2.5, s: 8, cls: "play m" },
@@ -839,7 +842,7 @@ export function initTouch(opts = {}) {
     const c = TOUCH.active && cluster()?.q;
     if (!c) return null;
     const r = canvas()?.getBoundingClientRect(), k = r?.width ? r.width / VIEW.w : 1, gw = (8 * unitPx() * CFG.size * BASE) / k; // 거점: 톱니 자리 비움
-    const b = miniB(), right = VIEW.w - EDGE - (b ? b.width + 4 : gw + 4);
+    const b = miniB(), right = VIEW.w - EDGE - (b ? b.width - 1 : gw + 4); // 지도에 바로 붙인다
     return { x: Math.round(right - c.qx1), y: Math.round(EDGE - c.qy0) };
   });
   function placeMenu() {
@@ -848,7 +851,7 @@ export function initTouch(opts = {}) {
     if (!c || !k) return;
     for (const B of MENU) {
       const el = B.el;
-      if (!el) continue;
+      if (!el || B.lay) continue;
       const sz = B.s * U;
       if (B.id === "dst") {
         // 운명 보드 = 체력판 바로 오른쪽 (거점은 왼쪽 위 구석)
@@ -863,7 +866,21 @@ export function initTouch(opts = {}) {
       }
     }
   }
+  // 배치 도구 값이 있으면 그 자리 · 크기로
+  function applyLay() {
+    const u = (n) => `calc(${n.toFixed(2)} * var(--u) * var(--ts))`;
+    for (const B of BTN) {
+      const o = DEFAULT_LAY[B.id], el = B.el;
+      if (!el || !o) continue;
+      B.lay = o;
+      el.style.width = el.style.height = u(o.s);
+      (el.style.left = ""), (el.style.top = "");
+      el.style.right = `calc(${u(o.r)} + env(safe-area-inset-right,0px))`;
+      el.style.bottom = `calc(${u(o.b)} + env(safe-area-inset-bottom,0px))`;
+    }
+  }
   applyCfg = () => {
+    applyLay();
     root.style.setProperty("--ts", String(CFG.size * BASE));
     root.style.setProperty("--u", unitPx() + "px");
     placeMenu();

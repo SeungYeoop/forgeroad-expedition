@@ -15,11 +15,12 @@ const mk = (h, key, w, hh, fn) => {
 };
 // 옅은 그늘: 왼쪽에서 오른쪽 · 아래로 사라진다
 export function shadeKey(h, H) {
-  const key = `qh3_shade_${H}`;
+  const rev = !!globalThis.matchMedia?.("(pointer: coarse)").matches; // 휴대폰: 작은 지도에 붙으므로 오른쪽이 진하고 왼쪽으로 사라진다
+  const key = `qh3_shade_${H}${rev ? "r" : ""}`;
   if (h.textures.exists(key)) return key;
   const W = QW + 30, cv = h.textures.createCanvas(key, W, H), c = cv.getContext(), im = c.createImageData(W, H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const a = 0.5 * Math.min(1, Math.max(0, (W - x) / 80)) * Math.min(1, (H - y) / 14) * Math.min(1, (y + 4) / 8), o = (y * W + x) * 4;
+    const a = 0.5 * Math.min(1, Math.max(0, (rev ? x + 1 : W - x) / 80)) * Math.min(1, (H - y) / 14) * Math.min(1, (y + 4) / 8), o = (y * W + x) * 4;
     im.data[o] = 12, im.data[o + 1] = 8, im.data[o + 2] = 8, im.data[o + 3] = Math.round(a * 255);
   }
   c.putImageData(im, 0, 0), cv.refresh();

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<!-- 모바일 UI 배치 도구: 버튼 · HUD · 미니맵 · 조이스틱 · 의뢰 자리와 크기를 끌어서 정하고 값을 복사 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>에버홀트 UI 배치</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000;touch-action:none;-webkit-user-select:none;user-select:none;font-family:system-ui,sans-serif}
+#bg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.it{position:absolute;box-sizing:border-box;touch-action:none}
+.it img{width:100%;height:100%;display:block;pointer-events:none;image-rendering:auto}
+.it.sel{outline:2px dashed #ffd36a;outline-offset:2px}
+.it.round.sel{border-radius:50%}
+#bar{white-space:nowrap;position:fixed;left:50%;transform:translateX(-50%);top:6px;display:flex;gap:6px;align-items:center;background:rgba(10,12,18,.86);color:#eee;padding:5px 8px;border-radius:10px;font-size:13px;z-index:9;border:1px solid #444}
+#bar.low{top:auto;bottom:6px}
+#bar button{background:#2a2f3a;color:#fff;border:1px solid #556;border-radius:7px;padding:5px 9px;font-size:13px;white-space:nowrap}
+#bar input{width:90px}
+#nm{min-width:64px;text-align:center;color:#ffd36a}
+#out{position:fixed;inset:10% 10%;z-index:10;display:none;background:#111;color:#cfe;border:1px solid #666;font:12px monospace;padding:8px}
+#rot{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:#000;color:#fff;font-size:18px}
+@media (orientation:portrait){#rot{display:flex}}
+</style>
+</head>
+<body>
+<img id="bg" src="bg.jpg" alt="">
+<div id="bar">
+  <span id="nm">-</span>
+  <button id="mi">−</button><input id="sz" type="range" min="40" max="250" value="100"><button id="pl">+</button>
+  <span id="pc">100%</span>
+  <button id="rs">초기화</button><button id="cp">복사</button><button id="mv">⇅</button>
+</div>
+<textarea id="out" readonly></textarea>
+<div id="rot">가로로 돌려주세요</div>
+<script>
+// 게임과 같은 단위: u = min(가로,세로)/100 (최대 5px) × 0.87 · 게임 픽셀 g = 세로/360
+const U = () => Math.min(5, Math.min(innerWidth, innerHeight) / 100) * 0.87;
+const G = () => innerHeight / 360;
+const J = 9 + 21 / 2;
+const bt = (cx, cy, s) => ({ r: cx - s / 2, b: cy - s / 2, s });
+// 기본값 = 지금 게임 배치
+const DEF = {
+  atk: { n: "공격", u: 1, ...bt(J + 4, J, 21) },
+  spc: { n: "강공격", u: 1, ...bt(J + 23, J, 15) },
+  jump: { n: "점프", u: 1, ...bt(J, J + 20, 17) },
+  dash: { n: "대시", u: 1, ...bt(J + 17, J + 19, 14) },
+  s1: { n: "스킬1", u: 1, ...bt(J + 40, J, 13) },
+  s2: { n: "스킬2", u: 1, ...bt(J + 32, J + 18, 13) },
+  s3: { n: "스킬3", u: 1, ...bt(J + 9, J + 36, 13) },
+  grd: { n: "막기", u: 1, ...bt(J + 54, J - 5, 11) },
+  rcl: { n: "귀환", u: 1, ...bt(J + 66, J - 5, 11) },
+  bag: { n: "가방", u: 1, ...bt(J - 5, J + 37.5, 11) },
+  joy: { n: "조이스틱", u: 1, l: 13, b: 11, s: 28, img: "joy" },
+  portrait: { n: "프로필", g: 1, x: 3.7, y: 2.3, w: 44.8, h: 57.7 },
+  bars: { n: "체력·마나", g: 1, x: 48.5, y: 3.7, w: 144.5, h: 27.7 },
+  slots: { n: "아이템칸", g: 1, x: 51.7, y: 34.6, w: 113.5, h: 26.3 },
+  dst: { n: "운명보드", g: 1, x: 196.2, y: 1.8, w: 29.5, h: 29.5, img: "b_dst", round: 1 },
+  quest: { n: "의뢰", g: 1, r: 132.9, y: 5.5, w: 147.7, h: 36 },
+  minimap: { n: "미니맵", g: 1, r: 3.7, y: 2.3, w: 126.9, h: 93.7 },
+  gear: { n: "설정", g: 1, r: 1.4, y: 98.8, w: 25.8, h: 25.8, img: "b_gear", round: 1 },
+};
+const KEY = "everholt-layout-v1";
+let S = JSON.parse(localStorage.getItem(KEY) || "null") || {};
+// 상태: 화면 px 상자 {x,y,w,h} — 처음엔 기본값에서 계산
+function defBox(id) {
+  const d = DEF[id], W = innerWidth, H = innerHeight;
+  if (d.u) {
+    const u = U(), s = d.s * u;
+    if (d.l !== undefined) return { x: d.l * u, y: H - d.b * u - s, w: s, h: s };
+    return { x: W - d.r * u - s, y: H - d.b * u - s, w: s, h: s };
+  }
+  const g = G(), w = d.w * g, h = d.h * g;
+  return { x: d.r !== undefined ? W - d.r * g - w : d.x * g, y: d.y * g, w, h };
+}
+// 저장은 화면 비율(0~1)로 — 화면이 돌아도 자리 유지
+const box = (id) => {
+  const o = S[id];
+  if (!o) return defBox(id);
+  const W = innerWidth, H = innerHeight, b = defBox(id);
+  return { x: o.x * W, y: o.y * H, w: b.w * o.k, h: b.h * o.k };
+};
+const els = {};
+let sel = null;
+for (const id in DEF) {
+  const d = DEF[id], el = document.createElement("div");
+  el.className = "it" + (d.u && id !== "joy" || d.round ? " round" : "");
+  el.innerHTML = `<img src="${d.img || (d.u && id !== "joy" ? "b_" + id : id)}.png" alt="">`;
+  document.body.appendChild(el);
+  els[id] = el;
+  el.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    pick(id);
+    const b = box(id), x0 = e.clientX, y0 = e.clientY;
+    const mv = (ev) => {
+      setBox(id, { ...b, x: b.x + ev.clientX - x0, y: b.y + ev.clientY - y0 });
+    };
+    const up = () => { el.removeEventListener("pointermove", mv); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); };
+    el.addEventListener("pointermove", mv);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  });
+}
+function kOf(id) { return S[id]?.k ?? 1; }
+function setBox(id, b, k = kOf(id)) {
+  S[id] = { x: b.x / innerWidth, y: b.y / innerHeight, k };
+  save();
+  draw(id);
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+function draw(id) {
+  const b = box(id), s = els[id].style;
+  s.left = b.x + "px"; s.top = b.y + "px"; s.width = b.w + "px"; s.height = b.h + "px";
+}
+const drawAll = () => { for (const id in DEF) draw(id); };
+const $ = (q) => document.getElementById(q);
+function pick(id) {
+  sel && els[sel].classList.remove("sel");
+  sel = id;
+  els[id].classList.add("sel");
+  $("nm").textContent = DEF[id].n;
+  const p = Math.round(kOf(id) * 100);
+  $("sz").value = p; $("pc").textContent = p + "%";
+}
+// 크기: 가운데를 지키며 키우고 줄인다
+function resize(k) {
+  if (!sel) return;
+  k = Math.max(0.4, Math.min(2.5, k));
+  const b = box(sel), cx = b.x + b.w / 2, cy = b.y + b.h / 2, d = defBox(sel);
+  const w = d.w * k, h = d.h * k;
+  setBox(sel, { x: cx - w / 2, y: cy - h / 2, w, h }, k);
+  $("sz").value = Math.round(k * 100); $("pc").textContent = Math.round(k * 100) + "%";
+}
+$("sz").oninput = (e) => resize(e.target.value / 100);
+$("mi").onclick = () => resize(kOf(sel) - 0.05);
+$("pl").onclick = () => resize(kOf(sel) + 0.05);
+$("mv").onclick = () => $("bar").classList.toggle("low");
+$("rs").onclick = () => {
+  if (!confirm("모두 처음 배치로 되돌릴까요?")) return;
+  S = {}; save(); drawAll(); sel && pick(sel);
+};
+// 내보내기: 버튼 · 조이스틱 = u 단위(오른쪽·아래 / 왼쪽·아래), 나머지 = 게임 픽셀(640×360 기준)
+function dump() {
+  const W = innerWidth, H = innerHeight, u = U(), g = G(), r2 = (v) => Math.round(v * 100) / 100, o = {};
+  for (const id in DEF) {
+    const d = DEF[id], b = box(id);
+    if (d.u && id !== "joy") o[id] = { r: r2((W - b.x - b.w) / u), b: r2((H - b.y - b.h) / u), s: r2(b.w / u) };
+    else if (id === "joy") o[id] = { cx: r2((b.x + b.w / 2) / u), cb: r2((H - b.y - b.h / 2) / u), s: r2(b.w / u) };
+    else o[id] = { x: r2(b.x / g), y: r2(b.y / g), r: r2((W - b.x - b.w) / g), w: r2(b.w / g), h: r2(b.h / g), k: r2(kOf(id)) };
+  }
+  return JSON.stringify({ screen: [W, H], u: r2(u), g: r2(g), lay: o });
+}
+$("cp").onclick = async () => {
+  const t = dump(), out = $("out");
+  if (out.style.display === "block") return void (out.style.display = "none");
+  try { await navigator.clipboard.writeText(t); $("cp").textContent = "복사됨"; setTimeout(() => ($("cp").textContent = "복사"), 1500); }
+  catch { out.value = t; out.style.display = "block"; out.select(); }
+};
+addEventListener("resize", drawAll);
+drawAll();
+</script>
+</body>
+</html>

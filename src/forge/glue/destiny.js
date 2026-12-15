@@ -135,7 +135,6 @@ function buildDestiny(scene) {
     }
   }
   const size = Math.ceil(L.R * 2.3);
-  const key = "fr_destiny_rt";
   const rt = scene.add.renderTexture(0, 0, size, size).setOrigin(0.5);
   world.remove(g);
   rt.draw(g, size / 2, size / 2);
@@ -143,7 +142,6 @@ function buildDestiny(scene) {
   world.addAt(rt, 0);
   D.hl = scene.add.graphics();
   world.add(D.hl);
-  const ui = (x, y, s, size, col, o = {}) => add(mkText(scene, x, y, s, size, col, { stroke: "#05060c", strokeThickness: 3, ...o }), 6);
   // 알비온식 위·아래 짙은 철판 띠 (2026-11-29) — 조작 안내 글 없음
   ALB.makeArt(scene);
   add(scene.add.image(-4, -6, ALB.darkPanelKey(scene, W + 8, 38, 17)).setOrigin(0), 5);
@@ -164,7 +162,6 @@ function buildDestiny(scene) {
   add(scene.add.rectangle(0, H - 51, W, 1, 0xd8a860, 0.6).setOrigin(0), 5);
   D.t1 = add(mkText(scene, 14, H - 43, "", "body", "#e2bf98", ALB.darkStyle), 6);
   D.t2 = add(mkText(scene, 14, H - 22, "", "tiny", "#c8b8a0", { ...ALB.darkStyle, wordWrap: { width: W - 28, useAdvancedWrap: !0 } }), 6);
-  const fp = (f, nxt) => (nxt ? `명성 ${Math.floor(f)} / ${nxt}` : `명성 ${Math.floor(f)}`);
   const nextTier = (lv) => IT.TIER_LV.findIndex((x, t) => t >= 2 && lv < x);
   D.info = (n) => {
     if (!n || n.kind === "root") return (D.t1.setText("운명"), D.t2.setText("높은 티어 지역의 강한 적일수록 명성을 많이 준다 · 정예 x3 · 희귀 정예 x8 · 보스 x10"));

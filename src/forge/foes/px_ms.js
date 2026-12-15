@@ -7,13 +7,13 @@ import { sculpt, mat } from "./px3.js";
 
 const ROBE = mat(ramp(0x8a5a3a), { tex: "cloth", amp: 0.9 }), ROBEF = mat(rampF(0x744a30), { tex: "cloth", amp: 0.8 }), SASH = mat(ramp(0xa8843e), { tex: "cloth", amp: 0.7 });
 const MOSS = mat(ramp(0x5e8a44), { tex: "fur", amp: 1, dir: 1.57 }), MOSSF = mat(rampF(0x4e7838), { tex: "fur", amp: 0.9, dir: 1.57 });
-const SKIN = mat(ramp(0xc89a74), { tex: "skin", amp: 0.6 }), SKINF = mat(rampF(0xa8805e), { tex: "skin", amp: 0.5 }), OLD = mat(ramp(0xd8c4a8), { tex: "skin", amp: 0.6 });
+const SKIN = mat(ramp(0xc89a74), { tex: "skin", amp: 0.6 }), OLD = mat(ramp(0xd8c4a8), { tex: "skin", amp: 0.6 });
 const STONE = mat(ramp(0x9a9284), { tex: "stone", amp: 1 }), STONEF = mat(rampF(0x847c70), { tex: "stone", amp: 0.9 }), WOOD = mat(ramp(0x7a5434), { tex: "wood", amp: 0.9, dir: 1.57 });
 const BRONZE = mat(ramp(0xa87a44), { tex: "metal", amp: 0.9, spec: 0.45 }), BRONZEF = mat(rampF(0x8e6638), { tex: "metal", amp: 0.8 }), VERD = mat(ramp(0x5a9a88), { tex: "metal", amp: 1.1 });
 const YAK = mat(ramp(0x6e5e4e), { tex: "fur", amp: 1.2, dir: 1.4 }), YAKF = mat(rampF(0x5a4c40), { tex: "fur", amp: 1, dir: 1.4 }), HORN = mat(ramp(0xd8ccb0), { spec: 0.3 });
 const FEW = mat(ramp(0xe8e4dc), { tex: "feather", amp: 0.8, dir: 0.3 }), FEWF = mat(rampF(0xc8c4bc), { tex: "feather", amp: 0.7, dir: 0.3 }), FEB = mat(ramp(0x3a3634), { tex: "feather", amp: 0.9, dir: 0.3 });
 const EAG = mat(ramp(0x7a5a3a), { tex: "feather", amp: 1, dir: 0.4 }), EAGF = mat(rampF(0x644a30), { tex: "feather", amp: 0.9, dir: 0.4 }), BEAK = mat(ramp(0xd8b048), { spec: 0.5 });
-const SHELL = mat(ramp(0x6a7a5a), { tex: "metal", amp: 0.9, spec: 0.4 }), CHIT = mat(ramp(0x3a3430), { tex: "skin", amp: 0.6, spec: 0.3 });
+const CHIT = mat(ramp(0x3a3430), { tex: "skin", amp: 0.6, spec: 0.3 });
 const PAPER = mat(ramp(0xe8dcc0), { tex: "cloth", amp: 0.5 }), PAPERF = mat(rampF(0xc8bc9e), { tex: "cloth", amp: 0.5 });
 const CLOUD = mat(ramp(0xece8f0, { hi: 0.5 }), { tex: "skin", amp: 0.6 }), CLOUDF = mat(rampF(0xc8c4d4), { tex: "skin", amp: 0.5 });
 const FLAGS = [0xa8443e, 0xd8b048, 0x4a6aa0, 0x5a8a4a, 0xe8e0d0].map((c) => mat(ramp(c), { tex: "cloth", amp: 0.8 }));

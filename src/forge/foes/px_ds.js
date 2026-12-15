@@ -5,12 +5,9 @@
 import { ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, mixc, rot, gait4, spec, flash, T2, L } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
-const LIME = ramp(0xc4c8bc), LIMEF = rampF(0xaab0a6), LIMED = ramp(0x8a948e), SLATE = ramp(0x4e5a66), SLATEF = rampF(0x44505c);
-const WATER = rampGlow(0x48b8d8), CYAN = rampGlow(0x60e8f8), MOSSG = rampGlow(0x50d8a0);
 
 // ════ 종유석 박쥐 ════ 천장에 거꾸로 매달려 있다가 초음파를 쏘며 덤빈다. 큰 귀 · 막 날개 · 석회 가루 묻은 털
 //   p: flap · hang 매달림(거꾸로) · mouth 입 벌림(초음파) · hurt
-const BAT = ramp(0x5a5068), BATF = rampF(0x4a4058), BMEM = ramp(0x8a6a7a);
 const done3 = (C, p) => (p.hurt ? flash(C) : C);
 function glint3(C, P, x, y, r = 2, c = 0xffffff) { const q = P(x, y); C.px(q[0], q[1], c); for (let k = 1; k <= r; k++) { C.px(q[0] + k, q[1], k < r ? c : 0xb8e0ff); C.px(q[0] - k, q[1], k < r ? c : 0xb8e0ff); C.px(q[0], q[1] + k, 0xb8e0ff); C.px(q[0], q[1] - k, 0xb8e0ff); } }
 const D_LIME = mat(ramp(0xc4c8bc), { tex: "stone", amp: 1, spec: 0.3 }), D_LIMEF = mat(rampF(0xaab0a6), { tex: "stone", amp: 0.9 }), D_LIMED = mat(ramp(0x8a948e), { tex: "stone", amp: 1.1 });
@@ -193,7 +190,6 @@ export const pxLimeGiant = {
 
 // ════ 동굴 도롱뇽 ════ 미끈한 청록 몸 · 바깥 아가미 · 흐린 눈. 물웅덩이에서 튀어나와 물고 미끄러지듯 물러난다
 //   p: legs · bob · jaw · gill 아가미 떨림 · low 웅크림 · hurt
-const NWT = ramp(0x4a9a9a), NWTF = rampF(0x3e8686), NWTB = ramp(0xe8c890), GILL = ramp(0xe86a8a);
 function newtFrame(p = {}) {
   const W = 74, H = 34, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 36 });
   const b = (p.bob ?? 0) + (p.low ?? 0) * 3, lg = { fn: [0, 0], ff: [0, 0], bn: [0, 0], bf: [0, 0], ...(p.legs ?? {}) }, cx = 34, jw = p.jaw ?? 0, gl = p.gill ?? 0;
@@ -230,7 +226,6 @@ export const pxNewt = spec(53, 24, 24, 10,
 
 // ════ 호수 거머리 ════ 검붉은 마디 몸 · 둥근 빨판 입. 꿈틀대며 다가와 달라붙어 피를 빤다
 //   p: wave 꿈틀 위상 · rear 머리 들기 · suck 빨판 벌림 · hurt
-const LCH = ramp(0x5a2a3a), LCHB = ramp(0x8a5a4a);
 function leechFrame(p = {}) {
   const W = 58, H = 32, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 28 });
   const wv = p.wave ?? 0, rr = p.rear ?? 0, su = p.suck ?? 0;
@@ -365,9 +360,8 @@ export const pxEel = {
 
 // ════ 바위 갑충 ════ 등딱지가 바위인 큰 딱정벌레. 들이받다 벽에 박히면 뒤집혀 버둥거린다 (뒤집히면 약해짐)
 //   p: legs 위상 · flip 뒤집힘 · horn 뿔 숙이기 · hurt
-const BTL = ramp(0x5a5048), BTLL = ramp(0x2a2224);
 function beetleFrame(p = {}) {
-  const W = 72, H = 46, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 35 });
+  const W = 72, H = 46, S = sculpt(W, H, { k: 0.72, ax: 35 });
   const lp = p.legs ?? 0, fl = p.flip ?? 0, hn = p.horn ?? 0, cx = 34;
   const P = fl ? (x, y) => [x, 2 * 26 - y - 6] : (x, y) => [x, y];
   const SH = mat(ramp(0x7a7064), { tex: "stone", amp: 1.3, spec: 0.2 }), SHD = mat(ramp(0x5a5048), { tex: "stone", amp: 1.2 }), CH = mat(ramp(0x2a2224), { tex: "metal", amp: 0.5, spec: 0.8 }), CHF = mat(rampF(0x221c1e), { tex: "metal" });
@@ -423,7 +417,6 @@ export const pxEcho = spec(40, 40, 16, 16,
 
 // ════ 굴뚝 지네 ════ 마디마다 붉은 다리가 달린 긴 지네. 바닥과 벽을 따라 빠르게 기어 와 독니로 문다
 //   p: wave 꿈틀 · legs 다리 위상 · rear 머리 들기 · jaw · hurt
-const CEN = ramp(0x8a3a2a), CENL = ramp(0xd8a040);
 function centipedeFrame(p = {}) {
   const W = 82, H = 32, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 40 });
   const wv = p.wave ?? 0, lp = p.legs ?? 0, rr = p.rear ?? 0, jw = p.jaw ?? 0;

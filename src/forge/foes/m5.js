@@ -4,27 +4,20 @@ import { mat, rough, cloth, EYE, PI, TAU, add, rot2, lerp, noise3 } from "./rig.
 
 const SNOW = mat(0xe8f0f8, { tex: rough(0.5, 0.5), rim: 0.6, rimCol: 0xa0e0ff });
 const SNOWD = mat(0xa8b8d0, { tex: rough(0.5, 0.6) });
-const FURW = mat(0xd0dcea, { tex: (u, v, w, s) => Math.sin(u * 1.4 + v * 0.4 + s) * 0.35 + (noise3(u * 0.5, v * 0.5, w * 0.5) - 0.5) * 0.6, rim: 0.6, rimCol: 0x9ad8ff });
-const FURG = mat(0x8a98b0, { tex: (u, v, w, s) => Math.sin(u * 1.4 + v * 0.4 + s) * 0.35 });
 const ICE = mat(0x8ad0f0, { spec: 0.9, shin: 70, hi: 0xffffff, rim: 0.8, rimCol: 0xe0f8ff, tex: (u, v, w) => (noise3(u * 0.3, v * 0.3, w * 0.3) - 0.5) * 0.5 });
 const ICED = mat(0x4a8ab8, { spec: 0.8, shin: 60, rim: 0.6, rimCol: 0xc0f0ff });
-const ICEG = EYE(0xb8f4ff), ICEW = EYE(0xffffff), FROST = EYE(0x7ae8ff);
+const ICEG = EYE(0xb8f4ff), ICEW = EYE(0xffffff);
 const SLATE = mat(0x3a4258, { tex: rough(0.4, 0.8) });
 const SKINB = mat(0x4a6898, { tex: rough(0.5, 0.5), rim: 0.6, rimCol: 0xb0e8ff });
 const NOSE = mat(0x1a1a28);
 const FANG = mat(0xf0f4ff, { spec: 0.6 });
 const GUM = mat(0x5a2a3a);
-const COAL = mat(0x1e1e24, { spec: 0.5, shin: 40 });
 const CARROT = mat(0xe07a2a, { tex: rough(1, 0.4) });
-const WOOD = mat(0x5a4030, { tex: (u, v) => Math.sin(u * 2 + v * 0.3) * 0.5 });
-const STEELB = mat(0x5a6278, { spec: 0.6, shin: 50, rim: 0.5, rimCol: 0xb0e0ff });
 const BONE = mat(0xc8d0d8, { tex: rough(0.6, 0.4) });
-const SHELL = mat(0x4a6478, { tex: (u, v) => ((Math.floor(u * 0.3) + Math.floor(v * 0.3)) % 2 ? 0.25 : -0.25), rim: 0.5, rimCol: 0xa0e0ff });
 const TURT = mat(0x5a7a7a, { tex: rough(0.5, 0.6) });
 const GOWN = mat(0x6a8ad0, { tex: cloth(0.7), rim: 0.7, rimCol: 0xd0f4ff });
 const GOWND = mat(0x34467a, { tex: cloth(0.7) });
 const SKINP = mat(0xc8d8f0, { tex: rough(0.4, 0.3), rim: 0.6, rimCol: 0xffffff });
-const HAIR = mat(0xe0f0ff, { tex: (u, v) => Math.sin(u * 3) * 0.4, rim: 0.7, rimCol: 0xa0e8ff });
 const WINGM = mat(0x6a88b8, { tex: (u, v) => Math.sin(v * 1.6) * 0.4 + (noise3(u * 0.4, v * 0.4, 0) - 0.5) * 0.4, rim: 0.6, rimCol: 0xc8f0ff });
 const WSCALE = mat(0x9ab8e0, { tex: (u, v) => ((Math.floor(u * 0.8) + Math.floor(v * 0.8)) % 2 ? 0.3 : -0.25), spec: 0.5, shin: 40, rim: 0.7, rimCol: 0xe0f8ff });
 const WSCALED = mat(0x4a5e8a, { tex: (u, v) => ((Math.floor(u * 0.8) + Math.floor(v * 0.8)) % 2 ? 0.3 : -0.25) });

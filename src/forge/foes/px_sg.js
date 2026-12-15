@@ -6,7 +6,7 @@ import { ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, gait
 import { sculpt, mat } from "./px3.js";
 import { soldier, arm, leg } from "./px_ah.js";
 
-const SAND = mat(ramp(0xd8b880), { tex: "stone", amp: 0.9 }), SANDF = mat(rampF(0xb89a68), { tex: "stone", amp: 0.8 }), SANDD = mat(ramp(0x9a7a50), { tex: "stone", amp: 1 });
+const SAND = mat(ramp(0xd8b880), { tex: "stone", amp: 0.9 }), SANDF = mat(rampF(0xb89a68), { tex: "stone", amp: 0.8 });
 const SST = mat(ramp(0xc89a68), { tex: "stone", amp: 1 }), SSTF = mat(rampF(0xa07a50), { tex: "stone", amp: 0.9 });
 const CLAY = mat(ramp(0xb0704a), { tex: "clay", amp: 1 }), CLAYF = mat(rampF(0x8e5a3c), { tex: "clay", amp: 0.9 }), CLAYD = mat(ramp(0x7a4a32), { tex: "clay", amp: 1 });
 const FOS = mat(ramp(0x8a7c68), { tex: "stone", amp: 1.1, spec: 0.3 }), FOSF = mat(rampF(0x6e6252), { tex: "stone", amp: 1 }), BONE = mat(ramp(0xd8ccb0), { tex: "stone", amp: 0.5, spec: 0.3 });
@@ -60,7 +60,7 @@ function pteroFrame(p = {}) {
   const fl = p.flap ?? 0, tl = p.tilt ?? 0, jw = p.jaw ?? 0, cx = 58, cy = 36;
   const R = (x, y) => { const c = Math.cos(tl * 0.5), s = Math.sin(tl * 0.5), dx = x - cx, dy = y - cy; return [cx + dx * c - dy * s, cy + dx * s + dy * c]; };
   const wing = (back) => {
-    const d = back ? -1 : 1, up = fl * (back ? 0.85 : 1), root = R(cx + 2, cy - 2), el = R(cx - 6, cy - 14 - up * 12), wr = R(cx - 20, cy - 10 - up * 22), tip = R(cx - 52, cy - 4 - up * 26);
+    const up = fl * (back ? 0.85 : 1), root = R(cx + 2, cy - 2), el = R(cx - 6, cy - 14 - up * 12), wr = R(cx - 20, cy - 10 - up * 22), tip = R(cx - 52, cy - 4 - up * 26);
     S.add(polyF([root, el, wr, tip, R(cx - 40, cy + 2 - up * 10), R(cx - 24, cy + 4 - up * 4), R(cx - 10, cy + 4)]), back ? PWMF : PWM, { z: back ? -5 : 7, h: 1.4, prof: "flat" });
     for (const [a, b] of [[R(cx - 34, cy - 2 - up * 14), R(cx - 28, cy + 2 - up * 8)], [R(cx - 16, cy + 2), R(cx - 20, cy - 4 - up * 8)]]) S.carve(capF(a, b, 0.8), 1.2, !1);
     S.add(U(capF(root, el, 2, 1.6), capF(el, wr, 1.6, 1.2), capF(wr, tip, 1.2, 0.5)), back ? mat(rampF(0xa89a80)) : BONE, { z: back ? -4.8 : 7.2, h: 1 });
@@ -319,7 +319,7 @@ export const pxClaySoldier = {
   fw: Math.round(108 * TSK), fh: Math.round(92 * TSK), w: 16, h: 30,
   anims: { idle: [4, 3], move: [6, 6], wind: [3, 8, !1], atk: [3, 14, !1], rec: [3, 8, !1], hurt: [2, 10, !1] },
   px(nm, f, n) {
-    const t = f / Math.max(1, n - 1), ph = (f / n) * T2;
+    const t = f / Math.max(1, n - 1);
     let P = { bob: 0 };
     if (nm === "move") { const g = gait2(f, n, 3, 1.4); P = { legs: g, bob: g.bob * 0.5 }; }
     if (nm === "wind") P = { thrust: -0.5 * t };

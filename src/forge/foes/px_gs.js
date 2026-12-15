@@ -5,15 +5,13 @@
 import { ellR, capF, polyF, U, minus, pol, lerp, ramp, rampF, rampGlow, rot, gait4, gait2, spec, flash, T2, L } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
-const FLUFF = ramp(0xf0ecf4, { cool: 0x5a6a9a, hi: 0.2 }), FLUFFD = ramp(0xc8c4d8, { cool: 0x4a5a8a }), GRASS = ramp(0x78c850), GRASSD = ramp(0x5aa83e);
 
 // ════ 솜털 구름양 ════ 구름 같은 솜털 덩어리에 까만 얼굴과 짧은 다리. 솜털을 부풀렸다 들이받아 민다
 //   p: legs · bob · fluff 부풀림 · head 숙임 · hurt
-const SHEEPF = ramp(0x2a2630), SHEEPFF = rampF(0x2a2630);
 const done3 = (C, p) => (p.hurt ? flash(C) : C);
 function glint3(C, P, x, y, r = 2, c = 0xffffff) { const q = P(x, y); C.px(q[0], q[1], c); for (let k = 1; k <= r; k++) { C.px(q[0] + k, q[1], k < r ? c : 0xb8e0ff); C.px(q[0] - k, q[1], k < r ? c : 0xb8e0ff); C.px(q[0], q[1] + k, 0xb8e0ff); C.px(q[0], q[1] - k, 0xb8e0ff); } }
 const G_WOOL = mat(ramp(0xf0ecf4, { hi: 0.3 }), { tex: "fur", amp: 1.3, dir: 0.6 }), G_WOOLF = mat(rampF(0xc8c4d8), { tex: "fur", amp: 1.2, dir: 0.6 });
-const G_GRASS = mat(ramp(0x78c850), { tex: "leaf", amp: 1.2 }), G_GRASSD = mat(ramp(0x5aa83e), { tex: "leaf", amp: 1.2 }), G_VD = mat(ramp(0x141018));
+const G_VD = mat(ramp(0x141018));
 const G_toPx = (W, H, K, AX = W / 2) => (x, y) => [Math.round(W * K) / 2 + (x - AX) * K, H * K + (y - H) * K];
 // 솜털 덩이 (작은 덩이 여럿을 녹여 쌓는다)
 const G_puff = (S, cx, cy, rx, ry, M, n, o = {}) => { const fs = []; for (let k = 0; k < n; k++) { const a = (k / n) * T2 + (o.seed ?? 0), r = 0.62 + ((k * 37) % 7) / 20; fs.push(ellR(cx + Math.cos(a) * rx * 0.6, cy + Math.sin(a) * ry * 0.58, rx * 0.52 * r + 1.4, ry * 0.52 * r + 1.4)); } fs.push(ellR(cx, cy, rx * 0.7, ry * 0.7)); S.add(U(...fs), M, { z: o.z ?? 1, h: o.h ?? ry * 0.9 }); for (let k = 0; k < n; k++) { const a = (k / n) * T2 + (o.seed ?? 0) + 0.4; S.carve(capF([cx + Math.cos(a) * rx * 0.3, cy + Math.sin(a) * ry * 0.3], [cx + Math.cos(a) * rx * 0.75, cy + Math.sin(a) * ry * 0.72], 0.5), 0.7); } };
@@ -50,7 +48,6 @@ export const pxSheep = spec(48, 36, 22, 18,
 
 // ════ 풀섬 토끼 ════ 긴 귀 · 흰 솜꼬리 · 강한 뒷다리. 깡충깡충 다가와 뒷발로 걷어찬다
 //   p: bob · crouch · ears 귀 젖힘 · kick 뒷발차기(0~1) · air · hurt
-const RAB = ramp(0xc8a87a), RABF = rampF(0xb0906a), RABB = ramp(0xf4ecdc);
 function rabbitFrame(p = {}) {
   const W = 56, H = 50, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 26 });
   const b = (p.bob ?? 0) + (p.crouch ?? 0) * 4, ea = p.ears ?? 0, kk = p.kick ?? 0, air = p.air ?? 0, cx = 24;
@@ -94,7 +91,6 @@ export const pxRabbit = spec(40, 36, 14, 16,
 
 // ════ 새싹 정령 ════ 땅에 뿌리박은 작은 새싹 요정. 큰 떡잎 두 장 · 꽃봉오리 머리. 씨앗을 세 발씩 쏜다
 //   p: sway · open 꽃봉오리 벌림 · recoil · hurt
-const SPR = ramp(0x8ad858), SPRD = ramp(0x5ab03e), BLOOM = ramp(0xffb0c8);
 function sproutFrame(p = {}) {
   const W = 46, H = 50, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 23 });
   const sw = p.sway ?? 0, op = p.open ?? 0, rc = p.recoil ?? 0, cx = 23;
@@ -128,7 +124,7 @@ export const pxSprout = spec(33, 36, 14, 20,
 // ════ [정예] 숫양 대장 ════ (큰 몬스터 조각 도구) 회갈색 거구 양 · 크게 말린 두 뿔(마디 홈) · 목 갈기 · 대장의 붉은 목수건. 앞발을 구르다 길게 돌진, 뿔로 걷어 올린다
 //   p: legs · bob · head 숙임(+)/들기(-) · rear 앞발 들기 · hurt
 const RMK = 0.7;
-const RM_W = mat(ramp(0xe2d8c6), { tex: "fur", amp: 0.7, dir: 0.4 }), RM_WF = mat(ramp(0xc4b8a4, { cool: 0x1c2a40 }), { tex: "fur", amp: 0.6, dir: 0.4 });
+const RM_W = mat(ramp(0xe2d8c6), { tex: "fur", amp: 0.7, dir: 0.4 });
 const RM_FACE = mat(ramp(0x6a5a50), { tex: "skin", amp: 0.4 }), RM_LEG = mat(ramp(0x5e504a), { tex: "skin", amp: 0.3 }), RM_LEGF = mat(ramp(0x4a3e3a, { cool: 0x1c2a40 }), { tex: "skin", amp: 0.3 });
 const RM_HORN = mat(ramp(0xb89868), { tex: "wood", amp: 0.5 }), RM_HORNF = mat(ramp(0x957a52, { cool: 0x1c2a40 }), { tex: "wood", amp: 0.4 }), RM_HOOF = mat(ramp(0x3a3034), { spec: 0.4 }), RM_SCARF = mat(ramp(0xc83a30), { tex: "cloth", amp: 0.4 });
 function ramFrame(p = {}) {
@@ -198,11 +194,10 @@ export const pxRam = {
 
 // ════ 참새 떼 ════ 통통한 참새 넷이 우르르. 번갈아 쪼고 흩어진다
 //   p: flap · spread · ph · peck · hurt
-const SPAR = ramp(0x8a6a4a), SPARB = ramp(0xe8dcc0);
 function sparrowFrame(p = {}) {
   const W = 66, H = 50, S = sculpt(W, H, { k: 0.72, ax: 33 });
   const fl = p.flap ?? 0, sp = p.spread ?? 0.7, ph = p.ph ?? 0, pk = p.peck ?? 0;
-  const BR = mat(ramp(0x8a6a4a), { tex: "feather", amp: 1.1, dir: 0.2 }), BRD = mat(ramp(0x5a4030), { tex: "feather", amp: 1 }), BW = mat(ramp(0xe8dcc0), { tex: "feather", amp: 0.8 });
+  const BR = mat(ramp(0x8a6a4a), { tex: "feather", amp: 1.1, dir: 0.2 }), BRD = mat(ramp(0x5a4030), { tex: "feather", amp: 1 });
   const birds = [[-18, -9], [12, -13], [-6, 12], [19, 8]];
   const CHEEK = mat(ramp(0xb8b4aa), { tex: "feather", amp: 0.6 }), CROWN = mat(ramp(0x7a4a2a), { tex: "feather", amp: 0.8 }), BIB = mat(ramp(0x1e1a18));
   birds.forEach(([dx, dy], k) => {
@@ -234,7 +229,6 @@ export const pxSparrows = spec(48, 36, 22, 16,
 
 // ════ 꽃 해파리 ════ 꽃잎 갓이 펄럭이는 하늘 해파리. 촉수 끝 꽃가루 침을 흩뿌린다 (맞으면 중독)
 //   p: pulse 갓 오므림(0~1) · glow · hurt
-const PET = ramp(0xf0a0c8, { cool: 0x8a5a9a }), PETD = ramp(0xd078a8, { cool: 0x6a4a8a }), JEL = ramp(0xd8f0ff);
 function jellyFrame(p = {}) {
   const W = 54, H = 64, S = sculpt(W, H, { k: 0.72, ax: 27 });
   const pu = p.pulse ?? 0, cx = 27, cy = 20;
@@ -262,7 +256,6 @@ export const pxJelly = spec(39, 46, 16, 24,
 
 // ════ 민들레 기사 ════ 꽃받침 투구를 쓴 작은 풀 요정 기사. 민들레 창을 겨누고 찌르고, 홀씨를 타고 날아올랐다 내려찍는다
 //   p: bob · legs · lance 창(0 세움 ~ 1 겨눔 ~ 1.3 찌름) · float 홀씨 날기 · hurt
-const KNT = ramp(0x6ab848), KNTF = rampF(0x5aa03e), PUFFW = ramp(0xf8f8f0), YEL = ramp(0xf8d040);
 function knightFrame(p = {}) {
   const W = 64, H = 64, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 28 });
   const b = p.bob ?? 0, g = p.legs ?? { n: [0, 0], f: [0, 0] }, ln = p.lance ?? 0, flt = p.float ?? 0, cx = 26, fy = flt ? -8 : 0;
@@ -368,7 +361,6 @@ export const pxLadybug = {
 
 // ════ 하늘 매 ════ 갈색 등 · 하얀 가슴 · 노란 부리와 발톱. 높이 맴돌다 날카롭게 내리꽂힌다
 //   p: flap · tuck 접고 내리꽂기 · talon · tilt · hurt
-const HAWK = ramp(0x8a5a32), HAWKF = rampF(0x7a4e2c), HAWKB = ramp(0xf0e4cc);
 function hawkFrame(p = {}) {
   const W = 74, H = 54, S = sculpt(W, H, { k: 0.72, ax: 37 });
   const fl = p.flap ?? 0, tk = p.tuck ?? 0, tl = p.tilt ?? 0, piv = [36, 26];
@@ -404,7 +396,6 @@ export const pxHawk = spec(53, 39, 22, 14,
 
 // ════ 비구름 정령 ════ 회색 비구름에 졸린 얼굴. 머리 위로 따라와 비를 뿌리고(젖으면 느려짐), 가끔 작은 번개
 //   p: rain 빗줄기 · puffy 부풂 · spark 번개 · hurt
-const CLOUD = ramp(0xb8c0d0, { cool: 0x3a4a7a, hi: 0.15 });
 function rainFrame(p = {}) {
   const W = 66, H = 58, S = sculpt(W, H, { k: 0.72, ax: 33 });
   const rn = p.rain ?? 0, pf = p.puffy ?? 0, spk = p.spark ?? 0, cx = 33, cy = 22;
@@ -433,7 +424,6 @@ export const pxRainCloud = spec(48, 42, 24, 16,
 
 // ════ 바람개비 요정 ════ 바람개비를 든 작은 요정. 날개는 투명, 바람개비를 힘껏 돌려 돌풍을 일으킨다
 //   p: spin 바람개비 각 · flap · blow 볼 부풀림 · hurt
-const FAE = ramp(0xf0d8c0), FAEH = ramp(0x8ad0f0);
 function pinwheelFrame(p = {}) {
   const W = 58, H = 58, S = sculpt(W, H, { k: 0.72, ax: 29 });
   const spn = p.spin ?? 0, fl = p.flap ?? 0, bl = p.blow ?? 0, cx = 26, cy = 30;

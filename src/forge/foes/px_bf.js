@@ -6,7 +6,7 @@ import { ellR, capF, polyF, U, minus, pol, lerp, ramp, rampF, rampGlow, gait4, g
 import { sculpt, mat } from "./px3.js";
 
 const MUD = mat(ramp(0x5a4a34), { tex: "clay", amp: 1 }), MUDF = mat(rampF(0x463a2a), { tex: "clay", amp: 0.9 }), PEAT = mat(ramp(0x3a2e24), { tex: "clay", amp: 1.1 });
-const MOSS = mat(ramp(0x5a7040), { tex: "leaf", amp: 1 }), MOSSF = mat(rampF(0x46583a), { tex: "leaf", amp: 0.9 }), REED = mat(ramp(0xb0a060), { tex: "wood", amp: 1 }), REEDF = mat(rampF(0x8a7c48), { tex: "wood", amp: 0.9 });
+const MOSS = mat(ramp(0x5a7040), { tex: "leaf", amp: 1 }), REED = mat(ramp(0xb0a060), { tex: "wood", amp: 1 }), REEDF = mat(rampF(0x8a7c48), { tex: "wood", amp: 0.9 });
 const WOOD = mat(ramp(0x6a5a44), { tex: "wood", amp: 1 }), WOODF = mat(rampF(0x52463a), { tex: "wood", amp: 0.9 }), BONE = mat(ramp(0xd8ccb0), { spec: 0.3 });
 const GLW = mat(rampGlow(0xd8f0a0)), GLWY = mat(rampGlow(0xf0e890)), DARK = mat(ramp(0x1a1612)), BLOOD = mat(ramp(0x8a2a2a), { spec: 0.4 });
 const fin = (C, p) => (p.hurt ? flash(C) : C);

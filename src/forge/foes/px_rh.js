@@ -6,7 +6,6 @@
 import { ellR, capF, polyF, U, minus, pol, lerp, ramp, rampF, rampGlow, rot, gait4, gait2, spec, flash, T2, L } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
-const ROOT = ramp(0x6a4a30), ROOTF = rampF(0x5a3e28), SOIL = ramp(0x5a4030), GLOWG = rampGlow(0x7af0a0), SPORE = ramp(0x9a7ab0);
 const fadeY = (C, y0, y1) => { for (let y = 0; y < C.H; y++) { const t = (y - y0) / Math.max(1, y1 - y0); if (t <= 0) continue; for (let x = 0; x < C.W; x++) { const i = y * C.W + x; if (C.d[i] < 0) continue; if (((x * 7 + y * 13) % 8) / 8 < t) C.d[i] = -1; } } };
 
 // ════ 뿌리 손 ════ 땅에서 손처럼 솟는 뿌리 다발. 붙잡아 끌어당긴다 (움직이지 않음)
@@ -47,7 +46,6 @@ export const pxRootHand = spec(40, 48, 16, 28,
 
 // ════ 노움 도둑 ════ 뾰족 빨간 모자 · 흰 수염 · 등에 자루. 몰래 다가와 재료를 훔쳐 달아난다
 //   p: bob · legs · sack 자루 부풂 · grab · hurt
-const GNM = ramp(0xe8b890), HAT = ramp(0xc8402a), BEARD = ramp(0xf0ece4), SACK = ramp(0x9a7a50);
 function gnomeFrame(p = {}) {
   const W = 48, H = 52, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 22 });
   const b = p.bob ?? 0, g = p.legs ?? { n: [0, 0], f: [0, 0] }, sk = p.sack ?? 0, gb = p.grab ?? 0, cx = 20;
@@ -87,7 +85,6 @@ export const pxGnome = spec(35, 37, 12, 18,
 
 // ════ 뿌리 벌레 떼 ════ 하얀 굼벵이 넷이 뿌리 속에서 꿈틀꿈틀 기어 나와 문다
 //   p: wave · bite · hurt
-const GRUB = ramp(0xe8dcc0), GRUBH = ramp(0x8a5a3a);
 function grubsFrame(p = {}) {
   const W = 64, H = 26, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 32 });
   const wv = p.wave ?? 0, bt = p.bite ?? 0;
@@ -116,7 +113,6 @@ export const pxGrubs = spec(46, 19, 26, 8,
 
 // ════ 발광 버섯 꼬마 ════ 빛나는 갓을 쓴 꼬마 버섯. 아장아장 걸으며 빛 포자를 퍼뜨리고, 붙으면 도망친다
 //   p: bob · legs · puff 포자 뿜기 · glow · hurt
-const CAPG = rampGlow(0x5ad8c0), STEM = ramp(0xe0d8c0);
 function shroomFrame(p = {}) {
   const W = 46, H = 46, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 23 });
   const b = p.bob ?? 0, g = p.legs ?? { n: [0, 0], f: [0, 0] }, pf = p.puff ?? 0, cx = 22;
@@ -178,7 +174,6 @@ export const pxBalloon = spec(35, 40, 16, 20,
 
 // ════ 균사 사슴 ════ 균에 뒤덮인 사슴. 뿔은 버섯이 핀 가지, 몸엔 하얀 균사가 덮였다. 뿔을 낮추고 돌진, 포자를 털어낸다
 //   p: legs · bob · head · shake · hurt
-const DEER = ramp(0x8a6a50), DEERF = rampF(0x7a5c44), MYC = ramp(0xe0e0d0);
 function deerFrame(p = {}) {
   const W = 88, H = 72, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 42 });
   const b = p.bob ?? 0, lg = { fn: [0, 0], ff: [0, 0], bn: [0, 0], bf: [0, 0], ...(p.legs ?? {}) }, hd = p.head ?? 0, sk = p.shake ?? 0, cx = 38, cy = 40 + b;
@@ -218,7 +213,6 @@ export const pxMycoDeer = spec(63, 52, 30, 26,
 
 // ════ 흙덩이 정령 ════ 축축한 흙과 돌이 뭉친 덩어리. 둘이 만나면 합쳐져 커진다. 흙 주먹을 휘두른다
 //   p: big 크기(0~1) · bob · arm · hurt
-const CLOD = ramp(0x6a5038);
 function clodFrame(p = {}) {
   const W = 62, H = 56, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 30 });
   const bg = p.big ?? 0, b = p.bob ?? 0, ar = p.arm ?? 0, cx = 28, sc = 1 + bg * 0.25;
@@ -249,7 +243,6 @@ export const pxClod = spec(45, 40, 18, 18,
 
 // ════ 썩은 뿌리 망령 ════ 시든 뿌리에 깃든 원한. 뿌리가 엉킨 몸에 빈 눈구멍, 아래는 흩어진다. 뿌리 사이로 순간이동해 뒤에서 할퀸다
 //   p: bob · claw · fade · hurt
-const WRT = ramp(0x5a4a5a, { warm: 0xd8c8f0 });
 function wraithFrame(p = {}) {
   const W = 62, H = 68, S = sculpt(W, H, { k: 0.72, ax: 30 });
   const b = p.bob ?? 0, cl = p.claw ?? 0, cx = 28;
@@ -292,7 +285,6 @@ export const pxWraith = spec(45, 49, 14, 28,
 
 // ════ 돌껍질 달팽이 ════ 돌 같은 나선 껍질 · 축축한 몸 · 눈자루. 산성 점액을 뱉고, 지나간 자리는 미끄럽다
 //   p: stretch · eyes 눈자루 · spit · hide 껍질에 숨기 · hurt
-const SNL = ramp(0x9a8a6a), SHELLS = ramp(0x7a7468);
 function snailFrame(p = {}) {
   const W = 66, H = 46, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 32 });
   const stv = p.stretch ?? 0, ey = p.eyes ?? 0, sp = p.spit ?? 0, hd = p.hide ?? 0, cx = 28;
@@ -400,7 +392,7 @@ const KCLOAK = mat(ramp(0xd8d8c8), { tex: "cloth", amp: 0.6 }), KSTAFF = mat(ram
 function mushKingFrame(p = {}) {
   const W = 100, H = 104, G = H - 1, S = sculpt(W, H, { k: p.k ?? KK, ax: 50 }), b = p.bob ?? 0, st = p.step ?? 0, cp = p.cap ?? 0;
   // 지팡이 (먼 손) + 작은 버섯 머리
-  const sh = p.staff ?? 0, hand = [28, 64 + b - sh * 16], top = [24, 34 + b - sh * 22];
+  const sh = p.staff ?? 0, top = [24, 34 + b - sh * 22];
   S.add(capF([30, G - 2], top, 1.8, 1.6), KSTAFF, { z: -4, h: 1.8 });
   S.add(ellR(top[0], top[1] - 2, 7, 4.6), KCAP, { z: -2, h: 4 });
   // 다리 (뿌리 발)

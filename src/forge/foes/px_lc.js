@@ -3,18 +3,16 @@
 //   가운데(둥지 섬): 까치 도둑 · 최면 나비 · 아기새 떼 · [정예] 거대 어미새
 //   위(나무 꼭대기): 호박 정령 · 나뭇잎 요정 궁수 · 딱따구리 기사 · [정예] 고목 수호 정령
 //   작은 몬스터 = 부위 명암 손그림(kit board), 정예(큰 몬스터) = 높이 지도 조각(px3 sculpt)
-import { ellR, capF, polyF, U, minus, pol, lerp, ramp, rampF, rampGlow, mixc, rot, gait4, gait2, spec, flash, T2, L } from "./kit.js";
+import { ellR, capF, polyF, U, minus, pol, lerp, ramp, rampF, mixc, rot, gait4, gait2, spec, flash, T2, L } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
-const LEAF = ramp(0x58b038), LEAFD = ramp(0x3e8a2a), BARK = ramp(0x7a5434), BARKF = rampF(0x6a4a2e), SILK = ramp(0xe8eef0);
 const fadeD = (C, a) => { if (a <= 0) return; for (let i = 0; i < C.d.length; i++) if (C.d[i] >= 0 && ((i * 7 + Math.floor(i / C.W) * 3) % 10) / 10 < a) C.d[i] = -1; };
 
 // ════ 실 타는 애벌레 ════ 통통한 연두 애벌레(마디·발·노란 점). 가지에 건 실을 타고 내려와 물고 다시 올라간다
 //   p: thread 실 길이(위로) · curl 몸 말기 · bite · wave · hurt
-const CAT = ramp(0x8ad040), CATB = ramp(0xe8e070);
 const done3 = (C, p) => (p.hurt ? flash(C) : C);
 function glint3(C, P, x, y, r = 2, c = 0xffffff) { const q = P(x, y); C.px(q[0], q[1], c); for (let k = 1; k <= r; k++) { C.px(q[0] + k, q[1], k < r ? c : 0xb8e0ff); C.px(q[0] - k, q[1], k < r ? c : 0xb8e0ff); C.px(q[0], q[1] + k, 0xb8e0ff); C.px(q[0], q[1] - k, 0xb8e0ff); } }
-const C_LEAF = mat(ramp(0x58b038), { tex: "leaf", amp: 1.2 }), C_LEAFD = mat(ramp(0x3e8a2a), { tex: "leaf", amp: 1.2 }), C_BARK = mat(ramp(0x7a5434), { tex: "wood", amp: 1.1, dir: 1.57 });
+const C_LEAF = mat(ramp(0x58b038), { tex: "leaf", amp: 1.2 });
 const C_VD = mat(ramp(0x100c08));
 const C_toPx = (W, H, K, AX = W / 2) => (x, y) => [Math.round(W * K) / 2 + (x - AX) * K, H * K + (y - H) * K];
 function larvaFrame(p = {}) {
@@ -49,7 +47,6 @@ export const pxLarva = spec(30, 45, 12, 20,
 
 // ════ 잎 카멜레온 ════ 말린 꼬리 · 빙글 도는 눈 · 볏. 몸을 투명하게 감췄다가 긴 혀로 낚아챈다
 //   p: legs · hide 투명(0~1) · tongue · eye 눈 돌림 · hurt
-const CHA = ramp(0x6ac048), CHAB = ramp(0xd8e890);
 function chameleonFrame(p = {}) {
   const W = 92, H = 42, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 46 });
   const lg = { fn: [0, 0], ff: [0, 0], bn: [0, 0], bf: [0, 0], ...(p.legs ?? {}) }, tg = p.tongue ?? 0, ey = p.eye ?? 0, cx = 36;
@@ -93,7 +90,6 @@ export const pxChameleon = spec(66, 30, 22, 12,
 
 // ════ 가시 고슴도치 ════ 갈색 가시 망토 · 뾰족 주둥이. 몸을 말아 가시를 사방으로 쏘고, 공처럼 굴러 다닌다
 //   p: curl(0~1) · roll · bristle 가시 세움 · legs · hurt
-const HOG = ramp(0x8a6a4a), QUILL = ramp(0x5a4030), HOGF = ramp(0xd8b890);
 function hedgehogFrame(p = {}) {
   const W = 58, H = 40, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 29 });
   const cu = p.curl ?? 0, rl = p.roll ?? 0, br = p.bristle ?? 0, lp = p.legs ?? 0, cx = 28;
@@ -128,7 +124,6 @@ export const pxHedgehog = spec(42, 29, 18, 14,
 
 // ════ 까치 도둑 ════ 검은 머리와 흰 배, 푸른 윤기 꼬리. 반짝이는 것을 노려 낚아채고 달아난다
 //   p: flap · loot 부리에 문 반짝이 · tilt · hurt
-const MAG = ramp(0x202430), MAGW = ramp(0xf0f0ec), MAGB = ramp(0x3a5aa8);
 function magpieFrame(p = {}) {
   const W = 72, H = 50, S = sculpt(W, H, { k: 0.72, ax: 36 });
   const fl = p.flap ?? 0, tl = p.tilt ?? 0, piv = [36, 24];
@@ -163,7 +158,6 @@ export const pxMagpie = spec(52, 36, 18, 12,
 
 // ════ 최면 나비 ════ 커다란 눈알 무늬 날개(보라·청록). 날개 가루를 뿌리면 잠깐 좌우가 헷갈린다
 //   p: flap(0 접음 ~ 1 활짝) · dust · hurt
-const BWG = ramp(0x8a5ad8), BWG2 = ramp(0x40c8c0);
 function butterflyFrame(p = {}) {
   const W = 66, H = 58, S = sculpt(W, H, { k: 0.72, ax: 33 });
   const fl = p.flap ?? 0, cx = 33, cy = 29, sq = 0.3 + fl * 0.7;
@@ -194,7 +188,6 @@ export const pxButterfly = spec(48, 42, 20, 18,
 
 // ════ 아기새 떼 ════ 둥지에서 뛰쳐나온 솜털 아기새 셋. 우르르 몰려와 쪼아 댄다
 //   p: hop 위상 · peck · hurt
-const CHK = ramp(0xf8d050), CHKD = ramp(0xe8a038);
 function chicksFrame(p = {}) {
   const W = 66, H = 34, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 33 });
   const hp = p.hop ?? 0, pk = p.peck ?? 0;
@@ -225,7 +218,6 @@ export const pxChicks = spec(48, 24, 26, 12,
 
 // ════ 호박 정령 ════ 굳은 수액(호박) 몸 속에 잎과 작은 벌레가 갇혀 있다. 끈적한 수액 덩이를 던져 굳힌다
 //   p: wob · drip · throw 팔 · hurt
-const AMB = rampGlow(0xf0a028), AMBD = ramp(0xc87818);
 function amberFrame(p = {}) {
   const W = 52, H = 60, S = sculpt(W, H, { k: 0.72, ax: 26 });
   const wb = p.wob ?? 0, dr = p.drip ?? 0, tw = p.throw ?? 0, cx = 26;
@@ -258,7 +250,6 @@ export const pxAmber = spec(37, 43, 16, 22,
 
 // ════ 나뭇잎 요정 궁수 ════ 잎사귀 망토와 두건을 쓴 작은 요정. 덩굴 활을 당겨 쏘고 뒤로 물러난다
 //   p: bob · legs · draw 시위 당김(0~1) · hurt
-const FSK = ramp(0xf0d0b0), CLOAK = ramp(0x4a9a3a), BOWW = ramp(0x8a5a30);
 function archerFrame(p = {}) {
   const W = 58, H = 58, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 26 });
   const b = p.bob ?? 0, g = p.legs ?? { n: [0, 0], f: [0, 0] }, dw = p.draw ?? 0, cx = 24;
@@ -302,11 +293,10 @@ export const pxArcher = spec(42, 42, 12, 20,
 
 // ════ 딱따구리 기사 ════ 붉은 볏 투구 · 나무껍질 흉갑 · 송곳 같은 부리. 부리로 쉴 새 없이 쪼는 연타
 //   p: bob · legs · peck 쪼기(0~1) · lean · hurt
-const WPK = ramp(0x2a2a34), WPKW = ramp(0xf0f0e8), CREST2 = ramp(0xd83a2a);
 function woodpeckerFrame(p = {}) {
   const W = 66, H = 66, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 28 });
   const b = p.bob ?? 0, g = p.legs ?? { n: [0, 0], f: [0, 0] }, pk = p.peck ?? 0, ln = p.lean ?? 0, cx = 26;
-  const BK = mat(ramp(0x2a2a34), { tex: "feather", amp: 0.9, dir: 0.4, spec: 0.5 }), WH = mat(ramp(0xf0f0e8), { tex: "feather", amp: 0.6 }), CR = mat(ramp(0xd83a2a), { tex: "feather", amp: 0.8 }), BRK = mat(ramp(0x8a6a44), { tex: "wood", amp: 1.2, dir: 1.57 }), BKF = mat(rampF(0x6a5034), { tex: "wood", dir: 1.57 });
+  const BK = mat(ramp(0x2a2a34), { tex: "feather", amp: 0.9, dir: 0.4, spec: 0.5 }), WH = mat(ramp(0xf0f0e8), { tex: "feather", amp: 0.6 }), CR = mat(ramp(0xd83a2a), { tex: "feather", amp: 0.8 }), BRK = mat(ramp(0x8a6a44), { tex: "wood", amp: 1.2, dir: 1.57 });
   // 다리 (새 다리 · 갈고리 발)
   for (const [o, far, d] of [[g.f, 1, -3], [g.n, 0, 3]]) { const hp = [cx + d, 44 + b], kn = [cx + d - 3, 50 + b], ft = [cx + d + o[0], G - 1 - o[1]]; S.add(U(capF(hp, kn, 2.6, 2), capF(kn, ft, 1.4, 1.2)), far ? mat(rampF(0x5a5a64)) : mat(ramp(0x6a6a74), { tex: "skin" }), { z: far ? -2 : 3, h: 1.2 }); for (const e of [-0.2, 0.3, Math.PI - 0.2]) S.add(capF(ft, pol(ft, e, 3.4), 0.6, 0.3), mat(ramp(0x3a3a40)), { z: far ? -1.9 : 3.1, h: 0.3 }); }
   // 꼬리 깃 (지탱)
@@ -349,7 +339,7 @@ export const pxWoodpecker = spec(48, 48, 14, 26,
 //   가지 사이에 거미줄 덫을 놓고, 실을 타고 내려와 문다
 //   p: bob · legs 위상 · fang 송곳니 벌림 · rear 앞다리 치켜들기 · spin 실 뽑기(배 들기) · hang 실 길이(위로) · hurt
 const SPK = 0.72; // 설계 96×74 → 69×53
-const SPB = mat(ramp(0x3a4a2a), { tex: "fur", amp: 0.5, dir: 1.2 }), SPBF = mat(rampF(0x3a4a2a), { tex: "fur", amp: 0.4, dir: 1.2 });
+const SPB = mat(ramp(0x3a4a2a), { tex: "fur", amp: 0.5, dir: 1.2 });
 const SPA = mat(ramp(0x5a7a34), { tex: "skin", amp: 0.2 }), SPAL = mat(ramp(0x9ad050), { tex: "skin", amp: 0.1 });
 const SPLEG = mat(ramp(0x2e3a22), { tex: "fur", amp: 0.6, dir: 1.6 }), SPLEGF = mat(rampF(0x2e3a22), { tex: "fur", amp: 0.5, dir: 1.6 });
 const FANG = mat(ramp(0xd8d0b0), { spec: 0.4 });

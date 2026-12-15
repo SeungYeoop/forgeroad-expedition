@@ -124,7 +124,7 @@ export const pxStoat = {
   fw: Math.round(90 * STK), fh: Math.round(44 * STK), w: 26, h: 12,
   anims: { idle: [4, 5], move: [6, 16], wind: [3, 10, !1], atk: [3, 16, !1], rec: [3, 9, !1], hurt: [2, 10, !1], rear: [4, 6, !1] },
   px(nm, f, n) {
-    const t = f / Math.max(1, n - 1), ph = (f / n) * T2;
+    const ph = (f / n) * T2;
     let P = { ph, rear: Math.max(0, Math.sin(ph)) * 0.3 };
     if (nm === "move") P = { ph, run: 1 };
     if (nm === "wind") P = { ph, rear: 0.6, bite: 0 };
@@ -586,7 +586,7 @@ export const pxRaccoon = {
   fw: Math.round(84 * RCK), fh: Math.round(54 * RCK), w: 24, h: 16,
   anims: { idle: [4, 5], move: [6, 12], wind: [3, 9, !1], atk: [3, 14, !1], rec: [3, 8, !1], hurt: [2, 10, !1], throw: [3, 12, !1] },
   px(nm, f, n) {
-    const t = f / Math.max(1, n - 1), ph = (f / n) * T2;
+    const ph = (f / n) * T2;
     let P = { bob: Math.sin(ph) * 0.4, ph };
     if (nm === "move") P = { legs: gait4(f, n, 5, 2), bob: Math.cos(ph * 2) * 0.6, ph };
     if (nm === "wind") P = { bob: 1, ph };

@@ -3,7 +3,7 @@
 // - 윗면은 두께 있는 풀판(앞으로 늘어진 입술 + 아래 그늘), 옆면은 테두리 빛/그늘, 밑면은 매달린 바위
 // - 덩어리 안쪽으로 갈수록 어두워진다 (공기와의 거리)
 // - 지하는 생물군계(이끼·종유석·자수정·심층암·용암)마다 재질과 장식이 다르다
-import { H, sh, mix, pack, unpack, CAP, ramp, BIOMES, lvq } from "./terrpal.js";
+import { H, sh, mix, pack, CAP, ramp, BIOMES, lvq } from "./terrpal.js";
 import { pixFine, fineSlice, cropBand, BANDH } from "./terrfine.js";
 import { finishRGBA } from "./paintfx.js";
 export { BANDH };
@@ -298,7 +298,6 @@ export function* pixSteps(ch, base, raw, region) {
   const plat = (c, r) => code(c, r) === 2;
   const put = (x, y, c) => x >= 0 && y >= 0 && x < PW && y < PH && (buf[y * PW + x] = pack(c));
   const empty = (x, y) => x >= 0 && y >= 0 && x < PW && y < PH && buf[y * PW + x] === 0;
-  const get = (x, y) => unpack(buf[y * PW + x]);
 
   const ug = ch.ug ?? { top: ROWS - 40, biome: null };
   const BI = ug.biome ? BIOMES[ug.biome] : null;
@@ -323,31 +322,7 @@ export function* pixSteps(ch, base, raw, region) {
     }
   }
   // ── 둥근 돌 (월드 좌표 셀룰러 잡음) ──
-  const stone = (wx, wy, G) => {
-    const gx = Math.floor(wx / G), gy = Math.floor(wy / G);
-    let f1 = 1e9, f2 = 1e9, id = 0, dx1 = 0, dy1 = 0;
-    for (let j = -1; j <= 1; j++)
-      for (let i = -1; i <= 1; i++) {
-        const cx = gx + i, cy = gy + j;
-        const px = (cx + 0.2 + H(cx, cy, 1) * 0.6) * G, py = (cy + 0.2 + H(cx, cy, 2) * 0.6) * G;
-        const dx = wx - px, dy = (wy - py) * 1.2, d = dx * dx + dy * dy;
-        if (d < f1) ((f2 = f1), (f1 = d), (id = cx * 7919 + cy * 31), (dx1 = dx), (dy1 = dy));
-        else if (d < f2) f2 = d;
-      }
-    return { e: Math.sqrt(f2) - Math.sqrt(f1), id, dx: dx1, dy: dy1 };
-  };
   // 둥근 돌의 입체 명암 단계 (0 밝음 … 4 어두움, 5 외곽선)
-  const lvl3d = (wx, wy, G) => {
-    const st = stone(wx, wy, G);
-    if (st.e < 1.15) return [5, st];
-    const R = G * 0.55, edge = Math.max(0, 1 - st.e / 3.6), s = 0.55 + edge * 1.3;
-    const I = (st.dx / R) * s * -0.6 + (st.dy / R) * s * -0.8 + (H(st.id, 3) - 0.5) * 0.5;
-    let L = I > 0.85 ? 0 : I > 0.3 ? 1 : I > -0.35 ? 2 : I > -0.95 ? 3 : 4;
-    const n = H(wx, wy, 7);
-    n > 0.985 && (L = Math.max(0, L - 1));
-    n < 0.012 && (L = Math.min(4, L + 1));
-    return [L, st];
-  };
   const brickLvl = (wx, wy, bw, bh) => {
     const row = Math.floor(wy / bh), v = wy - row * bh;
     const off = Math.floor(H(row, 5) * bw), bi = Math.floor((wx + off) / bw), u = wx + off - bi * bw;

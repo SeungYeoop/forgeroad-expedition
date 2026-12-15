@@ -9,7 +9,7 @@ import { soldier, arm } from "./px_ah.js";
 const SILK = mat(ramp(0xe4e4ec), { tex: "cloth", amp: 0.7, spec: 0.3 }), SILKF = mat(rampF(0xb8b8c4), { tex: "cloth", amp: 0.6 });
 const CHIT = mat(ramp(0x34303c), { tex: "metal", amp: 0.6, spec: 0.8 }), CHITF = mat(rampF(0x26222c), { tex: "metal", amp: 0.5 });
 const HAIR = mat(ramp(0x4a4038), { tex: "fur", amp: 1.3, dir: 1.2 }), HAIRF = mat(rampF(0x362e28), { tex: "fur", amp: 1.1, dir: 1.2 });
-const VD = mat(ramp(0x0e0c12)), DEW = mat(rampGlow(0xb8e8ff)), DEWW = mat(rampGlow(0xf0faff)), FANG = mat(ramp(0x2a1c1c), { spec: 0.8 });
+const VD = mat(ramp(0x0e0c12)), DEW = mat(rampGlow(0xb8e8ff)), FANG = mat(ramp(0x2a1c1c), { spec: 0.8 });
 const EYE = mat(ramp(0x18141e), { spec: 1 });
 const fin = (C, p) => (p.hurt ? flash(C) : C);
 const toPx = (W, H, K, AX = W / 2) => (x, y) => [Math.round(W * K) / 2 + (x - AX) * K, H * K + (y - H) * K];
@@ -445,7 +445,7 @@ export const pxSilverfish = {
   fw: Math.round(92 * SFK), fh: Math.round(30 * SFK), w: 24, h: 8,
   anims: { idle: [4, 6], move: [6, 18], wind: [3, 12, !1], atk: [3, 16, !1], rec: [3, 10, !1], hurt: [2, 10, !1] },
   px(nm, f, n) {
-    const t = f / Math.max(1, n - 1), ph = (f / n) * T2;
+    const ph = (f / n) * T2;
     let P = { ph };
     if (nm === "move") P = { ph, run: 1 };
     if (nm === "wind") P = { ph, bite: -0.5 };

@@ -27,7 +27,6 @@ export function fenFrame(p = {}) {
   const T = (x, y) => R0([x + (x > 120 ? st * 10 : -st * 8), y + b]);
   const E = (x, y, rx, ry, a = 0) => ellR(...T(x, y), rx, ry, a + A);
   const C = (a, c, r1, r2) => capF(T(...a), T(...c), r1, r2);
-  const Pl = (pts) => polyF(pts.map((q) => T(...q)));
   const L = p.legs ?? {};
 
   // ── 다리: 어깨/엉덩이 → 무릎 → 발목 → 발 (뒷다리는 뒤로 꺾인 발목) ──

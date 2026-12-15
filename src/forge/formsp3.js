@@ -18,8 +18,6 @@ export function formSpecials3(H) {
   const inBox = (X, x, y, w, h) => alive(X).filter((t) => t.body.x + 6 > x && t.body.x - 6 < x + w && t.body.y > y && t.body.y - t.body.h < y + h);
   const boxF = (cx, d, near, far) => (d > 0 ? cx + near : cx - far);
   const stun = (t, dur) => t.statuses?.apply?.({ type: "stun", chance: 1, dur }, 0);
-  const palOf = (F) => PAL[F.el] ?? STEEL;
-  const elPuff = (X, F, x, y, n) => F.el === "fire" ? VFX.puff(X.sc, "flame", "fire", x, y, n) : F.el === "wind" ? VFX.puff(X.sc, "leaf", "wind", x, y, n) : F.el === "arcane" ? VFX.puff(X.sc, "star", "none", x, y, n) : null;
   const gfx = (X, depth = 20.6, add = 0) => { const g = X.sc.add.graphics().setDepth(depth); add && g.setBlendMode(1); return g; };
 
   // ── 바스타드 소드 · 십자 결단: 빛을 모았다가 세로 · 가로로 베어 십자를 새기고, 잠시 뒤 십자가 터짐 ──

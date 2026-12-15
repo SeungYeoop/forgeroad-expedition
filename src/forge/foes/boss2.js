@@ -51,7 +51,6 @@ export async function bossRun2(b, name, R) {
         j.play("bossRoar", 0.5);
         await b.wait(0.45);
         b.frame(F("spit"));
-        const ox = b.cx + b.facing * 30, oy = Rb.y - Rb.h;
         for (let i = 0; i < 3; i++) {
           const tx = b.clampX(p.cx + (i - 1) * 50, 20), T = 0.9 + i * 0.1;
           b.ballistic({ sprite: "p_rock", speed: 240, life: 3, radius: 7, aoe: 32 }, tx, b.groundY - 10, T, 1.1, "earth");

@@ -253,7 +253,6 @@ function chargeRelease(sc, C) {
   } else if (/던져|던지/.test(t) && /충전/.test(t)) {
     const P = A.shot({ spr: "p_blade", speed: 460, life: 1.6, pierce: 99, noTerrain: 1, spin: 18, scale: 2.4, m: mult * 0.7, tick: (P, dt) => { P.tb = (P.tb ?? 0) + dt; if (P.tb > 0.45) { const a = Math.atan2(p.cy - P.y, p.cx - P.x); P.vx = Math.cos(a) * 520; P.vy = Math.sin(a) * 520; P.tb > 0.5 && P.hits.clear(); Math.hypot(p.cx - P.x, p.cy - P.y) < 14 && A.end(P); } } });
   } else if (/찌르기|꿰뚫/.test(t)) {
-    const x1 = p.cx + d * (90 + k * 60);
     A.beam(p.cx + d * 10, p.cy - 4, d > 0 ? 0 : Math.PI, 90 + k * 60, { m: mult, w: 8 + k * 6, fade: 260, el, ...hitO() });
     p.body.vx = d * 260;
     sc.fx.anim("fx_thrust", p.cx + d * 30, p.cy - 4, { flip: d < 0, scale: 1.6, tint: el ? elColor(el) : void 0 });

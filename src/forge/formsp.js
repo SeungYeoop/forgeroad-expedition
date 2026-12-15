@@ -83,7 +83,7 @@ export function formSpecials(H) {
     start(X, c) { c.ph = 0, c.snk = { a: c.dir > 0 ? 0 : Math.PI, len: 26, lag: 0.003, slack: 0 }, X.snd("swing", 0.9); },
     move: lock(0.75),
     tick(X, c) {
-      const p = X.p, b = p.body, sc = X.sc, d = c.dir, hx = X.W.ws.x, hy = X.W.ws.y;
+      const p = X.p, sc = X.sc, d = c.dir, hx = X.W.ws.x, hy = X.W.ws.y;
       if (c.ph === 0 && c.t > 0.1) (c.ph = 1), (c.t1 = c.t), X.snd("swingHeavy", 1.2);
       if (c.ph === 1) {
         // 날이 곧게 뻗어 나가다 처음 닿은 적을 문다
@@ -268,7 +268,7 @@ export function formSpecials(H) {
     start(X, c) { (c.ph = 0), (c.cf = { a: -Math.PI / 2, len: 24, lag: 0.006, slack: 0 }), X.snd("swing", 0.8); },
     move: lock(0.7),
     tick(X, c, dt) {
-      const p = X.p, b = p.body, sc = X.sc, d = c.dir, hx = X.W.ws.x, hy = X.W.ws.y;
+      const p = X.p, sc = X.sc, d = c.dir, hx = X.W.ws.x, hy = X.W.ws.y;
       if (c.ph === 0) (c.cf.a = -Math.PI / 2 + d * c.t * 30), c.t > 0.2 && ((c.ph = 1), (c.t1 = c.t), X.snd("swingHeavy", 1.3));
       if (c.ph === 1) {
         const k = Math.min(1, (c.t - c.t1) / 0.14);

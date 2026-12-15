@@ -11,7 +11,6 @@ const DARK = mat(0x1e1820, { spec: 0.3 });
 const GOLD = mat(0xc89a40, { spec: 0.9, shin: 34 });
 const CAPE = mat(0x8a1e1c, { tex: cloth(0.4), rim: 0.3 });
 const STEEL = mat(0xc4bed2, { spec: 0.6, shin: 60, hi: 0xffffff, rim: 0.4 });
-const HOTS = mat(0xe8a868, { spec: 1, shin: 50, tex: (u, v, w) => (Math.abs(v) > 1.2 ? 1.2 : 0.2), rim: 0.8, rimCol: 0xffd080 });
 const LEATH = mat(0x5a2a1a);
 const HORN = mat(0x2a2228, { spec: 0.4 });
 const EMB = EYE(0xffa040), EMBR = EYE(0xff5a20), HOT = EYE(0xffe080);

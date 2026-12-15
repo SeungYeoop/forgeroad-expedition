@@ -294,7 +294,7 @@ export function formSpecials8(H) {
     },
     move: lock(0.4),
     tick(X, c) {
-      const p = X.p, b = p.body, sc = X.sc, d = c.dir;
+      const sc = X.sc, d = c.dir;
       c.g.clear();
       if (c.t > 0.2 && !c.fall) for (const t of c.ts) { if (t.dead) continue; const [x, y] = cen(t), yy = y - t.body.h / 2 - 16, s = 6 + Math.sin(c.t * 18) * 1; c.g.lineStyle(1, 0xd8303a, 1).strokeCircle(x, yy, s).lineBetween(x - s, yy, x + s, yy).lineBetween(x, yy - s, x, yy + s); }
       if (!c.fall && c.t > 0.2 + B.delay) {

@@ -5,11 +5,9 @@
 import { ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, rot, gait4, gait2, spec, flash, T2, L } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
-const MOSS = ramp(0x5a9a3a), MOSSD = ramp(0x3e7a2e), BARK = ramp(0x6a4a30), BARKF = rampF(0x5a3e28), FERN = ramp(0x7ab848);
 
 // ════ 이끼 거북 ════ 이끼와 고사리가 자란 둥근 등껍질. 껍질에 숨어 막고, 껍질째 굴러 들이받는다. 뒤집히면 버둥버둥
 //   p: legs · hide 숨기(0~1) · roll 구르기 각 · flip 뒤집힘 · head · hurt
-const TSK = ramp(0x8a8a50), TSKF = rampF(0x7a7a44), SHELL = ramp(0x5a5a36);
 const done3 = (C, p) => (p.hurt ? flash(C) : C);
 function glint3(C, P, x, y, r = 2, c = 0xffffff) { const q = P(x, y); C.px(q[0], q[1], c); for (let k = 1; k <= r; k++) { C.px(q[0] + k, q[1], k < r ? c : 0xb8e0ff); C.px(q[0] - k, q[1], k < r ? c : 0xb8e0ff); C.px(q[0], q[1] + k, 0xb8e0ff); C.px(q[0], q[1] - k, 0xb8e0ff); } }
 const M_MOSS = mat(ramp(0x6a9a44), { tex: "leaf", amp: 1.3 }), M_MOSSD = mat(ramp(0x4e7a36), { tex: "leaf", amp: 1.2 }), M_BARK = mat(ramp(0x6a4a30), { tex: "wood", amp: 1.2, dir: 1.57 }), M_VD = mat(ramp(0x100c08));
@@ -48,11 +46,10 @@ export const pxTurtle = spec(53, 35, 26, 18,
 
 // ════ 가시덩굴 ════ 덤불로 숨어 있다가 꽃봉오리 머리를 쳐들고 가시 덩굴을 채찍처럼 휘두른다
 //   p: rise(0 덤불 ~ 1 쳐듦) · whip 채찍(-1 뒤로 ~ 1 앞으로 길게) · open 봉오리 벌림 · hurt
-const VINE = ramp(0x3e7a32), VINEF = rampF(0x346a2a), BUD = ramp(0xb03a4a), THORN = ramp(0xe0d0a0);
 function thornFrame(p = {}) {
   const W = 84, H = 64, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 36 });
   const rs = p.rise ?? 1, wh = p.whip ?? 0, op = p.open ?? 0, cx = 30;
-  const VN = mat(ramp(0x4a7a2e), { tex: "wood", amp: 1, dir: 1.57 }), VNF = mat(rampF(0x3a6024), { tex: "wood" }), TH = mat(ramp(0xd8c8a0), { spec: 0.3 }), BUD = mat(ramp(0xc84a5a), { tex: "skin", amp: 0.7, spec: 0.3 });
+  const VN = mat(ramp(0x4a7a2e), { tex: "wood", amp: 1, dir: 1.57 }), TH = mat(ramp(0xd8c8a0), { spec: 0.3 }), BUD = mat(ramp(0xc84a5a), { tex: "skin", amp: 0.7, spec: 0.3 });
   // 덤불 밑동
   S.add(U(ellR(cx, G - 6, 18, 7), ellR(cx - 10, G - 9, 8, 6), ellR(cx + 10, G - 9, 9, 6)), M_MOSSD, { z: 0, h: 6 });
   for (let k = 0; k < 9; k++) S.add(ellR(cx - 16 + k * 4, G - 12 + Math.sin(k * 1.7) * 3, 2.6, 1.6, k * 0.6), k % 2 ? M_MOSS : M_MOSSD, { lift: 0.6, h: 0.8 });
@@ -84,7 +81,6 @@ export const pxThorn = spec(60, 46, 18, 22,
 
 // ════ 사슴벌레 기사 ════ 뒷다리로 선 사슴벌레. 등딱지는 갑옷, 거대한 큰턱으로 붙잡아 뒤로 내던진다. 딱지를 펴고 짧게 난다
 //   p: bob · legs · jaw 큰턱 벌림 · lift 들어올림 · fly 날개 · lean · hurt
-const STAG = ramp(0x4a2a1e), STAGF = rampF(0x3e2218), MAND = ramp(0x7a4a2a);
 function stagFrame(p = {}) {
   const W = 70, H = 66, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 30 });
   const b = p.bob ?? 0, g = p.legs ?? { n: [0, 0], f: [0, 0] }, jw = p.jaw ?? 0, lf = p.lift ?? 0, fy = p.fly ?? 0, ln = p.lean ?? 0, cx = 28;
@@ -219,7 +215,6 @@ export const pxTroll = {
 
 // ════ 숲 올빼미 ════ 동그란 몸 · 귀깃 · 커다란 눈. 가지에 앉아 고개를 돌리다 소리 없이 급강하해 할퀸다
 //   p: perch 앉음 · flap · turn 고개 돌림 · talon 발톱 뻗기 · hurt
-const OWL = ramp(0x8a6a48), OWLF = rampF(0x7a5c3e), OWLB = ramp(0xd8c8a0);
 function owlFrame(p = {}) {
   const W = 60, H = 58, S = sculpt(W, H, { k: 0.72, ax: 30 });
   const pc = p.perch ?? 0, fl = p.flap ?? 0, tn = p.turn ?? 0, ta = p.talon ?? 0, cx = 30, cy = 28;
@@ -256,7 +251,6 @@ export const pxOwl = spec(43, 42, 18, 20,
 
 // ════ 도토리 다람쥐 ════ 꼬리가 몸보다 큰 다람쥐. 도토리를 꼭 쥐고 다니다 던진다
 //   p: bob · legs · tail · throw 던지기(0~1) · acorn · crouch · hurt
-const SQ = ramp(0xb8703a), SQF = rampF(0xa0602e), SQB = ramp(0xf0d8b0), ACORN = ramp(0x8a5a2a);
 function squirrelFrame(p = {}) {
   const W = 50, H = 44, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 24 });
   const b = (p.bob ?? 0) + (p.crouch ?? 0) * 3, g = p.legs ?? { n: [0, 0], f: [0, 0] }, tl = p.tail ?? 0, th = p.throw ?? 0, cx = 24;
@@ -297,7 +291,6 @@ export const pxSquirrel = spec(36, 32, 12, 14,
 
 // ════ 잎사귀 나방 ════ 잎맥 무늬 날개(초록·갈색) · 털 많은 몸 · 깃털 더듬이. 인분을 흩뿌려 느려지게 한다
 //   p: flap · dust 인분(0~1) · tilt · hurt
-const MTH = ramp(0x8a8a5a), LEAFW = ramp(0x6a9a48), LEAFB = ramp(0x8a6a3a);
 function mothFrame(p = {}) {
   const W = 66, H = 54, S = sculpt(W, H, { k: 0.72, ax: 33 });
   const fl = p.flap ?? 0, cx = 33, cy = 27, sq = 0.55 + (fl + 1) * 0.25;
@@ -409,7 +402,6 @@ export const pxMantis = {
 
 // ════ 독두꺼비 ════ 오돌토돌한 자줏빛 두꺼비. 긴 혀로 멀리서 끌어당기고, 독 거품을 뱉는다
 //   p: bob · crouch · mouth · tongue 혀 길이(0~1) · puff 볼 부풀림 · hurt
-const TOAD = ramp(0x6a5a7a), TOADB = ramp(0xd8c890), WART = ramp(0xa87aa0), TONG = ramp(0xd85a7a);
 function toadFrame(p = {}) {
   const W = 100, H = 46, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 36 });
   const b = (p.bob ?? 0) + (p.crouch ?? 0) * 2, mo = p.mouth ?? 0, tg = p.tongue ?? 0, pf = p.puff ?? 0, cx = 32;
@@ -450,7 +442,6 @@ export const pxToad = spec(72, 33, 26, 16,
 
 // ════ 반딧불 무리 ════ 빛나는 반딧불 여럿이 모인 무리. 흩어져 날다가 한데 모여 눈부신 빛을 터뜨린다
 //   p: spread 흩어짐(0 모임 ~ 1) · glow 빛 · ph 위상 · hurt
-const FLY = ramp(0x3a3a2a), FLYG = rampGlow(0xf0f070);
 function fireflyFrame(p = {}) {
   const W = 56, H = 50, S = sculpt(W, H, { k: 0.72, ax: 28 });
   const sp = p.spread ?? 0.7, gl = p.glow ?? 0.5, ph = p.ph ?? 0, cx = 28, cy = 25;
@@ -482,7 +473,6 @@ export const pxFirefly = spec(40, 36, 18, 16,
 
 // ════ 개울 가재 ════ 붉은 갈색 껍질 · 커다란 두 집게(들고 다님) · 마디 꼬리. 옆걸음 치며 집고, 물을 튀겨 쏜다
 //   p: legs 위상 · claw 집게(0 들기 ~ 1 집기) · squirt · bob · hurt
-const CRAY = ramp(0xa8483a), CRAYF = rampF(0x903e32), CLAWC = ramp(0xc8584a);
 function crayFrame(p = {}) {
   const W = 74, H = 46, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 36 });
   const b = p.bob ?? 0, lp = p.legs ?? 0, cl = p.claw ?? 0, cx = 32;

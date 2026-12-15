@@ -7,26 +7,16 @@ const SANDD = mat(0x9a7448, { tex: rough(0.5, 0.7) });
 const SANDS = mat(0xe8c888, { tex: (u, v, w, s) => Math.sin(u * 0.8 + v * 0.3 + s) * 0.4 + (noise3(u * 0.6, v * 0.6, w * 0.6) - 0.5) * 0.5, rim: 0.6, rimCol: 0xfff4d0 });
 const GLASS = mat(0x6ad8d0, { spec: 1, shin: 80, hi: 0xffffff, rim: 0.9, rimCol: 0xe0fff8, tex: (u, v, w) => (noise3(u * 0.3, v * 0.3, w * 0.3) - 0.5) * 0.6 });
 const GLASSD = mat(0x2a8a94, { spec: 0.9, shin: 70, rim: 0.7, rimCol: 0xc0fff4 });
-const GLOWT = EYE(0x8afff0), GLOWG = EYE(0xffd860), GLOWR = EYE(0xff6a4a), EYEW = EYE(0xffffff);
-const CHITIN = mat(0x8a4a2a, { spec: 0.6, shin: 50, tex: (u, v) => (Math.floor(u * 0.5) % 2 ? 0.25 : -0.15), rim: 0.6, rimCol: 0xffc890 });
-const CHITIND = mat(0x5a2a1a, { spec: 0.5, shin: 40 });
+const GLOWT = EYE(0x8afff0);
 const WRAP = mat(0xc8a878, { tex: cloth(0.9), rim: 0.5, rimCol: 0xfff0c8 });
 const WRAPR = mat(0x8a3a2a, { tex: cloth(0.8), rim: 0.5, rimCol: 0xffb080 });
 const WRAPB = mat(0x3a4a6a, { tex: cloth(0.8) });
 const SKIN = mat(0x8a5a3a, { tex: rough(0.5, 0.4) });
-const BLADE = mat(0xd0d8e0, { spec: 0.7, shin: 60, hi: 0xffffff });
-const GOLD = mat(0xd8a840, { spec: 0.8, shin: 50, rim: 0.5, rimCol: 0xfff0a0 });
-const BAND = mat(0xd8ccb0, { tex: (u, v, w) => (Math.floor(v * 0.9 + u * 0.25) % 2 ? 0.3 : -0.25) + (noise3(u * 0.5, v * 0.5, w * 0.5) - 0.5) * 0.4, rim: 0.4, rimCol: 0xfff0d0 });
-const BANDD = mat(0x8a7a5a, { tex: (u, v) => (Math.floor(v * 0.9) % 2 ? 0.3 : -0.25) });
-const DARK = mat(0x1a1218);
-const WOOD = mat(0x6a4a2a, { tex: (u, v) => Math.sin(u * 2 + v * 0.3) * 0.5 });
 const ROBE = mat(0x4a3a8a, { tex: cloth(0.7), rim: 0.6, rimCol: 0xb0a0ff });
 const ROBED = mat(0x2a2050, { tex: cloth(0.7) });
-const STONE = mat(0xb06a4a, { tex: (u, v) => (Math.floor(v * 0.35) % 2 ? 0.2 : -0.15) + (noise3(u * 0.4, v * 0.4, 0) - 0.5) * 0.5, rim: 0.5, rimCol: 0xffd0a0 });
 const WHALE = mat(0x6a5a5a, { tex: (u, v, w, s) => (noise3(u * 0.2, v * 0.2, w * 0.2 + s) - 0.5) * 0.7 + Math.sin(v * 0.4) * 0.15, spec: 0.3, shin: 30, rim: 0.6, rimCol: 0xffe0b0 });
 const WHALEB = mat(0xd8c0a0, { tex: (u, v) => (Math.floor(v * 0.5) % 2 ? 0.25 : -0.2) });
 const BALEEN = mat(0x3a2a22, { tex: (u) => (Math.floor(u * 1.5) % 2 ? 0.4 : -0.4) });
-const GUM = mat(0x8a3a3a);
 
 function shard(M, base, ang, len, w, m = GLASS) {
   const tip = add(base, [Math.cos(ang) * len, Math.sin(ang) * len, 0]);

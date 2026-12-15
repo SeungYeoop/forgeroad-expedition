@@ -27,7 +27,6 @@ export function aranFrame(p = {}) {
   const T = (x, y) => R0([x, y + b]);
   const E = (x, y, rx, ry, a = 0) => ellR(...T(x, y), rx, ry, a + A);
   const C = (a, c, r1, r2) => capF(T(...a), T(...c), r1, r2);
-  const Pl = (pts) => polyF(pts.map((q) => T(...q)));
   const lg = p.legs ?? [], rs = p.raise ?? 0;
   // 다리 하나: 몸 뿌리 → 무릎(높이 솟음) → 발목 → 발끝 (먼 다리는 어둡게)
   const LEGS = [[168, 92, 100, 1], [164, 94, 84, 0], [152, 96, 46, 1], [148, 98, 30, 0], [134, 98, -30, 1], [130, 98, -46, 0], [120, 96, -88, 1], [116, 94, -104, 0]];

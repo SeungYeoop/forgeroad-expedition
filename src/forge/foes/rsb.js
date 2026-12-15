@@ -11,7 +11,6 @@ import { duel, allies } from "./roles.js";
 register("sb_lizard", {
   ...X.pxLizard, speed: 120, sight: 220, atkMul: 0.9,
   *brain(e, A) {
-    const M = e.fz.mem;
     yield* duel(e, A, {
       keep: [40, 80], seen: "wind", seenSound: "warn", idle: { speed: 40 },
       moves: {

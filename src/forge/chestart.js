@@ -24,7 +24,6 @@ export function chestWinKey(h, tier) {
   const M = MAT[tier], W = CW, H = CH;
   const cv = h.textures.createCanvas(key, W, H), c = cv.getContext(), img = c.createImageData(W, H), d = new Uint32Array(img.data.buffer);
   const put = (x, y, col) => { x = Math.round(x), y = Math.round(y); x >= 0 && y >= 0 && x < W && y < H && (d[y * W + x] = ((255 << 24) | ((col & 255) << 16) | (col & 0xff00) | ((col >> 16) & 255)) >>> 0); };
-  const get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? 0 : d[y * W + x] >>> 24);
   const box = (x0, y0, x1, y1, f) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) put(x, y, f(x, y)); };
   const rivet = (x, y) => { put(x, y, M.rivet), put(x + 1, y, M.bandHi), put(x, y + 1, mix(M.band, 0, 0.2)), put(x + 1, y + 1, mix(M.band, 0, 0.55)); };
   const wood = (x, y, ph, k) => {

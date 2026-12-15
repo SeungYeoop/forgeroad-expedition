@@ -153,7 +153,7 @@ const BOSS = {
     sc._bossLim = R.bars[0].down >= 1 ? [ox + R.bars[0].x + 30, ox + R.bars[1].x - 30] : null;
   },
   phase(sc, e, n, S) {
-    const R = setup(sc, S), b = S.rm.b;
+    const R = setup(sc, S);
     if (n === 1) {
       for (const q of R.bars) q.down = 0.01;
       sc.cameras.main.shake(500, 0.006);

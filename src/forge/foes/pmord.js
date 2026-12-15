@@ -56,7 +56,6 @@ export function mordFrame(p = {}) {
     const back = T(hip[0] - 20, hip[1] - 14);
     // 막: 손목 → 손가락 끝들 → 몸 (가장자리는 손가락 사이로 오목하게 해짐)
     const mpts = [w.wr];
-    const fing = [w.wr, ...w.tips];
     for (let i = 0; i < w.tips.length; i++) {
       const a = w.tips[i], c = i + 1 < w.tips.length ? w.tips[i + 1] : back;
       mpts.push(a);

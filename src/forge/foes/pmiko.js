@@ -35,7 +35,7 @@ export function mikoFrame(p = {}) {
   const E = (x, y, rx, ry, a = 0) => ellR(...T(x, y), rx, ry, a + A);
   const C = (a, c, r1, r2) => capF(T(...a), T(...c), r1, r2);
   const Pl = (pts) => polyF(pts.map((q) => T(...q)));
-  const gl = p.glow ?? 0.4, GL = gl > 0.6 || p.rage ? GLOWM : MOLD;
+  const gl = p.glow ?? 0.4;
   // 팔 하나: 어깨 → 팔꿈치 → 손목 → 손가락 실뿌리
   const arm = (sh, ang, far) => {
     const [a0, a1] = ang, l1 = 46, l2 = 44;

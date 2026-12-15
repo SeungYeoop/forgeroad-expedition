@@ -11,7 +11,7 @@ const MAIL = mat(ramp(0x76787c), { tex: "scale", amp: 1.2, spec: 0.4 }), MAILF =
 const RED = mat(ramp(0x9a2a24), { tex: "cloth", amp: 0.9 }), REDF = mat(rampF(0x7a2220), { tex: "cloth", amp: 0.8 });
 const GAMB = mat(ramp(0xb89a70), { tex: "cloth", amp: 1 }), GAMBF = mat(rampF(0x967a58), { tex: "cloth", amp: 0.9 });
 const LEATH = mat(ramp(0x6a4a30), { tex: "leather", amp: 0.9 }), LEATHF = mat(rampF(0x52382a), { tex: "leather", amp: 0.8 });
-const WOOD = mat(ramp(0x7a5a3a), { tex: "wood", amp: 0.9 }), WOODF = mat(rampF(0x5e442c), { tex: "wood", amp: 0.8 });
+const WOOD = mat(ramp(0x7a5a3a), { tex: "wood", amp: 0.9 });
 const AMB = mat(ramp(0xe8901c, { hi: 0.6 }), { tex: "glass", amp: 0.3, spec: 0.9 }), AMBD = mat(ramp(0x7a3a10), { tex: "glass", amp: 0.5 }), AMBL = mat(ramp(0xf4c060), { tex: "glass", amp: 0.4 });
 const AMBG = mat(rampGlow(0xffa840)), AMBY = mat(rampGlow(0xffe090));
 const SKIN = mat(ramp(0xb88a6a), { tex: "skin", amp: 0.7 }), BEARD = mat(ramp(0x4a3426), { tex: "fur", amp: 0.9, dir: 1.57 }), DARK = mat(ramp(0x1e1614));

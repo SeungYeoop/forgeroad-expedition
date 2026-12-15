@@ -4,7 +4,7 @@ import * as MOON from "../moon.js";
 import * as K from "../keys.js";
 import { R, sd } from "./base.js";
 import { closeBag, openBag, openBagOn } from "./guild.js";
-import { FREE_KEYS, itemKey, mkItem, snapItem } from "./shops.js";
+import { FREE_KEYS, itemKey, mkItem } from "./shops.js";
 import { progOf } from "./combat.js";
 
 // ── 가방·융합 화면 ─────────────────────────────────

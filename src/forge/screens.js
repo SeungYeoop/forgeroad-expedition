@@ -500,7 +500,6 @@ export function makeScreens(R, D) {
 
   // ══════════ 알비온식 거점 창 (2026-11-28 2차) — docs/intent/albion-ui-analysis.md 7-3 ══════════
   //   나무 머리띠(초상 원·제목·주인 말·골드·닫기 + 알약 줄) + 종이 몸통(표 머리·줄·세로 구분선·안쪽 판·진홍 실행 단추)
-  const RAR_INK = { common: "#3a2a1a", uncommon: "#1d6418", rare: "#183f88", epic: "#621a92", legendary: "#8a5200" };
   const rarInk = (it) => (it.el ? ink(elCss(it.el)) : ALB.C.ink); // 희귀도 색은 쓰지 않는다 (2026-11-29)
   const at = (P, x, y, s, st = "tiny", col = ALB.C.ink, o = {}) => P.t(x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(206);
   const bold = (P, x, y, s, st = "small", col = ALB.C.ink) => at(P, x, y, s, st, col, { stroke: col, strokeThickness: 1 });

@@ -93,7 +93,7 @@ const SD = {
   S16() { B.poly([[8, 12], [14, 10], [16, 14], [10, 16]], LEA[2]); for (let a = 0; a < 5; a += 0.15) B.px(12 + Math.cos(a) * (3 + a * 1.4), 12 + Math.sin(a) * (3 + a * 1.4), SC); },
   S17() { for (let i = 0; i < 3; i++) { const c = [0x3a5a8a, 0x5a8ac0, SW][i]; B.circle(8 + i * 4, 7, 2, c); B.rect(7 + i * 4, 9, 3, 8, c); } L(4, 20, 20, 4, SC); },
   S18() { ring(10, 12, 3, 1, SC); ring(16, 12, 3, 1, SC); L(2, 12, 20, 12, SW, 2); B.poly([[19, 9], [23, 12], [19, 15]], SW); },
-  S19() { for (let i = -2; i <= 2; i++) { const a = -Math.PI / 2 + 0 + i * 0.32 + Math.PI / 2 - 0.0; L(5, 12, 5 + Math.cos(i * 0.32) * 15, 12 + Math.sin(i * 0.32) * 15, i ? SC : SW); } },
+  S19() { for (let i = -2; i <= 2; i++) {  L(5, 12, 5 + Math.cos(i * 0.32) * 15, 12 + Math.sin(i * 0.32) * 15, i ? SC : SW); } },
   S20() { B.rect(4, 15, 16, 3, MET[1]); for (let i = 0; i < 5; i++) (B.poly([[5 + i * 3, 15], [6.5 + i * 3, 10], [8 + i * 3, 15]], MET[2]), B.poly([[5 + i * 3, 18], [6.5 + i * 3, 21], [8 + i * 3, 18]], MET[0])); },
   S21() { B.circle(9, 12, 5, SC); B.poly([[13, 8], [21, 12], [13, 16]], SW); for (let i = 0; i < 4; i++) L(16, 12, 16 + Math.cos(i * 1.6) * 6, 12 + Math.sin(i * 1.6) * 6, 0xffe080); },
   S22() { B.circle(12, 10, 6, 0xe8e0d0); B.rect(9, 14, 6, 4, 0xe8e0d0); B.rect(9, 9, 2, 2, 0x200808); B.rect(13, 9, 2, 2, 0x200808); L(3, 21, 21, 3, 0xff4040, 1); },
@@ -389,7 +389,7 @@ export function composeIcon(scene, key, it, elColor, size = 24) {
 //   스킬 = 바탕 동작 문양 안에 혼의 모양(회오리 등) · 마법 = 두 마법이 한 순간으로 섞인 장면
 const rgbOf = (v) => ((v & 255) << 16) | (((v >> 8) & 255) << 8) | ((v >> 16) & 255);
 function armorSpikes() {
-  const W = 24, H = 24, solid = (x, y) => (B.get(x, y) >>> 24) > 120;
+  const W = 24, solid = (x, y) => (B.get(x, y) >>> 24) > 120;
   const S0 = 0x3a3e48, S1 = 0x8c94a6, S2 = 0xd4dce8, TIP = 0xffffff;
   // 바깥 가장자리 칸 중 몸 가운데(12, 13)에서 본 바깥쪽이 비어 있는 곳 → 그 방향으로 가시 (어깨 · 옆구리 · 목둘레), 4칸마다
   const edge = [];

@@ -39,12 +39,10 @@ export function sairFrame(p = {}) {
   const T = (x, y) => R0([x, y + b]);
   const E = (x, y, rx, ry, a = 0) => ellR(...T(x, y), rx, ry, a + A);
   const C = (a, c, r1, r2) => capF(T(...a), T(...c), r1, r2);
-  const Pl = (pts) => polyF(pts.map((q) => T(...q)));
   const hd = p.head ?? 0, NK = [150, 108];
   const hq = (x, y) => rotp(T(...NK), hd * 0.5)(T(x, y));
   const HE = (x, y, rx, ry, a = 0) => ellR(...hq(x, y), rx, ry, a + A + hd * 0.5);
   const HP = (pts) => polyF(pts.map((q) => hq(...q)));
-  const HC = (a, c, r1, r2) => capF(hq(...a), hq(...c), r1, r2);
 
   // ── 날개: 어깨에서 뻗음. dir = 날개 뼈 방향, 뒷날 = dir을 등 쪽으로 돌린 방향 ──
   const wing = (far) => {

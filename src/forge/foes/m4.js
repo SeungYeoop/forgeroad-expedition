@@ -14,14 +14,10 @@ const SKINB = mat(0xa86a4a, { tex: rough(0.5, 0.6), rim: 0.6, rimCol: 0xffb070 }
 const SOOT = mat(0x2a2224, { tex: rough(0.6, 1) });
 const LAVA = mat(0x5a3a32, { tex: veins(0.22, 0xff6a18, 0xffe080, 1.2), rim: 0.8, rimCol: 0xffa050 });
 const LAVAD = mat(0x3a2622, { tex: veins(0.22, 0xff5010, 0xffc040, 1) });
-const CORE = EYE(0xffc040), FLAME = EYE(0xffe080), EMB = EYE(0xff8a30), EMBR = EYE(0xff4a18), EYEW = EYE(0xffffff);
+const FLAME = EYE(0xffe080), EMB = EYE(0xff8a30), EMBR = EYE(0xff4a18);
 const VISOR = mat(0x140808);
-const CHAIN = mat(0x7a7a84, { spec: 0.7, shin: 40, tex: (u) => (Math.floor(u * 2) % 2 ? 0.6 : -0.6) });
-const SCALE = mat(0x8a3a1e, { tex: (u, v, w, s) => ((Math.floor(u * 0.9) + Math.floor(v * 0.9)) % 2 ? 0.35 : -0.3), spec: 0.4, shin: 30, rim: 0.6, rimCol: 0xffc070 });
 const SCALEB = mat(0xd8a050, { tex: rough(0.5, 0.5) });
-const BRICK = mat(0x6a3a2e, { tex: (u, v) => (Math.floor(v * 0.5) % 2 ? (Math.floor(u * 0.35) % 2 ? 0.3 : -0.2) : Math.floor(u * 0.35 + 0.5) % 2 ? 0.3 : -0.2), rim: 0.5, rimCol: 0xffa060 });
 const BLADE = mat(0xc8c0d0, { spec: 0.6, shin: 60, hi: 0xffffff, rim: 0.4 });
-const LENS = mat(0xffb040, { emit: 0xffb040 });
 
 function flame(M, p, h, k, s = 1) {
   for (let i = 0; i < 4; i++) {

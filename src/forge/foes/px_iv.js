@@ -5,15 +5,12 @@
 import { ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, gait2, spec, flash, T2, L } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
-const IRON = ramp(0x7a8088), IRONF = rampF(0x6a7078), RUST = ramp(0xb8642e), BRASS = ramp(0xc89a40), BRASSF = rampF(0xb08834);
-const ORE = ramp(0x6a6460), LAMP = rampGlow(0xffc850), CRYS = rampGlow(0xb07aff), CRYC = rampGlow(0x6ae0f0);
 const fade = (C, y0, y1) => { for (let y = 0; y < C.H; y++) { const t = (y - y0) / Math.max(1, y1 - y0); if (t <= 0) continue; for (let x = 0; x < C.W; x++) { const i = y * C.W + x; if (C.d[i] < 0) continue; if (((x * 7 + y * 13) % 8) / 8 < t) C.d[i] = -1; } } };
 
 // ════ 광석 쥐 떼 ════ 등에 광석 부스러기가 박힌 쥐 셋. 떼로 몰려와 갉는다
 //   p: run 위상 · spread · bite · hurt
-const RAT = ramp(0x6a5a5a), RATF = rampF(0x5a4c4c), RATP = ramp(0xd88a8a);
 const done3 = (C, p) => (p.hurt ? flash(C) : C);
-const I_IRON = mat(ramp(0x7a8088), { tex: "metal", amp: 1, spec: 0.6 }), I_IRONF = mat(rampF(0x6a7078), { tex: "metal", amp: 0.9 }), I_RUST = mat(ramp(0xb8642e), { tex: "metal", amp: 1.3 });
+const I_IRON = mat(ramp(0x7a8088), { tex: "metal", amp: 1, spec: 0.6 }), I_RUST = mat(ramp(0xb8642e), { tex: "metal", amp: 1.3 });
 const I_BRASS = mat(ramp(0xc89a40), { tex: "metal", amp: 0.8, spec: 0.8 }), I_ORE = mat(ramp(0x6a6460), { tex: "stone", amp: 1.3 }), I_LAMP = mat(rampGlow(0xffc850)), I_CRYS = mat(rampGlow(0xb07aff), { tex: "crystal" }), I_CRYC = mat(rampGlow(0x6ae0f0));
 const I_CU = mat(ramp(0xc87a40), { tex: "metal", spec: 0.7 }), I_VD = mat(ramp(0x100c0c));
 const I_toPx = (W, H, K, AX = W / 2) => (x, y) => [Math.round(W * K) / 2 + (x - AX) * K, H * K + (y - H) * K];
@@ -48,7 +45,6 @@ export const pxRats = spec(50, 23, 26, 10,
 
 // ════ 곡괭이 코볼트 ════ 개 얼굴 비늘 코볼트. 광부 헬멧 등불 · 곡괭이. 휘두르고, 멀면 광석 덩이를 던진다
 //   p: bob · legs · pick 곡괭이(0 메기 ~ 1 위 ~ 2 내려침) · ore 손에 광석 · hurt
-const KOB = ramp(0xa85a3a), KOBF = rampF(0x904c30), HELM = ramp(0xc8a040);
 function koboldFrame(p = {}) {
   const W = 66, H = 58, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 28 });
   const b = p.bob ?? 0, g = p.legs ?? { n: [0, 0], f: [0, 0] }, pk = p.pick ?? 0, cx = 26;
@@ -99,7 +95,6 @@ export const pxKobold = spec(48, 42, 14, 22,
 
 // ════ 램프 나방 ════ 등불 빛에 몰려드는 나방. 날개 무늬가 불꽃 같고, 몸으로 부딪치면 불이 붙는다
 //   p: flap · glow 몸에 붙은 불씨 · hurt
-const LMOTH = ramp(0x8a6a4a), FLAMEW = ramp(0xe88a3a);
 function lampMothFrame(p = {}) {
   const W = 58, H = 50, S = sculpt(W, H, { k: 0.72, ax: 29 });
   const fl = p.flap ?? 0, gl = p.glow ?? 0, cx = 29, cy = 25, sq = 0.55 + (fl + 1) * 0.25;
@@ -234,7 +229,6 @@ export const pxForeman = {
 
 // ════ 쇠껍질 공벌레 ════ 쇠판 마디를 두른 커다란 공벌레. 몸을 말아 쇠공처럼 굴러 돌진 (말린 동안 단단함)
 //   p: curl 말기(0~1) · roll 굴림 각 · legs · hurt
-const PILL = ramp(0x6a7480), PILLF = rampF(0x5a6470);
 function pillbugFrame(p = {}) {
   const W = 62, H = 42, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 31 });
   const cu = p.curl ?? 0, rl = p.roll ?? 0, lp = p.legs ?? 0, cx = 30;
@@ -396,7 +390,6 @@ export const pxDrill = {
 
 // ════ 폭발 가스 버섯 ════ 노란 점박이 버섯. 갓 아래 주머니가 부풀었다 펑 터지며 가스를 뿜는다 (불이 닿으면 크게 폭발)
 //   p: swell 부풀기(0~1.4) · burst 터짐 · hurt
-const SHRM = ramp(0xc8a840), GILL = ramp(0xe8d8b0);
 function gasShroomFrame(p = {}) {
   const W = 52, H = 52, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 26 });
   const sw = p.swell ?? 0, br = p.burst ?? 0, cx = 26;
@@ -427,7 +420,6 @@ export const pxGasShroom = spec(37, 37, 18, 20,
 
 // ════ 유령 광부 ════ 무너진 갱도에 갇힌 광부의 혼. 헬멧 등불은 아직 켜져 있고, 곡괭이를 내려찍고는 벽 속으로 사라진다
 //   p: bob · pick 곡괭이 · fade · hurt
-const GMIN = ramp(0x8ab0c8, { warm: 0xe8f8ff });
 function ghostMinerFrame(p = {}) {
   const W = 60, H = 66, S = sculpt(W, H, { k: 0.72, ax: 28 });
   const b = p.bob ?? 0, pk = p.pick ?? 0, cx = 26;
@@ -471,7 +463,6 @@ export const pxGhostMiner = spec(43, 48, 14, 28,
 
 // ════ 수정 전갈 ════ 보랏빛 수정이 돋은 전갈. 수정 꼬리로 찌르고 집게로 붙잡는다
 //   p: legs · tail 꼬리 찌르기(0~1) · claw · hurt
-const SCOR = ramp(0x4a3a5a), SCORF = rampF(0x3e3050);
 function crystalScorpFrame(p = {}) {
   const W = 80, H = 48, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 38 });
   const lp = p.legs ?? 0, tl = p.tail ?? 0, cl = p.claw ?? 0, cx = 34;

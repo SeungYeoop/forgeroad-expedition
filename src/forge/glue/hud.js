@@ -28,7 +28,6 @@ export function hudCreate(hud) {
   if (w2) for (const k of ["bg", "cd", "key", "star"]) w2[k]?.setAlpha?.(0);
   const f = hud.sSlots[3];
   if (f) for (const k of ["bg", "icon", "cd", "cdText", "key", "lock"]) f[k]?.setAlpha?.(0);
-  const r = hud.sSlots[2];
 
   hud.frFrames = [0, 1, 2].map((i) => {
     const s = hud.sSlots[i];

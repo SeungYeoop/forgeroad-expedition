@@ -248,7 +248,6 @@ export function makeUiTextures(scene, ht, lt) {
 // HUD 재배치: 왼쪽 위 메달 + 스킬 줄 + 체력/마나/경험치, 오른쪽 위 재화, 아래쪽은 비운다
 export function remakeHud(hud, R) {
   R0 = R;
-  const W = R.GAME_W;
   for (const o of hud.children.list.slice()) {
     if (o.type === "NineSlice" && Math.abs(o.x - 4) < 1 && Math.abs(o.y - 4) < 1) o.setVisible(!1);
     if (o.texture?.key === "icon_heart") o.setVisible(!1);

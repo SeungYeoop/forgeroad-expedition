@@ -40,7 +40,6 @@ export function grimFrame(p = {}) {
   const hq = (x, y) => rotp(T(...NK), hd * 0.45)(T(x, y));
   const HE = (x, y, rx, ry, a = 0) => ellR(...hq(x, y), rx, ry, a + A + hd * 0.45);
   const HP = (pts) => polyF(pts.map((q) => hq(...q)));
-  const HC = (a, c, r1, r2) => capF(hq(...a), hq(...c), r1, r2);
 
   // ── 앞발: 몸 옆으로 벌어진 삽 손 · 발톱 다섯 ──
   const paw = (far) => {

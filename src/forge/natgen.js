@@ -2182,20 +2182,7 @@ function buildSky(P) {
     segOff[k] = Math.round(clamp(segOff[k - 1] + R.range(-56, 56), Math.max(-220, -toEnd), Math.min(140, toEnd)) / TS) * TS;
   }
   if (arenaFrom < WP) segOff[segs.length - 1] = 0;
-  const offAt = (x) => {
-    for (let k = 0; k < segs.length; k++) if (x >= segs[k][0] - 8 && x < segs[k][1] + 8) return segOff[k];
-    return 0;
-  };
   const so = R() * 999;
-  const mtAt = (x) => {
-    const M = P.skyMt;
-    if (!M || x <= M.a || x >= M.b) return 0;
-    const c = (M.a + M.b) / 2, t = (x - c) / (((M.b - M.a) / 2) * (x < c ? M.as : 2 - M.as));
-    if (t <= -1 || t >= 1) return 0;
-    const q = 1 - t * t;
-    return M.H * q * q * (0.7 + 0.3 * N.ridge1(x / 220 + M.so, 3));
-  };
-  const topAt = (x) => base + offAt(x) - fl.amp * (0.5 + 0.5 * N.fbm1(x / 260 + so, 2)) + 3 * N.n1(x / 31 + so) - mtAt(x);
   const style = S.islands.style;
   // 맨 아래 줄 = 섬 길: 출입 섬 사이를 큰 섬들로 잇고, 섬 사이 틈은 구름다리로 덮는다 (떨어지지 않고 왼쪽 출구 → 오른쪽 출구)
   //   그 위 가운데·위 섬 줄과 ▲ 섬은 지상 구역 하늘처럼 이 길을 "땅"으로 삼아 짓는다 (설계도가 있으면 설계도대로)
@@ -2400,12 +2387,6 @@ function caveWorld(P, C, o) {
     if (x0 < 3 || x1 > lim - 3 || y1 > o.y1 + 4 || y0 < 2) return false;
     if (top) for (let x = Math.max(0, x0); x <= x1; x += 2) if (y0 < o.topAt(x)) return false;
     for (const b of boxes) if (!ex.includes(b.r) && x0 < b.x1 + m && x1 > b.x0 - m && y0 < b.y1 + m && y1 > b.y0 - m) return false;
-    return true;
-  };
-  const pathFree = (xa, xb, ya, yb, ex, top = true) => {
-    const x0 = Math.min(xa, xb), x1 = Math.max(xa, xb);
-    for (const b of boxes) if (!ex.includes(b.r) && x0 < b.x1 + 2 && x1 > b.x0 - 2 && Math.min(ya, yb) - 16 < b.y1 && Math.max(ya, yb) + 1 > b.y0) return false;
-    if (top) for (let x = x0; x <= x1; x += 2) if (Math.min(ya, yb) - 16 < o.topAt(x) && x > 4 && x < lim - 4) return false;
     return true;
   };
 
@@ -2899,20 +2880,6 @@ function caveWorld(P, C, o) {
   addCands(null);
   const bId = (e) => (e.sh ? e.sh.id : e.b.id);
   // 지표 입구: 비탈 굴이 안 되면 구덩이 + 바위 단(오르는 방)으로
-  const mouthClimb = (m) => {
-    for (const r of rooms.slice().sort((a, b) => Math.abs((a.x0 + a.x1) / 2 - m.x) - Math.abs((b.x0 + b.x1) / 2 - m.x)).slice(0, 6)) {
-      if (r.kind === "ruins" || r.peak || r.fy - m.y < 20 || r.fy - m.y > 110) continue;
-      const W = R.int(18, 24), s2 = r.x0 > m.x ? 1 : -1, xl = m.x - (W >> 1), xd = s2 > 0 ? r.x0 - 1 : r.x1, wd = s2 > 0 ? xl + W - 1 : xl;
-      if ((xd - wd) * s2 < 4 || (xd - wd) * s2 > 90) continue;
-      if (!rectRock(xl - 3, m.y + 3, xl + W + 3, r.fy + 2) || !bandClear(xd, r.fy, wd, r.fy)) continue;
-      climbRoom(xl, xl + W, m.y, r.fy, s2 > 0 ? 0 : 1, s2 > 0 ? 1 : 0);
-      tunnel(wd, r.fy, xd, r.fy);
-      uni(r.id, 0);
-      r.deg++;
-      return true;
-    }
-    return false;
-  };
   const build = (e) => {
     if (e.t === "shaft") return toShaft(e.a, e.sh);
     const A = e.a, B = e.b;
@@ -3043,7 +3010,6 @@ function caveWorld(P, C, o) {
     place("medium", o.fill[1], 0.26);
     place("small", o.fill[2], 0.3);
     const fresh = new Set(rooms.slice(n0));
-    const nc = cands.length;
     addCands((r) => fresh.has(r));
     for (let i = cands.length - 1; i >= 0; i--) if (cands[i].t === "shaft" && (fresh.has(cands[i].a) || fresh.has(cands[i].b))) cands.splice(i, 1);
     let climbs = 0;
@@ -4249,7 +4215,6 @@ export function analyze(P) {
   function hMode(mode, t, t0, hTop) {
     return mode === 0 ? hRun(t, !1) : mode === 1 ? hRun(t, !0) : mode === 4 ? -fallD(t) : hTop - fallD(t - t0);
   }
-  const _hMode_unused = (mode, t, t0, hTop) => (mode === 0 ? hRun(t, !1) : mode === 1 ? hRun(t, !0) : mode === 4 ? -fallD(t) : hTop - fallD(t - t0));
   const tryMode = (ca, ya, cb, yb, mode) => {
     const dir = cb > ca ? 1 : -1, n = (cb - ca) * dir;
     const HT = mode < 4 ? HTAB[mode] : null;

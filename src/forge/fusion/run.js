@@ -39,7 +39,7 @@ const W = {
       (K.st.em ??= new Set()).add(t);
     },
     tick(K, dt) {
-      const { ws, sc, st } = K, E = FUSE_FX.ember, F = FUSE_FX.fireball;
+      const { ws, sc, st } = K, E = FUSE_FX.ember;
       // 날아가는 불덩이: 커지고, 지나는 길의 불씨 상처를 바로 터뜨림
       for (const pr of sc.projectiles?.list ?? []) {
         if (!pr.active || pr.owner !== "player" || pr.sprite.texture.key !== "fz_fireball" || !pr.fzG) continue;

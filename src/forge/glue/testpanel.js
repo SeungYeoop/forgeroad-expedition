@@ -517,7 +517,6 @@ export function openPanel(api) {
     }
     return s;
   }
-  const settingsRefresh = () => P.tab === "set" && render();
 
   // 그리기
   function render() {

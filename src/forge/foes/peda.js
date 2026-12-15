@@ -71,7 +71,7 @@ export function edaFrame(p = {}) {
   // ── 상체: 마른 여인 (허리 → 가슴 → 어깨) ──
   S.add(U(Pl([[74, 168], [118, 168], [124, 130], [128, 98], [118, 84], [78, 84], [70, 100], [72, 136]]), E(98, 96, 28, 14)), M.skin, { h: 16, blend: 6 });
   // 갈비 창살 = 엉킨 뿌리, 그 안에 심장
-  const op = p.open ?? 0, gl = p.glow ?? 0.5;
+  const op = p.open ?? 0;
   S.add(E(100, 124, 15 + op * 3, 17 + op * 3), M.barkF, { lift: 2, h: 4 }); // 가슴 속 (어두운 굴)
   S.add(E(101, 124, 8 + op * 2, 10 + op * 2), M.amber, { lift: 3 + op * 4, h: 6 });
   !p.block && S.add(E(101, 120, 3, 3), mat(AMBER.ramp.map((c, i) => AMBER.ramp[Math.min(6, i + 2)])), { lift: 4 + op * 4, h: 2 });

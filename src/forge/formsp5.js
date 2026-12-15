@@ -17,7 +17,6 @@ export function formSpecials5(H) {
   const cen = (t) => [t.body.x, t.body.y - t.body.h / 2];
   const front = (X, d, reach, up = 60) => { const p = X.p, b = p.body; let best = null, bd = reach; for (const t of alive(X)) { const dx = (t.body.x - p.cx) * d; dx > -6 && dx < bd && t.body.y > b.y - up && t.body.y - t.body.h < b.y + 6 && ((bd = dx), (best = t)); } return best; };
   const fronts = (X, d, reach, n) => alive(X).filter((t) => { const dx = (t.body.x - X.p.cx) * d; return dx > -6 && dx < reach && Math.abs(t.body.y - X.p.body.y) < 70; }).sort((a, z) => Math.abs(a.body.x - X.p.cx) - Math.abs(z.body.x - X.p.cx)).slice(0, n);
-  const inBox = (X, x, y, w, h) => alive(X).filter((t) => t.body.x + 6 > x && t.body.x - 6 < x + w && t.body.y > y && t.body.y - t.body.h < y + h);
   const boxF = (cx, d, near, far) => (d > 0 ? cx + near : cx - far);
   const stun = (t, dur) => t.statuses?.apply?.({ type: "stun", chance: 1, dur }, 0);
   const gfx = (X, depth = 20.6, add = 0) => { const g = X.sc.add.graphics().setDepth(depth); add && g.setBlendMode(1); return g; };
@@ -347,7 +346,7 @@ export function formSpecials5(H) {
     start(X, c) { (c.g = gfx(X, 20.7)), (c.hi = -1), X.snd("swing", 1.1); },
     move(X, c, dt) { const b = X.p.body; (b.vx = c.t < B.time ? c.dir * B.walk : b.vx * 0.6), (b.vy = Math.min(400, b.vy + 1500 * dt)); return !0; },
     tick(X, c) {
-      const p = X.p, b = p.body, sc = X.sc, d = c.dir, cx = p.cx, cy = b.y - 20;
+      const p = X.p, b = p.body, d = c.dir, cx = p.cx, cy = b.y - 20;
       c.g.clear();
       const knife = (x, y, a) => { const ca = Math.cos(a), sa = Math.sin(a); c.g.lineStyle(3, 0x3a383e, 1).lineBetween(x - ca * 5, y - sa * 5, x + ca * 5, y + sa * 5), c.g.lineStyle(1, 0xfaf4e8, 1).lineBetween(x - ca * 4, y - sa * 4, x + ca * 6, y + sa * 6); };
       if (c.t < B.time) {

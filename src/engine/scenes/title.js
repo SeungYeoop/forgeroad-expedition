@@ -2,7 +2,7 @@
 import Phaser from "phaser";
 import * as FG from "../../forge/glue.js";
 import { ZONE_BOSSES } from "../../forge/bestiary.js";
-import { GAME_H, GAME_W, defField } from "../consts.js";
+import { defField } from "../consts.js";
 import { save } from "../save.js";
 import { sound } from "../sound.js";
 import { InputPad, PAD_BTN } from "../input.js";
@@ -22,7 +22,6 @@ export class TitleScene extends Phaser.Scene {
     ((this.recovered = (T == null ? void 0 : T.recovered) ?? null), (this.started = !1));
   }
   create() {
-    const W = GAME_W, H = GAME_H;
     this.layers = [];
     this.panelOpen = null;
     this.menuSel = 0;

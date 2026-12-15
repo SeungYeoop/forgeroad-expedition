@@ -5,7 +5,7 @@
 import { ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, gait4, gait2, flash, T2 } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
-const ASH = mat(ramp(0x5e5650), { tex: "stone", amp: 0.9 }), ASHF = mat(rampF(0x4c4640), { tex: "stone", amp: 0.8 }), ASHL = mat(ramp(0x8a8078), { tex: "skin", amp: 0.8 });
+const ASHL = mat(ramp(0x8a8078), { tex: "skin", amp: 0.8 });
 const CHAR = mat(ramp(0x3a3230), { tex: "skin", amp: 0.9 }), CHARF = mat(rampF(0x2e2826), { tex: "skin", amp: 0.8 });
 const EMB = mat(rampGlow(0xff8a3a)), EMBY = mat(rampGlow(0xffd070)), EMBR = mat(rampGlow(0xe8502a));
 const IRON = mat(ramp(0x5a5654), { tex: "metal", amp: 1, spec: 0.35 }), IRONF = mat(rampF(0x4a4644), { tex: "metal", amp: 0.9 }), RUST = mat(ramp(0x8a4a2a), { tex: "metal", amp: 1.2 });
@@ -480,7 +480,7 @@ export const pxCenser = {
 const BTK = 0.72;
 function batFrame(p = {}) {
   const W = 60, H = 44, S = sculpt(W, H, { k: BTK, ax: 30 });
-  const fl = p.flap ?? 0, tl = p.tilt ?? 0, cx = 30, cy = 22;
+  const fl = p.flap ?? 0, cx = 30, cy = 22;
   const wing = (side) => {
     const sh = [cx + side * 2, cy - 1], el = [cx + side * 9, cy - 6 - fl * 6], tips = [[cx + side * 26, cy - 8 - fl * 10], [cx + side * 24, cy + 2 - fl * 5], [cx + side * 17, cy + 6 - fl * 2]];
     S.add(polyF([sh, el, ...tips, [cx + side * 6, cy + 5]]), side < 0 ? WINGF : WING, { z: side < 0 ? -2 : 4, h: 1.6, prof: "flat" });

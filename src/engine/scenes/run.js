@@ -1069,11 +1069,7 @@ export class RunScene extends Phaser.Scene {
   checkRecords() {}
 
   readInput() {
-    const T = this.keys,
-      C = this.input.activePointer,
-      E = this.cameras.main,
-      R = Phaser.Input.Keyboard.JustDown,
-      h = this.inp;
+    const C = this.input.activePointer, E = this.cameras.main, h = this.inp;
     // 키는 조작 키 표(forge/keys.js)에서 읽는다 (2026-12-10 · 설정에서 바꿀 수 있다)
     ((h.left = K.isDown("left")),
       (h.right = K.isDown("right")),

@@ -497,7 +497,6 @@ export function renderBag(h) {
   // 칸 (style: socket / pocket / stone)
   const slotBox = (x, y, e, tgt, style, big) => {
     const it = e.where === "forge" ? entItem(fr, B.forge[e.key]) : entItem(fr, e);
-    const over = B.hl === `${tgt.type}:${tgt.key}`;
     const ok = D ? canDrop(B, D.it, D.ent, tgt) : !1;
     const hov = B.hover?.e && sameEnt(B.hover.e, e);
     const hi = hov && !D; // 끌어다 놓을 때 칸은 빛나지 않는다 (2026-11-29)
@@ -643,7 +642,7 @@ export function renderBag(h) {
   }
   }
   // 판매 궤짝 + 자원 (맨 아래 줄)
-  const cy0 = FY + FH + 4, sOver = B.hl === "sell:0", sOk = D ? canDrop(B, D.it, D.ent, { type: "sell" }) : !1;
+  const cy0 = FY + FH + 4, sOk = D ? canDrop(B, D.it, D.ent, { type: "sell" }) : !1;
   add(h.add.image(FX + 72, cy0 + 22, "icon_gold").setDepth(95).setScale(0.8));
   lt(FX + 80, cy0 + 15, `${bagGoldNow(sc)}`, "tiny", "#ffd84a");
   fr.hub || (add(h.add.image(FX + 126, cy0 + 22, "fr_stone").setDepth(95).setScale(0.8)), lt(FX + 134, cy0 + 15, `융합석 ${stoneCount(fr)}`, "tiny", "#a8e0ff"));

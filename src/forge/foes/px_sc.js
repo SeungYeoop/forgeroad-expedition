@@ -5,9 +5,9 @@
 import { ellR, capF, polyF, U, minus, pol, lerp, ramp, rampF, rampGlow, gait2, flash, T2 } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
-const CAP = mat(ramp(0x9a5a8a), { tex: "skin", amp: 0.9, spec: 0.3 }), CAPF = mat(rampF(0x824a74), { tex: "skin", amp: 0.8 }), CAPR = mat(ramp(0xb04a4a), { tex: "skin", amp: 0.8, spec: 0.3 });
-const CAPT = mat(ramp(0x4a8a8a), { tex: "skin", amp: 0.8, spec: 0.3 }), CAPTF = mat(rampF(0x3c7474), { tex: "skin", amp: 0.7 });
-const STEM = mat(ramp(0xe0d4c0), { tex: "skin", amp: 0.6 }), STEMF = mat(rampF(0xc4b8a4), { tex: "skin", amp: 0.5 }), GILL = mat(ramp(0xc8b0b8), { tex: "cloth", amp: 0.6 });
+const CAP = mat(ramp(0x9a5a8a), { tex: "skin", amp: 0.9, spec: 0.3 }), CAPR = mat(ramp(0xb04a4a), { tex: "skin", amp: 0.8, spec: 0.3 });
+const CAPT = mat(ramp(0x4a8a8a), { tex: "skin", amp: 0.8, spec: 0.3 });
+const STEM = mat(ramp(0xe0d4c0), { tex: "skin", amp: 0.6 }), STEMF = mat(rampF(0xc4b8a4), { tex: "skin", amp: 0.5 });
 const GILLD = mat(rampF(0xa08890), { tex: "cloth", amp: 0.7 }), DARK = mat(ramp(0x2e2028));
 const SPOT = mat(ramp(0xf4eee0)), GLT = mat(rampGlow(0x8af0d0)), GLP = mat(rampGlow(0xf0a0e0)), GLY = mat(rampGlow(0xe8f090));
 const SLUG = mat(ramp(0x7a6a9a), { tex: "skin", amp: 0.7, spec: 0.45 }), SLUGF = mat(rampF(0x665886), { tex: "skin", amp: 0.6 });

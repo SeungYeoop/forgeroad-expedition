@@ -227,7 +227,7 @@ export function tallyKey(h, n, col) {
   return key;
 }
 export function layout(A, q) {
-  const st = STYLE[q.client] ?? 0, { w, h } = A, [I1, I2] = INKS[st], kd = GU.kindOf(q), hunt = kd !== "deliver", one = q.n === 1 && kd !== "hunt" && kd !== "deliver", wide = w > h * 1.25, rank = GU.RANKS[q.rank], tight = w < 96 && (st === 1 || st === 2 || st === 3 || st === 6), name = !one && (tight || (wide && st === 4)) ? `${nm(q)} ×${q.n}` : nm(q), LH = 10;
+  const st = STYLE[q.client] ?? 0, { w, h } = A, [I1, I2] = INKS[st], kd = GU.kindOf(q), one = q.n === 1 && kd !== "hunt" && kd !== "deliver", wide = w > h * 1.25, rank = GU.RANKS[q.rank], tight = w < 96 && (st === 1 || st === 2 || st === 3 || st === 6), name = !one && (tight || (wide && st === 4)) ? `${nm(q)} ×${q.n}` : nm(q), LH = 10;
   const pic = (x, y, pw, ph) => pw > 8 && ph > 8 && A.img(x, y, picKey(A.s, q, st, pw, ph), {});
   const T = (x, y, s, o = {}) => A.text(x, y, s, { col: I1, ...o });
   const N = (width, font) => A.lines(name, width, font); // 이름 줄 수

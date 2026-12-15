@@ -101,7 +101,6 @@ export class Enemy {
       !m.foe && m.ai === "burrower" && ((this.state = "burrowed"), this.sprite.setVisible(!1)),
       this.isElite)
     ) {
-      const i = AFFIXES[this.traits[0]];
       const e = `${this.traits.map((r) => AFFIXES[r].name).join("·")} ${m.name}`;
       (this.label = void 0), !1 && S.add
         .text(C, E, e, {

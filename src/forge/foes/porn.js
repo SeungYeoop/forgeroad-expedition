@@ -46,7 +46,6 @@ export function ornFrame(p = {}) {
       return fy < 1 || fx < 1;
     }, 1.2, !1);
   };
-  const shapeAt = (pts) => { const P = pts.map((q) => T(...q)); return polyF(P); };
 
   // ── 팔: 어깨 → 팔꿈치 → 주먹. 돌덩이를 이은 긴 팔 (늘어뜨리면 주먹이 땅 가까이) ──
   const block = (a, c, w) => { const d = [c[0] - a[0], c[1] - a[1]], l = Math.hypot(...d) || 1, n = [-d[1] / l, d[0] / l]; return polyF([[a[0] + n[0] * w, a[1] + n[1] * w], [c[0] + n[0] * w * 0.85, c[1] + n[1] * w * 0.85], [c[0] - n[0] * w * 0.85, c[1] - n[1] * w * 0.85], [a[0] - n[0] * w, a[1] - n[1] * w]]); };

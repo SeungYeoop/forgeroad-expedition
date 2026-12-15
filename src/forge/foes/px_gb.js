@@ -10,7 +10,7 @@ const BRASS = mat(ramp(0xb08a4a), { tex: "metal", amp: 0.9, spec: 0.4 }), BRASSF
 const COPPER = mat(ramp(0x6a9a90), { tex: "metal", amp: 1, spec: 0.3 }), STEEL = mat(ramp(0xb8bcc0), { tex: "metal", amp: 0.6, spec: 0.6 });
 const GLS = mat(ramp(0xa8ccd2, { hi: 0.5 }), { tex: "glass", amp: 1, spec: 0.6 }), GLSF = mat(rampF(0x90b4bc), { tex: "glass", amp: 0.8 });
 const CRY = mat(ramp(0xb2a2d6, { hi: 0.45 }), { tex: "crystal", amp: 0.9, spec: 0.55 }), CRYF = mat(rampF(0x9888bc), { tex: "crystal", amp: 0.8 });
-const GLOW = mat(rampGlow(0xe8d8ff)), GLOWW = mat(rampGlow(0xfff0b0)), GLOWT = mat(rampGlow(0x9af0e0));
+const GLOW = mat(rampGlow(0xe8d8ff)), GLOWW = mat(rampGlow(0xfff0b0));
 const LEAF = mat(ramp(0x5e8c4e), { tex: "leaf", amp: 1 }), LEAFF = mat(rampF(0x4e7a42), { tex: "leaf", amp: 0.9 }), LEAFP = mat(ramp(mixc(0x5e8c4e, 0xa8ccd2, 0.4)), { tex: "leaf", amp: 0.7 });
 const STEM = mat(ramp(0x6a8a4c), { tex: "skin", amp: 0.7 }), STEMF = mat(rampF(0x5a7840), { tex: "skin", amp: 0.6 });
 const CLAY = mat(ramp(0xa4664a), { tex: "clay", amp: 1 }), CLAYF = mat(rampF(0x8a5640), { tex: "clay", amp: 0.9 }), SOIL = mat(ramp(0x5a4232), { tex: "clay", amp: 1.2 });

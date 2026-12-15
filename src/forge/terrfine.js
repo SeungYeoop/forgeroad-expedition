@@ -69,7 +69,6 @@ export function* pixFine(ch, base, region, S) {
   const buf = new Uint32Array(img.data.buffer);
   const ug = ch.ug ?? { top: LH, biome: null };
   const BI = ug.biome ? BIOMES[ug.biome] : null;
-  const isUG = (r) => r >= ug.top;
   const RIMK = LIGHTFIX[region.id?.slice(2)]?.rim ?? RIM_BASE; // (6-6) 길 윗면 달빛 테 세기
   const put = (x, y, c) => x >= 0 && y >= 0 && x < PW && y < PH && (buf[y * PW + x] = pack(c));
   const empty = (x, y) => x >= 0 && y >= 0 && x < PW && y < PH && buf[y * PW + x] === 0;
@@ -450,7 +449,6 @@ export function* pixFine(ch, base, region, S) {
       // 동굴·방 바닥의 겉 (흙먼지·이끼·자갈·모래…): 두께가 들쭉날쭉하고 아래로 번진다
       const crN = !soft ? CRN + Math.floor(H(wx >> 1, sw >> 1, 18) * 2) + (H(wx >> 2, sw >> 2, 19) > 0.72 ? 2 : 0) : 0;
       const soilN = hasCap && soft && !ugTop && soilT > 0 ? soilT + Math.floor((vn1(wx / 40, 14) - 0.5) * 10) : 0;
-      const RT = rampOf(ugTop ? ugBase : regionBase);
       for (let y = s; y < e; y++) {
         const k = y * EW + ex, dd = D[k], yw = y + OY;
         if (MM && MM[y * PW + x]) {

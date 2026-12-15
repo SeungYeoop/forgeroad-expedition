@@ -5,7 +5,6 @@ const lowOf = (S, r = 260) => S.K.near(S.p.cx, S.p.cy, r, 8).sort((a, b) => a.hp
 const nearT = (S, r = 240) => S.K.near(S.p.cx, S.p.cy, r, 1)[0];
 const up = (X, t, v = -480) => X.canMove(t) && (t.body.vy = v);
 const isLow = (X, t, th) => X.alive(t) && t.hp / t.maxHp <= (th ?? X.N.exec);
-const cutAt = (S, X, x, y, d, m) => X.swing(S, x, y, d > 0 ? -1.3 : PI + 1.3, d > 0 ? 1.1 : PI - 1.1, { r: 30, ms: 120, m, scale: 1.5 });
 const angTo = (S, t) => Math.atan2(t.body.y - t.body.h / 2 - S.p.cy, t.body.x - S.p.cx);
 // 무기로 땅 내려치기 (치켜들었다 땅에 내리친다)
 const pound = (S, X, x, m) => X.slam(S, x, X.gnd(S, x), { h: 40, scale: 1.6, m: m ?? X.N.md, ms: 110 });

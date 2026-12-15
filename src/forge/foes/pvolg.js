@@ -33,7 +33,6 @@ export function volgFrame(p = {}) {
   const R0 = rotp(p.piv ?? [130, G], p.rot ?? 0), A = p.rot ?? 0;
   const T = (x, y) => R0([x, y + b + 14]); // 몸 전체를 낮게 (게는 바닥에 붙어 다님)
   const E = (x, y, rx, ry, a = 0) => ellR(...T(x, y), rx, ry, a + A);
-  const C = (a, c, r1, r2) => capF(T(...a), T(...c), r1, r2);
   const Pl = (pts) => polyF(pts.map((q) => T(...q)));
   const [lph, lw] = p.legs ?? [0, 1];
 
@@ -148,7 +147,7 @@ export const VOLG_ANIMS = {
   roar: [8, 9, !1], kneel: [4, 6, !1], hurt: [2, 10, !1], die: [14, 7, !1],
 };
 export function volgPose(nm, f, n, sh = 0) {
-  const t = f / Math.max(1, n - 1), ph = (f / n) * T2, s = Math.sin(ph), c = Math.cos(ph);
+  const t = f / Math.max(1, n - 1), ph = (f / n) * T2, s = Math.sin(ph);
   const B = { shell: sh };
   if (nm === "idle") return { ...B, bob: s * 0.8, legs: [0, 0.15], big: { up: 0.1 + s * 0.04, open: 0.2 + Math.max(0, s) * 0.2 }, small: { open: 0.2 + Math.max(0, -s) * 0.3 } };
   if (nm === "move") return { ...B, bob: -Math.abs(s) * 1.4, legs: [ph, 1], big: { up: 0.15, open: 0.15 }, small: { up: 0.1 } };

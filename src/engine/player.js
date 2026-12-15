@@ -414,10 +414,7 @@ export class Player {
       this.host.ph.tweens.add({ targets: S, alpha: 0, duration: 220, onComplete: () => S.setVisible(!1) }));
   }
   syncSprite() {
-    const S = this.body,
-      T = this.sprite,
-      A = this.hanim,
-      dt = this._dt ?? 0;
+    const S = this.body, T = this.sprite, dt = this._dt ?? 0;
     this._dt = 0;
     // 발 맞춤 (⑥ 6-1): 그림만 보이는 땅 윤곽 높이에 맞춰 ±3px (충돌은 그대로)
     const VD = (this.vdy = this.host.world?.footVis?.(this) ?? 0);

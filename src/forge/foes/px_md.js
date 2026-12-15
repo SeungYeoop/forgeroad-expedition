@@ -8,7 +8,7 @@ import { soldier, arm } from "./px_ah.js";
 
 const MIR = mat(ramp(0xc0d0e8, { hi: 0.7 }), { tex: "glass", amp: 1.2, spec: 1 }), MIRF = mat(rampF(0x8a9ab8), { tex: "glass", amp: 1 });
 const CRY = mat(ramp(0x9ab8e8, { hi: 0.6 }), { tex: "crystal", amp: 0.8, spec: 0.9 }), CRYF = mat(rampF(0x6a88b8), { tex: "crystal", amp: 0.7 });
-const LAV = mat(ramp(0xb8a0e8, { hi: 0.6 }), { tex: "crystal", amp: 0.8, spec: 0.9 }), LAVF = mat(rampF(0x8a70b8), { tex: "crystal", amp: 0.7 });
+const LAV = mat(ramp(0xb8a0e8, { hi: 0.6 }), { tex: "crystal", amp: 0.8, spec: 0.9 });
 const LGT = mat(rampGlow(0xb8e0ff)), LGTW = mat(rampGlow(0xf0faff)), SILV = mat(ramp(0xa8b0c0), { tex: "metal", amp: 0.8, spec: 0.8 }), SILVF = mat(rampF(0x7a8294), { tex: "metal", amp: 0.7 });
 const VD = mat(ramp(0x0c1020)), ROBE = mat(ramp(0x3a4a6a), { tex: "cloth", amp: 1.1 }), ROBEF = mat(rampF(0x2a3650), { tex: "cloth", amp: 1 });
 const fin = (C, p) => (p.hurt ? flash(C) : C);
@@ -51,7 +51,7 @@ export const pxGecko = {
   fw: Math.round(92 * GKK), fh: Math.round(44 * GKK), w: 26, h: 12,
   anims: { idle: [4, 5], move: [6, 14], wind: [3, 9, !1], atk: [3, 16, !1], rec: [3, 9, !1], hurt: [2, 10, !1], flash: [4, 12, !1] },
   px(nm, f, n) {
-    const t = f / Math.max(1, n - 1), ph = (f / n) * T2;
+    const ph = (f / n) * T2;
     let P = { bob: Math.sin(ph) * 0.3 };
     if (nm === "move") P = { legs: gait4(f, n, 5, 1.8), bob: Math.cos(ph * 2) * 0.4 };
     if (nm === "wind") P = { bite: -0.3, bob: 1 };

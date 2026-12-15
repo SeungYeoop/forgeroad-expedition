@@ -6,7 +6,7 @@ import { ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, gait
 import { sculpt, mat } from "./px3.js";
 
 const BARK = mat(ramp(0x4a4038), { tex: "wood", amp: 1.1 }), BARKF = mat(rampF(0x3a322c), { tex: "wood", amp: 1 }), LEAF = mat(ramp(0x4a6a44), { tex: "leaf", amp: 0.9 }), LEAFF = mat(rampF(0x38523a), { tex: "leaf", amp: 0.8 });
-const WISP = mat(rampGlow(0x90ffb0)), MOON = mat(rampGlow(0xd8e8ff)), FIRE = mat(rampGlow(0xffb050)), DARK = mat(ramp(0x121010));
+const FIRE = mat(rampGlow(0xffb050)), DARK = mat(ramp(0x121010));
 const BONE = mat(ramp(0xd8ccb0), { tex: "stone", amp: 0.5, spec: 0.3 }), BONEF = mat(rampF(0xb0a48a), { tex: "stone", amp: 0.5 }), ROPE = mat(ramp(0x8a7a58), { tex: "wood", amp: 1 });
 const RUST = mat(ramp(0x6a4a3a), { tex: "metal", amp: 1.1, spec: 0.3 }), MUD = mat(ramp(0x3a3428), { tex: "clay", amp: 1 });
 const fin = (C, p) => (p.hurt ? flash(C) : C);
@@ -453,11 +453,11 @@ export const pxDrowned = {
 // ════ 늪 오소리 ════ 땅딸막하고 단단한 몸 · 흰 줄 두 개가 지나는 검은 얼굴 · 회색 거친 털 · 굵은 앞발톱 · 성나면 마구 할퀸다
 //   p: legs · bob · swipe · rear · hurt
 const BDK = 0.72;
-const BDG = mat(ramp(0x7a7470), { tex: "fur", amp: 1.1, dir: 0.3 }), BDGF = mat(rampF(0x625c58), { tex: "fur", amp: 1, dir: 0.3 }), BDGD = mat(ramp(0x2a2624), { tex: "fur", amp: 0.9 }), BDGW = mat(ramp(0xe8e4dc), { tex: "fur", amp: 0.7 });
+const BDG = mat(ramp(0x7a7470), { tex: "fur", amp: 1.1, dir: 0.3 }), BDGD = mat(ramp(0x2a2624), { tex: "fur", amp: 0.9 }), BDGW = mat(ramp(0xe8e4dc), { tex: "fur", amp: 0.7 });
 function badgerFrame(p = {}) {
   const W = 86, H = 52, G = H - 1, S = sculpt(W, H, { k: BDK, ax: 40 });
   const b = p.bob ?? 0, lg = { fn: [0, 0], ff: [0, 0], bn: [0, 0], bf: [0, 0], ...(p.legs ?? {}) }, swp = p.swipe ?? 0, rr = p.rear ?? 0, cx = 38;
-  const lgf = (sh, o, far, front, sw) => { const ft = sw != null ? pol(sh, sw, 12) : [sh[0] + o[0] + (front ? 3 : -1), G - 1.5 - o[1]], M0 = far ? BDGF : BDG; S.add(U(capF(sh, ft, far ? 3.6 : 4.2, 3)), BDGD, { z: far ? -3 : 5, h: 3 }); S.add(ellR(ft[0] + 1.4, ft[1], 3, 1.8), BDGD, { z: far ? -2.9 : 5.1, h: 1.2 }); for (const e of [-0.4, 0, 0.4]) S.add(capF([ft[0] + 2.4, ft[1]], pol([ft[0] + 2.4, ft[1]], 0.6 + e + (sw ?? 0), 3.4), 0.5, 0.2), BONE, { z: far ? -2.8 : 5.2, h: 0.3 }); };
+  const lgf = (sh, o, far, front, sw) => { const ft = sw != null ? pol(sh, sw, 12) : [sh[0] + o[0] + (front ? 3 : -1), G - 1.5 - o[1]]; S.add(U(capF(sh, ft, far ? 3.6 : 4.2, 3)), BDGD, { z: far ? -3 : 5, h: 3 }); S.add(ellR(ft[0] + 1.4, ft[1], 3, 1.8), BDGD, { z: far ? -2.9 : 5.1, h: 1.2 }); for (const e of [-0.4, 0, 0.4]) S.add(capF([ft[0] + 2.4, ft[1]], pol([ft[0] + 2.4, ft[1]], 0.6 + e + (sw ?? 0), 3.4), 0.5, 0.2), BONE, { z: far ? -2.8 : 5.2, h: 0.3 }); };
   lgf([cx + 12, 36 + b - rr * 6], lg.ff, 1, 1, swp > 0 ? -0.6 + swp * 1.2 : null), lgf([cx - 14, 36 + b], lg.bf, 1, 0);
   S.add(U(ellR(cx - 2, 32 + b - rr * 3, 22, 10, -rr * 0.3)), BDG, { z: 1, h: 9 });
   for (let k = 0; k < 10; k++) S.carve(capF([cx - 20 + k * 4.2, 24 + b], [cx - 21 + k * 4.2, 30 + b], 0.4), 0.5);

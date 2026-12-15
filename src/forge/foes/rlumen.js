@@ -43,7 +43,7 @@ function openTex(sc, dead) {
 }
 // 봉오리 맺기 (단계 n)
 function plant(sc, S, n) {
-  const b = S.rm.b, ox = S.ox ?? 0, W = b.x1 - b.x0;
+  const b = S.rm.b, W = b.x1 - b.x0;
   for (const f of S.blooms ?? []) (f.bud && !f.bud.dead && f.bud.remove?.(), f.spr?.destroy(), f.glow?.destroy());
   S.blooms = SPOTS[Math.min(n, SPOTS.length - 1)].map((u) => ({ x: b.x0 + W * u, st: "bud", t: 0, bud: null, spr: null, glow: null }));
   for (const f of S.blooms) sprout(sc, S, f);

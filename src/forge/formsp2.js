@@ -5,7 +5,6 @@ import { ropeLine } from "./flexwpn.js";
 
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
-const ELC = { fire: [0x8a2a10, 0xff8a30, 0xffd890], wind: [0x2a7a68, 0x5ac0a0, 0xe0fff0], arcane: [0x5a3890, 0xa878e0, 0xf6eaff] };
 
 export function formSpecials2(H) {
   const { P, hit, alive, isLight, groundY, spF, sparks, dust, crackFx, arcFx, VFX, streak, glint, addItem, solid } = H;
@@ -23,7 +22,6 @@ export function formSpecials2(H) {
     return best;
   };
   const near = (X, x, y, r, skip) => alive(X).filter((t) => !skip?.has(t) && Math.hypot(t.body.x - x, t.body.y - t.body.h / 2 - y) < r);
-  const aimOf = (X, c) => c.ang ?? (c.dir > 0 ? 0 : Math.PI);
   const rope = (g, x0, y0, x1, y1, kind, W, u = 1) => ropeLine(g, x0, y0, x1, y1, u, kind, W);
   const pin = (X, t, dur) => { const x = t.body.x; let T = 0; addItem(X, { tick(dt) { T += dt; if (T > dur || t.dead) return !1; (t.body.x = x), (t.body.vx = 0); return !0; }, shift(S) { void S; } }); };
   const stun = (t, dur) => t.statuses?.apply?.({ type: "stun", chance: 1, dur }, 0);
@@ -118,7 +116,7 @@ export function formSpecials2(H) {
     start(X, c) { (c.n = 0), (c.cf = { a: c.dir > 0 ? 0 : Math.PI, len: 16, lag: 0.0015, slack: 0 }), X.snd("swing", 1.3); },
     move: lock(0.8),
     tick(X, c) {
-      const p = X.p, b = p.body, sc = X.sc, d = c.dir, T0 = 0.1, every = 0.085, i = Math.floor((c.t - T0) / every);
+      const sc = X.sc, d = c.dir, T0 = 0.1, every = 0.085, i = Math.floor((c.t - T0) / every);
       if (c.t < T0) return;
       const k = ((c.t - T0) % every) / every, o = (i % 2 ? 1 : -1) * (0.15 + 0.5 * ((i * 0.37) % 1)), a = (d > 0 ? 0 : Math.PI) + o * d;
       (c.cf.a = a), (c.cf.len = 16 + (B.reach - 16) * Math.sin(Math.min(1, k * 1.6) * Math.PI));
@@ -397,7 +395,7 @@ export function formSpecials2(H) {
     start(X, c, I) { (c.ph = 0), (c.ang = X.W.aimAngle(I)), (c.g = X.sc.add.graphics().setDepth(20.6)), (c.ar = []); },
     move: lock(0.8),
     tick(X, c, dt) {
-      const p = X.p, b = p.body, sc = X.sc, [hx, hy] = hand(X);
+      const sc = X.sc, [hx, hy] = hand(X);
       if (c.ph === 0 && c.t > 0.14) {
         c.ph = 1;
         for (const o of [-0.12, 0, 0.12]) c.ar.push({ x: hx, y: hy, a: c.ang + o, t: null, live: !0 });

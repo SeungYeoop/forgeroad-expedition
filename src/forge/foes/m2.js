@@ -1,43 +1,22 @@
 // 3지역 「울림 광산」 3D 모델 — 화로의 파편을 캐기 위해 파 들어간 광산. 광부들은 너무 깊이 팠다.
 // 색: 바위 회갈색 · 촛불 주황 · 광석 청록/금빛
-import { mat, rough, cloth, plates, EYE, PI, TAU, add, rot2, noise3 } from "./rig.js";
+import { mat, rough, cloth, plates, EYE, PI, TAU, add, rot2 } from "./rig.js";
 
 // ── 재질 ──
 const BONE = mat(0xd8ccb0, { tex: rough(0.6, 0.6), spec: 0.25, shin: 30, rim: 0.5, rimCol: 0xffd8a0 });
 const BONED = mat(0xa89a80, { tex: rough(0.6, 0.6) });
-const SOCK = mat(0x140c0a);
-const CANDLE = EYE(0xffb040), FLAME = EYE(0xfff0a0), EMBR = EYE(0xff7020);
-const HAT = mat(0xc8a030, { spec: 0.5, shin: 36, rim: 0.4, tex: (u, v, w, s) => (noise3(u * 0.5 + s, v * 0.5, w) - 0.5) * 0.8 });
 const RAGB = mat(0x5a4a3a, { tex: cloth(0.6) });
 const RAGR = mat(0x7a3a2a, { tex: cloth(0.6) });
-const WOOD = mat(0x7a5634, { tex: (u, v) => Math.sin(u * 2 + v * 0.3) * 0.5 });
-const IRON = mat(0x6a6a74, { spec: 0.45, shin: 44, rim: 0.4 });
-const IRONR = mat(0x7a5a48, { spec: 0.3, shin: 30, tex: (u, v, w, s) => (noise3(u * 0.6 + s, v * 0.6, w * 0.6) > 0.62 ? -1 : 0.2) });
 const ORE = EYE(0x5af0d8), ORED = mat(0x2a8a80, { spec: 0.8, shin: 50, rim: 0.9, rimCol: 0xa0fff0 }), GOLD = EYE(0xffd060);
-const GOLDM = mat(0xd8a830, { spec: 0.8, shin: 44 });
-const ROCK = mat(0x7a6e62, { tex: (u, v, w, s) => (noise3(u * 0.4 + s, v * 0.4, w * 0.4) - 0.5) * 1.4, rim: 0.45, rimCol: 0xffd8a0 });
 const ROCKD = mat(0x564c44, { tex: rough(0.5, 1.2) });
-const WORM = mat(0x8a6a5a, { tex: (u) => (Math.floor(u * 0.9) % 2 ? 0.4 : -0.3), rim: 0.5, rimCol: 0xffc8a0 });
 const WORMB = mat(0xb08a74, { tex: rough(0.5, 0.6) });
 const MAWR = mat(0x6a1a20), TOOTH = mat(0xf0e6d0, { spec: 0.4 });
 const BAT = mat(0x4a4058, { tex: rough(0.7, 0.8), rim: 0.6, rimCol: 0xd0a0ff });
-const BATW = mat(0x3a3048, { tex: (u, v) => (Math.abs(Math.sin(u * 1.2)) < 0.15 ? -1 : 0.2), rim: 0.6, rimCol: 0xc0a0ff });
 const GOB = mat(0x6a9a3a, { tex: rough(0.6, 0.7), rim: 0.5, rimCol: 0xe0ffa0 });
 const GOBD = mat(0x4a7028, { tex: rough(0.6, 0.7) });
-const GOGG = mat(0x8a6a3a, { spec: 0.4 }), LENS = mat(0xa0e0ff, { spec: 1, shin: 60, rim: 0.9, rimCol: 0xffffff });
-const DYN = mat(0xc83a2a, { spec: 0.3 }), FUSE = EYE(0xffe080);
 const LEATH = mat(0x6a4a2a, { tex: rough(0.6, 0.5) });
-const SPID = mat(0x3a3a4a, { spec: 0.4, shin: 40, rim: 0.6, rimCol: 0x9af0ff });
-const SPIDL = mat(0x2a2a36, { spec: 0.3 });
-const CRYS = mat(0x6ae0f0, { spec: 1, shin: 60, rim: 0.9, rimCol: 0xffffff, hi: 0xe8ffff, emit: null });
-const THREAD = EYE(0xd8e8f0);
-const EYER = EYE(0xff4040), EYEC = EYE(0x9af8ff), EYEY = EYE(0xffe060);
-const SPIRIT = mat(0x8a7a6a, { tex: (u, v, w, s) => (noise3(u * 0.3 + s, v * 0.3, w * 0.3) - 0.5) * 1.6, rim: 0.7, rimCol: 0x9af8e8 });
+const EYEC = EYE(0x9af8ff);
 const KNIGHT = mat(0x6e6a78, { spec: 0.4, shin: 44, tex: plates(0.25), rim: 0.5, rimCol: 0xffd090 });
-const KNIGHTD = mat(0x4e4a58, { spec: 0.3, shin: 40 });
-const CART = mat(0x6a4a30, { tex: (u, v) => (Math.floor(v * 0.5) % 2 ? 0.3 : -0.2) });
-const WHEEL = mat(0x3a3a42, { spec: 0.5, shin: 40 });
-const CORE = EYE(0xffa830), CORED = EYE(0xff6a18);
 const MOSSY = mat(0x5a7a3a, { tex: rough(1, 1) });
 const CHITIN = mat(0x5a4a50, { spec: 0.5, shin: 40, tex: plates(0.2), rim: 0.6, rimCol: 0xa0fff0 });
 const CHITIND = mat(0x3e343a, { spec: 0.4 });

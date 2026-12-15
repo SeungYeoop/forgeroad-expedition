@@ -173,7 +173,6 @@ export class HubScene extends Phaser.Scene {
     // 거점에서도 가방 (2026-11-28)
     this.input.keyboard.addCapture("TAB");
     K.onPress(this, "bag", () => FG.tabHub(this));
-    const t = (i, e, r) => null;
     const a = FG.hubStats(this);
     ((this.player = new Player(this, a, HALL ? (DATA.at ? FG.hallAt(DATA.at) : FG.hallAt("door") + 40) : DATA?.from === "G" ? FG.guildDoorX : DATA?.floor ? this.floorDoorX(H2, DATA.back) : ARR ? ARR[1] : 1150, HUB_FLOOR_Y)),
       (this.player.facing = HALL ? 1 : -1),

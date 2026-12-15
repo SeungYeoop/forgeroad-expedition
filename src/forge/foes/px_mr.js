@@ -6,7 +6,7 @@ import { ellR, capF, polyF, U, pol, lerp, ramp, rampF, rampGlow, gait4, gait2, f
 import { sculpt, mat } from "./px3.js";
 
 const ROOT = mat(ramp(0x5a4a3a), { tex: "wood", amp: 1.1 }), ROOTF = mat(rampF(0x463a2e), { tex: "wood", amp: 1 }), MOSS = mat(ramp(0x4a7a4a), { tex: "leaf", amp: 1 }), MOSSF = mat(rampF(0x3a5e3a), { tex: "leaf", amp: 0.9 });
-const GLW = mat(rampGlow(0x9af0c0)), GLB = mat(rampGlow(0x80d8ff)), DARK = mat(ramp(0x121414)), BONE = mat(ramp(0xd8ccb0), { tex: "stone", amp: 0.5, spec: 0.3 });
+const GLB = mat(rampGlow(0x80d8ff)), DARK = mat(ramp(0x121414)), BONE = mat(ramp(0xd8ccb0), { tex: "stone", amp: 0.5, spec: 0.3 });
 const BRASS = mat(ramp(0xb08a44), { tex: "metal", amp: 0.8, spec: 0.7 }), BRASSF = mat(rampF(0x8a6a34), { tex: "metal", amp: 0.7 }), VERD = mat(ramp(0x5a9a80), { tex: "metal", amp: 1, spec: 0.4 });
 const fin = (C, p) => (p.hurt ? flash(C) : C);
 const toPx = (W, H, K, AX = W / 2) => (x, y) => [Math.round(W * K) / 2 + (x - AX) * K, H * K + (y - H) * K];
@@ -479,7 +479,7 @@ export const pxDiver = {
 const OCK = 0.7;
 const OCT = mat(ramp(0x9a4a3a), { tex: "skin", amp: 1, spec: 0.5 }), OCTF = mat(rampF(0x7a3a2e), { tex: "skin", amp: 0.9 }), OCTS = mat(ramp(0xe0b0a0), { tex: "skin", amp: 0.5 });
 function octopusFrame(p = {}) {
-  const W = 176, H = 112, G = H - 1, S = sculpt(W, H, { k: OCK, ax: 84 });
+  const W = 176, H = 112, S = sculpt(W, H, { k: OCK, ax: 84 });
   const ph = p.ph ?? 0, ls = p.lash ?? 0, gr = p.grab ?? 0, cx = 80, cy = 46;
   const arm = (k, far) => {
     const side = k < 4 ? 1 : -1, r0 = [cx + (k % 4) * 6 * side - side * 4, cy + 22], front = k === 0 || k === 1;

@@ -8,7 +8,7 @@ import { soldier, arm } from "./px_ah.js";
 
 const BONE = mat(ramp(0xdcd0b4), { tex: "stone", amp: 0.5, spec: 0.3 }), BONEF = mat(rampF(0xb0a48a), { tex: "stone", amp: 0.5 });
 const OLDB = mat(ramp(0xc4a878), { tex: "stone", amp: 0.7, spec: 0.2 }), OLDBF = mat(rampF(0x9a8460), { tex: "stone", amp: 0.6 });
-const VD = mat(ramp(0x140e0a)), SINEW = mat(ramp(0x7a3a2e), { tex: "skin", amp: 0.9, spec: 0.3 }), BLOOD = mat(ramp(0x5a1a16));
+const VD = mat(ramp(0x140e0a)), SINEW = mat(ramp(0x7a3a2e), { tex: "skin", amp: 0.9, spec: 0.3 });
 const LEATH = mat(ramp(0x6a4a32), { tex: "leather", amp: 1 }), LEATHF = mat(rampF(0x4e3626), { tex: "leather", amp: 0.9 });
 const FUR = mat(ramp(0x6a5038, { hi: 0.4 }), { tex: "fur", amp: 1.2, dir: 1.4 }), FURF = mat(rampF(0x4e3a28), { tex: "fur", amp: 1.1, dir: 1.4 });
 const WOOD = mat(ramp(0x5a4030), { tex: "wood", amp: 1 }), IRON = mat(ramp(0x5e5a58), { tex: "metal", amp: 0.9, spec: 0.5 });
@@ -492,7 +492,7 @@ export const pxColossus = {
 // ════ 시체 구더기 ════ 짐승 시체 속에서 자란 사람 팔뚝만 한 구더기 · 반투명한 누런 흰 마디 · 속이 비치는 검은 내장 줄 · 입가의 검은 갈고리
 //   p: ph · stretch · spit · hurt
 const MGK = 0.72;
-const GRUB = mat(ramp(0xe8dcc4), { tex: "skin", amp: 0.8, spec: 0.6 }), GRUBF = mat(rampF(0xc0b098), { tex: "skin", amp: 0.7 });
+const GRUB = mat(ramp(0xe8dcc4), { tex: "skin", amp: 0.8, spec: 0.6 });
 function maggotFrame(p = {}) {
   const W = 72, H = 40, G = H - 1, S = sculpt(W, H, { k: MGK, ax: 34 });
   const ph = p.ph ?? 0, stv = p.stretch ?? 0, sp = p.spit ?? 0, cx = 34;

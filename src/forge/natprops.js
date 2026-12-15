@@ -111,7 +111,6 @@ function render(W, H, parts, mats, o = {}) {
   const dist = (x, y, z) => scene(x, y, z)[0];
   const col = new Int32Array(W * H).fill(-1), dep = new Float32Array(W * H).fill(1e9), lvl = new Int8Array(W * H).fill(-1), mid = new Int8Array(W * H).fill(-1);
   const Lx = -0.56, Ly = 0.7, Lz = 0.44, Fx = 0.72, Fy = 0.12, Fz = 0.3;
-  const bayer = [0, 0.5, 0.75, 0.25];
   for (let j = 0; j < H; j++)
     for (let i = 0; i < W; i++) {
       const sx = (i + 0.5 - W / 2) / SC, sy = (H - base - (j + 0.5)) / SC;

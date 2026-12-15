@@ -6,7 +6,7 @@ import { ellR, capF, polyF, U, minus, pol, lerp, ik, ramp, rampF, rampGlow, gait
 import { sculpt, mat } from "./px3.js";
 import { soldier, arm } from "./px_ah.js";
 
-const SAND = mat(ramp(0xd8b880), { tex: "stone", amp: 0.9 }), SANDF = mat(rampF(0xb8986a), { tex: "stone", amp: 0.8 });
+const SAND = mat(ramp(0xd8b880), { tex: "stone", amp: 0.9 });
 const SST = mat(ramp(0xc8a070), { tex: "stone", amp: 1 }), SSTF = mat(rampF(0xa07c54), { tex: "stone", amp: 0.9 });
 const TURQ = mat(ramp(0x3aa0a0), { tex: "stone", amp: 0.5, spec: 0.5 }), TURQG = mat(rampGlow(0x50e0d0)), SUNG = mat(rampGlow(0xffd070));
 const GOLD = mat(ramp(0xd0a848), { tex: "metal", amp: 0.7, spec: 0.7 }), BRONZE = mat(ramp(0xa0743a), { tex: "metal", amp: 0.8, spec: 0.6 });

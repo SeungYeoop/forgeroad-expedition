@@ -3,7 +3,6 @@ const PI = Math.PI;
 const D = (S) => S.p.facing;
 const lowOf = (S, r = 260) => S.K.near(S.p.cx, S.p.cy, r, 8).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
 const nearT = (S, r = 240) => S.K.near(S.p.cx, S.p.cy, r, 1)[0];
-const up = (X, t, v = -480) => X.canMove(t) && (t.body.vy = v);
 const cutAt = (S, X, x, y, d, m) => X.swing(S, x, y, d > 0 ? -1.3 : PI + 1.3, d > 0 ? 1.1 : PI - 1.1, { r: 30, ms: 120, m, scale: 1.5 });
 const chainLine = (S, X, getA, getB, dur) => { const g = S.sc.add.graphics().setDepth(27.4); S.K.ent({ dur, upd: () => { const a = getA(), b = getB(); g.clear().lineStyle(2, 0x9a9aa6, 1).lineBetween(a.x, a.y, b.x, b.y); for (let i = 1; i < 8; i++) g.fillStyle(0xc8c8d0, 1).fillRect(a.x + ((b.x - a.x) * i) / 8 - 1, a.y + ((b.y - a.y) * i) / 8 - 1, 2, 2); g.fillStyle(0xd8d8e0, 1).fillRect(b.x - 2, b.y - 2, 4, 4); }, end: () => g.destroy() }); };
 // 발도 자세 (멈추고 빛이 모임) → ms 뒤 fn

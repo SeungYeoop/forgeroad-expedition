@@ -25,7 +25,7 @@ const MOUTH = 0x160808;
 //   표지: 왼쪽 어깨 쇠 어깨판 · 대각선 가슴 가죽띠 · 이빨 목걸이 · 해골 버클 · 팔뚝 보호대 · 정강이 가죽끈 · 상투
 //   p.block: 부위별 단색 구조도
 export function ogreFrame(p = {}) {
-  const W = 104, H = 92, G = H - 1, S = sculpt(W, H, { k: p.k ?? OK, ax: 45 }), b = p.bob ?? 0;
+  const W = 104, H = 92, S = sculpt(W, H, { k: p.k ?? OK, ax: 45 }), b = p.bob ?? 0;
   const BL = (c) => mat([0x101010, c, c, c, c, c, c]);
   const M = p.block
     ? { skin: BL(0x6a9a6a), head: BL(0xd0c060), armN: BL(0x70b0d0), armF: BL(0x3a6a80), legN: BL(0xc08060), legF: BL(0x9a6448), belly: BL(0x90c090), lea: BL(0x8a5a30), pelt: BL(0xd0a050), iron: BL(0xb0b8c8), bone: BL(0xf0e8d0), wood: BL(0x8a6a40), hair: BL(0x302010) }

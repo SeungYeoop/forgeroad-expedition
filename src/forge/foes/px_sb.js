@@ -5,14 +5,11 @@
 import { ellR, capF, polyF, U, pol, lerp, ik, ramp, rampF, rampGlow, rot, gait4, gait2, spec, flash, T2, L } from "./kit.js";
 import { sculpt, mat } from "./px3.js";
 
-const STONE = ramp(0xb0a690), STONEF = rampF(0x9a907a), STONED = ramp(0x857c6c), MOSS = ramp(0x6a9a44), MOSSD = ramp(0x4e7a36);
-const RUNE = rampGlow(0x6ae0ff), BRONZE = ramp(0xb08446), BRONZEF = rampF(0x9a7038), WOODP = ramp(0x9a6a40), CLOTH = ramp(0x8a5040);
 // 바닥 쪽을 점점 비우기 (망령 꼬리)
 const fade = (C, y0, y1) => { for (let y = 0; y < C.H; y++) { const t = (y - y0) / Math.max(1, y1 - y0); if (t <= 0) continue; for (let x = 0; x < C.W; x++) { const i = y * C.W + x; if (C.d[i] < 0) continue; const k = ((x * 7 + y * 13) % 8) / 8; if (k < t) C.d[i] = -1; } } };
 
 // ════ 돌 도마뱀 ════ 납작한 몸 · 넓게 벌린 네 다리 · 긴 꼬리 · 돌비늘 혹 · 이끼 얼룩
 //   p: legs · bob · head 고개 · jaw · tail 꼬리 흔들기 · noTail 꼬리 끊김 · hurt
-const LZ = ramp(0x8c8a76), LZF = rampF(0x7a786a), LZB = ramp(0xc4bca0);
 const done3 = (C, p) => (p.hurt ? flash(C) : C);
 function glint3(C, P, x, y, r = 2, c = 0xffffff) { const q = P(x, y); C.px(q[0], q[1], c); for (let k = 1; k <= r; k++) { C.px(q[0] + k, q[1], k < r ? c : 0xb8e0ff); C.px(q[0] - k, q[1], k < r ? c : 0xb8e0ff); C.px(q[0], q[1] + k, 0xb8e0ff); C.px(q[0], q[1] - k, 0xb8e0ff); } }
 const S_STN = mat(ramp(0xb0a690), { tex: "stone", amp: 1.1, spec: 0.2 }), S_STNF = mat(rampF(0x9a907a), { tex: "stone", amp: 1 }), S_STND = mat(ramp(0x857c6c), { tex: "stone", amp: 1.2 });
@@ -221,7 +218,6 @@ export const pxWarden = {
 
 // ════ 바위 원숭이 ════ 회색 털 · 돌처럼 굳은 손 · 긴 꼬리. 턱을 뛰어다니며 바위를 던진다
 //   p: bob · legs · arm 던지는 팔(0~1) · rock 손에 돌 · crouch · tail · jaw · hurt
-const MK = ramp(0x8a8478), MKF = rampF(0x76706a), MKS = ramp(0xd0a890);
 function monkeyFrame(p = {}) {
   const W = 66, H = 60, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 30 });
   const b = (p.bob ?? 0) + (p.crouch ?? 0) * 4, g = p.legs ?? { n: [0, 0], f: [0, 0] }, ar = p.arm ?? 0, tw = p.tail ?? 0, cx = 30;
@@ -270,9 +266,8 @@ export const pxMonkey = spec(48, 43, 16, 22,
 
 // ════ 항아리 미믹 ════ 깨진 항아리인 척. 깨어나면 금 간 틈이 입이 되어 이빨과 혀가 드러나고, 아래로 작은 다리가 나온다
 //   p: open 입 벌림(0~1.4) · legs 다리(0 숨김 ~ 1) · tilt 기울기 · hop 뜀 · hurt
-const CLAY = ramp(0xb87650), CLAYD = ramp(0x8a5236);
 function jarFrame(p = {}) {
-  const W = 54, H = 58, G = H - 1, S = sculpt(W, H, { k: 0.72, ax: 27 });
+  const W = 54, H = 58, S = sculpt(W, H, { k: 0.72, ax: 27 });
   const op = p.open ?? 0, lgs = p.legs ?? 0, hp = (p.hop ?? 0) * 6, tl = p.tilt ?? 0, cx = 27, piv = [cx, 38];
   const R = (x, y) => { const dx = x - piv[0], dy = y - hp - piv[1], c = Math.cos(tl), s = Math.sin(tl); return [piv[0] + dx * c - dy * s, piv[1] + dx * s + dy * c]; };
   const CLAY = mat(ramp(0xb87650), { tex: "clay", amp: 1.2, spec: 0.3 }), CLAYD = mat(ramp(0x8a5236), { tex: "clay", amp: 1.2 });
@@ -311,7 +306,6 @@ export const pxJar = spec(39, 42, 18, 24,
 
 // ════ 칼날 제비 ════ 강철빛 날개 끝이 칼날처럼 날카로운 제비. 날개를 접고 일직선으로 꿰뚫는다
 //   p: flap(-1~1) · tuck 접기(0~1) · tilt · hurt
-const SW = ramp(0x3a4a6a), SWB = ramp(0xe8e0d0), BLADE = ramp(0xb8c8d8), SWR = ramp(0xc84030);
 function swallowFrame(p = {}) {
   const W = 66, H = 46, S = sculpt(W, H, { k: 0.72, ax: 33 });
   const fl = p.flap ?? 0, tk = p.tuck ?? 0, tl = p.tilt ?? 0, piv = [32, 23];
@@ -438,7 +432,6 @@ export const pxRune = spec(37, 45, 16, 30,
 
 // ════ 가고일 ════ 석상처럼 웅크리고 앉아 있다가 날개를 펴고 덮친다. 뿔 · 송곳니 · 박쥐 날개 · 돌 발톱
 //   p: perch(0~1 석상) · flap · claw · jaw · tilt · hurt
-const GG = ramp(0x8a8a90), GGF = rampF(0x76767c);
 function gargoyleFrame(p = {}) {
   const W = 76, H = 68, S = sculpt(W, H, { k: 0.72, ax: 38 });
   const pc = p.perch ?? 0, fl = p.flap ?? 0, tl = p.tilt ?? 0, piv = [36, 36];
@@ -477,7 +470,6 @@ export const pxGargoyle = spec(55, 49, 22, 24,
 
 // ════ 옛 병사 망령 ════ 녹슨 투구와 갑옷 조각만 남은 유령 병사. 다리 대신 흩어지는 안개 꼬리, 녹슨 창
 //   p: bob · spear 창 각(0 세움 ~ 1 겨눔 ~ 1.3 찌름) · thrust 앞으로 · fade 흐려짐 · hurt
-const GHO = ramp(0x9ac8e0, { warm: 0xe8fff8 }), RUST = ramp(0x8a5a3a), IRONG = ramp(0x7a8a90);
 function ghostFrame(p = {}) {
   const W = 70, H = 74, S = sculpt(W, H, { k: 0.72, ax: 35 });
   const b = p.bob ?? 0, sp = p.spear ?? 0, th = (p.thrust ?? 0) * 8, cx = 34 + th;

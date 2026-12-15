@@ -7,6 +7,7 @@ import { polishIcon, drawRuneTablet, carveGlyph } from "./icons/polish.js";
 import { fusedWeaponGrid } from "./fusion/art.js";
 import { wwmWeaponGrid } from "./fusion/wwmart.js";
 import { WWM_PRE } from "./fusion/wwmname.js";
+import { aaAccent, ssUnder, ssAfter, ssSelf } from "./icons/fuseacc.js";
 
 export const KIND_COL = { weapon: 0xe8743a, skill: 0x3aa0ff, magic: 0xb060ff, armor: 0x4ac46a, rune: 0xf0c040 };
 export const KIND_CSS = { weapon: "#ff9a5a", skill: "#6ab8ff", magic: "#c890ff", armor: "#7ae09a", rune: "#ffd860" };
@@ -448,6 +449,22 @@ export function fusedIcon(scene, it, D) {
     else if (A.skill === "vortex") ((SD[a] ?? SD.S01)(), vortexOver(), polishIcon(G, { glow: PAL.wind[2] }));
     else if (A.am && IT.BASE[a]?.kind === "armor") (drawArmorIcon(B, a, t), polishIcon(G, { glow: PAL[IT.BASE[A.am]?.el]?.[2] ?? 0xffffff })); // 방어구+마법: 방어구 그림 + 그 마법 속성 빛
     else if (A.sm && IT.BASE[a]?.kind === "skill") ((SD[a] ?? SD.S01)(), polishIcon(G, { glow: PAL[IT.BASE[A.sm]?.el]?.[2] ?? 0xffffff })); // 스킬+마법: 스킬 그림 + 그 마법 속성 빛
+    else if (D.beh === "aabook") (drawArmorIcon(B, a, t), A.aa === "A09" ? armorSpikes() : aaAccent(B, A.aa)); // 방어구+방어구: 바탕 갑옷에 두 번째 방어구의 표식
+    else if (D.beh === "ssbook") {
+      // 스킬+스킬: 두 번째 기술이 내놓는 것(M)을 바탕 문양(F)과 한 장면으로 — 문양의 단단한 칸은 위에, 문양의 빛 번짐 위로는 M이 올라온다
+      const F = (B = new HT(24, 24));
+      (SD[a] ?? SD.S01)();
+      const M = new HT(24, 24);
+      a !== A.ss && (ssUnder(M, A.ss), ssAfter(M, F.buf, A.ss));
+      B = G;
+      for (let i = 0; i < F.buf.length; i++) {
+        const f = F.buf[i], m = M.buf[i], fa = f >>> 24, ma = Math.min(255, Math.round((m >>> 24) * 1.5)), x = i % 24, y = (i / 24) | 0;
+        const lay = fa >= 180 ? [[m, ma], [f, fa]] : [[f, fa], [m, ma]];
+        for (const [v, al] of lay) al && G.px(x, y, rgbOf(v), al);
+      }
+      a === A.ss && ssSelf(G, F.buf);
+      polishIcon(G, { glow: 0x8ad0ff });
+    }
     else if (A.magic === "steamLance") (orbBack("fire"), steamLance(), polishIcon(G, { glow: 0xc8e8ff }));
   } catch (e) { console.warn("[융합 아이콘]", e); }
   LTX(scene, key, G);

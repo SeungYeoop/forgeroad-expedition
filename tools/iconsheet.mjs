@@ -15,7 +15,7 @@ const ev = async (e) => { const r = (await send("Runtime.evaluate", { expression
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 try {
   await send("Runtime.enable");
-  for (let i = 0; i < 160 && !(await ev("!!(window.__game && window.__game.textures.exists('alb_slot_t1'))")); i++) await sleep(500);
+  for (let i = 0; i < 240 && !(await ev("!!(window.__game && window.__game.textures.exists('alb_slot_t1') && window.__game.textures.exists('fa_W01'))")); i++) await sleep(500); // 아이콘은 타이틀 뒤에 구워진다 (bootIconsLate)
   await sleep(1500);
   const res = await ev(`(async () => {
     // 게임이 불러온 그 모듈(고친 파일은 ?t= 꼬리가 붙는다)을 써야 같은 표를 본다
@@ -34,12 +34,17 @@ try {
       const ids = Object.keys(LT.LOOT).filter((k) => !LT.LOOT[k].pouch && (!q || q.some((w) => LT.LOOT[k].name.endsWith(w))));
       const page = q ? 0 : Number(KIND.slice(4) || 0), per = q ? 60 : 300;
       list = ids.slice(page * per, page * per + per).map((lid) => ({ it: LT.makeLoot(lid, 1), t: LT.lootTier(lid), name: LT.LOOT[lid].name }));
+    } else if (KIND.startsWith("fuse:")) {
+      // 융합 아이콘: fuse:ssbook · fuse:aabook [:쪽] — 쪽마다 120개
+      const DF = await imp("/src/forge/fusion/defs.js"), [, beh, pg = "0"] = KIND.split(":");
+      const keys = Object.keys(DF.FUSE_DEFS).filter((k) => DF.FUSE_DEFS[k].beh === beh).slice(+pg * 120, +pg * 120 + 120);
+      for (const k of keys) { const [a, b] = k.split("+"), r = IT.fuse1(IT.makeBase(a, 4), IT.makeBase(b, 4)); r.item && list.push({ it: r.item, t: 4, name: DF.FUSE_DEFS[k].name }); }
     } else if (KIND.startsWith("tiers")) {
       for (const bid of (KIND.split(":")[1] ?? "W01,W02,W05,W07,W11,W14,A01,A02,A04,A06,A08,A10").split(",")) for (let t = 1; t <= 9; t++) list.push({ it: IT.makeBase(bid, t), t, name: t === 1 ? IT.BASE[bid].name : "" });
     } else {
       list = Object.keys(IT.BASE).filter((k) => IT.BASE[k].kind === KIND).map((k) => ({ it: IT.makeBase(k, 4), t: 4, name: IT.BASE[k].name }));
     }
-    const cols = KIND.startsWith("tiers") || KIND.startsWith("goods") ? 9 : KIND.startsWith("loot") ? 20 : 8, cw = 26 * Z + 8, ch = 26 * Z + (KIND.startsWith("loot") ? 18 : 22);
+    const cols = KIND.startsWith("fuse") ? 12 : KIND.startsWith("tiers") || KIND.startsWith("goods") ? 9 : KIND.startsWith("loot") ? 20 : 8, cw = 26 * Z + 8, ch = 26 * Z + (KIND.startsWith("loot") ? 18 : 22);
     const cv = document.createElement("canvas");
     cv.width = cols * cw + 8; cv.height = Math.ceil(list.length / cols) * ch + 8;
     const c = cv.getContext("2d");

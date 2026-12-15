@@ -253,6 +253,11 @@ const curPlayer = () => {
 const swapWeapon = () => K.vPress(curPlayer()?.weapons?.slot === 0 ? "weapon2" : "weapon1", !0);
 // 한 번 누름 (다음 몇 프레임 안에 장면이 읽는다)
 const tapAct = (id) => (K.vPress(id, !0), setTimeout(() => K.vPress(id, !1), 90));
+// 원거리 무기(활 · 지팡이): 공격 단추를 끌어 조준하고 손을 떼면 쏜다
+const rangedNow = () => {
+  const k = curPlayer()?.weapons?.def?.kind;
+  return k === "ranged" || k === "magic";
+};
 
 export function initTouch(opts = {}) {
   if (typeof window === "undefined") return;
@@ -438,9 +443,9 @@ export function initTouch(opts = {}) {
       if (B.l !== void 0 && nearStickBusy()) return;
       held.set(e.pointerId, B);
       const r = el.getBoundingClientRect();
-      B.drag = { x0: e.clientX, y0: e.clientY, cx: r.left + r.width / 2, cy: r.top + r.height / 2, rad: r.width / 2, aim: !1 };
-      // 기술은 손을 뗄 때 쓴다 (끌어 조준할 수 있게) · 나머지는 누르는 즉시
-      B.sk !== void 0 ? (el.classList.add("dn"), navigator.vibrate?.(8)) : press(B, !0);
+      B.drag = { x0: e.clientX, y0: e.clientY, cx: r.left + r.width / 2, cy: r.top + r.height / 2, rad: r.width / 2, aim: !1, rng: B.id === "atk" && lastMode === "run" && rangedNow() };
+      // 기술 · 원거리 공격은 손을 뗄 때 쓴다 (끌어 조준할 수 있게) · 나머지는 누르는 즉시
+      B.sk !== void 0 || B.drag.rng ? (el.classList.add("dn"), navigator.vibrate?.(8)) : press(B, !0);
     });
     el.addEventListener("pointermove", (e) => {
       const D = B.drag;
@@ -455,7 +460,7 @@ export function initTouch(opts = {}) {
       if (!D.aim) return;
       const d = Math.hypot(dx, dy);
       // 단추 위로 돌아오면 취소 자세 (화살이 흐려진다)
-      D.back = B.sk !== void 0 && d < D.rad * 1.05;
+      D.back = (B.sk !== void 0 || D.rng) && d < D.rad * 1.05;
       D.x = !D.back && overX(e.clientX, e.clientY);
       xz.classList.toggle("hot", !!D.x);
       aimSvg.classList.toggle("off", D.back || D.x);
@@ -467,9 +472,9 @@ export function initTouch(opts = {}) {
       const D = B.drag;
       B.drag = null;
       // 취소 판정은 ✕ 자리가 아직 보일 때 · 놓은 자리로 다시 (마지막 움직임을 놓쳐도)
-      const cancel = !!D?.aim && B.sk !== void 0 && (D.back || D.x || overX(e.clientX, e.clientY) || Math.hypot(e.clientX - D.cx, e.clientY - D.cy) < D.rad * 1.05);
+      const cancel = !!D?.aim && (B.sk !== void 0 || D.rng) && (D.back || D.x || overX(e.clientX, e.clientY) || Math.hypot(e.clientX - D.cx, e.clientY - D.cy) < D.rad * 1.05);
       if (B.id === "atk" || B.sk !== void 0) aimEnd();
-      if (B.sk === void 0) return press(B, !1), B.id === "atk" && (TOUCH.aimDir = null);
+      if (B.sk === void 0 && !D?.rng) return press(B, !1), B.id === "atk" && (TOUCH.aimDir = null);
       el.classList.remove("dn", "aim");
       if (e.type === "pointercancel" || cancel) return (TOUCH.aimDir = null), navigator.vibrate?.([10, 40, 10]);
       // 못 쓰는 기술(잠김 · 빈 칸 · 대기 중): 흔들고 짧게 두 번 떨림
@@ -655,7 +660,7 @@ export function initTouch(opts = {}) {
     if (!sm) return ["off", !0];
     if (sm.isActive("Run") || sm.isPaused("Run")) {
       const hud = sm.getScene("Hud"), run = sm.getScene("Run");
-      if (run?.dying || run?.player?.dead) return ["off", !0];
+      if (run?.dying || run?.player?.dead || run?.frLoad || !run?.player) return ["off", !0]; // 로딩 중에는 단추를 숨긴다
       if (hud?.modalOpen || hud?.frBag || hud?.frMap || hud?.frDestiny || sm.isPaused("Run")) return ["modal", !hud?.cardMode];
       return ["run", !0];
     }

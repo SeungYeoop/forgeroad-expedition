@@ -35,7 +35,7 @@ export function openKeyEditor(sc, onClose) {
   sc.events.once("shutdown", close);
   ed.close = close;
   // 뒤를 덮는 판 (아래 창을 못 누르게)
-  add(sc.add.rectangle(0, 0, W, Hh, 0x060508, 0.6).setOrigin(0).setDepth(D).setInteractive());
+  add(sc.add.rectangle(-480, -320, W + 960, Hh + 640, 0x060508, 0.6).setOrigin(0).setDepth(D).setInteractive());
   darkHead(sc, add, { x: px, y: py, w: PW, h: PH, title: "조작" }, D + 1);
   const cl = add(sc.add.image(px + PW - 18, py + 8, "alb_close").setOrigin(0).setDepth(D + 6).setInteractive({ useHandCursor: !0 }));
   cl.on("pointerover", () => cl.setTexture("alb_close_hov"));

@@ -871,15 +871,10 @@ export function initTouch(opts = {}) {
   for (const [c, L] of [[11, HUD_LAY.medal], [12, HUD_LAY.bars], [13, HUD_LAY.uses]]) setAnchorOffset(c, () => (TOUCH.active ? fitTo(L, groupB(c)) : null));
   // 작은 지도 = 오른쪽 위 구석
   setAnchorOffset(6, () => fitTo(HUD_LAY.mini, miniB()));
-  // 의뢰 목록 = 작은 지도 왼쪽 (거점은 오른쪽 위 구석) — 탐험 · 거점 같은 자리
+  // 의뢰 목록 = 작은 지도 왼쪽 — 탐험 · 거점 같은 자리
   setAnchorOffset(0, () => {
     const c = TOUCH.active && cluster()?.q;
-    if (!c) return null;
-    const r = canvas()?.getBoundingClientRect(), k = r?.width ? r.width / VIEW.w : 1, gw = (8 * unitPx() * CFG.size * BASE) / k; // 거점: 톱니 자리 비움
-    const b = miniB();
-    if (b) return fitTo(HUD_LAY.quest, { x: c.qx0, y: c.qy0, width: c.qx1 - c.qx0 });
-    const right = VIEW.w - EDGE - gw - 4;
-    return { x: Math.round(right - c.qx1), y: Math.round(EDGE - c.qy0) };
+    return c ? fitTo(HUD_LAY.quest, { x: c.qx0, y: c.qy0, width: c.qx1 - c.qx0 }) : null; // 거점도 탐험과 같은 자리 (12/16 통일)
   });
   function placeMenu() {
     const c = canvas()?.getBoundingClientRect(), k = c?.width ? c.width / VIEW.w : 0, mb = miniB();
@@ -889,8 +884,8 @@ export function initTouch(opts = {}) {
       const el = B.el;
       if (!el || B.lay) continue;
       const L = HUD_LAY[B.id === "dst" ? "dst" : "gear"];
-      // 탐험(작은 지도가 있을 때) = 배치 도구 자리 · 크기
-      if (mb) {
+      // 탐험 · 거점 같은 자리 · 크기 (배치 도구 값, 12/16 통일)
+      if (mb || TOUCH.active) {
         const x = L.r !== void 0 ? VIEW.w - L.r - L.w : L.x;
         el.style.width = el.style.height = `${(L.w * k).toFixed(1)}px`;
         el.style.left = `${(c.left + x * k).toFixed(1)}px`;

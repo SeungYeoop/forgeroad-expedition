@@ -1093,6 +1093,19 @@ export class RunScene extends Phaser.Scene {
     // 마우스로 누른 공격은 의뢰 창 위 클릭이면 빼고, 키로 누른 공격은 그대로
     let t = (K.isDown("attack", 1) && !FG.questOver(this, C)) || K.isDown("attack", 0),
       a = K.isDown("special");
+    // 터치: 공격을 누르면 노린 적(TOUCH.target)에게 걸어가서 때린다 (2026-12-15). 조이스틱을 직접 기울이면 그쪽이 먼저
+    if (TOUCH.active && t && !h.left && !h.right && this.player) {
+      const p = this.player, T = TOUCH.target, W = p.weapons?.def;
+      if (T && !T.dead && !T.removed && T.body && W) {
+        const st = W.combo?.[0] ?? {}, far = W.kind === "ranged" || W.kind === "magic" || st.projectile;
+        const reach = far ? 220 : (st.range ?? 30) * (1 + (p.weapons.mods?.range ?? 0)) + T.body.w / 2 + 2;
+        const dx = T.cx - p.cx;
+        if (Math.abs(dx) > reach && Math.abs(T.cy - p.cy) < 140) {
+          dx < 0 ? (h.left = !0) : (h.right = !0);
+          p.weapons.attacking() || (t = !1); // 다가가는 동안은 허공에 휘두르지 않는다
+        }
+      }
+    }
     (this.mouseLock && (!t && !a && (this.mouseLock = !1), (t = !1), (a = !1)),
       (h.attackHeld = FG.chargeInput(this, t)),
       (h.attack = !1),

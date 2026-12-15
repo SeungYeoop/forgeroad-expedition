@@ -94,11 +94,13 @@ function migrateSave(A) {
 }
 
 // 저장 공간 비우기: 진행에 꼭 필요하지 않은 키만
+// 초기화로 지운 저장 한 벌: 새 저장인 동안 타이틀에서 되살릴 수 있다
+const SAVE_KEY_WIPED = SAVE_KEY + "_wiped";
 function freeStorage() {
   try {
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i);
-      if (k && (k === SAVE_KEY_BACKUP || k === SAVE_KEY_LEGACY || k === "fr_tmFoeThumbs" || k.startsWith(SAVE_KEY + "_corrupt_"))) localStorage.removeItem(k);
+      if (k && (k === SAVE_KEY_BACKUP || k === SAVE_KEY_LEGACY || k === "fr_tmFoeThumbs" || k === SAVE_KEY_WIPED || k.startsWith(SAVE_KEY + "_corrupt_"))) localStorage.removeItem(k);
     }
   } catch {}
 }
@@ -286,7 +288,33 @@ class SaveStore {
     return this.load();
   }
   reset() {
+    try {
+      const cur = localStorage.getItem(SAVE_KEY);
+      cur && localStorage.setItem(SAVE_KEY_WIPED, cur);
+    } catch {}
     ((this.data = newSaveData()), this.write());
+  }
+  // 지운 저장이 남아 있고 지금 저장이 아직 손대지 않은 새 저장인가
+  canUnwipe() {
+    try {
+      const d = this.data;
+      return !!localStorage.getItem(SAVE_KEY_WIPED) && !(d.runs > 0) && !(d.gold > 0) && !(d.fr?.owned?.length) && !d.fr?.snap;
+    } catch {
+      return !1;
+    }
+  }
+  unwipe() {
+    try {
+      const t = localStorage.getItem(SAVE_KEY_WIPED);
+      if (!t) return !1;
+      localStorage.setItem(SAVE_KEY, t);
+      localStorage.removeItem(SAVE_KEY_WIPED);
+    } catch {
+      return !1;
+    }
+    this.dirty = !1;
+    this.load();
+    return !0;
   }
 }
 

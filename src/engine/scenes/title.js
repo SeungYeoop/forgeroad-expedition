@@ -33,8 +33,13 @@ export class TitleScene extends Phaser.Scene {
       { label: save.data.fr?.snap ? "이어 하기" : "모험 시작", sub: "", primary: true, act: () => this.go() },
       { label: "기록 게시판", sub: "", col: 0, act: () => this.openPanel(() => new (FG.panels().Board)(this, () => this.closePanel())) },
       { label: "설정", sub: "", col: 1, act: () => this.openPanel(() => new SettingsPanel(this, () => this.closePanel(), () => {})) },
-      { label: "초기화", sub: "", small: true, half: 1,
+      // 초기화 바로 뒤(아직 새 저장 그대로)에는 지운 저장을 되살리는 단추가 된다
+      { label: save.canUnwipe() ? "되살리기" : "초기화", sub: "", small: true, half: 1,
         act: () => {
+          if (save.canUnwipe()) {
+            save.unwipe() && this.scene.restart({ recovered: null });
+            return;
+          }
           if (!this.wipeArmed) {
             this.wipeArmed = true;
             this.menu[3].P.set("한 번 더");

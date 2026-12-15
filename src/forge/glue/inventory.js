@@ -23,7 +23,8 @@ import { SELL_N, albAppraiseWin, albSellWin, guildDeliver, sellValue } from "./s
 import { albStash, doFuse, drawStash, hideTip, moveTip, renderDetail, setHover, slotFits, slotKey, takeOut } from "./stash.js";
 import { FREE_KEYS, itemKey } from "./shops.js";
 import { progOf } from "./combat.js";
-import { isUsable, setUseSlot, useSlotAt } from "./consume.js";
+import { isUsable, setUseSlot, useSlotAt, useSlots } from "./consume.js";
+import { TOUCH } from "../touch.js";
 import { zoneNameOf } from "./destiny.js";
 import { VIEW, designPt } from "../view.js";
 
@@ -134,6 +135,38 @@ function dropGround(h, src, n = 0) {
   B.msg = `버림: ${out.name ?? ""}${(out.count ?? 1) > 1 ? ` ×${out.count}` : ""}`;
   src.where === "eq" && applyLoadout(sc);
   R.sound.play("land", 0.4);
+}
+
+// 터치 설명창 단추 (12/16): 장착 · 해제 · 버리기 — 가방만 열린 때 (상점 · 융합 · 창고 창에서는 그 창 규칙대로)
+export function tipActs(h, e) {
+  const B = h.frBag, o = B?.opts ?? {};
+  if (!B || !e || (e.where !== "bag" && e.where !== "eq") || o.stash || o.sell || o.fuse || o.enh || o.engr || o.chest || o.appraise) return null;
+  const sc = B.sc, it = entItem(sc.fr, e);
+  if (!it) return null;
+  let eq = null;
+  if (isUsable(it)) eq = useSlots(sc).some((u) => u?.lid === it.lid) ? "해제" : "장착";
+  else if (e.where === "eq") eq = "해제";
+  else if (["weapon", "armor", "skill", "magic"].includes(it.kind)) eq = "장착";
+  return { eq, drop: !0 };
+}
+export function tipAct(h, e, act) {
+  const B = h.frBag;
+  if (!B) return;
+  const sc = B.sc, fr = sc.fr, it = entItem(fr, e);
+  if (!it) return;
+  if (act === "drop") {
+    // 탐험: 앞에 던진다 (다시 주울 수 있다) · 거점: 버린다
+    if (fr.pickups && sc.player && !B.opts.hub) dropGround(h, e);
+    else (takeOut(fr, e), (B.msg = `버림: ${it.name ?? ""}`), e.where === "eq" && applyLoadout(sc), B.opts.hub && hubSync(sc), R.sound.play("land", 0.4));
+  } else if (isUsable(it)) {
+    // 소모품: 비어 있는 칸에 먼저 온 순서대로 · 이미 있으면 뺀다
+    const L = useSlots(sc), i = L.findIndex((u) => u?.lid === it.lid), j = L.findIndex((u) => !u);
+    if (i >= 0) setUseSlot(sc, i, null);
+    else if (j >= 0) setUseSlot(sc, j, it.lid);
+    else return void ((B.msg = "소모품 칸이 가득 찼습니다"), R.sound.play("error"), renderBag(h));
+  } else return void ((B.hover = null), quickAction(h, e, !1));
+  B.hover = null;
+  renderBag(h);
 }
 
 // 나눈 묶음 놓기: 빈 가방 칸 = 새 묶음 · 같은 물건 = 합침 · 창고 칸 = 창고로
@@ -511,7 +544,7 @@ export function renderBag(h) {
       dragStart(h, e, p);
     });
     bg.on("pointerover", () => it && !B.drag && !(B.hover?.e && sameEnt(B.hover.e, e)) && setHover(h, { e, it }));
-    bg.on("pointerout", () => B.hover?.e && sameEnt(B.hover.e, e) && setHover(h, null));
+    bg.on("pointerout", () => !TOUCH.active && B.hover?.e && sameEnt(B.hover.e, e) && setHover(h, null)); // 터치: 설명창(장착 · 버리기 단추)이 남아 있게
     if (it && style.startsWith("alb")) {
       const sold = e.where === "bag" && (fr.sellQ ?? []).some((q) => sameEnt(q, e));
       const dim = (D && sameEnt(D.ent, e)) || (e.where !== "forge" && inForge(e)) || sold;

@@ -16,12 +16,12 @@ export const autoPick = () => TOUCH.active && CFG.pick; // 휴대폰: 지나가�
 const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch {} applyCfg(); };
 const BASE = 0.87; // 기본 크기 (12/14 줄임)
 // 12/16 배치 도구 값: 조이스틱 가운데 (vmin, 왼쪽 · 아래에서) · 크기 배율 (원래 28)
-const JOY = { cx: 41.03, cb: 34.72, k: 34.16 / 28 };
+const JOY = { cx: 41.03, cb: 34.72, k: 29 / 28 }; // 12/16 크기 조금 줄임 (34 → 29)
 // HUD 조각 자리 · 크기 (게임 픽셀, 높이 360 기준): x = 왼쪽에서, r = 오른쪽에서, y = 위에서, w = 그릴 폭
 const HUD_LAY = {
   medal: { x: 14.06, y: 4.15, w: 33.6 },
   bars: { x: 49.99, y: 6.53, w: 158.95 },
-  uses: { r: 8.59, y: 162.75, w: 147.55 },
+  uses: { r: 8.59, y: 172, w: 147.55 }, // 12/16 오른쪽 아래 묶음과 같이 조금 아래로
   quest: { r: 142.26, y: 4.51, w: 125.54 },
   mini: { r: 3.64, y: 3.59, w: 139.59 },
   dst: { x: 209.89, y: 6.05, w: 28.03 },
@@ -161,12 +161,13 @@ const CSS = `
 @keyframes tcglow{0%,100%{box-shadow:0 0 0 calc(.22*var(--u)) #060608,inset 0 0 0 calc(.22*var(--u)) #000,0 0 calc(1.2*var(--u)) calc(.6*var(--u)) rgba(255,206,110,.5)}50%{box-shadow:0 0 0 calc(.22*var(--u)) #060608,inset 0 0 0 calc(.22*var(--u)) #000,0 0 calc(2.6*var(--u)) calc(1.2*var(--u)) rgba(255,214,120,.8)}}
 #tc .zone{position:absolute;left:0;bottom:0;width:42vw;top:18vh}
 #tc .base,#tc .knob{position:absolute;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);transition:opacity .2s}
-#tc .base{width:calc(calc(34.16*var(--u))*var(--ts));height:calc(calc(34.16*var(--u))*var(--ts));background:radial-gradient(circle,rgba(20,22,28,.05) 52%,rgba(20,22,28,.32) 70%,rgba(20,22,28,.12) 100%);
+#tc .base{width:calc(calc(29*var(--u))*var(--ts));height:calc(calc(29*var(--u))*var(--ts));background:radial-gradient(circle,rgba(20,22,28,.05) 52%,rgba(20,22,28,.32) 70%,rgba(20,22,28,.12) 100%);
   box-shadow:0 0 0 calc(.5*var(--u)) rgba(200,190,170,.28),inset 0 0 0 calc(.3*var(--u)) rgba(0,0,0,.3)}
-#tc .knob{width:calc(calc(15.86*var(--u))*var(--ts));height:calc(calc(15.86*var(--u))*var(--ts));box-sizing:border-box;border:calc(calc(.6*var(--u))*var(--ts)) solid transparent;
+#tc .knob{width:calc(calc(13.5*var(--u))*var(--ts));height:calc(calc(13.5*var(--u))*var(--ts));box-sizing:border-box;border:calc(calc(.6*var(--u))*var(--ts)) solid transparent;
   background:radial-gradient(circle at 50% 28%,#757b88,#30343d 62%,#191b20) padding-box,conic-gradient(from 210deg,#5d5a52,#c9c2ae 12%,#6a665c 24%,#2c2b28 38%,#8d8676 52%,#e4dcc4 63%,#77715f 76%,#34322d 88%,#5d5a52) border-box;
   box-shadow:0 0 0 calc(.22*var(--u)) #060608,inset 0 calc(.5*var(--u)) calc(.7*var(--u)) rgba(255,255,255,.18),inset 0 -calc(.7*var(--u)) calc(1*var(--u)) rgba(0,0,0,.55),0 calc(.8*var(--u)) calc(1.4*var(--u)) rgba(0,0,0,.5)}
 #tc .idle{opacity:calc(.45*var(--ta))}
+#tc .base.idle,#tc .knob.idle{opacity:0} /* 조이스틱: 손을 떼면 숨고 누른 자리에 생긴다 (12/16) */
 /* 끌어 조준: 주인공에서 뻗는 화살 · 손을 놓으면 취소되는 ✕ 자리 */
 #tc svg.aimv{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:none;pointer-events:none}
 #tc.aiming svg.aimv{display:block}
@@ -203,16 +204,16 @@ const CSS = `
 //   보조 = 여백 선 위: 막기 · 무기 바꾸기 = 아래 여백 줄 · 상호작용 = 오른쪽 여백 줄
 //   자리는 단추 가운데 (vmin, 오른쪽 · 아래에서 잰 값). a = 왼쪽(0°)에서 위로 잰 각도
 export const EDGE_M = 2.5; // 화면 여백 (vmin) — HUD · 작은 지도 · 단추 줄 · 의뢰도 같은 여백 (placeMenu · 칸 옮김)
-// 12/16 사용자가 배치 도구(public/layout)로 정한 자리 — r · b = 오른쪽 · 아래에서 잰 단추 모서리, s = 크기 (vmin × 단추 크기)
+// 12/16 사용자가 배치 도구(public/layout)로 정한 자리 (오른쪽 아래 묶음은 뒤에 3 내림) — r · b = 오른쪽 · 아래에서 잰 단추 모서리, s = 크기 (vmin × 단추 크기)
 const BTN = [
-  { id: "atk", ic: "sword", act: "attack", r: 20.78, b: 9.84, s: 21, cls: "atk play" },
-  { id: "spc", ic: "spc", act: "special", r: 44.82, b: 11.24, s: 17.25, cls: "play" },
-  { id: "jump", ic: "jump", act: "jump", r: 16.56, b: 33.01, s: 14.28, cls: "play" },
-  { id: "dash", ic: "dash", act: "dash", r: 33.54, b: 31.81, s: 14.56, cls: "play" },
-  { id: "s1", ic: "lock", act: "skill1", sk: 0, r: 65.46, b: 10.87, s: 13, cls: "play sk" },
-  { id: "s2", ic: "lock", act: "skill2", sk: 1, r: 64.15, b: 27.21, s: 13, cls: "play sk" },
-  { id: "s3", ic: "lock", act: "skill3", sk: 2, r: 53.92, b: 39.77, s: 13, cls: "play sk" },
-  { id: "grd", ic: "grd", act: "guard", r: 4.58, b: 13.47, s: 12.1, cls: "play runonly m" },
+  { id: "atk", ic: "sword", act: "attack", r: 20.78, b: 6.84, s: 21, cls: "atk play" },
+  { id: "spc", ic: "spc", act: "special", r: 44.82, b: 8.24, s: 17.25, cls: "play" },
+  { id: "jump", ic: "jump", act: "jump", r: 16.56, b: 30.01, s: 14.28, cls: "play" },
+  { id: "dash", ic: "dash", act: "dash", r: 33.54, b: 28.81, s: 14.56, cls: "play" },
+  { id: "s1", ic: "lock", act: "skill1", sk: 0, r: 65.46, b: 7.87, s: 13, cls: "play sk" },
+  { id: "s2", ic: "lock", act: "skill2", sk: 1, r: 64.15, b: 24.21, s: 13, cls: "play sk" },
+  { id: "s3", ic: "lock", act: "skill3", sk: 2, r: 53.92, b: 36.77, s: 13, cls: "play sk" },
+  { id: "grd", ic: "grd", act: "guard", r: 4.58, b: 10.47, s: 12.1, cls: "play runonly m" },
   { id: "rcl", ic: "rcl", act: "recall", r: 15.76, b: 68.55, s: 11.55, cls: "play runonly m" },
   { id: "bag", ic: "bag", act: "bag", r: 2.25, b: 68.18, s: 12.1, cls: "play m" },
   // 위: 운명 보드 = 체력판 옆 · 설정 = 작은 지도 밑 오른쪽 (placeMenu)
@@ -692,7 +693,15 @@ export function initTouch(opts = {}) {
     if (lastMode === "hub") {
       const fy = p.y + 30;
       for (const f of sc.facilities ?? []) if (Math.abs(w.x - f.x) < 52 && w.y > (f.labelY ?? fy - 140) - 40 && w.y < fy && (!obj || Math.abs(w.x - f.x) < Math.abs(w.x - obj.x))) obj = f;
-    } else for (const o of sc.evm?.objs ?? []) if (o.alive && o.prompt && o.interact && Math.abs(w.x - o.x) < 34 && Math.abs(w.y - o.y) < 46) obj = o;
+    } else {
+      // 상자 · 채집물: 넉넉하게 (12/16 넓힘) — 여럿이면 누른 곳에 가장 가까운 것
+      let best = 1e9;
+      for (const o of sc.evm?.objs ?? []) {
+        if (!o.alive || !o.prompt || !o.interact) continue;
+        const dx = Math.abs(w.x - o.x), dy = w.y - o.y, d = dx + Math.abs(dy) * 0.6;
+        dx < 60 && dy > -80 && dy < 50 && d < best && ((best = d), (obj = o));
+      }
+    }
     if (!obj) return !1;
     walk = { sc, obj, x: obj.x, t: performance.now(), dir: 0 };
     navigator.vibrate?.(8);
@@ -726,7 +735,7 @@ export function initTouch(opts = {}) {
     if (sm.isActive("Run") || sm.isPaused("Run")) {
       const hud = sm.getScene("Hud"), run = sm.getScene("Run");
       if (run?.dying || run?.player?.dead || run?.frLoad || !run?.player) return ["off", !0]; // 로딩 중에는 단추를 숨긴다
-      if (hud?.modalOpen || hud?.frBag || hud?.frMap || hud?.frDestiny || sm.isPaused("Run")) return ["modal", !hud?.cardMode];
+      if (hud?.modalOpen || hud?.frBag || hud?.frMap || hud?.frDestiny || sm.isPaused("Run")) return ["modal", !hud?.cardMode && !hud?._pauseOpen]; // 설정(일시정지) 창: ✕ 없음 — 돌아가기로 닫는다
       return ["run", !0];
     }
     if (sm.isActive("Hub")) {
@@ -832,8 +841,13 @@ export function initTouch(opts = {}) {
     return clu;
   };
   const EDGE = 1.5; // HUD · 지도 · 의뢰가 화면 끝에서 떨어지는 거리 (게임 화면 픽셀) — 구석에 붙인다
+  // 탐험 = Hud 장면 · 거점 = Hub 장면 (glue/hubhud.js가 같은 HUD를 그린다)
+  const hudOrHub = () => {
+    const sm = scn(), h = sm?.getScene("Hud"), b = sm?.getScene("Hub");
+    return h?.sys?.isActive() ? h : b?.sys?.isActive() ? b : null;
+  };
   const miniB = () => {
-    const h = TOUCH.active && scn()?.getScene("Hud"), f = h?.sys?.isActive() && h.frMiniFrame;
+    const h = TOUCH.active && hudOrHub(), f = h?.frMiniFrame;
     return f?.visible ? f.getBounds() : null;
   };
   // HUD 묶음 = 왼쪽 위 구석
@@ -854,8 +868,8 @@ export function initTouch(opts = {}) {
     if (now - gbT > 400) {
       gbT = now;
       gb = {};
-      const h = scn()?.getScene("Hud");
-      if (h?.sys?.isActive())
+      const h = hudOrHub();
+      if (h)
         for (const o of h.children.list) {
           const a = o.__anc;
           if (a < 11 || a > 13 || !o.visible || o.__nb || !(o.alpha > 0.05) || o.type === "Sprite") continue; // 얼굴 그림은 틀(86px)이 테보다 커서 뺀다

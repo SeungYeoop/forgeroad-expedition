@@ -595,7 +595,7 @@ export class HudScene extends Phaser.Scene {
     } catch (e) {}
     // 알비온식 어두운 대화창 (2026-11-28)
     const L = view === "settings"
-      ? [...settingsRows(this).map((e) => ({ label: e.label, fn: (P) => (e.apply(), P.set(e.label())) })), { label: () => "◀  돌아가기", back: !0, fn: () => this.openPause("main") }]
+      ? [...settingsRows(this).map((e) => ({ label: e.label, fn: (P) => (e.apply(), P.set(e.label())) })), { label: () => "◀  돌아가기", back: !0, fn: () => (globalThis.__touch?.active ? this.closeModal(!0) : this.openPause("main")) }] // 터치: 바로 게임으로
       : [
           { label: () => "계속하기", primary: !0, fn: () => this.closeModal(!0) },
           { label: () => "지도", fn: () => (this.closeModal(!0), FG.toggleMapHud?.(this)) },

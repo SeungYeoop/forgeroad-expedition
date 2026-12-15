@@ -164,10 +164,12 @@ export function ribbon(sc, cx, y, w, text, o = {}) {
   return { im, t, objs: [im, t] };
 }
 export function vignette(sc, a = 0.6, depth = 0) {
-  const g = sc.add.graphics().setDepth(depth).setScrollFactor(0), W = R.GAME_W, Hh = R.GAME_H;
+  // 넓은 화면이면 실제 화면 양끝까지 (view.js 둘레)
+  const V = globalThis.__view ?? {}, X0 = -(V.ox || 0), W = R.GAME_W + 2 * (V.ox || 0), Hh = R.GAME_H;
+  const g = sc.add.graphics().setDepth(depth).setScrollFactor(0);
   for (let i = 0; i < 20; i++) {
     const t = a * Math.pow(1 - i / 20, 2);
-    g.fillStyle(0x050304, t).fillRect(0, i * 4, W, 4).fillRect(0, Hh - (i + 1) * 4, W, 4).fillRect(i * 5, 0, 5, Hh).fillRect(W - (i + 1) * 5, 0, 5, Hh);
+    g.fillStyle(0x050304, t).fillRect(X0, i * 4, W, 4).fillRect(X0, Hh - (i + 1) * 4, W, 4).fillRect(X0 + i * 5, 0, 5, Hh).fillRect(X0 + W - (i + 1) * 5, 0, 5, Hh);
   }
   return g;
 }

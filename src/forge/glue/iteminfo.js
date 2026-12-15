@@ -6,7 +6,8 @@ import * as LT from "../loot.js";
 import { R, elCss } from "./base.js";
 import { armorDefense, itemCooldown, itemMana } from "./items.js";
 import { albIcon, isStone } from "./icons.js";
-import { badgeAt, parRar } from "./inventory.js";
+import { badgeAt, parRar, tipAct, tipActs } from "./inventory.js";
+import { TOUCH } from "../touch.js";
 import { sellValue } from "./sell.js";
 import { ink2 } from "./stash.js";
 import { ATTR, addAttr, progOf } from "./combat.js";
@@ -203,6 +204,18 @@ export function albDetail(h) {
   y += 2;
   for (const o of ALB.groove(h, DX + 8, y, DW - 16, 95)) add(o);
   B.hover.res && (t(DX + 8, y + 4, "융합 결과물", "tiny", ALB.C.label), (y += 12));
+  // 터치: 설명창 아래 단추 — 장착 · 해제 · 버리기 (12/16)
+  const A = TOUCH.active && !B.hover.res && tipActs(h, B.hover.e);
+  if (A) {
+    const L = [A.eq && ["eq", A.eq, "navy"], ["drop", "버리기", "red"]].filter(Boolean), gap = 4, bw = Math.floor((DW - 16 - gap * (L.length - 1)) / L.length), e = B.hover.e;
+    L.forEach(([k, label, st], i) => {
+      const x = DX + 8 + i * (bw + gap), by = y + 5;
+      const bg = add(h.add.image(x, by, ALB.pillKey(h, bw, 17, st)).setOrigin(0).setDepth(96).setInteractive({ useHandCursor: !0 }));
+      add(mkText(h, x + bw / 2, by + 3, label, "tiny", ALB.C.gold).setOrigin(0.5, 0).setDepth(96.5));
+      bg.on("pointerdown", (p, lx, ly, ev) => (ev?.stopPropagation?.(), tipAct(h, e, k)));
+    });
+    y += 24;
+  }
   // 높이를 내용에 맞춘다 (+아래 철 띠). 제단과 겹치지 않게
   const DH = Math.min(maxBottom - DY, y - DY + 9);
   frame.setTexture(ALB.ironKey(h, DW, DH));

@@ -16,6 +16,7 @@ import { tabKey } from "./guild.js";
 import { exitPos, toggleMap, zoneOfPlayer } from "./zonesys.js";
 import { toggleDestiny } from "./destiny.js";
 import { useBarCreate, useBarUpdate } from "./consume.js";
+import { hubHudCreate, hubHudTick } from "./hubhud.js";
 
 // ── HUD ──────────────────────────────────────────────
 export function hudCreate(hud) {
@@ -91,11 +92,13 @@ export const questOver = (sc, p) => !!(sc.frQuest ?? sc.hud?.()?.frQuest)?.over(
 // 거점 · 길드 홀의 의뢰 목록
 export function hubQuest(sc) {
   sc.frQuest = new QH.QuestHud(sc, 100);
+  hubHudCreate(sc); // 터치: 탐험과 같은 HUD · 작은 지도
 }
 
 export function hubQuestTick(sc, dt) {
   const p = sc.player, hide = !!(sc.panelOpen || sc.frDestiny || sc.leaving || hubBagOpen(sc));
   sc.frQuest?.update(hide, () => QH.rows(sc), (L, G) => QH.trackHub(sc, L, G), sc.cameras.main, { x: p.x, y: 0 }, dt);
+  hubHudTick(sc);
 }
 
 // ── 미니맵 (오른쪽 아래 · 2026-12-09 다시 그림) ─────────────────────────────
@@ -103,7 +106,7 @@ export function hubQuestTick(sc, dt) {
 //   바위: 밖 테두리 밝게(윗면은 풀색 · 천장은 어둡게) → 안쪽으로 갈수록 어둡게 · 돌 결
 //   굴·방 속(뒷벽 · 땅속 빈 곳): 어두운 바탕 · 하늘: 비움 · 물: 파랑(윗면 밝게) · 발판·사다리·밧줄·승강기는 선
 const MOB = !!globalThis.matchMedia?.("(pointer: coarse)").matches; // 휴대폰 · 패드: 작은 지도 조금 크게
-const MINI_W = MOB ? 118 : 100, MINI_H = MOB ? 84 : 72, MINI_C = 8, MINI_FW = MINI_W + 10, MINI_FH = MINI_H + 10;
+export const MINI_W = MOB ? 118 : 100, MINI_H = MOB ? 84 : 72, MINI_C = 8, MINI_FW = MINI_W + 10, MINI_FH = MINI_H + 10;
 
 // 확대·축소: 미니맵 한 점 = 몇 px (0 = 구역 전체가 들어가게)
 const MINI_Z = [8, 16, 32, 0], MINI_ZK = "fr_minizoom2";
@@ -121,7 +124,7 @@ const mHash = (x, y) => {
 };
 
 // 틀: 어두운 돌 바탕 · 쇠 테두리 · 지도 자리는 파인 홈 (글자 · 단추 없음)
-function miniFrameKey(hud) {
+export function miniFrameKey(hud) {
   const k = `fr_mini_frame_${MINI_FW}x${MINI_FH}`;
   if (hud.textures.exists(k)) return k;
   const W = MINI_FW, H = MINI_FH, c = document.createElement("canvas");
@@ -156,7 +159,7 @@ function miniFrameKey(hud) {
 }
 
 // 지도 안쪽 그늘 (가장자리 어둡게 → 홈에 박힌 느낌)
-function miniShadeKey(hud) {
+export function miniShadeKey(hud) {
   const k = `fr_mini_shade_${MINI_W}x${MINI_H}`;
   if (hud.textures.exists(k)) return k;
   const c = document.createElement("canvas");

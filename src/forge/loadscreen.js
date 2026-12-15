@@ -4,6 +4,7 @@ const W = 640, H = 360, LW = 320; // 실루엣은 320폭으로 그려 2배로 (�
 import * as ALB from "./albkit.js";
 import { nightArt } from "./moon.js";
 import { HOOKS } from "./codex.js";
+import { VIEW } from "./view.js";
 // 지역 소개 한 줄 (로딩 화면 · 2026-11-28)
 export const DESC = {
   g1_0: "바람이 풀을 빗질하는 초원. 갈림길 요새를 나서면 처음 만나는 땅이다.",
@@ -208,21 +209,23 @@ export function showLoad(sc, z, R, o = {}) {
   art.length && (artA = 1);
   // ── 아래 정보 띠 (알비온식 짙은 철판 · 2026-11-29) ──
   const D0 = R.dangerOf ? R.dangerOf(z) : null;
+  // 넓은 화면(휴대폰)은 640 밖까지 보인다 → 글자 · 띠를 실제 화면 양끝에 붙인다 (view.js 둘레)
+  const X0 = -(VIEW.ox || 0), VW = W + 2 * (VIEW.ox || 0);
   const shade = add(sc.add.graphics());
-  for (let i = 0; i < 10; i++) shade.fillStyle(0x05040a, 0.05 * i).fillRect(0, H - 80 + i * 5, W, 5);
+  for (let i = 0; i < 10; i++) shade.fillStyle(0x05040a, 0.05 * i).fillRect(X0, H - 80 + i * 5, VW, 5);
   UP = 100;
   // 한 줄로 얇게 (2026-11-30): 마름모 · 이름 · 소개 · 퍼센트 — 층·위험 알약은 없앴다
   const BY = H - 46, BH = 46; // 위아래 여백 (2026-11-30)
-  add(sc.add.image(-4, BY, ALB.darkPanelKey(sc, W + 8, BH + 6, 21)).setOrigin(0));
-  add(sc.add.graphics()).fillStyle(0x050406, 0.8).fillRect(0, BY - 2, W, 1).fillStyle(0xd8a860, 0.6).fillRect(0, BY - 1, W, 1);
-  const dc = D0?.color ?? 0xc8bca0, ring = add(sc.add.graphics()), rx = 18, ry = BY + 18;
+  add(sc.add.image(X0 - 4, BY, ALB.darkPanelKey(sc, Math.round(VW) + 8, BH + 6, 21)).setOrigin(0));
+  add(sc.add.graphics()).fillStyle(0x050406, 0.8).fillRect(X0, BY - 2, VW, 1).fillStyle(0xd8a860, 0.6).fillRect(X0, BY - 1, VW, 1);
+  const dc = D0?.color ?? 0xc8bca0, ring = add(sc.add.graphics()), rx = X0 + 18, ry = BY + 18;
   ring.fillStyle(0x08080a).fillTriangle(rx - 7, ry, rx, ry - 7, rx + 7, ry).fillTriangle(rx - 7, ry, rx, ry + 7, rx + 7, ry);
   ring.fillStyle(0x9a9aa2).fillTriangle(rx - 5, ry, rx, ry - 5, rx + 5, ry).fillTriangle(rx - 5, ry, rx, ry + 5, rx + 5, ry);
   ring.fillStyle(dc).fillTriangle(rx - 3, ry, rx, ry - 3, rx + 3, ry).fillTriangle(rx - 3, ry, rx, ry + 3, rx + 3, ry);
-  const name = add(R.mkText(sc, 30, BY + 9, z.name ?? "", "big", "#e8c8a0", ALB.darkStyle));
-  const pct = add(R.mkText(sc, W - 12, BY + 13, "0%", "small", "#f4e6d0", ALB.darkStyle).setOrigin(1, 0));
+  const name = add(R.mkText(sc, X0 + 30, BY + 9, z.name ?? "", "big", "#e8c8a0", ALB.darkStyle));
+  const pct = add(R.mkText(sc, X0 + VW - 12, BY + 13, "0%", "small", "#f4e6d0", ALB.darkStyle).setOrigin(1, 0));
   // 소개: 이름 오른쪽 같은 줄, 넘치면 줄임표
-  const dx0 = 30 + name.width + 12, room = W - 60 - dx0;
+  const dx0 = X0 + 30 + name.width + 12, room = X0 + VW - 60 - dx0;
   const desc = add(R.mkText(sc, dx0, BY + 13, DESC[z.id] ?? "", "small", "#c8b8a0", ALB.darkStyle));
   for (let t0 = DESC[z.id] ?? ""; desc.width > room && t0.length > 2; ) (t0 = t0.slice(0, -2)), desc.setText(t0 + "…");
   const bar = add(sc.add.graphics());
@@ -266,7 +269,7 @@ export function showLoad(sc, z, R, o = {}) {
       // 진행 홈: 쇠 테 + 층 재질 색 채움 (하늘 = 구름빛 · 동굴 = 불씨 · 지상 = 금빛) + 빛나는 끝
       const [c0, c1] = LAYER_BAR[S.layer] ?? LAYER_BAR.ground;
       // 화면 왼쪽 끝부터 오른쪽 끝까지
-      const bw = W, bx = 0, by = H - 9, fw = Math.round(bw * L.shownP);
+      const bw = Math.round(VW), bx = Math.round(X0), by = H - 9, fw = Math.round(bw * L.shownP);
       bar.clear().fillStyle(0x08080a).fillRect(bx - 2, by - 2, bw + 4, 9).fillStyle(0x6a6a72).fillRect(bx - 1, by - 1, bw + 2, 1).fillStyle(0x2a2a30).fillRect(bx - 1, by + 5, bw + 2, 1);
       bar.fillStyle(0x121214).fillRect(bx, by, bw, 5);
       for (let i = 0; i < fw; i++) bar.fillStyle(mix(c1, c0, i / bw)).fillRect(bx + i, by, 1, 5);

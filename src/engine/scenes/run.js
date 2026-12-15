@@ -1226,15 +1226,15 @@ export class RunScene extends Phaser.Scene {
     (t && !R.dead
       ? (this.prompt
           .setText(t.prompt ?? "")
-          .setPosition(t.x - this.prompt.width / 2 + 8, t.y - 46)
+          .setPosition(t.x - this.prompt.width / 2 + (globalThis.__touch?.active ? 0 : 8), t.y - 46)
           .setVisible(!0),
-        this.promptKey.setPosition(this.prompt.x - 9, t.y - 46).setVisible(!0),
+        this.promptKey.setPosition(this.prompt.x - 9, t.y - 46).setVisible(!globalThis.__touch?.active), // 터치: F 표시 없이 눌러서 연다
         this.promptKeyText ||
           (this.promptKeyText = this.add
             .text(0, 0, "F", { fontFamily: FONT_SMALL, fontSize: "10px", color: "#302830" })
             .setOrigin(0.5)
             .setDepth(71)),
-        this.promptKeyText.setPosition(this.promptKey.x, this.promptKey.y - 1).setVisible(!0))
+        this.promptKeyText.setPosition(this.promptKey.x, this.promptKey.y - 1).setVisible(!globalThis.__touch?.active))
       : (this.prompt.setVisible(!1),
         this.promptKey.setVisible(!1),
         (o = this.promptKeyText) == null || o.setVisible(!1)),

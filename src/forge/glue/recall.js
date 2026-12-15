@@ -312,10 +312,10 @@ export function oxygenTick(sc, dt) {
       h.frDrownA = a;
       v.clear();
       if (a > 0) {
-        const W = R.GAME_W, Hh = R.GAME_H;
+        const V = globalThis.__view ?? {}, X0 = -(V.ox || 0), W = R.GAME_W + 2 * (V.ox || 0), Hh = R.GAME_H; // 넓은 화면 양끝까지
         for (let i = 0; i < 12; i++) {
           const t = a * (1 - i / 12) * 0.5;
-          v.fillStyle(0x020a16, t).fillRect(0, i * 4, W, 4).fillRect(0, Hh - (i + 1) * 4, W, 4).fillRect(i * 5, 0, 5, Hh).fillRect(W - (i + 1) * 5, 0, 5, Hh);
+          v.fillStyle(0x020a16, t).fillRect(X0, i * 4, W, 4).fillRect(X0, Hh - (i + 1) * 4, W, 4).fillRect(X0 + i * 5, 0, 5, Hh).fillRect(X0 + W - (i + 1) * 5, 0, 5, Hh);
         }
       }
     }

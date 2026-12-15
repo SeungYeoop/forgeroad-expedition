@@ -128,7 +128,9 @@ function vignette(A, sc, dt, src) {
   if (A.va < 0.005 && !target) return void (A.vig && A.vig.setVisible(false));
   const cam = sc.cameras.main;
   A.vig ??= sc.add.image(0, 0, "na_vig").setScrollFactor(0).setDepth(39.5);
-  A.vig.setVisible(true).setPosition(cam.width / 2, cam.height / 2).setDisplaySize(cam.width * 1.15, cam.height * 1.25).setAlpha(A.va);
+  // 넓은 화면: 주 카메라는 둘레(VIEW.ox)만큼 옮겨 그린다 → 화면 한가운데 = cam.width / 2 - 둘레 (12/16 치우침 · 잘림 고침)
+  const V = globalThis.__view ?? { ox: 0, oy: 0 };
+  A.vig.setVisible(true).setPosition(cam.width / 2 - (V.ox || 0), cam.height / 2 - (V.oy || 0)).setDisplaySize(cam.width * 1.15, cam.height * 1.25).setAlpha(A.va);
 }
 export function update(sc, dt, src) {
   if (!R || !sc.world || !sc.player) return;

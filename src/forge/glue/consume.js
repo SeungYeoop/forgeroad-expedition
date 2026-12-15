@@ -45,6 +45,9 @@ export function useSlotAt(hud, x, y) {
 const cdOf = (sc) => (sc.frUseCd ??= {});
 export const useCd = (sc, key) => cdOf(sc)[key] ?? 0;
 export const useCdMax = (g) => (g.kind === "drink" ? BAL.POTION_CD : BAL.USE_CD[g.kind] ?? 1);
+// 모바일 HUD(src/mobile/hud.js): 칸 그림 열쇠 · 남은 대기 비율
+export const useCdFrac = (sc, s) => useCd(sc, s.key) / useCdMax(s.g);
+export const lootIconKey = (sc, lid) => LT.lootIcon(sc, lid);
 // 가방에서 하나 빼기 (뒤 묶음부터)
 function takeOne(sc, lid) {
   const bag = sc.fr.bag;

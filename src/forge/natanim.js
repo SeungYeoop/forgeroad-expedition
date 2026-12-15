@@ -150,7 +150,7 @@ export function update(sc, dt, src) {
   // 뒷벽 소품(창·벽감·벽 수정)은 뒷벽 층과 같은 깊이로 (depth.js가 매 프레임 정한다)
   const wp = sc._dp?.wp;
   const PX = (b, x) => (b && wp ? wp.vx + (x - wp.vx) * wp.s : x), PY = (b, y) => (b && wp ? wp.vy + (y - wp.vy) * wp.s : y), PS = (b) => (b && wp ? wp.s : 1);
-  const vx0 = cam.scrollX - ox - M, vx1 = cam.scrollX + cam.width / cam.zoom - ox + M, vy0 = cam.scrollY - M, vy1 = cam.scrollY + cam.height / cam.zoom + M;
+  const vx0 = cam.worldView.x - ox - M, vx1 = cam.worldView.right - ox + M, vy0 = cam.worldView.y - M, vy1 = cam.worldView.bottom + M;
   // ── 빛무리 ──
   let nh = 0;
   const vis = (A.vis = []); // 화면 보정 셰이더(moon.js)가 쓰는 광원

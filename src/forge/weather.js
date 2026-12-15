@@ -64,9 +64,9 @@ function spawn(W, sc, k, cam, front) {
   if (W.parts.length >= MAXP) return;
   const c = sc.collider, vw = cam.width / cam.zoom, vh = cam.height / cam.zoom;
   const horiz = k === "wind" || k === "sand";
-  const x = horiz ? (W.wdir > 0 ? cam.scrollX - 20 : cam.scrollX + vw + 20) : cam.scrollX - 60 + Math.random() * (vw + 120);
+  const x = horiz ? (W.wdir > 0 ? cam.worldView.x - 20 : cam.worldView.x + vw + 20) : cam.worldView.x - 60 + Math.random() * (vw + 120);
   // 화면 위 가장자리만이 아니라 화면 안 하늘이 트인 곳 어디서나(위가 막힌 구역도 트인 틈엔 내림) — 생길 때 서서히 나타남
-  const y = horiz ? cam.scrollY + Math.random() * vh : cam.scrollY - 30 + Math.random() * (vh * 0.8 + 30);
+  const y = horiz ? cam.worldView.y + Math.random() * vh : cam.worldView.y - 30 + Math.random() * (vh * 0.8 + 30);
   if (!open(c, x, y)) return;
   const P = W.pal ?? {};
   let o;
@@ -137,7 +137,7 @@ export function update(W, sc, dt, on) {
     q.g && (q.vy += q.g * dt);
     q.x += (q.vx + (q.sway ? Math.sin(q.t * 2.2 + q.ph) * q.sway : 0)) * dt, q.y += q.vy * dt;
     q.spin && q.img.setRotation(Math.sin(q.t * q.spin + q.ph) * 1.2);
-    let dead = q.t > q.life || q.y > cam.scrollY + cam.height / cam.zoom + 30;
+    let dead = q.t > q.life || q.y > cam.worldView.bottom + 30;
     if (!dead && SOL(c, q.x, q.y)) {
       dead = !0;
       if (q.splash && Math.random() < 0.5) for (let k = 0; k < 2; k++) W.parts.length < MAXP && W.parts.push({ img: sc.add.image(q.x, q.y - 1, "wx_px").setDepth(8).setTint(0xc8dcf8).setAlpha(0.7), x: q.x, y: q.y - 2, vx: (k ? 1 : -1) * (20 + Math.random() * 30), vy: -50 - Math.random() * 30, g: 500, t: 0.3, life: 0.55, a: 0.7, fa: 1 });
@@ -168,7 +168,7 @@ export function update(W, sc, dt, on) {
   }
   // 젖음: 하늘 트인 윗면을 어둡게 + 달빛 줄 (반짝임은 천천히 흐름)
   if (W.wet > 0.02) {
-    const x0 = Math.floor(cam.scrollX / 4) * 4, x1 = cam.scrollX + cam.width / cam.zoom, y0 = cam.scrollY, y1 = y0 + cam.height / cam.zoom, t = (W.t = (W.t ?? 0) + dt);
+    const x0 = Math.floor(cam.worldView.x / 4) * 4, x1 = cam.worldView.right, y0 = cam.worldView.y, y1 = cam.worldView.bottom, t = (W.t = (W.t ?? 0) + dt);
     for (let x = x0; x < x1; x += 4) for (const y of tops(W, sc, x, y0, y1)) {
       if (y < y0 || y > y1) continue;
       g.fillStyle(0x0a1020, 0.22 * W.wet).fillRect(x, y, 4, 3);

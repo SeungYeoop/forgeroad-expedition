@@ -1,5 +1,5 @@
 // 지역 밸런스 · 구역 이동·로딩 · 구역 설계 워커
-import { VIEW } from "../view.js";
+import { worldPad } from "../view.js";
 import * as IT from "../items.js";
 import * as DEV from "../devices.js";
 import { showLoad } from "../loadscreen.js";
@@ -568,7 +568,7 @@ export function zoneCam(sc, camX) {
   const z = zoneOfPlayer(sc);
   if (!z) return camX;
   // 넓은 화면(view.js): 보이는 폭 전체가 구역 안에 들도록 둘레만큼 더 안쪽으로
-  const o = VIEW.ox, l = sc.world.lx(z.c0 * 32) + o, r = sc.world.lx(z.c1 * 32) - R.GAME_W - o;
+  const o = worldPad(sc).x, l = sc.world.lx(z.c0 * 32) + o, r = sc.world.lx(z.c1 * 32) - R.GAME_W - o;
   return r > l ? Math.min(r, Math.max(l, camX)) : r > l - 2 * o ? (l + r) / 2 : camX;
 }
 

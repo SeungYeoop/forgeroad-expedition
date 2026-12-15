@@ -134,6 +134,7 @@ function dropGround(h, src, n = 0) {
   const f = p.facing || 1;
   dropItem(sc, p.cx + f * 6, p.cy - 8, out);
   const k = fr.pickups[fr.pickups.length - 1];
+  k && (k.mine = 1);
   k && k.item === out && ((k.vx = f * (70 + Math.random() * 40)), (k.vy = -150 - Math.random() * 40), (k.t = -0.6)); // 바로 다시 줍지 않게
   B.pin = null;
   B.msg = `버림: ${out.name ?? ""}${(out.count ?? 1) > 1 ? ` ×${out.count}` : ""}`;
@@ -720,6 +721,7 @@ function darkRow(h, add, x, y, w, text, fn, d = 92) {
 // 탐험 중 일시정지 (HUD 장면 h · view: main / settings) — 단추는 h.addModalBtn 으로 키보드 선택에 붙는다
 export function pauseUI(h, view, L) {
   if (isMobile()) {
+    if (view === "main") return void h.openPause("settings"); // 모바일(12/16): 톱니 = 설정 바로 (게임은 멈춘다)
     const run = h.run, fr = run?.fr, gold = run ? goldHave(run) : Math.floor(R.save.data.gold ?? 0);
     return mobilePause(h, view, L, { zone: zoneNameOf(run) ?? "", cells: [["처치", `${run?.run?.kills ?? 0}`], ["골드", gold.toLocaleString()], ["가방", `${fr?.bag?.length ?? 0}/${fr?.bagMax ?? 50}`], ["융합석", `${stoneCount(fr)}`]] });
   }

@@ -136,7 +136,7 @@ export { HUMANS, perkCrit, perkDmg, perkLs, perkDash, perkSteady, onHit, dmgTake
 
 export { chestObj, randomItem, dropPouches, pickNear, stoneCount, gainStone, gain } from "./glue/loot.js";
 export { nodeObj, skinDrop } from "./glue/gather.js";
-export { useSlot, useSlots, consumeTick } from "./glue/consume.js";
+export { useSlot, useSlots, consumeTick, useCdFrac, lootIconKey } from "./glue/consume.js";
 
 export { hookBuild, bossCam, onBossKilled } from "./glue/cards.js";
 
@@ -178,3 +178,4 @@ import { wwmShots, wwmSpecial } from "./fusion/wwm.js";
 // 2차 융합 마법(fusion/wwm.js): 형태가 덧붙여 쏘지 않은 바탕 발에 싣는다
 export const fzShot = (ws, C, pr) => (fzShot0(ws, C, pr), formShotHook(ws, C, pr), pr?.active && !C?._wwm && wwmShots(ws, C, [pr]));
 export { wwmSpecial };
+export { mobilePanel, mobilePanelClose } from "../mobile/panels.js";

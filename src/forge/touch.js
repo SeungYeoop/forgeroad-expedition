@@ -2,12 +2,14 @@
 //   조작 버튼은 키를 흉내 내지 않고 행동(attack · jump …)을 누른다 → 키를 바꿔도 그대로. ESC만 키 이벤트(엔진이 Phaser 키로 읽음)
 import * as K from "./keys.js";
 import { VIEW, anchorShift, cssToGame, setAnchorOffset } from "./view.js";
+import * as MH from "../mobile/hud.js";
 
 export const TOUCH = { active: !1, aimDir: null, target: null };
 
 // ── 터치 설정 (기기마다 · localStorage): 단추 크기 · 진하기 · 조이스틱 고정 · 자동 조준 (알비온 모바일 HUD 설정) ──
 const CFG_KEY = "forgeroad.touch";
-const CFG = { size: 1, alpha: 1, fixed: !1, aim: !0 };
+const CFG = { size: 1, alpha: 1, fixed: !1, aim: !0, pick: !0 };
+export const autoPick = () => TOUCH.active && CFG.pick;
 try { Object.assign(CFG, JSON.parse(localStorage.getItem(CFG_KEY) ?? "{}") ?? {}); } catch {}
 let applyCfg = () => {};
 const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch {} applyCfg(); };
@@ -26,6 +28,7 @@ export function touchRows() {
     { label: () => `터치 단추 진하기: ${nameOf(ALPHAS, CFG.alpha)}`, apply: () => ((CFG.alpha = nextOf(ALPHAS, CFG.alpha)), saveCfg()) },
     { label: () => `조이스틱: ${CFG.fixed ? "고정" : "누른 자리"}`, apply: () => ((CFG.fixed = !CFG.fixed), saveCfg()) },
     { label: () => `자동 조준: ${CFG.aim ? "켜짐" : "꺼짐"}`, apply: () => ((CFG.aim = !CFG.aim), saveCfg()) },
+    { label: () => `자동 줍기: ${CFG.pick ? "켜짐" : "꺼짐"}`, apply: () => ((CFG.pick = !CFG.pick), saveCfg()) },
   ];
 }
 
@@ -64,7 +67,8 @@ function sendKey(type, name) {
 
 // 그림 (알비온 모바일식: 글자 없이 그림만 · 32칸 viewBox)
 const SVG = {
-  sword: `<defs><linearGradient id="tcg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4cf"/><stop offset=".55" stop-color="#e2b866"/><stop offset="1" stop-color="#8a5a22"/></linearGradient></defs>
+  sword: `<path d="M26.5 4.5 L27.5 5.5 L27.5 9 L14 22.5 L9.5 18 L23 4.5 Z" stroke-width="2"/><path d="M6.5 16 L16 25.5" stroke-width="2.6"/><path d="M10 22 L5 27" stroke-width="2.6"/>`,
+  swordOld: `<defs><linearGradient id="tcg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4cf"/><stop offset=".55" stop-color="#e2b866"/><stop offset="1" stop-color="#8a5a22"/></linearGradient></defs>
     <path d="M27 4 L28 5 L28 9 L13.5 23.5 L8.5 18.5 L23 4 Z" fill="url(#tcg)" stroke="#2a1a0c" stroke-width="1.2" stroke-linejoin="round"/><path d="M24.5 6.2 L10.6 20.1" stroke="#fff8e0" stroke-width=".9" opacity=".7"/>
     <path d="M5.5 16.5 L15.5 26.5" stroke="#2a1a0c" stroke-width="4.4" stroke-linecap="round"/><path d="M5.5 16.5 L15.5 26.5" stroke="#d6a24a" stroke-width="2.6" stroke-linecap="round"/>
     <path d="M9 23 L4.5 27.5" stroke="#2a1a0c" stroke-width="4" stroke-linecap="round"/><path d="M9 23 L4.5 27.5" stroke="#7a4a26" stroke-width="2.2" stroke-linecap="round"/><circle cx="3.8" cy="28.2" r="1.9" fill="#e2b866" stroke="#2a1a0c" stroke-width="1"/>`,
@@ -80,98 +84,73 @@ const SVG = {
   dst: `<circle cx="16" cy="16" r="11" opacity=".55"/><path d="M16 6 L18 14 L26 16 L18 18 L16 26 L14 18 L6 16 L14 14 Z" fill="currentColor" stroke-width="1"/>`,
   rcl: `<path d="M8.5 27.5 V14 a7.5 7.5 0 0 1 15 0 V27.5"/><path d="M5 27.5 H27"/><path d="M16 23 a3.5 3.5 0 1 1 3.5 -3.5" opacity=".75"/>`,
   pause: `<rect x="9" y="8" width="4.5" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="18.5" y="8" width="4.5" height="16" rx="1" fill="currentColor" stroke="none"/>`,
+  gear: `<circle cx="16" cy="16" r="4.2" stroke-width="2.2"/><path d="M16 3.5 V7.5 M16 24.5 V28.5 M3.5 16 H7.5 M24.5 16 H28.5 M7.2 7.2 L10 10 M22 22 L24.8 24.8 M24.8 7.2 L22 10 M10 22 L7.2 24.8" stroke-width="2.4"/><circle cx="16" cy="16" r="9" stroke-width="2"/>`,
   close: `<path d="M9 9 L23 23 M23 9 L9 23" stroke-width="3.2"/>`,
   // 자물쇠: 고리 위 5.5 ~ 몸통 아래 26.5 → 세로 가운데 16 · 가로 가운데 16 (단추 한가운데)
   lock: `<path d="M11.2 14 V10.6 a4.8 4.8 0 0 1 9.6 0 V14" stroke-width="2.4"/><path d="M13.6 14 V10.9 a2.4 2.4 0 0 1 4.8 0 V14" stroke-width="1" opacity=".35"/><rect x="8" y="14" width="16" height="12.5" rx="2.2" fill="currentColor" fill-opacity=".9" stroke-width="1.4"/><path d="M8.8 16.2 H23.2" stroke="#fff" stroke-opacity=".28" stroke-width=".9"/><circle cx="16" cy="19.4" r="1.9" fill="#15171c" stroke="none"/><path d="M16 20.4 V23.6" stroke="#15171c" stroke-width="1.9"/>`,
 };
 // 그림 밑에 같은 모양을 굵은 검은 선으로 한 번 더 (테두리) → 어떤 배경 위에서도 또렷하게
-const svg = (k) => `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${k === "sword" ? "" : `<g class="ol">${SVG[k]}</g>`}${SVG[k]}</svg>`;
+const svg = (k) => `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${SVG[k]}</svg>`;
 
 const CSS = `
-#tc{--u:1vmin;position:fixed;inset:0;z-index:20;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-family:Galmuri11,monospace;display:none;--ts:1;--ta:1}
+#tc{--u:1vmin;position:fixed;inset:0;z-index:20;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;display:none;--ts:1;--ta:1;
+  --ring:rgba(200,216,255,.55);--ring2:rgba(214,228,255,.85);--glass:radial-gradient(circle at 50% 30%,rgba(46,60,96,.46),rgba(10,14,28,.52) 70%);--ink:#eef3ff;--glow:rgba(130,170,255,.5)}
 #tc.on{display:block}
-#tc .b,#tc .zone{pointer-events:auto;touch-action:none}
-/* 단추 = 강철 원반 + 쇠 테 + 옅은 금빛 테 (알비온 모바일) */
-#tc .b{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;box-sizing:border-box;color:#ece3cf;
-  border:calc(calc(.62*var(--u))*var(--ts)) solid transparent;background:radial-gradient(circle at 50% 26%,#5a606c 0%,#2c3038 48%,#14161b 100%) padding-box,conic-gradient(from 210deg,#5d5a52,#c9c2ae 12%,#6a665c 24%,#2c2b28 38%,#8d8676 52%,#e4dcc4 63%,#77715f 76%,#34322d 88%,#5d5a52) border-box;
-  box-shadow:0 0 0 calc(.22*var(--u)) rgba(6,6,8,.95),inset 0 0 0 calc(.22*var(--u)) rgba(0,0,0,.85),inset 0 calc(.55*var(--u)) calc(.7*var(--u)) rgba(255,255,255,.13),inset 0 -calc(.9*var(--u)) calc(1.3*var(--u)) rgba(0,0,0,.65),0 calc(.7*var(--u)) calc(1.4*var(--u)) rgba(0,0,0,.5);
-  transition:transform .06s,filter .06s,opacity .2s;opacity:calc(.86*var(--ta))}
-#tc .b::after{content:"";position:absolute;inset:-18%;border-radius:50%} /* 누르는 자리는 그림보다 넓게 */
-/* 위쪽 유리 반짝임 (판이 볼록해 보이게) */
-#tc .b::before{content:"";position:absolute;left:15%;right:15%;top:6%;height:42%;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;background:linear-gradient(rgba(255,255,255,.24),rgba(255,255,255,.04) 70%,rgba(255,255,255,0));pointer-events:none;z-index:1}
-#tc .b svg{position:relative;z-index:2}
+#tc .b,#tc .zone,#tc .us{pointer-events:auto;touch-action:none}
+/* 단추 (12/16 모바일 개편): 옅은 유리 원 + 얇은 달빛 테 + 흰 선 그림 — 그림자 헌터 · Shadow Fight 3 · 오딘 식 */
+#tc .b{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;box-sizing:border-box;color:var(--ink);
+  border:calc(.32*var(--u)) solid var(--ring);background:var(--glass);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+  box-shadow:0 calc(.4*var(--u)) calc(1.4*var(--u)) rgba(0,0,0,.32),inset 0 0 calc(1.6*var(--u)) rgba(120,150,235,.14);
+  transition:transform .06s,background .06s,opacity .2s;opacity:calc(.9*var(--ta))}
+#tc .b::after{content:"";position:absolute;inset:-16%;border-radius:50%}
+#tc .b svg{position:relative;z-index:2;width:48%;height:48%;pointer-events:none;filter:drop-shadow(0 0 calc(.5*var(--u)) var(--glow)) drop-shadow(0 calc(.15*var(--u)) calc(.2*var(--u)) rgba(0,0,0,.6))}
+#tc .b svg .ol{display:none}
+#tc .b svg [fill="currentColor"]{fill:none;stroke:currentColor}
 #tc .b .cd{z-index:3}
-#tc .b svg .ol *{stroke:#07060a!important;stroke-opacity:.92!important;opacity:1!important;stroke-width:4.8px!important}
-#tc .b svg .ol [fill="currentColor"]{fill:#07060a!important;fill-opacity:.92!important}
-#tc .b svg{width:56%;height:56%;filter:drop-shadow(0 0 calc(.12*var(--u)) #000) drop-shadow(0 calc(.28*var(--u)) 0 rgba(0,0,0,.8));pointer-events:none}
-#tc .b svg [stroke="currentColor"],#tc .b svg[stroke="currentColor"]{stroke:url(#tcIco)}
-#tc .b svg [fill="currentColor"]{fill:url(#tcIco)}
-#tc .b.dn{transform:scale(.9);filter:brightness(1.35);opacity:1}
-#tc .b.atk{border-width:calc(calc(.95*var(--u))*var(--ts));background:radial-gradient(circle at 50% 28%,#615a52 0%,#2e2a27 50%,#141110 100%) padding-box,conic-gradient(from 200deg,#6a4a1c,#f3d58c 10%,#a7782e 22%,#4a3210 36%,#c99a48 50%,#fff0bc 61%,#a0702a 74%,#4a3210 87%,#6a4a1c) border-box;
-  box-shadow:0 0 0 calc(.25*var(--u)) #070504,inset 0 0 0 calc(.25*var(--u)) rgba(0,0,0,.85),inset 0 0 0 calc(.7*var(--u)) rgba(255,226,160,.07),inset 0 calc(.6*var(--u)) calc(1*var(--u)) rgba(255,240,200,.16),inset 0 -calc(1.1*var(--u)) calc(1.7*var(--u)) rgba(0,0,0,.65),0 calc(1*var(--u)) calc(2*var(--u)) rgba(0,0,0,.55);opacity:calc(.94*var(--ta))}
-#tc .b.atk svg{width:66%;height:66%;filter:drop-shadow(0 calc(.4*var(--u)) 0 rgba(0,0,0,.8))}
-#tc .b.m{opacity:calc(.8*var(--ta))}
-/* 위계 (12/14): 점프 · 공격 = 가장 큼 (공격 = 금) > 싸움(특수 · 기술 = 금테 + 색 판) > 움직임(회피 = 초록 · 점프 = 파랑, 쇠테) > 보조(막기 · 상호작용 · 무기 · 창 = 작은 회색) */
-#tc .b[data-id=jump]{border-width:calc(calc(.85*var(--u))*var(--ts));background:radial-gradient(circle at 50% 28%,#5596cc 0%,#26547f 52%,#0c1b2e 100%) padding-box,conic-gradient(from 210deg,#5d5a52,#c9c2ae 12%,#6a665c 24%,#2c2b28 38%,#8d8676 52%,#e4dcc4 63%,#77715f 76%,#34322d 88%,#5d5a52) border-box;opacity:calc(.94*var(--ta))}
-#tc .b[data-id=jump] svg{width:60%;height:60%}
-#tc .b[data-id=dash]{background:radial-gradient(circle at 50% 28%,#4fae86 0%,#22604a 52%,#0a2219 100%) padding-box,conic-gradient(from 210deg,#5d5a52,#c9c2ae 12%,#6a665c 24%,#2c2b28 38%,#8d8676 52%,#e4dcc4 63%,#77715f 76%,#34322d 88%,#5d5a52) border-box;opacity:calc(.92*var(--ta))}
-#tc .b[data-id=spc]{border-width:calc(calc(.72*var(--u))*var(--ts));background:radial-gradient(circle at 50% 28%,#c2504a 0%,#6e2024 52%,#250a0c 100%) padding-box,conic-gradient(from 200deg,#6a4a1c,#f3d58c 10%,#a7782e 22%,#4a3210 36%,#c99a48 50%,#fff0bc 61%,#a0702a 74%,#4a3210 87%,#6a4a1c) border-box;opacity:calc(.95*var(--ta))}
-#tc .b.m:not(.near){background:radial-gradient(circle at 50% 28%,#4a4d55 0%,#272a30 55%,#121317 100%) padding-box,conic-gradient(from 210deg,#3e3d3a,#8f8b80 14%,#4a4843 30%,#232220 50%,#6e6a60 66%,#33322e 85%,#3e3d3a) border-box}
-#tc .b.m svg{width:52%;height:52%}
-/* 기술: 기술 그림이 원을 채운다 · 다시 쓰기 대기 = 시계 방향으로 걷히는 그늘 + 남은 초 */
-#tc .b.sk{border-width:calc(calc(.72*var(--u))*var(--ts));background:var(--ico,none) center/112% no-repeat padding-box,radial-gradient(circle at 50% 26%,#5a606c 0%,#2c3038 48%,#14161b 100%) padding-box,conic-gradient(from 200deg,#6a4a1c,#f3d58c 10%,#a7782e 22%,#4a3210 36%,#c99a48 50%,#fff0bc 61%,#a0702a 74%,#4a3210 87%,#6a4a1c) border-box;image-rendering:pixelated;
-  box-shadow:0 0 0 calc(.22*var(--u)) #060608,inset 0 0 0 calc(.25*var(--u)) rgba(0,0,0,.9),inset 0 0 calc(1.4*var(--u)) rgba(0,0,0,.7),inset 0 calc(.5*var(--u)) calc(.5*var(--u)) rgba(255,255,255,.12),0 calc(.7*var(--u)) calc(1.4*var(--u)) rgba(0,0,0,.5);opacity:calc(.95*var(--ta))}
-#tc .b.sk.empty{--ico:none!important;opacity:calc(.45*var(--ta))}
-/* 잠긴 칸 = 금테 대신 쇠테 · 움푹 꺼진 어두운 판 · 가운데 은빛 자물쇠 (다른 단추보다 튀지 않게) */
-#tc .b.sk.lock{--ico:none!important;opacity:calc(.62*var(--ta));color:#b9b4a8;
-  background:radial-gradient(circle at 50% 62%,#262a31 0%,#181b20 55%,#0c0d10 100%) padding-box,conic-gradient(from 210deg,#4a4842,#a8a292 12%,#56534b 24%,#232220 38%,#76705f 52%,#c2bba6 63%,#615c4e 76%,#2a2925 88%,#4a4842) border-box;
-  box-shadow:0 0 0 calc(.22*var(--u)) #060608,inset 0 0 0 calc(.25*var(--u)) rgba(0,0,0,.9),inset 0 calc(.9*var(--u)) calc(1.6*var(--u)) rgba(0,0,0,.75),0 calc(.5*var(--u)) calc(1*var(--u)) rgba(0,0,0,.45)}
-#tc .b.sk.lock svg [stroke="currentColor"],#tc .b.sk.lock svg[stroke="currentColor"]{stroke:url(#tcLock)}
-#tc .b.sk.lock svg [fill="currentColor"]{fill:url(#tcLock)}
+#tc .b.dn{transform:scale(.92);background:radial-gradient(circle at 50% 30%,rgba(90,116,180,.6),rgba(20,28,52,.62) 70%);border-color:var(--ring2);opacity:1}
+#tc .b.atk{border-width:calc(.42*var(--u));border-color:rgba(214,228,255,.78);opacity:calc(.95*var(--ta))}
+#tc .b.atk svg{width:54%;height:54%}
+#tc .b.m{opacity:calc(.75*var(--ta))}
+#tc .b.m svg{width:46%;height:46%}
+/* 기술: 기술 그림이 원을 채운다 · 대기 = 시계 방향으로 걷히는 그늘 + 남은 초 · 빈 칸 · 안 열린 칸은 숨긴다 */
+#tc .b.sk{background:var(--ico,none) center/116% no-repeat,var(--glass);image-rendering:pixelated;opacity:calc(.95*var(--ta))}
+#tc .b.sk.empty,#tc .b.sk.lock{display:none}
 #tc .b.sk svg{display:none}
-#tc .b.sk.lock svg{display:block;width:54%;height:54%;filter:drop-shadow(0 0 calc(.15*var(--u)) #000)}
-#tc .b.sk.aim{transform:scale(1.08);filter:brightness(1.25);opacity:1}
-#tc .b .cd{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:calc(calc(4.2*var(--u))*var(--ts));color:#fff;
-  text-shadow:0 0 calc(.5*var(--u)) #000,0 calc(.3*var(--u)) 0 #000;pointer-events:none}
+#tc .b.sk.aim{transform:scale(1.06);border-color:var(--ring2);opacity:1}
+#tc .b .cd{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:calc(3.6*var(--u));font-weight:600;color:#fff;
+  text-shadow:0 0 calc(.5*var(--u)) #000;pointer-events:none}
 #tc .b.ready{animation:tcready .35s ease-out}
-@keyframes tcready{0%{filter:brightness(2.2)}100%{filter:none}}
+@keyframes tcready{0%{border-color:#fff;box-shadow:0 0 calc(2*var(--u)) var(--glow)}100%{}}
 #tc .b.no{animation:tcno .28s ease-out}
-@keyframes tcno{0%,100%{translate:0}20%{translate:-calc(1*var(--u))}45%{translate:calc(.9*var(--u))}70%{translate:-calc(.5*var(--u))}}
-/* 상호작용: 가까이 무언가 있을 때만 빛난다 */
-#tc .b.ctx{opacity:calc(.5*var(--ta))}
-#tc .b.ctx.near{opacity:1;color:#ffe9a8;animation:tcglow 1.1s ease-in-out infinite}
-#tc .b.ctx.near{background:radial-gradient(circle at 50% 26%,#5a606c 0%,#2c3038 48%,#14161b 100%) padding-box,conic-gradient(from 200deg,#6a4a1c,#f3d58c 10%,#a7782e 22%,#4a3210 36%,#c99a48 50%,#fff0bc 61%,#a0702a 74%,#4a3210 87%,#6a4a1c) border-box}
-@keyframes tcglow{0%,100%{box-shadow:0 0 0 calc(.22*var(--u)) #060608,inset 0 0 0 calc(.22*var(--u)) #000,0 0 calc(1.2*var(--u)) calc(.6*var(--u)) rgba(255,206,110,.5)}50%{box-shadow:0 0 0 calc(.22*var(--u)) #060608,inset 0 0 0 calc(.22*var(--u)) #000,0 0 calc(2.6*var(--u)) calc(1.2*var(--u)) rgba(255,214,120,.8)}}
+@keyframes tcno{0%,100%{translate:0}20%{translate:calc(-1*var(--u))}45%{translate:calc(.9*var(--u))}70%{translate:calc(-.5*var(--u))}}
+/* 위 메뉴 줄: 원 없이 작은 그림 (오딘 · 원신 식) */
+#tc .b.top{border:none;background:rgba(8,12,24,.3);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:calc(1.4*var(--u));opacity:calc(.9*var(--ta))}
+#tc .b.top svg{width:62%;height:62%}
+#tc .b.top.dn{background:rgba(90,116,180,.45)}
 #tc .zone{position:absolute;left:0;bottom:0;width:42vw;top:18vh}
 #tc .base,#tc .knob{position:absolute;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);transition:opacity .2s}
-#tc .base{width:calc(calc(28*var(--u))*var(--ts));height:calc(calc(28*var(--u))*var(--ts));background:radial-gradient(circle,rgba(20,22,28,.05) 52%,rgba(20,22,28,.32) 70%,rgba(20,22,28,.12) 100%);
-  box-shadow:0 0 0 calc(.5*var(--u)) rgba(200,190,170,.28),inset 0 0 0 calc(.3*var(--u)) rgba(0,0,0,.3)}
-#tc .knob{width:calc(calc(13*var(--u))*var(--ts));height:calc(calc(13*var(--u))*var(--ts));box-sizing:border-box;border:calc(calc(.6*var(--u))*var(--ts)) solid transparent;
-  background:radial-gradient(circle at 50% 28%,#757b88,#30343d 62%,#191b20) padding-box,conic-gradient(from 210deg,#5d5a52,#c9c2ae 12%,#6a665c 24%,#2c2b28 38%,#8d8676 52%,#e4dcc4 63%,#77715f 76%,#34322d 88%,#5d5a52) border-box;
-  box-shadow:0 0 0 calc(.22*var(--u)) #060608,inset 0 calc(.5*var(--u)) calc(.7*var(--u)) rgba(255,255,255,.18),inset 0 -calc(.7*var(--u)) calc(1*var(--u)) rgba(0,0,0,.55),0 calc(.8*var(--u)) calc(1.4*var(--u)) rgba(0,0,0,.5)}
-#tc .idle{opacity:calc(.45*var(--ta))}
-/* 끌어 조준: 주인공에서 뻗는 화살 · 손을 놓으면 취소되는 ✕ 자리 */
+#tc .base{width:calc(calc(25*var(--u))*var(--ts));height:calc(calc(25*var(--u))*var(--ts));border:calc(.3*var(--u)) solid rgba(200,216,255,.32);box-sizing:border-box;background:radial-gradient(circle,rgba(10,14,28,0) 55%,rgba(10,14,28,.22) 100%)}
+#tc .knob{width:calc(calc(10*var(--u))*var(--ts));height:calc(calc(10*var(--u))*var(--ts));box-sizing:border-box;border:calc(.32*var(--u)) solid var(--ring);background:var(--glass);box-shadow:0 calc(.4*var(--u)) calc(1.2*var(--u)) rgba(0,0,0,.35)}
+#tc .idle{opacity:calc(.4*var(--ta))}
+/* 끌어 조준: 가는 점선 · 끝에 작은 꺾쇠 (끄는 동안만) */
 #tc svg.aimv{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:none;pointer-events:none}
 #tc.aiming svg.aimv{display:block}
-#tc svg.aimv.off{opacity:.35}
-#tc .xz{position:absolute;right:calc(calc(50*var(--u)) + env(safe-area-inset-right,0px));top:calc(calc(4*var(--u)) + env(safe-area-inset-top,0px));width:calc(15*var(--u));height:calc(15*var(--u));border-radius:50%;display:none;
-  align-items:center;justify-content:center;color:#f0d0c0;box-sizing:border-box;border:calc(.6*var(--u)) solid transparent;
-  background:radial-gradient(circle at 50% 30%,rgba(110,30,24,.75),rgba(34,8,8,.8)) padding-box,conic-gradient(from 210deg,#5d5a52,#c9c2ae 12%,#6a665c 24%,#2c2b28 38%,#8d8676 52%,#e4dcc4 63%,#77715f 76%,#34322d 88%,#5d5a52) border-box;
-  box-shadow:0 0 0 calc(.22*var(--u)) #060608,inset 0 0 calc(1.2*var(--u)) rgba(0,0,0,.7),0 calc(.7*var(--u)) calc(1.4*var(--u)) rgba(0,0,0,.5);transition:transform .08s,filter .08s}
-#tc .xz svg{width:50%;height:50%}
-#tc.xon .xz{display:flex}
-#tc .xz.hot{transform:scale(1.15);filter:brightness(1.6) saturate(1.3);color:#fff}
-/* 고른 대상: 네 귀퉁이 꺾쇠 (붉은 금빛, 숨 쉬듯) */
-#tc .tgt{position:absolute;display:none;pointer-events:none;transform:translate(-50%,-50%)}
+#tc svg.aimv.off{opacity:.25}
+#tc .xz{display:none!important}
+/* 고른 대상: 발밑 얇은 타원 하나 (Otherworld Legends · 라그나로크 식) */
+#tc .tgt{position:absolute;display:none;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;border:calc(.3*var(--u)) solid rgba(176,204,255,.55);box-shadow:0 0 calc(.8*var(--u)) rgba(130,170,255,.35)}
 #tc .tgt.on{display:block}
-#tc .tgt i{position:absolute;width:28%;height:28%;max-width:calc(2.6*var(--u));max-height:calc(2.6*var(--u));border-color:#ff9a6a;border-style:solid;border-width:0;filter:drop-shadow(0 0 calc(.4*var(--u)) rgba(255,80,40,.9));animation:tcbr 1s ease-in-out infinite}
-#tc .tgt i:nth-child(1){left:0;top:0;border-left-width:calc(.6*var(--u));border-top-width:calc(.6*var(--u))}
-#tc .tgt i:nth-child(2){right:0;top:0;border-right-width:calc(.6*var(--u));border-top-width:calc(.6*var(--u))}
-#tc .tgt i:nth-child(3){left:0;bottom:0;border-left-width:calc(.6*var(--u));border-bottom-width:calc(.6*var(--u))}
-#tc .tgt i:nth-child(4){right:0;bottom:0;border-right-width:calc(.6*var(--u));border-bottom-width:calc(.6*var(--u))}
-@keyframes tcbr{0%,100%{opacity:.75}50%{opacity:1}}
-#tc .tgt.pick i{border-color:#ffe08a;animation:none}
-#tc:not(.play) .play,#tc:not(.run) .runonly,#tc:not(.modal) .modalonly,#tc.nocancel .modalonly,#tc:not(.run) .tgt{display:none}
+#tc .tgt i{display:none}
+#tc .tgt.pick{border-color:rgba(230,238,255,.85)}
+/* 소모품 칸: 화면 아래 가운데 작은 네모 (오딘 식) */
+#tc .uses{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(2*var(--u) + env(safe-area-inset-bottom,0px));display:flex;gap:calc(1.2*var(--u))}
+#tc .us{position:relative;width:calc(9*var(--u));height:calc(9*var(--u));border-radius:calc(1.6*var(--u));border:calc(.28*var(--u)) solid rgba(200,216,255,.4);background:rgba(8,12,24,.42) center/76% no-repeat;image-rendering:pixelated;box-sizing:border-box}
+#tc .us.none{display:none}
+#tc .us.zero{opacity:.45}
+#tc .us b{position:absolute;right:calc(.6*var(--u));bottom:calc(.2*var(--u));font-size:calc(2.6*var(--u));font-weight:600;color:#fff;text-shadow:0 0 calc(.4*var(--u)) #000}
+#tc .us i{position:absolute;left:0;right:0;bottom:0;background:rgba(4,6,12,.62);border-radius:inherit}
+#tc .us.dn{transform:scale(.92)}
+#tc:not(.play) .play,#tc:not(.run) .runonly,#tc:not(.hub) .hubonly,#tc:not(.modal) .modalonly,#tc.nocancel .modalonly,#tc:not(.run) .tgt,#tc:not(.run) .uses{display:none}
 #rot{position:fixed;inset:0;z-index:30;background:#0b0a10;color:#e8d9a8;display:none;align-items:center;justify-content:center;
   flex-direction:column;gap:14px;font-family:Galmuri11,monospace;font-size:18px;text-align:center}
 #rot .ph{width:46px;height:78px;border:3px solid #e8d9a8;border-radius:8px;animation:rot 1.8s ease-in-out infinite}
@@ -186,26 +165,25 @@ const CSS = `
 //   보조 = 여백 선 위: 막기 · 무기 바꾸기 = 아래 여백 줄 · 상호작용 = 오른쪽 여백 줄
 //   자리는 단추 가운데 (vmin, 오른쪽 · 아래에서 잰 값). a = 왼쪽(0°)에서 위로 잰 각도
 export const EDGE_M = 2.5; // 화면 여백 (vmin) — HUD · 작은 지도 · 단추 줄 · 의뢰도 같은 여백 (placeMenu · 칸 옮김)
-const JS = 18, J = EDGE_M + JS / 2, R1 = 21, R2 = 37;
+const JS = 13, J = EDGE_M + JS / 2, R1 = 16.5, R2 = 29;
 const at = (cx, cy, s) => ({ r: cx - s / 2, b: cy - s / 2, s });
 const arc = (r, a, s) => at(J + r * Math.cos((a * Math.PI) / 180), J + r * Math.sin((a * Math.PI) / 180), s);
 const BTN = [
   { id: "jump", ic: "jump", act: "jump", ...at(J, J, JS), cls: "play" },
-  { id: "atk", ic: "sword", act: "attack", ...arc(R1, 0, 17), cls: "atk play" },
-  { id: "spc", ic: "spc", act: "special", ...arc(R1, 45, 12.5), cls: "play" },
-  { id: "dash", ic: "dash", act: "dash", ...arc(R1, 90, 13), cls: "play" },
-  { id: "s1", ic: "lock", act: "skill1", sk: 0, ...arc(R2, 18, 12), cls: "play sk" },
-  { id: "s2", ic: "lock", act: "skill2", sk: 1, ...arc(R2, 45, 12), cls: "play sk" },
-  { id: "s3", ic: "lock", act: "skill3", sk: 2, ...arc(R2, 72, 12), cls: "play sk" },
-  { id: "grd", ic: "grd", act: "guard", ...at(J + R2 + 0.5, EDGE_M + 5, 10), cls: "play runonly m" },
-  { id: "swap", ic: "swap", fn: "swap", ...at(J + R2 + 12, EDGE_M + 5, 9), cls: "play m" },
-  { id: "int", ic: "int", act: "interact", ...at(EDGE_M + 5, J + R2 + 0.5, 10), cls: "play ctx m" },
-  // 왼쪽 가장자리 세로 줄 (창) — 넓은 휴대폰에선 화면 옆 검은 여백 안. 지도는 오른쪽 위 작은 지도를 누른다
-  { id: "pause", ic: "pause", key: "ESC", t: 3, l: 2.5, s: 8.5, cls: "play m" },
-  { id: "bag", ic: "bag", act: "bag", t: 16, l: 2.5, s: 8.5, cls: "play m" },
-  { id: "dst", ic: "dst", act: "destiny", t: 29, l: 2.5, s: 8.5, cls: "play m" },
-  { id: "rcl", ic: "rcl", act: "recall", t: 42, l: 2.5, s: 8.5, cls: "play runonly m" },
-  { id: "close", ic: "close", key: "ESC", t: 3, r: 3, s: 11, cls: "modalonly m" },
+  { id: "atk", ic: "sword", act: "attack", ...arc(R1, 0, 16), cls: "atk play" },
+  { id: "spc", ic: "spc", act: "special", ...arc(R1, 48, 10.5), cls: "play" },
+  { id: "dash", ic: "dash", act: "dash", ...arc(R1, 90, 11), cls: "play" },
+  { id: "s1", ic: "lock", act: "skill1", sk: 0, ...arc(R2, 12, 10.5), cls: "play sk" },
+  { id: "s2", ic: "lock", act: "skill2", sk: 1, ...arc(R2, 40, 10.5), cls: "play sk" },
+  { id: "s3", ic: "lock", act: "skill3", sk: 2, ...arc(R2, 68, 10.5), cls: "play sk" },
+  { id: "grd", ic: "grd", act: "guard", ...at(J + R2 + 4, EDGE_M + 4, 8), cls: "play runonly m" },
+  { id: "swap", ic: "swap", fn: "swap", ...at(J + R2 + 13.5, EDGE_M + 4, 8), cls: "play m" },
+  // 오른쪽 위 메뉴 줄 (거점 · 탐험 같은 자리, 맨 끝 = 설정) — placeMenu가 놓는다
+  { id: "rcl", ic: "rcl", act: "recall", t: 2, l: 0, s: 7.5, cls: "play runonly top" },
+  { id: "dst", ic: "dst", act: "destiny", t: 2, l: 0, s: 7.5, cls: "play top" },
+  { id: "bag", ic: "bag", act: "bag", t: 2, l: 0, s: 7.5, cls: "play top" },
+  { id: "pause", ic: "gear", key: "ESC", t: 2, l: 0, s: 7.5, cls: "play top" },
+  { id: "close", ic: "close", key: "ESC", t: 3, r: 3, s: 10, cls: "modalonly m" },
 ];
 
 // 터치 자동 조준 (알비온 모바일): 끌어 조준 중이면 그 방향에 가장 맞는 적(없으면 그 방향),
@@ -253,6 +231,10 @@ const curPlayer = () => {
 const swapWeapon = () => K.vPress(curPlayer()?.weapons?.slot === 0 ? "weapon2" : "weapon1", !0);
 // 한 번 누름 (다음 몇 프레임 안에 장면이 읽는다)
 const tapAct = (id) => (K.vPress(id, !0), setTimeout(() => K.vPress(id, !1), 90));
+const rangedNow = () => {
+  const k = curPlayer()?.weapons?.def?.kind;
+  return k === "ranged" || k === "magic";
+};
 
 export function initTouch(opts = {}) {
   if (typeof window === "undefined") return;
@@ -267,6 +249,7 @@ export function initTouch(opts = {}) {
   rot.innerHTML = `<div class="ph"></div><div>화면을 가로로 돌려 주세요</div>`;
   document.body.appendChild(rot);
 
+  const ICON = new Map(); // 텍스처 키 → data URL
   const root = document.createElement("div");
   root.id = "tc";
   document.body.appendChild(root);
@@ -351,9 +334,8 @@ export function initTouch(opts = {}) {
   const NS = "http://www.w3.org/2000/svg";
   const aimSvg = document.createElementNS(NS, "svg");
   aimSvg.setAttribute("class", "aimv");
-  aimSvg.innerHTML = `<defs><linearGradient id="tcaimg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff2c8" stop-opacity=".15"/><stop offset=".7" stop-color="#ffe3a0" stop-opacity=".6"/><stop offset="1" stop-color="#fff6d8" stop-opacity=".95"/></linearGradient></defs>
-    <ellipse class="foot" fill="none" stroke="#ffe3a0" stroke-opacity=".75" stroke-width="2" stroke-dasharray="5 4"/>
-    <g class="arw"><path class="shaft" fill="url(#tcaimg)" stroke="#fff0c0" stroke-opacity=".8" stroke-width="1.2" stroke-linejoin="round"/></g>`;
+  aimSvg.innerHTML = `<ellipse class="foot" fill="none" stroke="#c8d8ff" stroke-opacity=".35" stroke-width="1.5"/>
+    <g class="arw"><path class="shaft" fill="none" stroke="#dce6ff" stroke-opacity=".55" stroke-width="2" stroke-dasharray="6 6" stroke-linecap="round"/><path class="tip" fill="none" stroke="#e8efff" stroke-opacity=".7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>`;
   root.appendChild(aimSvg);
   const xz = document.createElement("div");
   xz.className = "xz";
@@ -380,9 +362,9 @@ export function initTouch(opts = {}) {
     const T = TOUCH.target;
     const P = alive(T) && mode === "run" ? w2c(sc, T.cx, T.cy) : null;
     if (P) {
-      const w = Math.max(16, (T.body.w ?? 16) + 10) * P.s, h = Math.max(18, (T.body.h ?? 20) + 10) * P.s;
-      tgt.style.left = P.x + "px";
-      tgt.style.top = P.y + "px";
+      const w = Math.max(18, (T.body.w ?? 16) + 12) * P.s, h = Math.max(5, w / P.s / 4) * P.s, F = w2c(sc, T.cx, T.body.y + (T.body.h ?? 20));
+      tgt.style.left = F.x + "px";
+      tgt.style.top = F.y + "px";
       tgt.style.width = w + "px";
       tgt.style.height = h + "px";
     }
@@ -393,14 +375,14 @@ export function initTouch(opts = {}) {
     if (!c) return;
     const D = TOUCH.aimDir;
     // 취소 자세(단추 위 · ✕ 위)면 화살을 숨긴다
-    if (!D) return void aimSvg.querySelector(".shaft").setAttribute("d", "");
+    if (!D) return void (aimSvg.querySelector(".shaft").setAttribute("d", ""), aimSvg.querySelector(".tip").setAttribute("d", ""));
     // 대상이 잡혔으면 화살 끝을 대상까지, 아니면 기본 사거리
     let L = 150 * c.s;
     if (P && TOUCH.aimDir) L = Math.max(40 * c.s, Math.hypot(P.x - c.x, P.y - c.y) - 6 * c.s);
     const n = { x: -D.y, y: D.x }, at = (t, w) => [c.x + D.x * t + n.x * w, c.y + D.y * t + n.y * w];
-    const s0 = 12 * c.s, hw = 3.2 * c.s, hh = 8 * c.s, hl = 16 * c.s;
-    const pts = [at(s0, hw), at(L - hl, hw), at(L - hl, hh), at(L, 0), at(L - hl, -hh), at(L - hl, -hw), at(s0, -hw)];
-    aimSvg.querySelector(".shaft").setAttribute("d", "M" + pts.map((q) => q.map((v) => v.toFixed(1)).join(" ")).join(" L") + " Z");
+    const s0 = 12 * c.s, hh = 4.5 * c.s, hl = 7 * c.s, f2 = (q) => q.map((v) => v.toFixed(1)).join(" ");
+    aimSvg.querySelector(".shaft").setAttribute("d", `M${f2(at(s0, 0))} L${f2(at(L - 2 * c.s, 0))}`);
+    aimSvg.querySelector(".tip").setAttribute("d", `M${f2(at(L - hl, hh))} L${f2(at(L, 0))} L${f2(at(L - hl, -hh))}`);
     const f = aimSvg.querySelector(".foot");
     f.setAttribute("cx", c.x.toFixed(1));
     f.setAttribute("cy", (c.y + 9 * c.s).toFixed(1));
@@ -438,9 +420,9 @@ export function initTouch(opts = {}) {
       if (B.l !== void 0 && nearStickBusy()) return;
       held.set(e.pointerId, B);
       const r = el.getBoundingClientRect();
-      B.drag = { x0: e.clientX, y0: e.clientY, cx: r.left + r.width / 2, cy: r.top + r.height / 2, rad: r.width / 2, aim: !1 };
-      // 기술은 손을 뗄 때 쓴다 (끌어 조준할 수 있게) · 나머지는 누르는 즉시
-      B.sk !== void 0 ? (el.classList.add("dn"), navigator.vibrate?.(8)) : press(B, !0);
+      B.drag = { x0: e.clientX, y0: e.clientY, cx: r.left + r.width / 2, cy: r.top + r.height / 2, rad: r.width / 2, aim: !1, rng: B.id === "atk" && lastMode === "run" && rangedNow() };
+      // 기술 · 원거리 공격은 손을 뗄 때 쓴다 (끌어 조준할 수 있게) · 나머지는 누르는 즉시
+      B.sk !== void 0 || B.drag.rng ? (el.classList.add("dn"), navigator.vibrate?.(8)) : press(B, !0);
     });
     el.addEventListener("pointermove", (e) => {
       const D = B.drag;
@@ -455,7 +437,7 @@ export function initTouch(opts = {}) {
       if (!D.aim) return;
       const d = Math.hypot(dx, dy);
       // 단추 위로 돌아오면 취소 자세 (화살이 흐려진다)
-      D.back = B.sk !== void 0 && d < D.rad * 1.05;
+      D.back = (B.sk !== void 0 || D.rng) && d < D.rad * 1.05;
       D.x = !D.back && overX(e.clientX, e.clientY);
       xz.classList.toggle("hot", !!D.x);
       aimSvg.classList.toggle("off", D.back || D.x);
@@ -467,9 +449,9 @@ export function initTouch(opts = {}) {
       const D = B.drag;
       B.drag = null;
       // 취소 판정은 ✕ 자리가 아직 보일 때 · 놓은 자리로 다시 (마지막 움직임을 놓쳐도)
-      const cancel = !!D?.aim && B.sk !== void 0 && (D.back || D.x || overX(e.clientX, e.clientY) || Math.hypot(e.clientX - D.cx, e.clientY - D.cy) < D.rad * 1.05);
+      const cancel = !!D?.aim && (B.sk !== void 0 || D.rng) && (D.back || Math.hypot(e.clientX - D.cx, e.clientY - D.cy) < D.rad * 1.05);
       if (B.id === "atk" || B.sk !== void 0) aimEnd();
-      if (B.sk === void 0) return press(B, !1), B.id === "atk" && (TOUCH.aimDir = null);
+      if (B.sk === void 0 && !D?.rng) return press(B, !1), B.id === "atk" && (TOUCH.aimDir = null);
       el.classList.remove("dn", "aim");
       if (e.type === "pointercancel" || cancel) return (TOUCH.aimDir = null), navigator.vibrate?.([10, 40, 10]);
       // 못 쓰는 기술(잠김 · 빈 칸 · 대기 중): 흔들고 짧게 두 번 떨림
@@ -515,6 +497,58 @@ export function initTouch(opts = {}) {
     const b = o.getBounds?.(), d = anchorShift(o); // 화면 끝에 붙어 그려지는 만큼 (view.js)
     return b && g.x >= b.x + d.x - pad && g.x <= b.right + d.x + pad && g.y >= b.y + d.y - pad && g.y <= b.bottom + d.y + pad;
   };
+  // ── 대상을 눌러 상호작용 (12/16: 상호작용 단추 없음) — 거점 시설 · 탐험 상자 · 문 · 사람: 걸어가서 연다 ──
+  const c2w = (sc, cx, cy) => {
+    const cam = sc?.cameras?.main, r = canvas()?.getBoundingClientRect();
+    if (!cam || !r?.width) return null;
+    const k = (r.width / VIEW.w) * cam.zoom;
+    return { x: cam.worldView.x + (cx - r.left) / k, y: cam.worldView.y + (cy - r.top) / k };
+  };
+  let walk = null;
+  function tapWorld(cx, cy) {
+    if ((lastMode !== "run" && lastMode !== "hub") || nearStickBusy()) return !1;
+    const sc = scn()?.getScene(lastMode === "run" ? "Run" : "Hub"), p = sc?.player, w = c2w(sc, cx, cy);
+    if (!p || !w) return !1;
+    let obj = null;
+    if (lastMode === "hub") {
+      const fy = p.y + 30;
+      for (const f of sc.facilities ?? []) if (Math.abs(w.x - f.x) < 52 && w.y > (f.labelY ?? fy - 140) - 40 && w.y < fy && (!obj || Math.abs(w.x - f.x) < Math.abs(w.x - obj.x))) obj = f;
+    } else for (const o of sc.evm?.objs ?? []) if (o.alive && o.prompt && o.interact && Math.abs(w.x - o.x) < 34 && Math.abs(w.y - o.y) < 46) obj = o;
+    if (!obj) return !1;
+    walk = { sc, obj, x: obj.x, t: performance.now(), dir: 0 };
+    navigator.vibrate?.(8);
+    return !0;
+  }
+  function walkTick(mode) {
+    const W = walk;
+    if (!W) return;
+    const p = W.sc.player, done = () => (W.dir && K.vPress(W.dir < 0 ? "left" : "right", !1), (walk = null));
+    const px = p?.cx ?? p?.x, now = performance.now();
+    Math.abs(px - (W.lx ?? -1e9)) > 2 && ((W.lx = px), (W.t = now)); // 막혀서 못 가면(1.5초 그대로) 그만
+    if (stick || !p || (mode !== "run" && mode !== "hub") || now - W.t > 1500) return done();
+    const dx = W.x - px, d = Math.abs(dx) > 16 ? Math.sign(dx) : 0;
+    if (d !== W.dir) (W.dir && K.vPress(W.dir < 0 ? "left" : "right", !1), d && K.vPress(d < 0 ? "left" : "right", !0), (W.dir = d));
+    if (d) return;
+    const near = mode === "hub" ? W.sc.near === W.obj : W.sc.evm?.nearest === W.obj;
+    near && tapAct("interact");
+    done();
+  }
+
+  // ── 체력 · 소모품 (모바일 HUD: src/mobile/hud.js) ──
+  const uses = document.createElement("div");
+  uses.className = "uses";
+  root.appendChild(uses);
+  for (let i = 0; i < 4; i++) {
+    const u = document.createElement("div");
+    u.className = "us none";
+    u.innerHTML = "<i></i><b></b>";
+    u.addEventListener("pointerdown", (e) => (e.preventDefault(), u.classList.add("dn"), tapAct("use" + (i + 1)), navigator.vibrate?.(8)));
+    const off = () => u.classList.remove("dn");
+    u.addEventListener("pointerup", off), u.addEventListener("pointercancel", off);
+    uses.appendChild(u);
+  }
+  MH.hudInit(root, iconURL);
+
   function hudTap(cx, cy) {
     if (lastMode !== "run" || nearStickBusy()) return !1;
     const hud = scn()?.getScene("Hud"), g = toGame(cx, cy);
@@ -564,7 +598,7 @@ export function initTouch(opts = {}) {
       if (G.pinch) continue;
       if (G.id === null) {
         Object.assign(G, { id: t.identifier, x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY });
-        if (hudTap(t.clientX, t.clientY)) {
+        if (tapWorld(t.clientX, t.clientY) || hudTap(t.clientX, t.clientY)) {
           G.mode = "hud";
           continue;
         }
@@ -661,7 +695,7 @@ export function initTouch(opts = {}) {
     if (!sm) return ["off", !0];
     if (sm.isActive("Run") || sm.isPaused("Run")) {
       const hud = sm.getScene("Hud"), run = sm.getScene("Run");
-      if (run?.dying || run?.player?.dead) return ["off", !0];
+      if (run?.dying || run?.player?.dead || run?.frLoad || !run?.player) return ["off", !0];
       if (hud?.modalOpen || hud?.frBag || hud?.frMap || hud?.frDestiny || sm.isPaused("Run")) return ["modal", !hud?.cardMode];
       return ["run", !0];
     }
@@ -675,16 +709,15 @@ export function initTouch(opts = {}) {
     return ["off", !0];
   };
   // 단추에 지금 상태: 기술 그림 · 다시 쓰기 대기 · 상호작용할 것이 가까운가
-  const ICON = new Map(); // 텍스처 키 → data URL
-  const iconURL = (key) => {
+  function iconURL(key) {
     if (ICON.has(key)) return ICON.get(key);
     const tm = window.__game?.textures;
     let u = "";
     try { tm?.exists(key) && (u = tm.getBase64(key)); } catch {}
     u && ICON.set(key, u);
     return u;
-  };
-  const SKB = BTN.filter((B) => B.sk !== void 0), INT = BTN.find((B) => B.id === "int");
+  }
+  const SKB = BTN.filter((B) => B.sk !== void 0);
   function live(mode) {
     const p = curPlayer(), S = p?.skills, open = window.__save?.data?.skillSlots ?? 3;
     for (const B of SKB) {
@@ -707,21 +740,18 @@ export function initTouch(opts = {}) {
         B.cdT = txt;
       }
     }
-    let near = !1;
-    if (mode === "run") {
-      const run = scn()?.getScene("Run");
-      near = !!(run?.fr?.pickNear || run?.evm?.nearest);
-    } else near = !!scn()?.getScene("Hub")?.near;
-    INT.el.classList.toggle("near", near);
+    MH.hudTick(mode, uses);
   }
-  const CLS = { run: "on play run", hub: "on play", modal: "on modal", off: "" };
+  const CLS = { run: "on play run", hub: "on play hub", modal: "on modal", off: "" };
   const tick = () => {
     requestAnimationFrame(tick);
     if (!enabled) return;
     tickN++;
     const [mode, cancel] = modeNow();
+    walkTick(mode);
     if (mode !== lastMode) {
       releaseAll();
+      walk = null;
       lastMode = mode;
       root.className = CLS[mode];
       stickHome();
@@ -746,68 +776,53 @@ export function initTouch(opts = {}) {
   // 알비온 모바일처럼 (12/14): HUD 왼쪽 아래 묶음(초상 · 체력 · 기술 칸 · 소모품)을 화면 왼쪽 위 끝으로 · 의뢰 목록은 그 아래 · 창 단추는 HUD 오른쪽 위 가로 줄
   //   옮김은 view.js 가장자리 카메라 (칸 2 = 왼쪽·아래 → 위로, 칸 0 = 왼쪽·위 의뢰 → HUD 아래로). 물체 좌표는 그대로라 판정도 맞다
   const MENU = BTN.filter((B) => B.l !== void 0);
-  let clu = null, cluT = 0;
-  const cluster = () => {
-    const now = performance.now();
-    if (now - cluT < 400) return clu;
-    cluT = now;
-    const h = scn()?.getScene("Hud");
-    let x1 = -1e9, y0 = 1e9, y1 = -1e9, qx0 = 1e9, qx1 = -1e9;
-    if (h?.sys?.isActive()) for (const o of h.children.list) {
-      if (o.__anc === 0 && o.visible && o.type !== "Graphics") {
-        const b = o.getBounds?.();
-        b && b.width > 0 && b.width < 400 && ((qx0 = Math.min(qx0, b.x)), (qx1 = Math.max(qx1, b.right)));
-      }
-      if (o.__anc !== 2 || !o.visible || o.__nb || !(o.alpha > 0.05)) continue; // __nb = 버프 줄 (길이 재기에서 뺀다)
-      const b = o.getBounds?.();
-      b && b.width > 0 && ((x1 = Math.max(x1, b.right)), (y0 = Math.min(y0, b.y)), (y1 = Math.max(y1, b.bottom)));
-    }
-    clu = y1 > y0 ? { x1, y0, y1, qx0, qx1 } : null;
-    return clu;
-  };
-  // HUD 묶음(ui.js hudTopLayout) 왼쪽 위 = 게임 좌표 (0, GAME_H - 72) → 화면 (2, 2)
-  let mg = 4; // 여백 M (게임 화면 픽셀) — placeMenu가 화면 크기로 다시 잰다
-  setAnchorOffset(2, () => (TOUCH.active && cluster() ? { x: Math.round(mg), y: Math.round(mg - (360 - 72)) } : null));
-  // 작은 지도 칸(오른쪽 위) = 오른쪽 · 위 끝이 여백 선에
+  // 오른쪽 위: 메뉴 줄(맨 위 · 맨 끝 = 설정) → 그 밑 작은 지도(탐험) → 그 밑 의뢰 목록. 모두 화면 오른쪽 끝에 붙는다 (게임 좌표로 잰 화면 y)
+  let mg = 4, rowB = 0, qTop = 0; // mg = 여백(게임 픽셀) · rowB = 메뉴 줄 아래끝(게임 y)
+  setAnchorOffset(2, () => null);
   setAnchorOffset(6, () => {
     const h = TOUCH.active && scn()?.getScene("Hud"), f = h?.frMiniFrame;
     if (!f?.visible) return null;
     const b = f.getBounds();
-    return { x: Math.round(VIEW.w - mg - b.right), y: Math.round(mg - b.y) };
+    qTop = rowB + 2 + b.height + 2;
+    return { x: Math.round(VIEW.w - mg - b.right), y: Math.round(rowB + 2 - b.y) };
   });
-  // 의뢰 목록(맨 위 y 5) = HUD 묶음 바로 밑: 화면 y = HUD 아래끝(c.y1 - 286) + 2
-  // 의뢰 목록 = 알비온처럼 오른쪽: 작은 지도 · 단추 줄 밑, 화면 오른쪽 끝에 맞춘다 (qTop = placeMenu가 잰 화면 y)
-  let qTop = 0;
+  const questBox = () => {
+    const sm = scn(), sc = sm?.isActive("Run") ? sm.getScene("Hud") : sm?.isActive("Hub") ? sm.getScene("Hub") : null;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9;
+    for (const o of sc?.children?.list ?? []) {
+      if (o.__anc !== 0 || !o.visible || o.type === "Graphics") continue;
+      const b = o.getBounds?.();
+      b && b.width > 0 && b.width < 400 && ((x0 = Math.min(x0, b.x)), (x1 = Math.max(x1, b.right)), (y0 = Math.min(y0, b.y)));
+    }
+    return x1 > x0 ? { x0, x1, y0 } : null;
+  };
+  let qb = null, qbT = 0;
   setAnchorOffset(0, () => {
-    const c = TOUCH.active && cluster();
-    if (!c || !qTop || !(c.qx1 > c.qx0)) return null;
-    return { x: Math.round(VIEW.w - mg - c.qx1), y: Math.round(qTop - 5) };
+    if (!TOUCH.active) return null;
+    const now = performance.now();
+    now - qbT > 400 && ((qbT = now), (qb = questBox()));
+    if (!qb) return null;
+    const top = lastMode === "run" && qTop ? qTop : rowB + 3;
+    return { x: Math.round(VIEW.w - mg - qb.x1), y: Math.round(top - qb.y0) };
   });
   function placeMenu() {
-    const c = canvas()?.getBoundingClientRect(), k = c?.width ? c.width / VIEW.w : 0, q = cluster();
-    const U = unitPx() * CFG.size * BASE;
-    k && (mg = (EDGE_M * unitPx()) / k);
-    // HUD 묶음 오른쪽 (탐험) · 의뢰 목록 오른쪽 (거점)
-    const x0 = Math.max(2.5 * U, (c?.left ?? 0) + (q ? q.x1 + 8 : 160) * k);
+    const c = canvas()?.getBoundingClientRect(), k = c?.width ? c.width / VIEW.w : 0;
+    const U = unitPx() * CFG.size * BASE, uu = unitPx();
+    k && (mg = (EDGE_M * uu) / k);
     zone.style.top = `${Math.round(Math.max(18 * U, (c?.height ?? 0) * 0.42))}px`;
-    // 탐험: 알비온처럼 오른쪽 위 작은 지도 바로 밑에 작은 단추 줄 (지도 오른쪽 끝에 맞춘다) · 그 밖: HUD/의뢰 오른쪽
-    const h = scn()?.getScene("Hud"), mf = h?.sys?.isActive() && h.frMiniFrame?.visible ? h.frMiniFrame : null;
-    const mb = mf?.getBounds?.(), sh = mf ? anchorShift(mf) : null;
     const vis = MENU.filter((B) => B.el && getComputedStyle(B.el).display !== "none");
-    MENU.forEach((B) => {
-      const el = B.el;
-      if (!el) return;
-      const i = vis.indexOf(B), sz = B.s * U;
-      if (mb && c && i >= 0) {
-        const right = c.left + (mb.right + VIEW.ox + sh.x) * k, top = c.top + (mb.bottom + VIEW.oy + sh.y) * k + 1.5 * U;
-        el.style.left = `${(right - (vis.length - i) * sz - (vis.length - 1 - i) * 1.5 * U).toFixed(1)}px`;
-        el.style.top = `${top.toFixed(1)}px`;
-        qTop = (top + sz + 1.5 * U - c.top) / k;
-      } else {
-        el.style.left = `${(x0 + Math.max(0, i) * 13 * U).toFixed(1)}px`;
-        el.style.top = `calc(${(2 * U).toFixed(1)}px + env(safe-area-inset-top,0px))`;
-      }
-    });
+    const right = (c ? c.right : innerWidth) - EDGE_M * uu, top = (c ? c.top : 0) + 1.6 * uu;
+    let x = right, bot = top;
+    for (let i = vis.length - 1; i >= 0; i--) {
+      const el = vis[i].el, sz = vis[i].s * uu;
+      x -= sz;
+      el.style.left = `calc(${x.toFixed(1)}px - env(safe-area-inset-right,0px))`;
+      el.style.top = `calc(${top.toFixed(1)}px + env(safe-area-inset-top,0px))`;
+      el.style.width = el.style.height = `${sz.toFixed(1)}px`;
+      x -= 1.2 * uu;
+      bot = Math.max(bot, top + sz);
+    }
+    k && (rowB = (bot - (c?.top ?? 0)) / k);
   }
   applyCfg = () => {
     root.style.setProperty("--ts", String(CFG.size * BASE));

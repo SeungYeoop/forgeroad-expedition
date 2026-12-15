@@ -1,5 +1,6 @@
 // 보물 상자 · 상자 전리품 창 · 떨어진 물건 줍기
 import * as IT from "../items.js";
+import { autoPick } from "../touch.js";
 import * as SND from "../sndgame.js";
 import * as CHS from "../chests.js";
 import * as ALB from "../albkit.js";
@@ -292,6 +293,9 @@ function glint(sc, x, y, col) {
   sc.tweens.add({ targets: s, scale: 1, duration: 140, yoyo: !0, hold: 60, ease: "Quad.easeOut", onComplete: () => s.destroy() });
 }
 
+// 방금 떨어뜨린 것 = 내가 버린 것 (자동 줍기가 도로 줍지 않게)
+export const markMine = (sc) => { const k = sc.fr?.pickups?.at(-1); k && (k.mine = 1); };
+
 export function gainStoneDrop(sc, x, y) {
   dropItem(sc, x, y, null, !0);
 }
@@ -308,8 +312,8 @@ export function dropMat(sc, x, y, n = 1) {
 }
 
 export function updatePickups(sc, dt) {
-  const fr = sc.fr, p = sc.player, C = sc.collider;
-  let near = null, nd = PICK_R;
+  const fr = sc.fr, p = sc.player, C = sc.collider, auto = autoPick() && !p.dead;
+  let near = null, nd = PICK_R, au = null;
   for (let i = fr.pickups.length - 1; i >= 0; i--) {
     const k = fr.pickups[i];
     k.t += dt;
@@ -359,12 +363,17 @@ export function updatePickups(sc, dt) {
     k.ground && (k.rar === "rare" || k.rar === "epic") && Math.random() < dt * 2 && sc.fx.burst("glow", k.x + rnd(-5, 5), k.y + rnd(-5, 3), 1, LT.RAR_COL[k.rar]);
     const d = dist2(k.x, k.y, p.cx, p.cy - 4);
     k.t > 0.25 && d < nd && ((nd = d), (near = k));
+    // 휴대폰: 지나가면 저절로 줍는다 (내가 버린 것 · 가방에 자리가 없는 것은 빼고)
+    auto && !au && !k.mine && k.t > 0.5 && d < PICK_R && fits(fr, k) && (au = k);
   }
   fr.pickNear = near; // 이름 표시는 하지 않는다 (2026-11-29)
   // F를 꾹 누르고 있으면 연달아 줍는다
   if (sc.frPickHeld && near) {
     fr.pickCd = (fr.pickCd ?? 0) - dt;
     fr.pickCd <= 0 && ((fr.pickCd = 0.13), pickUp(sc, near));
+  } else if (au) {
+    fr.pickCd = (fr.pickCd ?? 0) - dt;
+    fr.pickCd <= 0 && ((fr.pickCd = 0.1), pickUp(sc, au));
   } else fr.pickCd = 0.18;
 }
 
@@ -376,11 +385,12 @@ export function pickNear(sc) {
   return !0;
 }
 
+const fits = (fr, k) => (k.stone ? stoneFits(fr) : LT.isLoot(k.item) ? !!stackIn(fr.bag, k.item) || fr.bag.length < fr.bagMax : fr.bag.length < fr.bagMax);
+
 function pickUp(sc, k) {
   const fr = sc.fr, p = sc.player, i = fr.pickups.indexOf(k);
   if (i < 0) return;
-  const fits = k.stone ? stoneFits(fr) : LT.isLoot(k.item) ? !!stackIn(fr.bag, k.item) || fr.bag.length < fr.bagMax : fr.bag.length < fr.bagMax;
-  if (!fits) {
+  if (!fits(fr, k)) {
     (fr.fullWarn ?? 0) < Date.now() && ((fr.fullWarn = Date.now() + 1500), sc.fx.text(p.cx, p.body.y - 36, "가방이 가득 찼습니다", "#ffb0a0"), R.sound.play("error", 0.5));
     return;
   }
@@ -411,7 +421,7 @@ function addStones(fr, n) {
 export function gainStone(sc, n = 1) {
   const h = sc.hud?.(), p = sc.player;
   if (!addStones(sc.fr, n)) {
-    for (let i = 0; i < n; i++) p && dropItem(sc, p.cx + p.facing * 18, p.body.y - 20, null, !0);
+    for (let i = 0; i < n; i++) p && (dropItem(sc, p.cx + p.facing * 18, p.body.y - 20, null, !0), markMine(sc));
     h?.toast("가방이 가득 찼다 (바닥에 둠)", "#ffb0a0");
     return;
   }
@@ -427,6 +437,7 @@ export function gain(sc, item) {
     if (fr.bag.length < fr.bagMax) return void (fr.bag.push(item), R.sound.play("coin", 0.6));
     const p = sc.player;
     dropItem(sc, p.cx + p.facing * 18, p.body.y - 20, item);
+    markMine(sc);
     h?.toast("가방이 가득 찼다 (바닥에 둠)", "#ffb0a0");
     return;
   }
@@ -441,6 +452,7 @@ export function gain(sc, item) {
     fr.found--;
     const p = sc.player;
     dropItem(sc, p.cx + p.facing * 18, p.body.y - 20, item);
+    markMine(sc);
     h?.toast("가방이 가득 찼다 (바닥에 둠)", "#ffb0a0");
   }
 }

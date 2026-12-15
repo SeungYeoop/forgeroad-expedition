@@ -214,7 +214,7 @@ export function update(sc, dt, src) {
   dt = Math.min(0.05, dt);
   S.t += dt;
   const t = S.t, cam = sc.cameras.main, p = sc.player;
-  const vx0 = cam.scrollX - 40, vx1 = cam.scrollX + cam.width / cam.zoom + 40, vy0 = cam.scrollY - 40, vy1 = cam.scrollY + cam.height / cam.zoom + 40;
+  const vx0 = cam.worldView.x - 40, vx1 = cam.worldView.right + 40, vy0 = cam.worldView.y - 40, vy1 = cam.worldView.bottom + 40;
   // 지나가는 몸: 주인공 + 화면 안 적
   const movers = [];
   !p.dead && movers.push({ x: p.cx, y: p.body.y, vx: p.body.vx ?? 0, w: 9 });

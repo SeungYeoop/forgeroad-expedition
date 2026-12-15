@@ -31,7 +31,7 @@ export function mobilePause(h, view, L, info) {
   h.modal.push({ destroy: off });
   h.events.once("shutdown", off);
   const paint = () => {
-    if (view === "settings") return draw(root, settingsHTML(L.filter((e) => !e.back).map((e) => e.label()), `<div class="bt" data-a="back">돌아가기</div>`));
+    if (view === "settings") return draw(root, settingsHTML(L.filter((e) => !e.back).map((e) => e.label()), `<div class="bt main" data-a="close">계속하기</div>`));
     draw(root, `<div class="veil"></div><div class="pn dk" style="left:50%;top:50%;width:min(88vw,460px);transform:translate(-50%,-50%);padding:14px 16px">
       <div class="row"><div class="ttl sp">일시정지</div><div class="dimt">${esc(info.zone)}</div></div><div class="ln"></div>
       <div class="row" style="padding:4px 0 12px">${info.cells.map(([a, b]) => `<div style="flex:1;text-align:center"><div class="dimt">${a}</div><div class="ttl">${b}</div></div>`).join("")}</div>

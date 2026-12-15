@@ -28,6 +28,9 @@ import { zoneNameOf } from "./destiny.js";
 import { VIEW, designPt } from "../view.js";
 import { isMobile } from "../../mobile/mode.js";
 import { mobilePause, mobileSettings } from "../../mobile/menu.js";
+import * as MB from "../../mobile/bagbar.js";
+import * as MBAG from "../../mobile/bag.js";
+import { tex as MBAG_TEX } from "../../mobile/kit.js";
 
 // 모바일: 가방 · 창고의 물건 칸만 키운다 (배치 · 그림은 PC와 같은 알비온식). 1 = 원래 28px 칸
 export const slotK = () => (isMobile() ? 1.4 : 1);
@@ -536,7 +539,10 @@ export function renderBag(h) {
     return it;
   };
   // 알비온식 가방 (2026-11-28 2차 시안): 창고 화면은 승인 전까지 예전 그림
-  return void albBag(h, B, add, slotBox, res, D);
+  albBag(h, B, add, slotBox, res, D);
+  if (isMobile() && MBAG.can(B.opts)) return void mobileBag(h);
+  MBAG.close();
+  return void (isMobile() && mobileBagBar(h));
   B.alb = 0;
   const close = mkButton(h, W - 30, 6, 24, 18, "✕", () => closeBag(h), { small: !0, depth: 97 });
   B.objs.push(...close.container);
@@ -653,6 +659,59 @@ export function renderBag(h) {
   lt(FX + 80, cy0 + 15, `${bagGoldNow(sc)}`, "tiny", "#ffd84a");
   fr.hub || (add(h.add.image(FX + 126, cy0 + 22, "fr_stone").setDepth(95).setScale(0.8)), lt(FX + 134, cy0 + 15, `융합석 ${stoneCount(fr)}`, "tiny", "#a8e0ff"));
   B.msg && lt(W / 2, Hh - 26, B.msg, "small", "#ffb090").setOrigin(0.5, 0);
+  if (isMobile() && MBAG.can(B.opts)) return void mobileBag(h);
+  MBAG.close();
+  isMobile() && mobileBagBar(h);
+}
+
+// 모바일 (12/16): 끌지 않고 — 물건을 누르면(고정) 아래 띠에 그 자리에서 할 일 단추
+function quickLabel(B, fr, e, it) {
+  const o = B.opts;
+  if (e.where === "forge") return "내리기";
+  if (e.where === "chest" || e.where === "out") return "가방에 넣기";
+  if (e.where === "sellq") return "내리기";
+  if (LT.isPouch(it) && (e.where === "bag" || e.where === "stash")) return "열기";
+  if (o.sell && e.where === "bag") return "판매대에";
+  if (o.enh && (e.where === "bag" || e.where === "eq") && enhSlotFor(it) >= 0) return "모루에";
+  if (o.engr && (e.where === "bag" || e.where === "eq") && engrSlotFor(it) >= 0) return "각인대에";
+  if (o.fuse && (isStone(it) || e.where === "bag" || e.where === "eq")) return "융합로에";
+  if (fr.stash && e.where === "stash") return "가방으로";
+  if (fr.stash && e.where === "bag") return "창고로";
+  if (e.where === "eq") return "벗기";
+  if (e.where === "bag" && !(LT.isLoot(it) || isStone(it))) return "장착";
+  return "";
+}
+function mobileBag(h) {
+  const B = h.frBag, sc = B.sc, fr = sc.fr;
+  for (const o of [...B.objs, ...(B.det ?? []), ...(B.info ?? [])]) o.setVisible?.(!1);
+  MB.hideBar();
+  MBAG.render({
+    fr, B, SLOT_KEYS, SLOT_KO, bagSlots, entItem,
+    icon: (it) => MBAG_TEX(albIcon(sc, it)),
+    kindKo: (it) => IT.KIND_KO[it.kind] ?? "",
+    desc: (it) => String(IT.describe(it) ?? "").split("\n").filter(Boolean),
+    gold: () => bagGoldNow(sc),
+    sound: () => R.sound.play("click"),
+    redraw: () => h.frBag && renderBag(h),
+    close: () => closeBag(h),
+    acts: (e, it) => {
+      if (!it) return [];
+      const q = quickLabel(B, fr, e, it), L = [];
+      q && L.push([q, () => ((B.pin = null), quickAction(h, e, !1))]);
+      !fr.hub && (e.where === "bag" || e.where === "eq") && L.push(["버리기", () => (dropGround(h, e), renderBag(h))]);
+      return L;
+    },
+  });
+}
+function mobileBagBar(h) {
+  const B = h.frBag, fr = B.sc.fr, e = B.pin, it = e && entItem(fr, e);
+  if (!it) return MB.hideBar();
+  const q = quickLabel(B, fr, e, it), fuseIt = B.opts.fuse && !isStone(it) && e.where !== "forge" && (e.where === "bag" || e.where === "eq");
+  MB.showBar(`${it.name ?? ""}${(it.count ?? 1) > 1 ? ` ×${it.count}` : ""}`, [
+    q && [q, () => (B.pin = null, quickAction(h, e, fuseIt))],
+    !fr.hub && (e.where === "bag" || e.where === "eq") && ["버리기", () => (dropGround(h, e), renderBag(h))],
+    ["닫기", () => ((B.pin = null), renderBag(h))],
+  ].filter(Boolean));
 }
 
 // ══ 알비온식 어두운 대화창: 일시정지 · 설정 (2026-11-28) ══

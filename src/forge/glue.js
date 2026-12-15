@@ -148,7 +148,7 @@ export { BAG_MAX, hubBagOpen, openStashHub, openFuseHub, openSellHub, openEnhHub
 
 export { HALL_W, guildDoorX, buildHall, openGuildBoard, openGuildDesk, openGuildTavern, openGuildMap, openGuildYard, openGuildPlates, hallAt, openAppraiseHub, floodSpawn, duelDeath, goDuel, toggleBagHub, closeBagHub, bagBlocks, closeOverlays, tabHub, openBag } from "./glue/guild.js";
 
-export { pauseUI, settingsBuild } from "./glue/inventory.js";
+export { pauseUI, settingsBuild, renderBag } from "./glue/inventory.js";
 
 export { itemInfo, drawInfoRows } from "./glue/iteminfo.js";
 

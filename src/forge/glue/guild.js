@@ -1,4 +1,6 @@
 // 모험가 길드 연결
+import { hideBar } from "../../mobile/bagbar.js";
+import { close as closeMBag } from "../../mobile/bag.js";
 import * as IT from "../items.js";
 import { touchScroll } from "../touch.js";
 import { DESC as ZONE_DESC } from "../loadscreen.js";
@@ -224,6 +226,7 @@ export function openBagOn(h, sc, opts) {
 export function closeBag(h) {
   const B = h.frBag;
   if (!B) return;
+  hideBar(), closeMBag();
   h.input.off("pointermove", B.onMove);
   h.input.off("pointerup", B.onUp);
   h.input.off("pointerupoutside", B.onUp);

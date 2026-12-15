@@ -332,6 +332,7 @@ function ticksDraw(g, w) {
 function shadeDraw(g, top) {
   g.clear();
   // 위 배치: 왼쪽 위 모서리에서 퍼지는 어두운 판 — 위가 넓고 아래로 갈수록 좁고 옅어지는 역삼각형
+  if (top) return; // 터치(위 배치): 그늘 없음 (12/16)
   if (top) for (let i = 0; i < 30; i++) g.fillStyle(0x05040a, 0.82 * Math.pow(1 - i / 30, 1.4)).fillRect(0, i * 2.5, Math.round(190 * (1 - i / 34)), 2.5);
   else for (let i = 0; i < 26; i++) g.fillStyle(0x07050c, 0.55 * (1 - i / 26)).fillRect(0, 69 - i * 3, 230 - i * 2, 3);
 }
@@ -368,7 +369,7 @@ export function hudTopLayout(hud, on) {
   for (const o of T.uses) mv(o, on ? -156 : 0, on ? 1 : 0);
   for (const o of T.skills) o.__anc = on ? ANC_HIDE : keep(o);
   // 터치는 체력판을 짧게 (화면을 덜 가린다) — 막대 폭은 hp.w · frManaMax · frXpMax로 다시 계산된다
-  const W = on ? -40 : 0, hp = hud.hpBar;
+  const W = on ? -10 : 0, hp = hud.hpBar; // 12/16: 터치 체력판 조금 길게 (-40 → -10)
   hud.frPanel?.setSize(156 + W, 30);
   if (hp) (hp.bg.setSize(148 + W, 12), (hp.w = 148 + W), hp.set(hp.lagV ?? 1));
   hud.frTicks && ticksDraw(hud.frTicks, 144 + W);

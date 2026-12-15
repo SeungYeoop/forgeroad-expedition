@@ -5,7 +5,7 @@ import { boundsOf, shrink, PICS } from "./guildsheet.js";
 import * as LT from "./loot.js";
 import { frameOf, isBuilt } from "./foes/core.js";
 
-export const QW = 146, HEAD = 15, ROW = 25, TROW = 11, IW = 26, IH = 22;
+export const QW = globalThis.matchMedia?.("(pointer: coarse)").matches ? 118 : 146, HEAD = 15, ROW = 25, TROW = 11, IW = 26, IH = 22;
 const mk = (h, key, w, hh, fn) => {
   if (h.textures.exists(key)) return key;
   const P = cvs(h, key, w, hh);

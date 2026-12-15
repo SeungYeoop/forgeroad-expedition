@@ -3,13 +3,14 @@
 import * as K from "./keys.js";
 import { VIEW, anchorShift, cssToGame, setAnchorOffset } from "./view.js";
 
-export const TOUCH = { active: !1, aimDir: null, target: null };
+export const TOUCH = { active: !1, aimDir: null, target: null, free: !1 }; // free = 활류를 끌어 쏘는 중: 적에게 맞추지 않고 끈 방향 그대로
 
 // ── 터치 설정 (기기마다 · localStorage): 단추 크기 · 진하기 · 조이스틱 고정 · 자동 조준 (알비온 모바일 HUD 설정) ──
 const CFG_KEY = "forgeroad.touch";
-const CFG = { size: 1, alpha: 1, fixed: !1, aim: !0 };
+const CFG = { size: 1, alpha: 1, fixed: !1, aim: !0, pick: !0 };
 try { Object.assign(CFG, JSON.parse(localStorage.getItem(CFG_KEY) ?? "{}") ?? {}); } catch {}
 let applyCfg = () => {};
+export const autoPick = () => TOUCH.active && CFG.pick; // 휴대폰: 지나가면 저절로 줍기 (glue/loot.js)
 const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch {} applyCfg(); };
 const BASE = 0.87; // 기본 크기 (12/14 줄임)
 const UNIT_MAX = 5.0; // 단추 단위 상한 px — 패드처럼 큰 화면에서 단추가 화면 비례로 커지지 않게 (12/14)
@@ -26,6 +27,7 @@ export function touchRows() {
     { label: () => `터치 단추 진하기: ${nameOf(ALPHAS, CFG.alpha)}`, apply: () => ((CFG.alpha = nextOf(ALPHAS, CFG.alpha)), saveCfg()) },
     { label: () => `조이스틱: ${CFG.fixed ? "고정" : "누른 자리"}`, apply: () => ((CFG.fixed = !CFG.fixed), saveCfg()) },
     { label: () => `자동 조준: ${CFG.aim ? "켜짐" : "꺼짐"}`, apply: () => ((CFG.aim = !CFG.aim), saveCfg()) },
+    { label: () => `자동 줍기: ${CFG.pick ? "켜짐" : "꺼짐"}`, apply: () => ((CFG.pick = !CFG.pick), saveCfg()) },
   ];
 }
 
@@ -79,6 +81,7 @@ const SVG = {
   bag: `<path d="M12 11 V9 a4 4 0 0 1 8 0 V11"/><path d="M7.5 11 H24.5 L26 27.5 H6 Z" fill="currentColor" stroke-width="1.8"/><path d="M11 17 H21" stroke="#3a2f22" stroke-width="1.8"/>`,
   dst: `<circle cx="16" cy="16" r="11" opacity=".55"/><path d="M16 6 L18 14 L26 16 L18 18 L16 26 L14 18 L6 16 L14 14 Z" fill="currentColor" stroke-width="1"/>`,
   rcl: `<path d="M8.5 27.5 V14 a7.5 7.5 0 0 1 15 0 V27.5"/><path d="M5 27.5 H27"/><path d="M16 23 a3.5 3.5 0 1 1 3.5 -3.5" opacity=".75"/>`,
+  gear: `<circle cx="16" cy="16" r="4.2"/><path d="M16 4.5 V8 M16 24 V27.5 M4.5 16 H8 M24 16 H27.5 M7.9 7.9 L10.3 10.3 M21.7 21.7 L24.1 24.1 M7.9 24.1 L10.3 21.7 M21.7 10.3 L24.1 7.9" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="16" r="8.5"/>`,
   pause: `<rect x="9" y="8" width="4.5" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="18.5" y="8" width="4.5" height="16" rx="1" fill="currentColor" stroke="none"/>`,
   close: `<path d="M9 9 L23 23 M23 9 L9 23" stroke-width="3.2"/>`,
   // 자물쇠: 고리 위 5.5 ~ 몸통 아래 26.5 → 세로 가운데 16 · 가로 가운데 16 (단추 한가운데)
@@ -186,25 +189,25 @@ const CSS = `
 //   보조 = 여백 선 위: 막기 · 무기 바꾸기 = 아래 여백 줄 · 상호작용 = 오른쪽 여백 줄
 //   자리는 단추 가운데 (vmin, 오른쪽 · 아래에서 잰 값). a = 왼쪽(0°)에서 위로 잰 각도
 export const EDGE_M = 2.5; // 화면 여백 (vmin) — HUD · 작은 지도 · 단추 줄 · 의뢰도 같은 여백 (placeMenu · 칸 옮김)
-const JS = 18, J = EDGE_M + JS / 2, R1 = 21, R2 = 37;
+// 12/16 2판: 구석에서 안쪽으로 (CM) · 공격이 축 · 1겹 점프 90°(위) · 회피 48°(점프 옆) · 특수 0° · 2겹 기술 · 아래 줄 막기 · 귀환 · 오른쪽 줄 가방
+const CM = 10, AS = 21, J = CM + AS / 2, R2 = 44;
 const at = (cx, cy, s) => ({ r: cx - s / 2, b: cy - s / 2, s });
 const arc = (r, a, s) => at(J + r * Math.cos((a * Math.PI) / 180), J + r * Math.sin((a * Math.PI) / 180), s);
 const BTN = [
-  { id: "jump", ic: "jump", act: "jump", ...at(J, J, JS), cls: "play" },
-  { id: "atk", ic: "sword", act: "attack", ...arc(R1, 0, 17), cls: "atk play" },
-  { id: "spc", ic: "spc", act: "special", ...arc(R1, 45, 12.5), cls: "play" },
-  { id: "dash", ic: "dash", act: "dash", ...arc(R1, 90, 13), cls: "play" },
-  { id: "s1", ic: "lock", act: "skill1", sk: 0, ...arc(R2, 18, 12), cls: "play sk" },
-  { id: "s2", ic: "lock", act: "skill2", sk: 1, ...arc(R2, 45, 12), cls: "play sk" },
-  { id: "s3", ic: "lock", act: "skill3", sk: 2, ...arc(R2, 72, 12), cls: "play sk" },
-  { id: "grd", ic: "grd", act: "guard", ...at(J + R2 + 0.5, EDGE_M + 5, 10), cls: "play runonly m" },
-  { id: "swap", ic: "swap", fn: "swap", ...at(J + R2 + 12, EDGE_M + 5, 9), cls: "play m" },
-  { id: "int", ic: "int", act: "interact", ...at(EDGE_M + 5, J + R2 + 0.5, 10), cls: "play ctx m" },
-  // 왼쪽 가장자리 세로 줄 (창) — 넓은 휴대폰에선 화면 옆 검은 여백 안. 지도는 오른쪽 위 작은 지도를 누른다
-  { id: "pause", ic: "pause", key: "ESC", t: 3, l: 2.5, s: 8.5, cls: "play m" },
-  { id: "bag", ic: "bag", act: "bag", t: 16, l: 2.5, s: 8.5, cls: "play m" },
-  { id: "dst", ic: "dst", act: "destiny", t: 29, l: 2.5, s: 8.5, cls: "play m" },
-  { id: "rcl", ic: "rcl", act: "recall", t: 42, l: 2.5, s: 8.5, cls: "play runonly m" },
+  // 두 쌍: 아래 줄 = 공격 · 강공격(특수) / 위 줄 = 점프 · 대시 (점프가 공격 바로 위)
+  { id: "atk", ic: "sword", act: "attack", ...at(J, J, AS), cls: "atk play" },
+  { id: "spc", ic: "spc", act: "special", ...at(J + 19.5, J + 1.5, 15), cls: "play" },
+  { id: "jump", ic: "jump", act: "jump", ...at(J, J + 23.5, 17), cls: "play" },
+  { id: "dash", ic: "dash", act: "dash", ...at(J + 17.5, J + 23.5, 15), cls: "play" },
+  { id: "s1", ic: "lock", act: "skill1", sk: 0, ...arc(R2, 15, 13), cls: "play sk" },
+  { id: "s2", ic: "lock", act: "skill2", sk: 1, ...arc(R2, 45, 13), cls: "play sk" },
+  { id: "s3", ic: "lock", act: "skill3", sk: 2, ...arc(R2, 75, 13), cls: "play sk" },
+  { id: "grd", ic: "grd", act: "guard", ...at(J + R2 + 4, CM + 5, 11), cls: "play runonly m" },
+  { id: "rcl", ic: "rcl", act: "recall", ...at(J + R2 + 17, CM + 5, 11), cls: "play runonly m" },
+  { id: "bag", ic: "bag", act: "bag", ...at(CM + 5.5, J + R2 + 4, 11), cls: "play m" },
+  // 위: 운명 보드 = 체력판 옆 · 설정 = 작은 지도 밑 오른쪽 (placeMenu)
+  { id: "dst", ic: "dst", act: "destiny", t: 3, l: 2.5, s: 9.5, cls: "play m" },
+  { id: "pause", ic: "gear", fn: "gear", key: "ESC", t: 3, l: 2.5, s: 8, cls: "play m" },
   { id: "close", ic: "close", key: "ESC", t: 3, r: 3, s: 11, cls: "modalonly m" },
 ];
 
@@ -216,6 +219,7 @@ export function touchAim(sc, p, dir) {
   const L = [...(sc?.enemies ?? [])];
   sc?.boss && L.push(sc.boss);
   const D = TOUCH.aimDir;
+  if (D && TOUCH.free) return (TOUCH.target = null), { x: p.cx + D.x * 160, y: p.cy + D.y * 160 };
   if (D) {
     let best = null, bs = -1;
     for (const e of L) {
@@ -306,7 +310,7 @@ export function initTouch(opts = {}) {
   const setDir = (id, on) => dirs[id] !== on && ((dirs[id] = on), K.vPress(id, on));
   const stickHome = () => {
     const h = zone.clientHeight, v = unitPx() * CFG.size * BASE;
-    const x = 21 * v, y = h - 21 * v;
+    const x = 27 * v, y = h - 25 * v;
     home = { x, y };
     for (const el of [base, knob]) (el.style.left = x + "px"), (el.style.top = y + "px"), el.classList.add("idle");
   };
@@ -358,6 +362,7 @@ export function initTouch(opts = {}) {
   aimSvg.setAttribute("class", "aimv");
   aimSvg.innerHTML = `<defs><linearGradient id="tcaimg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff2c8" stop-opacity=".15"/><stop offset=".7" stop-color="#ffe3a0" stop-opacity=".6"/><stop offset="1" stop-color="#fff6d8" stop-opacity=".95"/></linearGradient></defs>
     <ellipse class="foot" fill="none" stroke="#ffe3a0" stroke-opacity=".75" stroke-width="2" stroke-dasharray="5 4"/>
+    <path class="dots" fill="none" stroke="#f4f7ff" stroke-opacity=".42" stroke-linecap="round"/>
     <g class="arw"><path class="shaft" fill="url(#tcaimg)" stroke="#fff0c0" stroke-opacity=".8" stroke-width="1.2" stroke-linejoin="round"/></g>`;
   root.appendChild(aimSvg);
   const xz = document.createElement("div");
@@ -398,7 +403,18 @@ export function initTouch(opts = {}) {
     if (!c) return;
     const D = TOUCH.aimDir;
     // 취소 자세(단추 위 · ✕ 위)면 화살을 숨긴다
-    if (!D) return void aimSvg.querySelector(".shaft").setAttribute("d", "");
+    const dots = aimSvg.querySelector(".dots"), foot = aimSvg.querySelector(".foot");
+    if (!D) return void (aimSvg.querySelector(".shaft").setAttribute("d", ""), dots.setAttribute("d", ""));
+    // 활류 끌어 쏘기: 앵그리버드처럼 옅은 점 줄만 (화살 · 발밑 고리 없음)
+    foot.style.display = TOUCH.free ? "none" : "";
+    if (TOUCH.free) {
+      const a = 14 * c.s, b = 150 * c.s;
+      aimSvg.querySelector(".shaft").setAttribute("d", "");
+      dots.setAttribute("stroke-width", (3 * c.s).toFixed(1));
+      dots.setAttribute("stroke-dasharray", `0 ${(11 * c.s).toFixed(1)}`);
+      return void dots.setAttribute("d", `M${(c.x + D.x * a).toFixed(1)} ${(c.y + D.y * a).toFixed(1)} L${(c.x + D.x * b).toFixed(1)} ${(c.y + D.y * b).toFixed(1)}`);
+    }
+    dots.setAttribute("d", "");
     // 대상이 잡혔으면 화살 끝을 대상까지, 아니면 기본 사거리
     let L = 150 * c.s;
     if (P && TOUCH.aimDir) L = Math.max(40 * c.s, Math.hypot(P.x - c.x, P.y - c.y) - 6 * c.s);
@@ -418,8 +434,8 @@ export function initTouch(opts = {}) {
   const press = (B, on) => {
     B.el.classList.toggle("dn", on);
     if (B.act) K.vPress(B.act, on);
+    B.fn === "gear" && on && (globalThis.__fgGear = 1); // 톱니 = 일시정지 대신 설정 (engine/scenes/hud.js openPause)
     if (B.key) sendKey(on ? "keydown" : "keyup", B.key);
-    if (B.fn === "swap") on ? swapWeapon() : (K.vPress("weapon1", !1), K.vPress("weapon2", !1));
     if (on) navigator.vibrate?.(8);
   };
   for (const B of BTN) {
@@ -444,6 +460,7 @@ export function initTouch(opts = {}) {
       held.set(e.pointerId, B);
       const r = el.getBoundingClientRect();
       B.drag = { x0: e.clientX, y0: e.clientY, cx: r.left + r.width / 2, cy: r.top + r.height / 2, rad: r.width / 2, aim: !1, rng: B.id === "atk" && lastMode === "run" && rangedNow() };
+      TOUCH.free = !!B.drag.rng;
       // 기술 · 원거리 공격은 손을 뗄 때 쓴다 (끌어 조준할 수 있게) · 나머지는 누르는 즉시
       B.sk !== void 0 || B.drag.rng ? (el.classList.add("dn"), navigator.vibrate?.(8)) : press(B, !0);
     });
@@ -487,7 +504,7 @@ export function initTouch(opts = {}) {
       tapAct(B.act);
       navigator.vibrate?.(12);
       // 조준 방향은 기술이 읽을 때까지 잠깐 남긴다
-      D?.aim && setTimeout(() => !aimingNow() && (TOUCH.aimDir = null), 220);
+      D?.aim && setTimeout(() => !aimingNow() && ((TOUCH.aimDir = null), (TOUCH.free = !1)), 220);
     };
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
@@ -569,7 +586,7 @@ export function initTouch(opts = {}) {
       if (G.pinch) continue;
       if (G.id === null) {
         Object.assign(G, { id: t.identifier, x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY });
-        if (hudTap(t.clientX, t.clientY)) {
+        if (tapWorld(t.clientX, t.clientY) || hudTap(t.clientX, t.clientY)) {
           G.mode = "hud";
           continue;
         }
@@ -647,6 +664,42 @@ export function initTouch(opts = {}) {
   // 화면 어디서든 끌어도 브라우저가 가져가지 않게 (아래로 끌면 전체 화면이 풀리고 · 당겨서 새로 고침 · 확대 · 뒤로 가기 몸짓)
   //   단추 · 조이스틱은 포인터 이벤트로 받으니 터치 기본 동작을 막아도 된다
   document.addEventListener("touchmove", (e) => e.cancelable && e.preventDefault(), { passive: !1 });
+  // ── 대상을 눌러 상호작용 (상호작용 단추 없음) — 거점 시설 · 탐험 상자 · 문 · 사람: 걸어가서 연다 ──
+  const c2w = (sc, cx, cy) => {
+    const cam = sc?.cameras?.main, r = canvas()?.getBoundingClientRect();
+    if (!cam || !r?.width) return null;
+    const k = (r.width / VIEW.w) * cam.zoom;
+    return { x: cam.worldView.x + (cx - r.left) / k, y: cam.worldView.y + (cy - r.top) / k };
+  };
+  let walk = null;
+  function tapWorld(cx, cy) {
+    if ((lastMode !== "run" && lastMode !== "hub") || nearStickBusy()) return !1;
+    const sc = scn()?.getScene(lastMode === "run" ? "Run" : "Hub"), p = sc?.player, w = c2w(sc, cx, cy);
+    if (!p || !w) return !1;
+    let obj = null;
+    if (lastMode === "hub") {
+      const fy = p.y + 30;
+      for (const f of sc.facilities ?? []) if (Math.abs(w.x - f.x) < 52 && w.y > (f.labelY ?? fy - 140) - 40 && w.y < fy && (!obj || Math.abs(w.x - f.x) < Math.abs(w.x - obj.x))) obj = f;
+    } else for (const o of sc.evm?.objs ?? []) if (o.alive && o.prompt && o.interact && Math.abs(w.x - o.x) < 34 && Math.abs(w.y - o.y) < 46) obj = o;
+    if (!obj) return !1;
+    walk = { sc, obj, x: obj.x, t: performance.now(), dir: 0 };
+    navigator.vibrate?.(8);
+    return !0;
+  }
+  function walkTick(mode) {
+    const W = walk;
+    if (!W) return;
+    const p = W.sc.player, done = () => (W.dir && K.vPress(W.dir < 0 ? "left" : "right", !1), (walk = null));
+    const px = p?.cx ?? p?.x, now = performance.now();
+    Math.abs(px - (W.lx ?? -1e9)) > 2 && ((W.lx = px), (W.t = now)); // 막혀서 못 가면(1.5초 그대로) 그만
+    if (stick || !p || (mode !== "run" && mode !== "hub") || now - W.t > 1500) return done();
+    const dx = W.x - px, d = Math.abs(dx) > 16 ? Math.sign(dx) : 0;
+    if (d !== W.dir) (W.dir && K.vPress(W.dir < 0 ? "left" : "right", !1), d && K.vPress(d < 0 ? "left" : "right", !0), (W.dir = d));
+    if (d) return;
+    const near = mode === "hub" ? W.sc.near === W.obj : W.sc.evm?.nearest === W.obj;
+    near && tapAct("interact");
+    done();
+  }
   document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: !1 }); // iOS 두 손가락 확대
   window.addEventListener("touchstart", onStart, opt);
   window.addEventListener("touchmove", onMove, opt);
@@ -683,7 +736,7 @@ export function initTouch(opts = {}) {
     u && ICON.set(key, u);
     return u;
   };
-  const SKB = BTN.filter((B) => B.sk !== void 0), INT = BTN.find((B) => B.id === "int");
+  const SKB = BTN.filter((B) => B.sk !== void 0);
   function live(mode) {
     const p = curPlayer(), S = p?.skills, open = window.__save?.data?.skillSlots ?? 3;
     for (const B of SKB) {
@@ -706,21 +759,17 @@ export function initTouch(opts = {}) {
         B.cdT = txt;
       }
     }
-    let near = !1;
-    if (mode === "run") {
-      const run = scn()?.getScene("Run");
-      near = !!(run?.fr?.pickNear || run?.evm?.nearest);
-    } else near = !!scn()?.getScene("Hub")?.near;
-    INT.el.classList.toggle("near", near);
   }
-  const CLS = { run: "on play run", hub: "on play", modal: "on modal", off: "" };
+  const CLS = { run: "on play run", hub: "on play hub", modal: "on modal", off: "" };
   const tick = () => {
     requestAnimationFrame(tick);
     if (!enabled) return;
     tickN++;
     const [mode, cancel] = modeNow();
+    walkTick(mode);
     if (mode !== lastMode) {
       releaseAll();
+      walk = null;
       lastMode = mode;
       root.className = CLS[mode];
       stickHome();
@@ -746,67 +795,73 @@ export function initTouch(opts = {}) {
   //   옮김은 view.js 가장자리 카메라 (칸 2 = 왼쪽·아래 → 위로, 칸 0 = 왼쪽·위 의뢰 → HUD 아래로). 물체 좌표는 그대로라 판정도 맞다
   const MENU = BTN.filter((B) => B.l !== void 0);
   let clu = null, cluT = 0;
+  // HUD 묶음(칸 2) · 의뢰 목록(칸 0)의 크기 — 탐험은 Hud 장면, 거점은 Hub 장면
   const cluster = () => {
     const now = performance.now();
     if (now - cluT < 400) return clu;
     cluT = now;
-    const h = scn()?.getScene("Hud");
-    let x1 = -1e9, y0 = 1e9, y1 = -1e9, qx0 = 1e9, qx1 = -1e9;
-    if (h?.sys?.isActive()) for (const o of h.children.list) {
-      if (o.__anc === 0 && o.visible && o.type !== "Graphics") {
-        const b = o.getBounds?.();
-        b && b.width > 0 && b.width < 400 && ((qx0 = Math.min(qx0, b.x)), (qx1 = Math.max(qx1, b.right)));
-      }
-      if (o.__anc !== 2 || !o.visible || o.__nb || !(o.alpha > 0.05)) continue; // __nb = 버프 줄 (길이 재기에서 뺀다)
+    const sm = scn(), h = sm?.getScene("Hud"), hub = sm?.getScene("Hub");
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, qx0 = 1e9, qx1 = -1e9, qy0 = 1e9;
+    const qs = h?.sys?.isActive() ? h : hub?.sys?.isActive() ? hub : null;
+    if (qs) for (const o of qs.children.list) {
+      if (o.__anc !== 0 || !o.visible || o.type === "Graphics") continue;
       const b = o.getBounds?.();
-      b && b.width > 0 && ((x1 = Math.max(x1, b.right)), (y0 = Math.min(y0, b.y)), (y1 = Math.max(y1, b.bottom)));
+      b && b.width > 0 && b.width < 400 && ((qx0 = Math.min(qx0, b.x)), (qx1 = Math.max(qx1, b.right)), (qy0 = Math.min(qy0, b.y)));
     }
-    clu = y1 > y0 ? { x1, y0, y1, qx0, qx1 } : null;
+    if (h?.sys?.isActive()) for (const o of h.children.list) {
+      if (o.__anc !== 2 || !o.visible || o.__nb || o === h.frShade || !(o.alpha > 0.05)) continue; // __nb = 버프 줄
+      const b = o.getBounds?.();
+      b && b.width > 0 && ((x0 = Math.min(x0, b.x)), (x1 = Math.max(x1, b.right)), (y0 = Math.min(y0, b.y)), (y1 = Math.max(y1, b.bottom)));
+    }
+    // 왼쪽 위 기준 = 초상 테 (숨은 칸이 묶음 크기를 늘려 HUD가 떠 보이던 것)
+    const rb = h?.frPortraitRing?.getBounds?.(), hb = h?.hpBar?.bg?.getBounds?.() ?? h?.hpBar?.fill?.getBounds?.();
+    rb && ((x0 = rb.x), (y0 = Math.min(rb.y, hb?.y ?? rb.y)));
+    clu = { hud: y1 > y0 ? { x0, x1, y0, y1 } : null, q: qx1 > qx0 ? { qx0, qx1, qy0 } : null };
     return clu;
   };
-  // HUD 묶음(ui.js hudTopLayout) 왼쪽 위 = 게임 좌표 (0, GAME_H - 72) → 화면 (2, 2)
-  let mg = 4; // 여백 M (게임 화면 픽셀) — placeMenu가 화면 크기로 다시 잰다
-  setAnchorOffset(2, () => (TOUCH.active && cluster() ? { x: Math.round(mg), y: Math.round(mg - (360 - 72)) } : null));
-  // 작은 지도 칸(오른쪽 위) = 오른쪽 · 위 끝이 여백 선에
-  setAnchorOffset(6, () => {
-    const h = TOUCH.active && scn()?.getScene("Hud"), f = h?.frMiniFrame;
-    if (!f?.visible) return null;
-    const b = f.getBounds();
-    return { x: Math.round(VIEW.w - mg - b.right), y: Math.round(mg - b.y) };
+  const EDGE = 1.5; // HUD · 지도 · 의뢰가 화면 끝에서 떨어지는 거리 (게임 화면 픽셀) — 구석에 붙인다
+  const miniB = () => {
+    const h = TOUCH.active && scn()?.getScene("Hud"), f = h?.sys?.isActive() && h.frMiniFrame;
+    return f?.visible ? f.getBounds() : null;
+  };
+  // HUD 묶음 = 왼쪽 위 구석
+  setAnchorOffset(2, () => {
+    const c = TOUCH.active && cluster()?.hud;
+    return c ? { x: Math.round(EDGE - c.x0), y: Math.round(EDGE - c.y0) } : null;
   });
-  // 의뢰 목록(맨 위 y 5) = HUD 묶음 바로 밑: 화면 y = HUD 아래끝(c.y1 - 286) + 2
-  // 의뢰 목록 = 알비온처럼 오른쪽: 작은 지도 · 단추 줄 밑, 화면 오른쪽 끝에 맞춘다 (qTop = placeMenu가 잰 화면 y)
-  let qTop = 0;
+  // 작은 지도 = 오른쪽 위 구석
+  setAnchorOffset(6, () => {
+    const b = miniB();
+    return b ? { x: Math.round(VIEW.w - EDGE - b.right), y: Math.round(EDGE - b.y) } : null;
+  });
+  // 의뢰 목록 = 작은 지도 왼쪽 (거점은 오른쪽 위 구석) — 탐험 · 거점 같은 자리
   setAnchorOffset(0, () => {
-    const c = TOUCH.active && cluster();
-    if (!c || !qTop || !(c.qx1 > c.qx0)) return null;
-    return { x: Math.round(VIEW.w - mg - c.qx1), y: Math.round(qTop - 5) };
+    const c = TOUCH.active && cluster()?.q;
+    if (!c) return null;
+    const r = canvas()?.getBoundingClientRect(), k = r?.width ? r.width / VIEW.w : 1, gw = (8 * unitPx() * CFG.size * BASE) / k; // 거점: 톱니 자리 비움
+    const b = miniB(), right = VIEW.w - EDGE - (b ? b.width + 4 : gw + 4);
+    return { x: Math.round(right - c.qx1), y: Math.round(EDGE - c.qy0) };
   });
   function placeMenu() {
-    const c = canvas()?.getBoundingClientRect(), k = c?.width ? c.width / VIEW.w : 0, q = cluster();
+    const c = canvas()?.getBoundingClientRect(), k = c?.width ? c.width / VIEW.w : 0, q = cluster()?.hud, mb = miniB();
     const U = unitPx() * CFG.size * BASE;
-    k && (mg = (EDGE_M * unitPx()) / k);
-    // HUD 묶음 오른쪽 (탐험) · 의뢰 목록 오른쪽 (거점)
-    const x0 = Math.max(2.5 * U, (c?.left ?? 0) + (q ? q.x1 + 8 : 160) * k);
-    zone.style.top = `${Math.round(Math.max(18 * U, (c?.height ?? 0) * 0.42))}px`;
-    // 탐험: 알비온처럼 오른쪽 위 작은 지도 바로 밑에 작은 단추 줄 (지도 오른쪽 끝에 맞춘다) · 그 밖: HUD/의뢰 오른쪽
-    const h = scn()?.getScene("Hud"), mf = h?.sys?.isActive() && h.frMiniFrame?.visible ? h.frMiniFrame : null;
-    const mb = mf?.getBounds?.(), sh = mf ? anchorShift(mf) : null;
-    const vis = MENU.filter((B) => B.el && getComputedStyle(B.el).display !== "none");
-    MENU.forEach((B) => {
+    if (!c || !k) return;
+    for (const B of MENU) {
       const el = B.el;
-      if (!el) return;
-      const i = vis.indexOf(B), sz = B.s * U;
-      if (mb && c && i >= 0) {
-        const right = c.left + (mb.right + VIEW.ox + sh.x) * k, top = c.top + (mb.bottom + VIEW.oy + sh.y) * k + 1.5 * U;
-        el.style.left = `${(right - (vis.length - i) * sz - (vis.length - 1 - i) * 1.5 * U).toFixed(1)}px`;
-        el.style.top = `${top.toFixed(1)}px`;
-        qTop = (top + sz + 1.5 * U - c.top) / k;
+      if (!el) continue;
+      const sz = B.s * U;
+      if (B.id === "dst") {
+        // 운명 보드 = 체력판 바로 오른쪽 (거점은 왼쪽 위 구석)
+        const x = q ? c.left + (q.x1 - q.x0 + EDGE + 4) * k : c.left + EDGE * k + U, y = c.top + EDGE * k + (q ? 0 : U);
+        el.style.left = `${x.toFixed(1)}px`;
+        el.style.top = `${y.toFixed(1)}px`;
       } else {
-        el.style.left = `${(x0 + Math.max(0, i) * 13 * U).toFixed(1)}px`;
-        el.style.top = `calc(${(2 * U).toFixed(1)}px + env(safe-area-inset-top,0px))`;
+        // 설정 = 작은 지도 밑 오른쪽 끝 (거점은 오른쪽 위 구석)
+        const right = c.left + (VIEW.w - EDGE) * k, top = mb ? c.top + (EDGE + mb.height + 2) * k : c.top + EDGE * k + U;
+        el.style.left = `${(right - sz - (mb ? 0 : U)).toFixed(1)}px`;
+        el.style.top = `${top.toFixed(1)}px`;
       }
-    });
+    }
   }
   applyCfg = () => {
     root.style.setProperty("--ts", String(CFG.size * BASE));

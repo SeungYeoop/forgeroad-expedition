@@ -585,6 +585,8 @@ export class HudScene extends Phaser.Scene {
   }
   // 일시정지 (2026-11-28 다듬기 4-5): 뒤 화면을 흐리게 · 가운데 철 테두리 패널 · 리본 제목 · 지역 이름 · 계속/지도/운명 보드/설정
   openPause(view = "main") {
+    view === "main" && globalThis.__fgGear && (view = "settings"); // 모바일 톱니 단추 (forge/touch.js)
+    globalThis.__fgGear = 0;
     if (this.modalOpen && !this._pauseOpen) return;
     this._pauseOpen ? this.clearPauseUI() : (this.openModal(), (this._pauseOpen = !0));
     try {

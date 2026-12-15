@@ -102,7 +102,8 @@ export function hubQuestTick(sc, dt) {
 // 지금 구역 전체를 실제 지형 장(natgen)에서 8px 칸으로 재어, 배율마다 구역 전체 그림을 한 번 만들어 두고 잘라 보여 준다
 //   바위: 밖 테두리 밝게(윗면은 풀색 · 천장은 어둡게) → 안쪽으로 갈수록 어둡게 · 돌 결
 //   굴·방 속(뒷벽 · 땅속 빈 곳): 어두운 바탕 · 하늘: 비움 · 물: 파랑(윗면 밝게) · 발판·사다리·밧줄·승강기는 선
-const MINI_W = 100, MINI_H = 72, MINI_C = 8, MINI_FW = MINI_W + 10, MINI_FH = MINI_H + 10;
+const MOB = !!globalThis.matchMedia?.("(pointer: coarse)").matches; // 휴대폰 · 패드: 작은 지도 조금 크게
+const MINI_W = MOB ? 118 : 100, MINI_H = MOB ? 84 : 72, MINI_C = 8, MINI_FW = MINI_W + 10, MINI_FH = MINI_H + 10;
 
 // 확대·축소: 미니맵 한 점 = 몇 px (0 = 구역 전체가 들어가게)
 const MINI_Z = [8, 16, 32, 0], MINI_ZK = "fr_minizoom2";

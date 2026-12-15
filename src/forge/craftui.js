@@ -38,13 +38,20 @@ export function makeCraftUI(R, D, K) {
       const gear = ids.map((id) => ({ key: "gear:" + id, gear: id, name: () => IT.BASE[id].name, item: (t) => IT.makeBase(id, t), rec: (t) => GD.gearRecipe(id, t, kind === "weapon" ? GD.weaponNeed(IT.weaponArch(id)[0]) : GD.armorNeed(IT.BASE[id].cls)), have: (t) => own(id, t) }));
       st === "forge" ? out.splice(GD.TOOL_IDS.length, 0, ...gear) : out.push(...gear);
     }
+    // 정제 시설(제련 · 석공 · 제재 · 무두질 · 베틀)은 만드는 것이 하나뿐 → 티어 I~IX를 줄로 펼친다 (티어마다 이름이 다른 정제품)
+    if (out.length === 1 && out[0].key.startsWith("ref:")) {
+      const e = out[0];
+      return Array.from({ length: BAL.TIER_MAX }, (_, i) => ({ ...e, key: e.key, fixT: i + 1 }));
+    }
     return out;
   }
 
   // 몸통 그리기 (Craft 창 · 상점의 만들기 탭이 같이 쓴다). P: grade · sel · qty · off · say · st
   function craftBody(P, B) {
     const sc = P.scene, L = (P.cache ??= entries(P.st));
+    L[0]?.fixT && P.seenSel == null && (P.sel = P.grade - 1); // 펼친 목록: 처음엔 고른 티어 줄
     P.sel = Math.max(0, Math.min(P.sel, L.length - 1));
+    L[P.sel].fixT && (P.grade = L[P.sel].fixT);
     const t = P.grade, e = L[P.sel], r = e.rec(t);
     // ── 왼쪽: 목록 ──
     const lx = B.bx, ly = B.by, VR = 7, RH = 30;
@@ -62,12 +69,12 @@ export function makeCraftUI(R, D, K) {
       const i = P.off + k, q = L[i], y0 = ty + k * RH;
       rowBg(P, lx, y0, 246, RH, k % 2 ? "b" : "a", k);
       if (!q) continue;
-      const on = i === P.sel, it = q.item(t), m = maxTimes(q.rec(t).need);
+      const tt = q.fixT ?? t, on = i === P.sel, it = q.item(tt), m = maxTimes(q.rec(tt).need);
       on && rowBg(P, lx, y0, 246, RH, "sel");
-      aslot(P, lx + 15, y0 + 15, it, { hi: on, grade: t });
-      at(P, lx + 34, y0 + 5, q.name(t), "small", ALB.C.ink);
+      aslot(P, lx + 15, y0 + 15, it, { hi: on, grade: tt });
+      at(P, lx + 34, y0 + 5, q.name(tt), "small", ALB.C.ink);
       at(P, lx + 34, y0 + 18, q.gear ? IT.KIND_KO[IT.BASE[q.gear].kind] : catKo(q.key), "tiny", ALB.C.label);
-      at(P, lx + 167, y0 + 10, `${q.have(t)}`, "tiny", ALB.C.ink).setOrigin(0.5, 0);
+      at(P, lx + 167, y0 + 10, `${q.have(tt)}`, "tiny", ALB.C.ink).setOrigin(0.5, 0);
       at(P, lx + 217, y0 + 10, m > 0 ? `${m}` : "-", "tiny", m > 0 ? "#1d6418" : ALB.C.label).setOrigin(0.5, 0);
       const hit = A(P, sc.add.rectangle(lx, y0, 246, RH, 0, 0).setOrigin(0).setInteractive({ useHandCursor: !0 }), 208);
       hit.on("pointerdown", () => P.sel !== i && ((P.sel = i), (P.qty = 1), sound.play("click"), P.render()));
@@ -90,7 +97,7 @@ export function makeCraftUI(R, D, K) {
       A(P, sc.add.rectangle(x, y, pw - 1, 12, on ? BAL.TIER_COL[g] : 0x5a3a22, on ? 1 : 0.12).setOrigin(0).setStrokeStyle(1, on ? 0x2a1a0a : 0x9a7a62, on ? 1 : 0.5), 205);
       at(P, x + (pw - 1) / 2, y + 1, BAL.TIER_ROMAN[g], "tiny", on ? "#fff8e8" : ALB.C.label, on ? { stroke: "#140e18", strokeThickness: 2 } : {}).setOrigin(0.5, 0);
       const hit = A(P, sc.add.rectangle(x, y, pw - 1, 12, 0, 0).setOrigin(0).setInteractive({ useHandCursor: !0 }), 208);
-      hit.on("pointerdown", () => g !== P.grade && ((P.grade = g), (P.qty = 1), sound.play("click"), P.render()));
+      hit.on("pointerdown", () => g !== P.grade && ((P.grade = g), L[0]?.fixT && (P.sel = g - 1), (P.qty = 1), sound.play("click"), P.render()));
     }
     grooveP(P, dx + 6, dy + 54, dw - 12);
     // 재료 줄: 그림 · 이름 · 가진 수 / 드는 수 × 개수
@@ -180,8 +187,9 @@ export function makeCraftUI(R, D, K) {
       this.say = SAY[st]?.[0] ?? "";
       this.k2 = (ev) => {
         if (this.closed) return;
-        (ev.key === "q" || ev.key === "Q") && this.grade > 1 && ((this.grade -= 1), (this.qty = 1), sound.play("click"), this.render());
-        (ev.key === "e" || ev.key === "E") && this.grade < BAL.TIER_MAX && ((this.grade += 1), (this.qty = 1), sound.play("click"), this.render());
+        const tiered = this.cache?.[0]?.fixT;
+        (ev.key === "q" || ev.key === "Q") && this.grade > 1 && ((this.grade -= 1), tiered && (this.sel = this.grade - 1), (this.qty = 1), sound.play("click"), this.render());
+        (ev.key === "e" || ev.key === "E") && this.grade < BAL.TIER_MAX && ((this.grade += 1), tiered && (this.sel = this.grade - 1), (this.qty = 1), sound.play("click"), this.render());
       };
       scene.input.keyboard.on("keydown", this.k2);
       this.wh = (p, o, ddx, ddy) => {

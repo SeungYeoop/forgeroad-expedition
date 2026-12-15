@@ -227,6 +227,25 @@ export const themeOf = (A) => A.theme ?? A.id,
       progress: (A) => A.fr?.guild?.rank ?? 0,
       goal: 3,
     },
+    // 강화 모루 · 각인대 (2026-12-15)
+    {
+      id: "anvil10",
+      name: "모루의 장인",
+      desc: "강화 모루에서 누적 10번 망치질을 마친다",
+      gold: 1200,
+      check: (A) => (A.fr?.enhTotal ?? 0) >= 10,
+      progress: (A) => A.fr?.enhTotal ?? 0,
+      goal: 10,
+    },
+    {
+      id: "engrave3",
+      name: "문양 새기는 자",
+      desc: "석공장 각인대에서 장비 셋에 각인을 새긴다",
+      gold: 900,
+      check: (A) => (A.fr?.engrTotal ?? 0) >= 3,
+      progress: (A) => A.fr?.engrTotal ?? 0,
+      goal: 3,
+    },
     // 훈련소는 없앴다 (2026-11-29) — "단련의 끝" 업적도 뺐다
   ],
   ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((A) => [A.id, A]));

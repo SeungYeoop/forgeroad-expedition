@@ -1296,20 +1296,28 @@ function cellsOf(P) {
 function writeCells(P, C) {
   const { F } = P, LW = F.LW, LH = F.LH, d = F.d;
   const { cell, NX, NY } = C;
-  const at = (cx, cy) => (cx < 0 || cy < 0 || cx >= NX || cy >= NY ? 0 : cell[cy * NX + cx]);
+  // 격자점마다 둘레 칸(최대 넷): 바위(1)와 빈 곳(-1)이 섞이면 0, 아니면 그 부호 × 8 (칸 밖 = 0, 무시)
+  //   (2026-12-15 속도: 점마다 작은 배열을 만들던 것을 미리 센 칸 번호로 — 결과 같음)
+  const CX0 = new Int32Array(LW), CX1 = new Int32Array(LW);
+  for (let i = 0; i < LW; i++) {
+    const oi = i & 1, cx0 = oi ? (i - 1) >> 1 : (i >> 1) - 1, cx1 = oi ? cx0 : i >> 1;
+    CX0[i] = cx0 >= 0 && cx0 < NX ? cx0 : -1, CX1[i] = cx1 >= 0 && cx1 < NX ? cx1 : -1;
+  }
   for (let j = 0; j < LH; j++) {
     const oj = j & 1, cy0 = oj ? (j - 1) >> 1 : (j >> 1) - 1, cy1 = oj ? cy0 : j >> 1;
+    const r0 = cy0 >= 0 && cy0 < NY ? cy0 * NX : -1, r1 = cy1 >= 0 && cy1 < NY ? cy1 * NX : -1, row = j * LW;
     for (let i = 0; i < LW; i++) {
-      const oi = i & 1, cx0 = oi ? (i - 1) >> 1 : (i >> 1) - 1, cx1 = oi ? cx0 : i >> 1;
-      let s = 0, mixed = false;
-      for (const cy of [cy0, cy1])
-        for (const cx of [cx0, cx1]) {
-          const v = at(cx, cy);
-          if (!v) continue;
-          if (!s) s = v;
-          else if (v !== s) mixed = true;
-        }
-      d[j * LW + i] = mixed ? 0 : s * 8;
+      const a = CX0[i], b = CX1[i];
+      let pos = 0, neg = 0, v;
+      if (r0 >= 0) {
+        if (a >= 0) (v = cell[r0 + a]), v > 0 ? (pos = 1) : v < 0 && (neg = 1);
+        if (b >= 0) (v = cell[r0 + b]), v > 0 ? (pos = 1) : v < 0 && (neg = 1);
+      }
+      if (r1 >= 0) {
+        if (a >= 0) (v = cell[r1 + a]), v > 0 ? (pos = 1) : v < 0 && (neg = 1);
+        if (b >= 0) (v = cell[r1 + b]), v > 0 ? (pos = 1) : v < 0 && (neg = 1);
+      }
+      d[row + i] = pos && neg ? 0 : pos ? 8 : neg ? -8 : 0;
     }
   }
 }
@@ -4273,12 +4281,14 @@ export function analyze(P) {
     // 6px 이상 여유 있게 도착해야 (빠듯한 점프는 사람도 어렵다)
     if (yEnd > yb - 6) return false;
     if ((mode === 2 || mode === 3) && !(airD(ca, ya - hTop - BODY, ya - 9) && airC(ca, ya - hTop - BODY, ya - 1))) return false;
+    // 도착 기둥 검사를 궤적보다 먼저 (2026-12-15 속도): 층이 겹친 곳은 대부분 여기서 떨어진다 — 모두 참이어야 하는 검사의 순서만 바꿈(결과 같음)
+    const ye = Math.round(yEnd);
+    if (!(airD(cb, ye - BODY, yb - 9) && airC(cb, ye - BODY, yb - 1))) return false;
     for (let k = 1; k < n; k++) {
       const y = mode === 4 && k < kOff ? ya : Math.round(ya - (HT ? HT[k] : hMode(mode, tAt(k), t0, hTop)));
       if (!bodyAir(ca + k * dir, y)) return false;
     }
-    const ye = Math.round(yEnd);
-    return airD(cb, ye - BODY, yb - 9) && airC(cb, ye - BODY, yb - 1);
+    return true;
   };
   const UP_MODES = [1, 0, 2, 3], DN_MODES = [4, 0, 1];
   // (검사 도구용) 이 길을 어떤 움직임으로 인정했나: "walk" | 0~4

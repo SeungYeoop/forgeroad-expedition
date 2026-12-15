@@ -1,9 +1,9 @@
 // 배포된 빌드(또는 vite preview)에서 새 저장 → 타이틀 → 거점 → 탐험까지 들어가 오류가 없는지 본다
-//   node tools/guard/live.mjs [주소]   기본: https://forgeroad-expedition.vercel.app/   (디버깅 크롬 9333 필요)
+//   node tools/guard/live.mjs [주소]   기본: https://everholt.vercel.app/   (디버깅 크롬 9333 필요)
 //   새 탭은 저장이 비어 있지 않을 수 있어 시작 전에 그 사이트의 localStorage를 지운다
 import { openTab, KEYS } from "./cdp.mjs";
 
-const url = process.argv[2] ?? "https://forgeroad-expedition.vercel.app/";
+const url = process.argv[2] ?? "https://everholt.vercel.app/";
 const T = await openTab({ url });
 const t0 = Date.now();
 const step = async (name, expr, ms = 60000) => {

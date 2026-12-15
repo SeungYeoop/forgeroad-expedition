@@ -1,16 +1,16 @@
 {
  "ok": true,
- "ms": 27973,
+ "ms": 28064,
  "sizes": {
   "audio.js": 79870,
   "bgworker.js": 72791,
   "foeworker.js": 966557,
   "lab.js": 5393,
-  "main.js": 5424222,
-  "natworker.js": 634385,
+  "main.js": 5425918,
+  "natworker.js": 634614,
   "phaser.js": 1463888,
   "sound.js": 7887,
-  "terrfine.js": 930664,
+  "terrfine.js": 930893,
   "terrworker.js": 234457,
   "world.js": 159541,
   "worldmap_worker.js": 13043

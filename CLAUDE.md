@@ -48,6 +48,7 @@ src/forge/foes/      몬스터: core.js(시스템) · r*.js(지역별) · boss*.
 | 아이템 · 융합 규칙 · 전리품 | forge/items.js · loot.js |
 | 주인공 · 무기 그림 | forge/hero.js · weaponart.js · weapongrid.js |
 | 거점 · 시설 창 | forge/hub4.js · screens.js · glue/shops.js · sell.js · stash.js |
+| 강화 · 각인 | glue/enhance.js + anvilroom.js (대장간 「강화」 탭) · glue/engrave.js + engraveroom.js (석공장 「각인」 탭) · 숫자 balance.js ENH_* · ENGR_* |
 | 길드 | forge/guild*.js · glue/guild.js |
 | 소리 | forge/aud*.js (출처 표 docs/audio-credits.md) |
 | 타이틀 · UI 부품 | forge/title2.js · albkit.js |
@@ -64,5 +65,8 @@ src/forge/foes/      몬스터: core.js(시스템) · r*.js(지역별) · boss*.
 - 경로에 한글(바탕 화면)이 있다 → Node에서 `new URL(...).pathname` 대신 `fileURLToPath`
 - phaser를 불러오는 모듈은 Node에서 못 연다. forge 모듈 대부분과 engine/data는 열린다 (`node --import ./tools/json-hook.mjs …`)
 - 97개 구역 지형을 전부 만들면 4~5분. 실게임 검사와 무거운 계산을 같이 돌리면 로딩 시간 초과가 난다
+- guard · 긴 측정을 dev 서버(5173)에서 돌리는 동안 src를 고치면 페이지가 다시 불러와져 중간에 끊긴다 → 그동안 고치지 않거나, `npx vite build` 뒤 `npx vite preview --port 4173`에서 잰다
+- 저장 열쇠: 기본 장비는 글자 열쇠(`W02@3+5~G05.4` = 티어 3 · 강화 +5 · 각인 G05 티어 4), 융합템은 `fr.items[열쇠]`에 통째로. 열쇠 꼬리를 늘리면 shops.js `itemKey` · `mkItem`을 같이 고친다
+- 라이브 주소는 https://everholt.vercel.app/ (옛 forgeroad-expedition.vercel.app은 넘겨줌)
 - guard의 힙(MB)은 같은 코드에서도 400~630 사이로 흔들린다. 비교 신호가 아니다
 - 결함 목록: docs/plan/audit-2026-12-09.md

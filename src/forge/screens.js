@@ -827,7 +827,7 @@ export function makeScreens(R, D) {
     const seen = sd().seen ?? {}, zones = ZN.ZONES.filter((z) => z.kind === "zone"), nSeen = zones.filter((z) => seen[z.id]).length;
     const live = R.ACHIEVEMENTS;
     secHead(this, x0, y0, LW, "탐험 통계");
-    const rows = [["총 탐험", `${fmtNum(T.runs ?? 0)}회`], ["누적 골드", `${fmtNum(T.totalGold ?? 0)}G`], ["몬스터 처치", fmtNum(T.kills ?? 0)], ["엘리트 처치", fmtNum(T.eliteKills ?? 0)], ["보스 토벌", `${slain} / ${bosses.length}`], ["밟은 구역", `${nSeen} / ${zones.length}`], ["업적", `${live.filter((a) => T.achievements.includes(a.id)).length} / ${live.length}`], ["훈련 합계", `Lv ${sumObj(T.training)}`], ["플레이 시간", R.fmtTime(T.playTime ?? 0)]];
+    const rows = [["총 탐험", `${fmtNum(T.runs ?? 0)}회`], ["누적 골드", `${fmtNum(T.totalGold ?? 0)}G`], ["몬스터 처치", fmtNum(T.kills ?? 0)], ["엘리트 처치", fmtNum(T.eliteKills ?? 0)], ["보스 토벌", `${slain} / ${bosses.length}`], ["밟은 구역", `${nSeen} / ${zones.length}`], ["업적", `${live.filter((a) => T.achievements.includes(a.id)).length} / ${live.length}`], ["융합 · 강화 · 각인", `${fmtNum(T.fr?.fusedTotal ?? 0)} · ${fmtNum(T.fr?.enhTotal ?? 0)} · ${fmtNum(T.fr?.engrTotal ?? 0)}`], ["플레이 시간", R.fmtTime(T.playTime ?? 0)]];
     rows.forEach(([a, b], k) => {
       const y = y0 + 16 + k * 13;
       stripe(this, x0, y, LW, 13, k);

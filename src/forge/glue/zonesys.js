@@ -573,28 +573,55 @@ export function zoneCam(sc, camX) {
 }
 
 // ── 구역 설계를 다른 스레드에서 (큰 구역은 몇 초 걸린다: 그동안 화면이 멈추지 않게) ──
+//   2026-12-15: 줄을 이쪽에서 쥔다 — 지금 들어가는 구역(급함)이 이웃 미리 만들기 뒤에 서지 않게 맨 앞으로.
+//   코어가 넉넉하면 스레드 둘 (예전: 한 스레드 · 먼저 온 순서 → 처음 가는 구역 로딩이 1분 가까이 걸리기도 함)
 let NW = null, NW_N = 0;
 
-const NW_JOBS = new Map(), NW_PEND = new Map();
+const NW_JOBS = new Map(), NW_PEND = new Map(), NW_Q = [];
 
 function natWorker() {
   if (NW !== null) return NW;
   try {
-    NW = new Worker(new URL("../natworker.js", import.meta.url), { type: "module" });
-    NW.onmessage = (ev) => {
-      const j = NW_JOBS.get(ev.data.id);
-      NW_JOBS.delete(ev.data.id);
-      j && (ev.data.error ? j.reject(ev.data.error) : j.resolve(ev.data.data));
-    };
-    NW.onerror = () => {
-      NW = !1;
-      for (const j of NW_JOBS.values()) j.reject("worker");
-      NW_JOBS.clear();
-    };
+    const cores = (typeof navigator !== "undefined" && navigator.hardwareConcurrency) || 2, n = cores >= 6 ? 2 : 1;
+    NW = [];
+    for (let i = 0; i < n; i++) {
+      const s = { w: new Worker(new URL("../natworker.js", import.meta.url), { type: "module" }), job: 0, dead: !1 };
+      s.w.onmessage = (ev) => {
+        const j = NW_JOBS.get(ev.data.id);
+        NW_JOBS.delete(ev.data.id);
+        s.job = 0;
+        j && (ev.data.error ? j.reject(ev.data.error) : j.resolve(ev.data.data));
+        nwPump();
+      };
+      s.w.onerror = () => {
+        s.dead = !0;
+        const j = NW_JOBS.get(s.job);
+        j && (NW_JOBS.delete(s.job), j.reject("worker"));
+        s.job = 0;
+        // 모두 죽으면 줄에 남은 것도 풀어 준다 (필요할 때 그 자리에서 만든다)
+        if (NW.every((q) => q.dead)) {
+          NW = !1;
+          for (const q of NW_Q.splice(0)) NW_JOBS.get(q.id)?.reject("worker"), NW_JOBS.delete(q.id);
+        } else nwPump();
+      };
+      NW.push(s);
+    }
   } catch {
     NW = !1;
   }
   return NW;
+}
+// 빈 스레드에 급한 것부터 (같으면 먼저 온 것)
+function nwPump() {
+  if (!NW) return;
+  for (const s of NW) {
+    if (s.dead || s.job || !NW_Q.length) continue;
+    let k = 0;
+    for (let i = 1; i < NW_Q.length; i++) NW_Q[i].pri > NW_Q[k].pri && (k = i);
+    const q = NW_Q.splice(k, 1)[0];
+    s.job = q.id;
+    s.w.postMessage(q.msg);
+  }
 }
 
 export const planOpts = (sc, z) => ({ seed: sc.world.gen.seed, Ft: R.WORLD_ROWS, up: z.kind === "zone" ? ZN.upChunk(z) : -1, down: z.kind === "zone" ? ZN.downChunk(z) : -1 });
@@ -602,17 +629,22 @@ export const planOpts = (sc, z) => ({ seed: sc.world.gen.seed, Ft: R.WORLD_ROWS,
 export const planReady = (sc, z) => !z || ZG.hasPlan(z, sc.world.gen.seed);
 
 // 설계가 준비되면 풀리는 약속 (이미 있으면 바로). 작업 스레드가 없으면 그냥 풀린다(필요할 때 그 자리에서 만든다)
-export function ensurePlan(sc, z) {
+//   pri: 0 = 미리 만들기 · 1 = 지금 들어가는 구역 (줄에서 기다리던 것도 앞으로 당긴다)
+export function ensurePlan(sc, z, pri = 1) {
   if (!z || planReady(sc, z)) return Promise.resolve();
   const o = planOpts(sc, z), key = ZG.planKey(z, o.seed);
-  if (NW_PEND.has(key)) return NW_PEND.get(key);
-  const W = natWorker();
-  if (!W) return Promise.resolve();
+  if (NW_PEND.has(key)) {
+    const q = NW_Q.find((x) => x.key === key);
+    q && q.pri < pri && (q.pri = pri);
+    return NW_PEND.get(key);
+  }
+  if (!natWorker()) return Promise.resolve();
   const zz = { id: z.id, kind: z.kind, c0: z.c0, c1: z.c1, x: z.x, y: z.y, boss: z.boss };
   const p = new Promise((res, rej) => {
     const id = ++NW_N;
     NW_JOBS.set(id, { resolve: res, reject: rej });
-    W.postMessage({ id, z: zz, o });
+    NW_Q.push({ id, key, pri, msg: { id, z: zz, o } });
+    nwPump();
   })
     .then((data) => void ZG.adoptPlan(z, o.seed, data))
     .catch((e) => console.warn("zone plan worker failed", e))
@@ -631,6 +663,6 @@ function prefetchNeighbors(sc, z) {
   pre(zz);
   for (const e of ZN.exitList(zz)) {
     const t = ZN.BY_ID[e.to];
-    t && (ensurePlan(sc, t), pre(t));
+    t && (ensurePlan(sc, t, 0), pre(t));
   }
 }

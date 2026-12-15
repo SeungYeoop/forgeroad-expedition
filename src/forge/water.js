@@ -49,7 +49,7 @@ const surfY = (q, x) => { const f = (x - q.x0) / COL, i = clamp(Math.floor(f), 0
 
 export function update(W, sc, dt, on, lights) {
   const cam = sc.cameras.main, t = (W.t += dt);
-  const vx0 = cam.worldView.x - 60, vx1 = cam.worldView.right + 60, vy0 = cam.worldView.y - 60, vy1 = cam.worldView.bottom + 60;
+  const vx0 = cam.scrollX - 60, vx1 = cam.scrollX + cam.width / cam.zoom + 60, vy0 = cam.scrollY - 60, vy1 = cam.scrollY + cam.height / cam.zoom + 60;
   const vis = W.pools.filter((q) => q.x1 > vx0 && q.x0 < vx1 && q.y1 > vy0 && q.y0 < vy1);
   // ── 몸: 들어감 · 나옴 · 헤엄 · 거품 ──
   if (on) {

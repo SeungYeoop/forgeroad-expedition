@@ -115,7 +115,7 @@ export function update(sc, dt, src) {
   if ((T.odd = !T.odd)) return;
   const t0 = performance.now();
   const cam = sc.cameras.main, vw = cam.width / cam.zoom, vh = cam.height / cam.zoom;
-  const bx = Math.floor(cam.worldView.x / CELL) * CELL, by = Math.floor(cam.worldView.y / CELL) * CELL, ox = src.ox ?? 0, p = sc.player;
+  const bx = Math.floor(cam.scrollX / CELL) * CELL, by = Math.floor(cam.scrollY / CELL) * CELL, ox = src.ox ?? 0, p = sc.player;
   // 화면에 닿는 빛 가운데 주인공에 가까운 순
   const cand = [];
   for (const l0 of sc._na.lights) {

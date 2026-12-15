@@ -529,7 +529,7 @@ export class HudScene extends Phaser.Scene {
       PH = ch + 110,
       px = (GAME_W - PW) / 2,
       py = (GAME_H - PH) / 2,
-      bg = this.add.rectangle(-480, -320, GAME_W + 960, GAME_H + 640, 0x08060c, 0.66).setOrigin(0).setDepth(90).setInteractive(),
+      bg = this.add.rectangle(0, 0, GAME_W, GAME_H, 0x08060c, 0.66).setOrigin(0).setDepth(90).setInteractive(),
       sheet = mkPanel(this, px, py, PW, PH, "ui_panel_gold").setDepth(91),
       title = mkText(this, GAME_W / 2, py + 10, T, "big", INK.text).setOrigin(0.5, 0).setDepth(92),
       sub = mkText(this, GAME_W / 2, py + 30, C, "tiny", INK.textDim).setOrigin(0.5, 0).setDepth(92),

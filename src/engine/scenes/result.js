@@ -42,7 +42,7 @@ export class ResultScene extends Phaser.Scene {
         this.add.image(GAME_W / 2, GAME_H / 2, key + "_sky");
         [0, 1, 2].forEach((m) => this.add.tileSprite(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, `${key}_${m}`));
       } catch (l) {}
-      this.add.rectangle(-480, -320, GAME_W + 960, GAME_H + 640, 0x08060c, 0.62).setOrigin(0);
+      this.add.rectangle(0, 0, GAME_W, GAME_H, 0x08060c, 0.62).setOrigin(0);
       this.cameras.main.fadeIn(300);
       this.frPicked = !0;
       this.time.delayedCall(10, () => this.leave());
@@ -57,7 +57,7 @@ export class ResultScene extends Phaser.Scene {
       const key = bakeBg(this, reg);
       (this.add.image(W / 2, H / 2, key + "_sky"), [0, 1, 2].forEach((m) => this.add.tileSprite(W / 2, H / 2, W, H, `${key}_${m}`).setTilePosition(T.distance * [0.2, 0.5, 1][m], 0)));
     } catch (l) {}
-    this.add.rectangle(-480, -320, W + 960, H + 640, 0x08060c, 0.62).setOrigin(0);
+    this.add.rectangle(0, 0, W, H, 0x08060c, 0.62).setOrigin(0);
     const px = 18, py = 12, PW = W - 36, PH = H - 24;
     mkPanel(this, px, py, PW, PH, "ui_panel_gold");
     (mkText(this, px + 18, py + 10, T.abandoned ? "탐험 일지 · 귀환" : "탐험 일지 · 전사", "big", INK.text),

@@ -2,7 +2,6 @@
 //   왼쪽 = 만들 것 목록(고른 티어 그림), 오른쪽 = 결과 · 티어 고르기 · 재료(가방 + 창고) · 수수료 · 개수 · 만들기(망치질 · 끓이기 시간)
 import * as GD from "./goods.js";
 import { touchScroll } from "./touch.js";
-import { designPt } from "./view.js";
 import * as LT from "./loot.js";
 import * as BAL from "./balance.js";
 import * as ALB from "./albkit.js";
@@ -193,8 +192,8 @@ export function makeCraftUI(R, D, K) {
         (ev.key === "e" || ev.key === "E") && this.grade < BAL.TIER_MAX && ((this.grade += 1), tiered && (this.sel = this.grade - 1), (this.qty = 1), sound.play("click"), this.render());
       };
       scene.input.keyboard.on("keydown", this.k2);
-      this.wh = (p0, o, ddx, ddy) => {
-        const p = designPt(scene, p0), lb = this.listBox;
+      this.wh = (p, o, ddx, ddy) => {
+        const lb = this.listBox;
         if (this.closed || !ddy || !lb || p.x < lb.x || p.x > lb.x + lb.w + 10 || p.y < lb.y || p.y > lb.y + lb.h) return;
         const n = Math.max(0, Math.min((this.cache?.length ?? 0) - 7, (this.off ?? 0) + (ddy > 0 ? 1 : -1)));
         n !== this.off && ((this.off = n), this.render());
@@ -217,6 +216,5 @@ export function makeCraftUI(R, D, K) {
     }
   }
   Craft.prototype.alb = 1;
-  Craft.prototype.cx = { entries, maxTimes, countLid, buyPrice, buy, craft, catKo, LT }; // 모바일 제작 창(src/mobile/panels.js)
   return { Craft, craftBody, craftNow: craft, craftSay: (st) => SAY[st]?.[0] ?? "" };
 }

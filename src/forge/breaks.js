@@ -131,7 +131,7 @@ export function update(B, sc, dt) {
   if (!B?.kinds || !sc.collider?.solidAtPx) return;
   const cam = sc.cameras.main, fr = sc.fr;
   const broken = fr ? (fr._broken ??= new Set()) : new Set();
-  const vx0 = cam.worldView.x - 30, vx1 = cam.worldView.right + 30, vy0 = cam.worldView.y - 30, vy1 = cam.worldView.bottom + 30;
+  const vx0 = cam.scrollX - 30, vx1 = cam.scrollX + cam.width / cam.zoom + 30, vy0 = cam.scrollY - 30, vy1 = cam.scrollY + cam.height / cam.zoom + 30;
   const br = sc._br?.rm?.b, bo = sc._br?.ox ?? 0;
   const vis = (B.vis = []);
   let n = 0;

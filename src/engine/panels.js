@@ -74,11 +74,10 @@ export class Panel {
   primary() {}
   render() {
     for (const S of this.objs) (this.scene.tweens.killTweensOf(S), S.destroy());
-    ((this.objs = []), this.goldText.setText(fmtNum(save.data.gold)), FG.mobilePanel?.(this) || this.build()); // 모바일이면 HTML 창 (src/mobile/panels.js)
+    ((this.objs = []), this.goldText.setText(fmtNum(save.data.gold)), this.build());
   }
   close() {
     if (!this.closed) {
-      FG.mobilePanelClose?.(this);
       ((this.closed = !0), this.scene.input.keyboard.off("keydown", this.keyHandler));
       for (const S of [...this.objs, ...this.frame]) (this.scene.tweens.killTweensOf(S), S.destroy());
       ((this.objs = []), (this.frame = []), sound.play("close"), this.onClose());

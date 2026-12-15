@@ -141,7 +141,7 @@ export function resultPick(scene, result, done) {
     scene.frPicking = !1;
     done();
   };
-  add(scene.add.rectangle(-480, -320, GAME_W + 960, GAME_H + 640, 0x05040a, 0.8).setOrigin(0).setDepth(200).setInteractive());
+  add(scene.add.rectangle(0, 0, GAME_W, GAME_H, 0x05040a, 0.8).setOrigin(0).setDepth(200).setInteractive());
   add(mkPanel(scene, X, Y, W, H, "ui_panel_gold").setDepth(201));
   add(mkText(scene, X + 18, Y + 10, L.safe ? "무사히 가져온 것" : "쓰러진 자리에 남은 것", "big", L.safe ? INK.text : "#c83a2a").setDepth(202));
   add(mkText(scene, X + W - 18, Y + 14, L.safe ? "모두 창고에 넣었다" : "이번 탐험에 들고 간 것은 모두 잃었다", "tiny", INK.textDim).setOrigin(1, 0).setDepth(202));

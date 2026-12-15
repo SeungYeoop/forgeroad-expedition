@@ -123,7 +123,7 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
   const add = (o, d = 0) => (objs.push(o), o.setScrollFactor?.(0), o.setDepth?.(460 + d), o);
   ALB.makeArt(hud);
   const DS = ALB.darkStyle;
-  add(hud.add.rectangle(-480, -320, W + 960, Hh + 640, 0x050408, 0.7).setOrigin(0).setInteractive());
+  add(hud.add.rectangle(0, 0, W, Hh, 0x050408, 0.7).setOrigin(0).setInteractive());
   const FX = 6, FY = 6, FW = W - 12, FH = Hh - 12;
   add(hud.add.image(FX, FY, ALB.darkPanelKey(hud, FW, FH, 15)).setOrigin(0));
   add(mkText(hud, FX + 12, FY + 6, "세계 지도", "small", "#e2bf98", DS), 2);

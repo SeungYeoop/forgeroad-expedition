@@ -249,7 +249,7 @@ export function update(C, sc, dt, on, water) {
   if (!C?.ids.length || !sc.collider?.solidAtPx || !sc.player?.body) return;
   if (!on) { C.list.length && clear(C); return; }
   const cam = sc.cameras.main, p = sc.player, t = (C.t += dt);
-  const vx0 = cam.worldView.x, vx1 = cam.worldView.right, vy0 = cam.worldView.y, vy1 = cam.worldView.bottom;
+  const vx0 = cam.scrollX, vx1 = cam.scrollX + cam.width / cam.zoom, vy0 = cam.scrollY, vy1 = cam.scrollY + cam.height / cam.zoom;
   const br = sc._br?.rm?.b, bo = sc._br?.ox ?? 0, inBoss = (x) => br && x > bo + br.x0 - 60 && x < bo + br.x1 + 60;
   // 태어남: 화면 가장자리 밖 칸에서 (칸마다 쿨다운), 화면당 6 이하
   if (C.list.length < MAX && Math.random() < dt * 2) {

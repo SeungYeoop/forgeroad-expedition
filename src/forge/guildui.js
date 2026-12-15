@@ -73,7 +73,7 @@ class Win {
   render() {
     if (this.closed || !this.h) return;
     this.clear();
-    const dim = this.add(this.h.add.rectangle(-480, -320, R_.GAME_W + 960, R_.GAME_H + 640, 0x0a0604, 0.6).setOrigin(0).setDepth(90).setInteractive());
+    const dim = this.add(this.h.add.rectangle(0, 0, R_.GAME_W, R_.GAME_H, 0x0a0604, 0.6).setOrigin(0).setDepth(90).setInteractive());
     void dim;
     this.draw(this);
   }
@@ -211,7 +211,7 @@ function bigSheet(W, OX, OY) {
   const h = W.h, g = st(), mine = !!W.sel.mine, q = (mine ? g.mine : g.board).find((z) => z.id === W.sel.id);
   if (!q) return void (W.sel = null);
   const w = 218, hh = 286, x = Math.round(R_.GAME_W / 2 - w / 2), y = Math.round(R_.GAME_H / 2 - hh / 2) - 6, D = 108;
-  const veil = W.add(h.add.rectangle(-480, -320, R_.GAME_W + 960, R_.GAME_H + 640, 0x080402, 0.5).setOrigin(0).setDepth(D - 1).setInteractive());
+  const veil = W.add(h.add.rectangle(0, 0, R_.GAME_W, R_.GAME_H, 0x080402, 0.5).setOrigin(0).setDepth(D - 1).setInteractive());
   veil.on("pointerdown", () => W.busy || ((W.sel = null), W.play("click"), W.render()));
   const n0 = W.objs.length, sty = GS.STYLE[q.client] ?? 0, [I1, I2] = GS.inkOf(q), L = GS.BIGL[sty], dk = sty === 2;
   W.img(x - GS.PADX, y - GS.PADY, GS.paperKey(h, sty, w, hh, q.id % 6), D);
@@ -476,7 +476,7 @@ export function coins(W, x0, y0, x1, y1, gold) {
 // ── 장부 (내 쪽): 왼쪽 명패와 이력, 오른쪽 손글씨 기록 ──
 function drawBook(W) {
   const h = W.h, g = st(), B = GA.LG, x = Math.round((R_.GAME_W - B.W) / 2), y = Math.round((R_.GAME_H - B.H) / 2), D = 108;
-  const veil = W.add(h.add.rectangle(-480, -320, R_.GAME_W + 960, R_.GAME_H + 640, 0x080402, 0.55).setOrigin(0).setDepth(D - 1).setInteractive());
+  const veil = W.add(h.add.rectangle(0, 0, R_.GAME_W, R_.GAME_H, 0x080402, 0.55).setOrigin(0).setDepth(D - 1).setInteractive());
   veil.on("pointerdown", () => ((W.sel = null), W.play("click"), W.render()));
   W.img(x, y, GA.bookKey(h), D).setInteractive();
   const T = (a, b, s, sty = "small", col = INK, o = {}) => W.t(x + a, y + b, s, sty, col, o, D + 1);

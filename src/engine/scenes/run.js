@@ -6,7 +6,7 @@ import * as SPX from "../../forge/specials.js";
 import * as HF from "../../forge/hitfeel.js";
 import * as DE from "../../forge/death.js";
 import * as K from "../../forge/keys.js";
-import { worldPad } from "../../forge/view.js";
+import { VIEW } from "../../forge/view.js";
 import { TOUCH, touchAim } from "../../forge/touch.js";
 import { CHUNK_TILES, DIST_OFS, FONT_SMALL, GAME_H, GAME_W, OREF, TILE, UGR, WORLD_PX_H, WORLD_ROWS, defField } from "../consts.js";
 import { addTex } from "../pixel.js";
@@ -1306,13 +1306,12 @@ export class RunScene extends Phaser.Scene {
     this.camLook = lerp(this.camLook, E.facing * 56 + E.body.vx * 0.15, Math.min(1, T * 2.2));
     let R = E.x + this.camLook - GAME_W / 2,
       h = E.body.y - GAME_H * 0.62;
-    const wp = worldPad(this);
     const bc = FG.bossCam(this); // ④ 구역 보스: 들어감은 보스로, 싸움은 둘 사이로
     bc && ((R = bc.x - GAME_W / 2), (h = bc.y - GAME_H * 0.62));
-    (this.arenaLock && (R = (this.arenaLock.l + this.arenaLock.r) / 2 - GAME_W / 2), (h = clamp(h, wp.y, WORLD_PX_H - GAME_H - wp.y)));
+    (this.arenaLock && (R = (this.arenaLock.l + this.arenaLock.r) / 2 - GAME_W / 2), (h = clamp(h, VIEW.oy, WORLD_PX_H - GAME_H - VIEW.oy)));
     const m = this.arenaLock ? 4 : 7;
     ((this.camX = lerp(this.camX, R, Math.min(1, T * m))), (this.camY = lerp(this.camY, h, Math.min(1, T * 4))));
-    const t = this.world.lx(0) + wp.x;
+    const t = this.world.lx(0) + VIEW.ox;
     ((this.camX = FG.zoneCam(this, Math.max(t, this.camX))), C.setScroll(Math.round(this.camX + HF.camKick(this)), Math.round(this.camY)));
   }
   updateParallax() {
@@ -1334,7 +1333,7 @@ export class RunScene extends Phaser.Scene {
     FG.dropSnap();
     ((this.dying = !0),
       (this.timeScale = 0.35),
-      this.cameras.main.zoomTo(1.25 * (this.cameras.main.__vz || 1), 900),
+      this.cameras.main.zoomTo(1.25, 900),
       (T = this.hud()) == null || T.deathFade(this.abandoned),
       sound.stopMusic(),
       this.time.delayedCall(1400, () => {

@@ -62,7 +62,6 @@ export class TitleScene extends Phaser.Scene {
       onPick: (i, act) => { if (this.panelOpen || this.started) return; this.pick(i); act && this.activate(); },
     });
     this.t2 = T2;
-    FG.isMobileUI?.() && FG.mobileTitle(this, items, T2); // 모바일: 누르면 시작 · 구석 단추 (src/mobile/title.js)
     this.menu = items.map((m, i) => ({ ...m, P: T2.menu[i] }));
     this.subText = T2.sub;
     // 아무 키나 누르면 시작 연출 건너뛰기

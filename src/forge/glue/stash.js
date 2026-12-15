@@ -11,7 +11,7 @@ import { isStone, itemIcon, rarityColor, mergeStacks } from "./icons.js";
 import { applyLoadout } from "./runstate.js";
 import { SLOT_KEYS } from "./bag.js";
 import { bagReplace, bagSlots, closeBag, sameEnt } from "./guild.js";
-import { INK, INK2, INK_R, LIGHT2, albBtn, canDrop, parRar, renderBag, slotK } from "./inventory.js";
+import { INK, INK2, INK_R, LIGHT2, albBtn, canDrop, parRar, renderBag } from "./inventory.js";
 import { sellValue } from "./sell.js";
 import { albDetail } from "./iteminfo.js";
 import { makeHubPanels, noteFound } from "./shops.js";
@@ -23,7 +23,7 @@ import { ATTR, addAttr, progOf } from "./combat.js";
 export function albStash(h, B, add, slotBox, WX, D) {
   const sc = B.sc, fr = sc.fr, { mkText } = R;
   const ink = (x, y, s, st = "tiny", col = ALB.C.ink, o = {}) => add(mkText(h, x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(95));
-  const K = slotK(), P = K > 1 ? 42 : 31, COLS = 6, VR = K > 1 ? 5 : 7; // 모바일은 칸만 크게
+  const COLS = 6, VR = 7, P = 31;
   const SW = COLS * P - 3 + 30, SH = R.GAME_H - 16, SX = 6, SY = 8;
   B.albStashX = SX + SW;
   add(h.add.image(SX - 4, SY + 6, ALB.parchKey(h, SW, SH - 10, { seed: 41, tone: -0.14 })).setOrigin(0).setDepth(90.5));
@@ -45,7 +45,7 @@ export function albStash(h, B, add, slotBox, WX, D) {
   add(h.add.image(SX + 13, SY + 68, "icon_gold").setDepth(95));
   ink(SX + 20, SY + 64, `창고 가치  ${val.toLocaleString()}G`, "tiny", ALB.C.ink);
   // 칸
-  const GX = SX + 8 + Math.round((P - 3) / 2), GY0 = SY + 78, GY = GY0 + Math.round((P - 3) / 2);
+  const GX = SX + 8 + 14, GY0 = SY + 78, GY = GY0 + 14;
   const rows = Math.max(VR, Math.ceil((view.length + 1) / COLS));
   B.stScroll = Math.max(0, Math.min(rows - VR, B.stScroll ?? 0));
   const over = D && B.hl?.startsWith("stash:") && canDrop(B, D.it, D.ent, { type: "stash", key: 0 });
@@ -53,7 +53,7 @@ export function albStash(h, B, add, slotBox, WX, D) {
   for (let r = 0; r < VR; r++)
     for (let c = 0; c < COLS; c++) {
       const i = (B.stScroll + r) * COLS + c;
-      slotBox(GX + c * P, GY + r * P, { where: "stash", key: i }, { type: "stash", key: i }, "alb", !1, K);
+      slotBox(GX + c * P, GY + r * P, { where: "stash", key: i }, { type: "stash", key: i }, "alb");
     }
   const sx = SX + SW - 13, sh = VR * P - 3;
   const up = add(h.add.image(sx - 1, GY0, "alb_arr_up").setOrigin(0).setDepth(94).setInteractive({ useHandCursor: !0 }));

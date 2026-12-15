@@ -7,8 +7,6 @@ import * as ZN from "./zones.js";
 import "./world.js";
 import { ZONE_BOSSES } from "./bestiary.js";
 import { drawZoneCodex, stopCodex } from "./codex.js";
-import { designPt } from "./view.js";
-import { isMobile } from "../mobile/mode.js";
 
 export const ink = (css) => {
   if (!css || css[0] !== "#") return css;
@@ -28,17 +26,16 @@ export function panelFrame(P, S, title, R) {
   const D = 200;
   const out = [];
   const add = (o, d = 0) => (o.setScrollFactor(0).setDepth(D + d), out.push(o), o);
-  S.__win = null; // 창 자리 (view.js uiZoom) — 알비온식 창은 win()이 채운다
   // 알비온식 창 (P.alb): 틀은 build()가 그린다 — 여기서는 어둡게 깔기만 (2026-11-28)
   if (P.alb) {
-    add(S.add.rectangle(-480, -320, W + 960, H + 640, 0x08060c, 0.55).setOrigin(0).setInteractive());
+    add(S.add.rectangle(0, 0, W, H, 0x08060c, 0.55).setOrigin(0).setInteractive());
     const goldText = add(mkText(S, -200, -200, "", "tiny", "#000000")).setVisible(!1);
     P.hintText = add(mkText(S, -200, -200, "", "tiny", "#000000")).setVisible(!1);
     P.switchTo = () => {};
     return { objs: out, goldText };
   }
   // 공통 UI 틀 (2026-11-28): 어두운 나무판 + 단조 철 테두리 + 붉은 리본 제목
-  add(S.add.rectangle(-480, -320, W + 960, H + 640, 0x08060c, 0.72).setOrigin(0).setInteractive());
+  add(S.add.rectangle(0, 0, W, H, 0x08060c, 0.72).setOrigin(0).setInteractive());
   add(UK.frame(S, 4, 4, W - 8, H - 8, {}), 1);
   const [main, sub] = title.split(" · ");
   const rb = UK.ribbon(S, W / 2, 6, Math.max(120, main.length * 16 + 40), main, { font: "big", h: 26 });
@@ -128,8 +125,8 @@ export function makeScreens(R, D) {
       };
       scene.input.keyboard.on("keydown", this.k2);
       // 설명·티어 상자 스크롤 (휠)
-      this.wh = (p0, o, ddx, ddy) => {
-        const p = designPt(scene, p0), b = this.detBox, lb = this.listBox;
+      this.wh = (p, o, ddx, ddy) => {
+        const b = this.detBox, lb = this.listBox;
         if (!this.closed && ddy && lb && inBox(p, lb)) return void this.scrollList((this.off ?? 0) + (ddy > 0 ? 1 : -1));
         if (this.closed || !b || !ddy || !(this.detMax > 0) || p.x < b.x || p.x > b.x + b.w || p.y < b.y || p.y > b.y + b.h) return;
         const n = Math.max(0, Math.min(this.detMax, (this.detOff ?? 0) + (ddy > 0 ? 16 : -16)));
@@ -137,26 +134,24 @@ export function makeScreens(R, D) {
       };
       scene.input.on("wheel", this.wh);
       // 끌기 (2026-12-01): 진열 목록 · 스크롤 손잡이 · 설명 상자. 살짝 눌렀다 떼면 물건 고르기
-      this.dn = (p0) => {
-        if (this.closed || !p0.leftButtonDown()) return;
-        const p = designPt(scene, p0);
+      this.dn = (p) => {
+        if (this.closed || !p.leftButtonDown()) return;
         const lb = this.listBox, db = this.detBox, r = lb?.rail, dr = this.detRail;
         if (r && inBox(p, r, 4)) {
           const on = p.y >= r.ty - 1 && p.y <= r.ty + r.th + 1;
           this.grab = { k: "rail", dy: on ? p.y - r.ty : r.th / 2 };
-          this.mv(p0);
+          this.mv(p);
         } else if (dr && inBox(p, dr, 4)) {
           const on = p.y >= dr.ty - 1 && p.y <= dr.ty + dr.th + 1;
           this.grab = { k: "drail", dy: on ? p.y - dr.ty : dr.th / 2 };
-          this.mv(p0);
+          this.mv(p);
         } else if (lb && inBox(p, lb)) this.grab = { k: "list", y: p.y, off: this.off ?? 0, row: Math.floor((p.y - lb.y) / lb.rh), moved: 0 };
         else if (db && this.detMax > 0 && inBox(p, db)) this.grab = { k: "det", y: p.y, off: this.detOff ?? 0, moved: 0 };
       };
-      this.mv = (p0) => {
+      this.mv = (p) => {
         const g = this.grab;
         if (this.closed || !g) return;
-        if (!p0.leftButtonDown()) return void (this.grab = null);
-        const p = designPt(scene, p0);
+        if (!p.leftButtonDown()) return void (this.grab = null);
         const r = this.listBox?.rail, dr = this.detRail;
         if (g.k === "rail" && r) this.scrollList(Math.round(((p.y - g.dy - r.y) / Math.max(1, r.h - r.th)) * r.max));
         else if (g.k === "drail" && dr) this.scrollDet(((p.y - g.dy - dr.y) / Math.max(1, dr.h - dr.th)) * this.detMax);
@@ -528,9 +523,7 @@ export function makeScreens(R, D) {
     const col = !en ? "#9a9a9e" : st === "red" ? "#ffe27a" : st === "paper" ? ALB.C.ink : st === "steel" || st === "off" ? "#e8e4dc" : st === "green" ? "#e8ffd0" : ALB.C.gold;
     P.t(x + w / 2, y + Math.floor(hh / 2) - 4, label, "tiny", col, st === "paper" ? ALB.inkStyle : ALB.darkStyle).setOrigin(0.5, 0).setDepth(210);
     if (en || o.look) {
-      // 휴대폰: 누르는 자리를 위아래로 넓힌다 (그림은 그대로)
-      const RC = R.Phaser.Geom.Rectangle;
-      isMobile() ? bg.setInteractive({ hitArea: new RC(-1, -7, w + 2, hh + 14), hitAreaCallback: RC.Contains, useHandCursor: !0 }) : bg.setInteractive({ useHandCursor: !0 });
+      bg.setInteractive({ useHandCursor: !0 });
       bg.on("pointerover", () => bg.setTexture(ALB.pillKey(sc, w, hh, st, 1)));
       bg.on("pointerout", () => bg.setTexture(ALB.pillKey(sc, w, hh, st, 0)));
       bg.on("pointerdown", () => cb());
@@ -549,7 +542,6 @@ export function makeScreens(R, D) {
   function win(P, o) {
     const sc = P.scene, { x, y, w, h } = o, head = o.head ?? 58;
     ALB.makeArt(sc);
-    sc.__win = { w, h };
     A(P, sc.add.image(x, y + head - 8, ALB.parchKey(sc, w, h - head + 8, { seed: o.seed ?? 19 })).setOrigin(0), 202);
     A(P, sc.add.rectangle(x + 2, y + 3, w, head - 6, 0x0a0604, 0.5).setOrigin(0), 201.5);
     A(P, sc.add.image(x, y, ALB.woodHeadKey(sc, w, head)).setOrigin(0), 203);
@@ -809,17 +801,6 @@ export function makeScreens(R, D) {
   };
 
   Board.prototype.alb = 1;
-  // 모바일 게시판(기록 · 업적)이 읽는 값
-  Board.prototype.mobData = function () {
-    const T = SAVE.data, live = R.ACHIEVEMENTS, bosses = bossList(), slain = bosses.filter((o) => (T.bossKills?.[o.b.id] ?? 0) > 0).length;
-    const seen = sd().seen ?? {}, zones = ZN.ZONES.filter((z) => z.kind === "zone"), nSeen = zones.filter((z) => seen[z.id]).length;
-    const rows = [["총 탐험", `${fmtNum(T.runs ?? 0)}회`], ["누적 골드", `${fmtNum(T.totalGold ?? 0)}G`], ["몬스터 처치", fmtNum(T.kills ?? 0)], ["엘리트 처치", fmtNum(T.eliteKills ?? 0)], ["보스 토벌", `${slain} / ${bosses.length}`], ["밟은 구역", `${nSeen} / ${zones.length}`], ["업적", `${live.filter((a) => T.achievements.includes(a.id)).length} / ${live.length}`], ["융합 · 강화 · 각인", `${fmtNum(T.fr?.fusedTotal ?? 0)} · ${fmtNum(T.fr?.enhTotal ?? 0)} · ${fmtNum(T.fr?.engrTotal ?? 0)}`], ["플레이 시간", R.fmtTime(T.playTime ?? 0)]];
-    const achs = live.map((a) => {
-      const pg = achProg(a), cur = pg ? Math.min(pg[1], typeof pg[0] === "function" ? pg[0](T) : T[pg[0]] ?? 0) : 0;
-      return { name: a.name, desc: a.desc, gold: a.gold ?? 0, done: T.achievements.includes(a.id), cur, max: pg?.[1] ?? 0 };
-    });
-    return { rows, achs };
-  };
   Board.prototype.albBuild = function () {
     const sc = this.scene, T = SAVE.data;
     const live = R.ACHIEVEMENTS, done = live.filter((a) => T.achievements.includes(a.id)).length;
@@ -1012,25 +993,6 @@ export function makeScreens(R, D) {
     enh && (T.push(["강화", 2]), (x -= 48));
     T.forEach(([ko, m], k) => abtn(P, x + k * 48, y, 46, ko, () => m !== on && (sound.play("click"), m === 2 ? (P.close(), P.scene.openEnh?.()) : cb()), { style: m === on ? "paper" : "navy", h: 13 }));
   }
-  // ── 모바일 창(src/mobile/panels.js)이 쓰는 것: 그림 · 값 · 글 (12/16) ──
-  const descLines = (it) => {
-    const b = IT.BASE[it.id] && !it.mats ? IT.BASE[it.id] : { ...it, fused: 1 }, L = [];
-    if (b.fused) return [IT.describe(it), `재료: ${(it.mats ?? []).map((m) => IT.BASE[m]?.name ?? m).join(" + ")}`];
-    if (b.kind === "weapon") L.push(`기본 공격 — ${b.attack}`, `특수 동작 — ${b.special}`, `속도 ${b.speed} · 사거리 ${b.range}`);
-    else if (b.kind === "skill") L.push(b.desc, `쿨타임 ${b.cd}초 · 피해 ${b.dmg}`);
-    else if (b.kind === "magic") L.push(b.desc, `마나 ${b.mana} · 피해 ${b.dmg}`);
-    else if (b.kind === "armor") L.push(`방어 ${b.defense}`, b.desc);
-    else if (b.kind === "stone") return [b.desc, `${it.count ?? 1}개`];
-    L.push(`특성: ${(b.traits ?? []).join(", ") || "없음"}`);
-    return L.filter(Boolean);
-  };
-  const MOBX = { hubSellPrice, BAG_MAX, mkItem, countOf, FREE, IT, KO, KEEPER, shopPrice, matCost, matsOf, aIcon, fmtNum, sd, descLines, sound,
-    toCraft: (P) => swapPanel(P, (cl) => new KC.Craft(P.scene, cl, P.kind === "weapon" ? "forge" : "armory", P.title)),
-    toShop: (P) => swapPanel(P, (cl) => new FrShop(P.scene, cl, [P.st === "forge" ? "weapon" : "armor"], P.title)),
-    toEnh: (P) => (P.close(), P.scene.openEnh?.()) };
-  for (const C of [FrShop, FrLoadout, Training, Board]) C.prototype.mx = MOBX;
-  FrShop.prototype.mk = "shop", Training.prototype.mk = "train", Board.prototype.mk = "board";
   const KC = makeCraftUI(R, D, { A, win, aslot, abtn, colHead, vline, rowBg, inset, grooveP, at, bold, shopTabs, swapPanel, shop: (sc, cl, st, title) => new FrShop(sc, cl, [st === "forge" ? "weapon" : "armor"], title) });
-  KC.Craft.prototype.mx = MOBX, (KC.Craft.prototype.mk = "craft");
   return { FrShop, FrLoadout, Training, Board, Craft: KC.Craft };
 }

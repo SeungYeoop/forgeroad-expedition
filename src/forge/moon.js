@@ -5,7 +5,7 @@ import { undergroundState } from "./underground.js";
 import * as SCAPE from "./scape.js";
 import { palOf } from "./vfx.js";
 import { pixelizeCanvas } from "./bgpix.js";
-import { VIEW, uiZoom } from "./view.js";
+import { VIEW } from "./view.js";
 let R = null;
 export const bindMoon = (r) => (R = r);
 const W = 640, H = 360, KEY = "MoonGrade";
@@ -111,8 +111,8 @@ function pipe(game) {
       this.cave = 0;
     }
     onPreRender() {
-      this.set2f("uPx", VIEW.ss / this.renderer.width, VIEW.ss / this.renderer.height);
-      this.set2f("uRes", this.renderer.width / VIEW.ss, this.renderer.height / VIEW.ss);
+      this.set2f("uPx", 1 / this.renderer.width, 1 / this.renderer.height);
+      this.set2f("uRes", this.renderer.width, this.renderer.height);
       this.set1f("uMode", this.mode);
       this.set1f("uCave", this.cave);
       this.set1f("uExp", this.exp ?? 1);
@@ -155,7 +155,7 @@ function splitUi(sc, from = UI_DEPTH, on = null) {
   main.__keep ??= (o) => !sc.__isUi(o);
   const f = () => {
     ui.setVisible(!on || on());
-    ui.setScroll(main.scrollX, main.scrollY).setZoom((main.zoom / (main.__vz || 1)) * (from === UI_DEPTH ? uiZoom(sc) : 1));
+    ui.setScroll(main.scrollX, main.scrollY).setZoom(main.zoom / (main.__vz || 1));
     const fe = main.fadeEffect;
     ui.setAlpha(fe?.isRunning || fe?.isComplete ? 1 - (fe.alpha ?? 0) : 1);
   };

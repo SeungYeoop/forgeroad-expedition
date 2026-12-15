@@ -173,7 +173,7 @@ export function buildTitle(sc, FG, o) {
   sc.tweens.add({ targets: bar, y: 0, delay: 2100, duration: 700, ease: "Cubic.easeOut", onComplete: () => (done = !0) });
   sc.tweens.add({ targets: verT, alpha: 1, delay: 2200, duration: 500 });
   // 가로 순서 (←→): 게시판 · 시작 · 설정 · 맵 갤러리 · 초기화
-  return { bar, menu, sub, finish, isDone: () => done, order: [1, 0, 2, ...(menu.length > 4 ? [4, 3] : [3]), ...(menu.length > 5 ? [5] : [])] };
+  return { menu, sub, finish, isDone: () => done, order: [1, 0, 2, ...(menu.length > 4 ? [4, 3] : [3]), ...(menu.length > 5 ? [5] : [])] };
 }
 // ── 타이틀 단추 (2026-11-29 고급판): 모서리를 깎은 쇠 판 · 금속 테 · 새긴 안쪽 선 · 유리 광택 ──
 //   s: 0 보통 · 1 마우스 올림(밝게) · 2 누름(어둡게, 광택 없음)

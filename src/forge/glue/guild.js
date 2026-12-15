@@ -1,6 +1,4 @@
 // 모험가 길드 연결
-import { hideBar } from "../../mobile/bagbar.js";
-import { close as closeMBag } from "../../mobile/bag.js";
 import * as IT from "../items.js";
 import { touchScroll } from "../touch.js";
 import { DESC as ZONE_DESC } from "../loadscreen.js";
@@ -22,7 +20,6 @@ import { dragEnd, dragMove, renderBag } from "./inventory.js";
 import { FREE_KEYS, itemKey, snapItem } from "./shops.js";
 import { toggleMap, zoneOfPlayer } from "./zonesys.js";
 import { closeDestiny } from "./destiny.js";
-import { designPt } from "../view.js";
 
 // ── 모험가 길드 (2026-11-30) ──
 export const HALL_W = GH.HALL_W;
@@ -198,7 +195,6 @@ export function openBagOn(h, sc, opts) {
   B.onUp = (p) => dragEnd(h, p);
   // 휠: 가방 칸 위에서 굴리면 줄을 넘긴다
   B.onWheel = (p, objs, dx, dy) => {
-    p = designPt(h, p); // 넓은 화면: 화면 좌표 → 창 좌표
     const inB = (G) => G && dy && p.x >= G.x && p.x <= G.x + G.w && p.y >= G.y && p.y <= G.y + G.h;
     const G = B.gridBox, S = B.stashBox, CB = B.chestBox;
     if (B.opts.chest && inB(CB)) {
@@ -226,7 +222,6 @@ export function openBagOn(h, sc, opts) {
 export function closeBag(h) {
   const B = h.frBag;
   if (!B) return;
-  hideBar(), closeMBag();
   h.input.off("pointermove", B.onMove);
   h.input.off("pointerup", B.onUp);
   h.input.off("pointerupoutside", B.onUp);

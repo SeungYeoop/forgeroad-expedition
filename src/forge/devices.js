@@ -251,7 +251,7 @@ export function update(sc, dt, src) {
   const A = sc._dv, ox = src.ox;
   const pl = sc.player, B = pl.body, px = B.x - ox, py = B.y;
   const cam = sc.cameras.main, M = 400;
-  const vx0 = cam.worldView.x - ox - M, vx1 = cam.worldView.right - ox + M, vy0 = cam.worldView.y - M, vy1 = cam.worldView.bottom + M;
+  const vx0 = cam.scrollX - ox - M, vx1 = cam.scrollX + cam.width / cam.zoom - ox + M, vy0 = cam.scrollY - M, vy1 = cam.scrollY + cam.height / cam.zoom + M;
   // 전역 픽셀 = 구역 좌표 + 구역 왼쪽 끝 전역 픽셀
   const GX = src.gx0;
   const dyn = (W.dyn ??= []);

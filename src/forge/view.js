@@ -4,7 +4,7 @@
 //   · 화면 전체를 덮는 판(어둡게 덮기 · 비네트 · 배경 그림)은 그리는 순간에만 넓혀 그린다
 import { GAME_H, GAME_W } from "../engine/consts.js";
 
-export const VIEW = { w: GAME_W, h: GAME_H, ox: 0, oy: 0, z: 1, ss: 1, uk: 1 }; // ss = 그리는 해상도 배수(휴대폰 2) · uk = 열린 창 확대
+export const VIEW = { w: GAME_W, h: GAME_H, ox: 0, oy: 0, z: 1 };
 const MAX_W = 960, MAX_H = 512;
 function calc() {
   const W = globalThis.innerWidth || GAME_W, H = globalThis.innerHeight || GAME_H, a = W / Math.max(1, H);
@@ -19,66 +19,11 @@ calc();
 export function cssToGame(cx, cy, canvas = globalThis.__game?.canvas) {
   const r = canvas?.getBoundingClientRect();
   if (!r?.width) return null;
-  const x = ((cx - r.left) * VIEW.w) / r.width - VIEW.ox, y = ((cy - r.top) * VIEW.h) / r.height - VIEW.oy, k = VIEW.uk;
-  return k === 1 ? { x, y } : { x: GAME_W / 2 + (x - GAME_W / 2) / k, y: GAME_H / 2 + (y - GAME_H / 2) / k };
-}
-
-// ── 휴대폰 (12/16) ──
-const onTouch = () => !!globalThis.__touch?.active;
-// 월드 카메라 확대: 휴대폰에서는 인물 · 적이 크게 보이게
-const worldZoom = (key) => {
-  const t = VIEW.oy > 0 ? VIEW.h / GAME_H : 1;
-  return key === "Title" ? t : key === "Hub" ? Math.max(t, onTouch() ? Math.max(VIEW.z, 1.2) : 1) : key === "Run" && onTouch() ? Math.max(VIEW.z, 1.2) : 1;
-};
-// 확대된 월드 카메라가 가운데 640×360보다 얼마나 더(+) · 덜(-) 보이나
-export const worldPad = (sc) => {
-  const z = sc.cameras.main.__vz || 1;
-  return { x: (VIEW.w / z - GAME_W) / 2, y: (VIEW.h / z - GAME_H) / 2 };
-};
-// 시설 창(sc.__win = 창 자리)이 열려 있으면 휴대폰 화면을 채우게 확대한다
-export function uiZoom(sc) {
-  const b = sc.__win;
-  const k = onTouch() && sc.panelOpen && !sc.panelOpen.closed && b ? Math.max(1, Math.min(VIEW.h / (b.h + 6), VIEW.w / (b.w + 60))) : 1;
-  return (VIEW.uk = k);
-}
-// 그리는 해상도 2배: 게임 좌표는 그대로 두고 캔버스만 크게 → 확대한 그림 · 글자가 뭉개지지 않는다. 느린 기기는 스스로 1배로
-const SS_KEY = "forgeroad.ss";
-function superSample(game, Phaser) {
-  const r = game.renderer, sm = game.scale;
-  if (r.type !== Phaser.WEBGL) return;
-  const fit = () => {
-    const w = sm.baseSize.width * VIEW.ss, h = sm.baseSize.height * VIEW.ss;
-    if (game.canvas.width === w && game.canvas.height === h && r.width === w && r.height === h) return;
-    (game.canvas.width = w), (game.canvas.height = h), r.resize(w, h);
-  };
-  sm.off("resize", r.onResize, r);
-  sm.on("resize", fit);
-  // 카메라 자리 자르기 · 어두워짐 판도 같은 배수로
-  for (const k of ["preRenderCamera", "postRenderCamera"]) {
-    const f0 = r[k];
-    r[k] = function (c) {
-      const s = VIEW.ss;
-      if (s === 1) return f0.call(this, c);
-      const q = [c._x, c._y, c._width, c._height];
-      (c._x *= s), (c._y *= s), (c._width *= s), (c._height *= s);
-      f0.call(this, c);
-      [c._x, c._y, c._width, c._height] = q;
-    };
-  }
-  let slow = 0, off = !1;
-  try { off = localStorage.getItem(SS_KEY) === "1"; } catch {}
-  setInterval(() => {
-    const want = onTouch() && !off && (globalThis.devicePixelRatio || 1) >= 1.5 ? 2 : 1;
-    if (want !== VIEW.ss) (VIEW.ss = want), fit();
-    if (want === 1 || document.hidden || !globalThis.__run?.scene?.isActive?.() || globalThis.__run.frLoad) return void (slow = 0);
-    slow = game.loop.actualFps < 40 ? slow + 1 : 0;
-    if (slow >= 12) { off = !0; try { localStorage.setItem(SS_KEY, "1"); } catch {} }
-  }, 500);
+  return { x: ((cx - r.left) * VIEW.w) / r.width - VIEW.ox, y: ((cy - r.top) * VIEW.h) / r.height - VIEW.oy };
 }
 
 // ── 카메라: 그릴 때 둘레만큼 옮긴다 (따라가기 · 경계도 같은 기준으로) ──
 // Phaser 안쪽을 고친다 (Node 검사에서도 이 파일을 열 수 있게 phaser는 직접 불러오지 않고 main.js가 넘긴다)
-const mulM = (m, s) => { m[0] *= s, m[1] *= s, m[2] *= s, m[3] *= s, m[4] *= s, m[5] *= s; };
 function patchPhaser(Phaser) {
   const Cam = Phaser.Cameras.Scene2D.Camera.prototype;
   const pre0 = Cam.preRender, clX = Cam.clampX, clY = Cam.clampY;
@@ -86,10 +31,7 @@ function patchPhaser(Phaser) {
     // 가장자리 카메라(anchors): 왼쪽·위 끝 = 0, 가운데 = 둘레, 오른쪽·아래 끝 = 둘레 × 2
     const o2 = this.__anchor != null && ANC_OFF[this.__anchor]?.();
     const ox = o2 ? o2.x : this.__ax == null ? VIEW.ox : this.__ax * VIEW.ox, oy = o2 ? o2.y : this.__ay == null ? VIEW.oy : this.__ay * VIEW.oy;
-    // 장면 카메라만 (그림 굽는 카메라 DynamicTexture는 그대로)
-    const s = VIEW.ss !== 1 && this.cameraManager?.cameras?.includes(this) ? VIEW.ss : 1;
-    this.__ss = s;
-    if (!ox && !oy) { pre0.call(this), s !== 1 && mulM(this.matrix.matrix, s); return; }
+    if (!ox && !oy) return pre0.call(this);
     const f = this._follow && this.followOffset;
     f && ((f.x -= ox), (f.y -= oy));
     pre0.call(this);
@@ -99,18 +41,6 @@ function patchPhaser(Phaser) {
     m.f += oy * z;
     this.worldView.x -= ox;
     this.worldView.y -= oy;
-    s !== 1 && mulM(m.matrix, s);
-  };
-  // 화면 좌표(게임 크기) → 월드: 배수를 걷어 낸 행렬로
-  const gwp = Cam.getWorldPoint;
-  Cam.getWorldPoint = function (x, y, out) {
-    const s = this.__ss ?? 1;
-    if (s === 1) return gwp.call(this, x, y, out);
-    const m = this.matrix.matrix, q = [...m];
-    mulM(m, 1 / s);
-    const r = gwp.call(this, x, y, out);
-    m.set(q);
-    return r;
   };
   // 경계: 보이는 곳 = (스크롤 - 둘레) 부터. 경계가 화면보다 좁으면 가운데에
   const clampOf = (base, o, pos, size, dsize, bsize) =>
@@ -150,6 +80,7 @@ function patchPhaser(Phaser) {
 //   카메라 나누기는 willRender에 건다 → 그리기와 마우스·터치 판정이 같은 기준
 const isBg = (o) => o.depth < 0 && o.scrollFactorX < 1;
 const TALL = { Hub: 98, Title: 71 }; // 타이틀 70 = 위아래 띠 그림(월드와 같이 확대)
+export const tallZoom = () => (VIEW.oy > 0 ? VIEW.h / GAME_H : 1);
 function setupCams(sc, key) {
   const cm = sc.cameras, main = cm.main;
   main.__keep = (o) => !sc.__isUi?.(o);
@@ -165,9 +96,9 @@ function setupCams(sc, key) {
   }
   const f = () => {
     if (!main.scene) return;
-    const vz = worldZoom(key);
+    const vz = key in TALL ? tallZoom() : 1;
     vz !== main.__vz && (main.setZoom((main.zoom / main.__vz) * vz), (main.__vz = vz));
-    ui?.setScroll(main.scrollX, main.scrollY).setZoom((main.zoom / main.__vz) * (ui ? uiZoom(sc) : 1));
+    ui?.setScroll(main.scrollX, main.scrollY).setZoom(main.zoom / main.__vz);
   };
   f();
   sc.events.on("prerender", f);
@@ -306,7 +237,6 @@ const WORLD_SCENES = new Set(["Hub", "Run", "Title"]);
 export function installView(game, Phaser) {
   patchPhaser(Phaser);
   const go = () => {
-    superSample(game, Phaser);
     for (const s of game.scene.scenes) {
       const k = s.sys.settings.key, world = WORLD_SCENES.has(k);
       s.sys.events.on("create", () => (world && setupCams(s, k), fit(s, world), ANC[k] && anchors(s, k)));
@@ -338,6 +268,5 @@ export function designPt(sc, p) {
   const cam = sc?.cameras?.getCamera?.("mnUi") || sc?.cameras?.main;
   if (!cam || !p) return p;
   const q = cam.getWorldPoint(p.x, p.y);
-  // getWorldPoint는 카메라가 훑은 만큼을 더한다 → 창은 화면에 붙어 있으니 뺀다 (거점에서 목록 누르기 · 끌기가 어긋나던 버그)
-  return { x: q.x - cam.scrollX, y: q.y - cam.scrollY };
+  return { x: q.x, y: q.y };
 }

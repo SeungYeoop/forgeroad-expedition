@@ -17,5 +17,11 @@ export default {
   server: { port: 5173 },
   plugins: [dropDevGallery],
   // 게임 + 지형 실험실(여러 시드 비교 디버그 페이지) + 사운드 실험실(음악·효과음 듣기)
-  build: { rollupOptions: { input: { main: "index.html", lab: "terrain-lab.html", sound: "sound-lab.html" } } },
+  // phaser는 따로 한 덩이: 게임 코드만 바뀐 배포에서는 브라우저가 기억해 둔 것을 그대로 쓴다 (vercel.json: /assets 오래 기억)
+  build: {
+    rollupOptions: {
+      input: { main: "index.html", lab: "terrain-lab.html", sound: "sound-lab.html" },
+      output: { manualChunks: (id) => (id.includes("node_modules/phaser") ? "phaser" : undefined) },
+    },
+  },
 };

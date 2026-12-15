@@ -255,7 +255,9 @@ export const itemKey = (it) => {
   const g = IT.gradeOf(it);
   const k = it.tier === 0 ? it.id : `${it.id}|${it.el ?? "-"}|${it.tier}`, p = IT.plusOf(it);
   // 강화(4단계): 꼬리 +N, 이때는 티어도 늘 붙인다 ("W02@1+5" — split("@")[0]이 여전히 기본 id)
-  return p ? `${k}@${g}+${p}` : g > 1 ? `${k}@${g}` : k;
+  // 각인(5-6): 꼬리 ~각인id.티어, 이때도 티어를 늘 붙인다 ("W02@1~G05.3")
+  const e = it.engr ? `~${it.engr}.${it.engrT ?? 1}` : "";
+  return p ? `${k}@${g}+${p}${e}` : g > 1 || e ? `${k}@${g}${e}` : k;
 };
 
 export const snapItem = (it) => {
@@ -269,9 +271,15 @@ export function mkItem(id) {
   if (!id) return null;
   if (String(id).startsWith("STONE")) return mkStone(Number(String(id).split("*")[1]) || 1);
   if (String(id).startsWith("LT:")) return LT.lootFromKey(id);
-  const pm = /\+(\d+)$/.exec(String(id)), plus = pm ? Number(pm[1]) : 0;
-  const [bid, gs] = String(id).replace(/\+\d+$/, "").split("@");
-  if (IT.BASE[bid]) { const b = IT.makeBase(bid, Number(gs) || 1); b && plus && (b.plus = plus); return b; }
+  const em = /~([A-Z]\d\d)\.(\d)$/.exec(String(id)), id0 = em ? String(id).slice(0, em.index) : String(id);
+  const pm = /\+(\d+)$/.exec(id0), plus = pm ? Number(pm[1]) : 0;
+  const [bid, gs] = id0.replace(/\+\d+$/, "").split("@");
+  if (IT.BASE[bid]) {
+    const b = IT.makeBase(bid, Number(gs) || 1);
+    b && plus && (b.plus = plus);
+    b && em && IT.BASE[em[1]] && IT.engrave(b, { id: em[1], kind: "rune", grade: Number(em[2]) || 1 });
+    return b;
+  }
   const sv = sd().items?.[id];
   if (!sv) return null;
   const it = { ...JSON.parse(JSON.stringify(sv)), uid: `sv_${id.replace(/[^\w]/g, "_")}` };
@@ -325,7 +333,7 @@ export function itemPrice(it) {
   if (isStone(it)) return 25 * (it.count ?? 1);
   if (LT.isLoot(it)) return LT.lootValue(it);
   const g = IT.gradeOf(it);
-  const em = 1 + IT.plusOf(it) * BAL.ENH_VALUE;
+  const em = (1 + IT.plusOf(it) * BAL.ENH_VALUE) * (it.engr ? 1 + BAL.ENGR_VALUE : 1);
   return Math.round((it.tier === 0 ? shopPrice(it.id, g) * 0.2 : UNLOCK_PRICE(it) * IT.GRADE_PRICE[g] * 0.3) * em);
 }
 

@@ -327,6 +327,10 @@ export class HubScene extends Phaser.Scene {
   openEnh() {
     this.leaving || FG.openEnhHub(this);
   }
+  // 석공장 각인대 (5-6): 석공장 창의 「각인」 탭에서 연다
+  openEngr() {
+    this.leaving || FG.openEngrHub(this);
+  }
   startRun() {
     this.leaving ||
       ((this.leaving = !0),

@@ -317,6 +317,18 @@ export const gradeMult = (it) => GRADE_MULT[gradeOf(it)] * masteryMult(it) * (it
 // ── 강화 (4단계): +1~+10은 무기 · 방어구만. 강화 수치는 it.plus ──
 export const plusOf = (it) => Math.max(0, Math.min(BAL.ENH_MAX, it?.plus | 0));
 export const canEnhance = (it) => !!it && (it.kind === "weapon" || it.kind === "armor") && !it.relic;
+// 각인 (5-6): 무기 · 방어구에 한 번만. 이미 각인이 든 것(옛 각인 융합템 포함)은 다시 새기지 않는다
+export const isEngraved = (it) => !!it && (!!it.engr || (it.runes ?? []).length > 0);
+export const canEngrave = (it) => canEnhance(it) && !isEngraved(it);
+export const isRuneStone = (it) => it?.kind === "rune" && !!G[it.id];
+export function engrave(it, rune) {
+  it.engr = rune.id;
+  it.engrT = gradeOf(rune);
+  it.runes = [...(it.runes ?? []), rune.id];
+  return it;
+}
+// 각인 세기 배율: 새긴 각인만 각인석 티어를 따른다 (옛 융합 각인 = 1)
+export const runeMul = (it, gid) => (it?.engr === gid ? BAL.engrMul(it.engrT) : 1);
 export const stripGrade = (name) => String(name ?? "").replace(/ ([ⅠⅡⅢⅣⅤ]|T\d)$/, "");
 export function withGrade(it, g) {
   if (!it) return it;

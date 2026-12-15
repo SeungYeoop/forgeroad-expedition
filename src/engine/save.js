@@ -93,6 +93,32 @@ function migrateSave(A) {
   );
 }
 
+// 저장 공간 비우기: 진행에 꼭 필요하지 않은 키만
+function freeStorage() {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && (k === SAVE_KEY_BACKUP || k === SAVE_KEY_LEGACY || k === "fr_tmFoeThumbs" || k.startsWith(SAVE_KEY + "_corrupt_"))) localStorage.removeItem(k);
+    }
+  } catch {}
+}
+// 저장이 안 될 때 화면 위에 작은 띠 (게임 장면과 따로 — 어느 화면에서든 보이게). 다시 저장되면 사라진다
+let troubleEl = null;
+function saveTrouble(on) {
+  if (typeof document == "undefined") return;
+  if (!on) return void (troubleEl && (troubleEl.style.opacity = "0"));
+  if (!troubleEl) {
+    troubleEl = document.createElement("div");
+    troubleEl.style.cssText =
+      "position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:90;pointer-events:none;padding:6px 14px;" +
+      "font:12px Galmuri11,sans-serif;color:#ffe2d6;background:#2a0f14e6;box-shadow:inset 0 0 0 1px #050208,inset 0 0 0 2px #c0504a;" +
+      "transition:opacity .4s;opacity:0";
+    troubleEl.textContent = "저장하지 못했습니다 · 브라우저 저장 공간 부족";
+    document.body.appendChild(troubleEl);
+  }
+  troubleEl.style.opacity = "1";
+}
+
 class SaveStore {
   constructor() {
     defField(this, "data", newSaveData());
@@ -133,15 +159,35 @@ class SaveStore {
   }
   write() {
     if (this.sandbox) return void (this.dirty = !1); // 테스트 모드: 진짜 저장에 쓰지 않는다
+    let S;
     try {
-      const S = JSON.stringify(this.data);
-      (localStorage.setItem(SAVE_KEY, S),
-        Date.now() - this.lastBackup > 3e4 && (localStorage.setItem(SAVE_KEY_BACKUP, S), (this.lastBackup = Date.now())),
-        (this.dirty = !1),
-        (this.lastWrite = performance.now()));
-    } catch (S) {
-      console.warn("save failed", S);
+      S = JSON.stringify(this.data);
+    } catch (e) {
+      console.warn("save failed", e);
+      return void saveTrouble(!0);
     }
+    // 저장 공간이 가득 차면: 덜 중요한 것(백업 · 깨진 사본 · 옛 저장 · 시험 창 그림 기억)을 비우고 한 번 더
+    for (let tryN = 0; tryN < 2; tryN++) {
+      try {
+        localStorage.setItem(SAVE_KEY, S);
+        if (Date.now() - this.lastBackup > 3e4) {
+          try {
+            localStorage.setItem(SAVE_KEY_BACKUP, S);
+          } catch {
+            localStorage.removeItem(SAVE_KEY_BACKUP); // 백업이 안 들어가면 본 저장 자리를 위해 비운다
+          }
+          this.lastBackup = Date.now();
+        }
+        this.dirty = !1;
+        this.lastWrite = performance.now();
+        return void saveTrouble(!1);
+      } catch (e) {
+        if (tryN) console.warn("save failed", e);
+        else freeStorage();
+      }
+    }
+    this.lastWrite = performance.now(); // 실패: 1초마다 다시 해 본다 (tick)
+    saveTrouble(!0);
   }
   spend(S) {
     return S < 0 || this.data.gold < S ? !1 : ((this.data.gold -= S), this.write(), !0);

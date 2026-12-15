@@ -1,17 +1,18 @@
 {
  "ok": true,
- "ms": 61609,
+ "ms": 27973,
  "sizes": {
-  "audio.js": 79545,
+  "audio.js": 79870,
   "bgworker.js": 72791,
-  "foeworker.js": 966369,
-  "lab.js": 5390,
-  "main.js": 5921062,
-  "natworker.js": 633887,
+  "foeworker.js": 966557,
+  "lab.js": 5393,
+  "main.js": 5424222,
+  "natworker.js": 634385,
+  "phaser.js": 1463888,
   "sound.js": 7887,
-  "terrworker.js": 234382,
+  "terrfine.js": 930664,
+  "terrworker.js": 234457,
   "world.js": 159541,
-  "worldmap_worker.js": 13043,
-  "zones.js": 915515
+  "worldmap_worker.js": 13043
  }
 }

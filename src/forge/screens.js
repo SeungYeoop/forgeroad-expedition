@@ -323,7 +323,7 @@ export function makeScreens(R, D) {
       const d = sd();
       const key = SL[this.slot][0];
       if (id) {
-        const [bid, gs] = String(id).split("@"), probe = { id: bid, grade: Number(gs) || 1 };
+        const [bid, gs] = String(id).split("@"), probe = { id: bid, grade: parseInt(gs, 10) || 1 }; // "3+5~G05.3" 같은 꼬리가 붙어도 티어만
         if (!IT.canEquip(probe)) return void (sound.play("error"), this.scene.hud?.()?.toast?.(IT.needText(probe), "#ff8a8a"), (this.say = IT.needText(probe)), this.render());
       }
       if (id && (key === "s1" || key === "s2" || key === "magic")) for (const k of ["s1", "s2", "magic"]) k !== key && d.equip[k] === id && (d.equip[k] = null);

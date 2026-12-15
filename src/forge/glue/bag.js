@@ -127,6 +127,19 @@ export function openEnhHub(sc) {
   });
 }
 
+// 거점 석공장 각인대 (5-6, 2026-12-15): 왼쪽 각인대 장면 · 오른쪽 내 가방
+export function openEngrHub(sc) {
+  const cur = sc.scene.get("FrBagUI");
+  if (cur?.frBag) closeBag(cur);
+  if (sc.leaving) return;
+  sc.fr = hubFrOf();
+  sc.frHubEq = { ...sd().equip };
+  withBagUI(sc, (ui) => {
+    openBagOn(ui, sc, { free: !1, legend: !1, hub: !0, engr: !0 });
+    sc.events.once("shutdown", () => ui.frBag && closeBag(ui));
+  });
+}
+
 // 거점 판매소 (2026-11-29): 왼쪽 판매소 창(판매대) · 오른쪽 내 가방 — 창고·융합로와 같은 꼴
 export function openSellHub(sc) {
   const cur = sc.scene.get("FrBagUI");

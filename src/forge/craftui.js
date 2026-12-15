@@ -49,6 +49,8 @@ export function makeCraftUI(R, D, K) {
     // ── 왼쪽: 목록 ──
     const lx = B.bx, ly = B.by, VR = 7, RH = 30;
     bold(P, lx + 2, ly + 1, "만들 것", "small");
+    // 석공장: 만들기 / 각인 탭 (각인을 누르면 이 창을 닫고 각인대를 연다)
+    P.st === "mason" && abtn(P, lx + 150, ly, 46, "만들기", () => {}, { style: "paper", h: 13 }), P.st === "mason" && abtn(P, lx + 198, ly, 46, "각인", () => (sound.play("click"), P.close(), sc.openEngr?.()), { style: "navy", h: 13 });
     (P.st === "forge" || P.st === "armory") && shopTabs(P, lx + 150, ly, 1, () => swapPanel(P, (cl) => K.shop(sc, cl, P.st, P.title)));
     const hy = ly + 16;
     colHead(P, lx, hy, 146, "물건", !0), colHead(P, lx + 148, hy, 38, "보유"), colHead(P, lx + 188, hy, 58, "만들 수");

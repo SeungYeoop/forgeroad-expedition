@@ -935,5 +935,12 @@ export const ENH_RANK_CAP = [3, 5, 7, 8, 9, 10, 10];
 export const ENH_SALVAGE = { stoneFrac: 0.5, refined: 2 };
 // 강화한 물건 값: +1마다 몇 할 더
 export const ENH_VALUE = 0.15;
+// ── 각인 (5-6, 2026-12-15): 석공장 각인대에서 무기 · 방어구에 각인석을 한 번만 새긴다 ──
+// 수수료 = 기본 × 장비 티어 값 · 각인 세기 = 각인석 티어 (소수 값(확률 · 배율)만 커진다 — 개수(분열 3갈래 등)는 그대로)
+export const ENGR_GOLD_BASE = 60;
+export const engrGold = (tier) => Math.round(ENGR_GOLD_BASE * TIER_PRICE[Math.max(1, Math.min(9, tier))]);
+export const engrMul = (t) => 1 + 0.1 * (Math.max(1, Math.min(9, t | 0)) - 1); // T1 ×1 … T9 ×1.8
+// 새긴 물건 값: 몇 할 더
+export const ENGR_VALUE = 0.25;
 // 보호 부적 (약방): 강화석 · 약초 · 천
 export const WARD_NEED = [["gem", 1, 1], ["herb", 0, 3], ["fiber", 1, 1]];

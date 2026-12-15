@@ -27,13 +27,15 @@ function weaponPrimary(item) {
   return m ?? "W01";
 }
 
+// 새긴 각인(5-6): 소수 값(확률 · 배율)만 각인석 티어만큼 세진다 — 개수 · 켜고 끄기(1)는 그대로
+const runeVal = (item, g, v) => (Math.abs(v) < 1 ? v * IT.runeMul(item, g) : v);
 function runeList(item) {
   return item ? [...(item.runes ?? [])] : [];
 }
 
 function weaponMods(item) {
   const m = {};
-  for (const g of runeList(item)) for (const [k, v] of Object.entries(IT.runeMods(g, "weapon"))) m[k] = (m[k] ?? 0) + v;
+  for (const g of runeList(item)) for (const [k, v] of Object.entries(IT.runeMods(g, "weapon"))) m[k] = (m[k] ?? 0) + runeVal(item, g, v);
   return m;
 }
 
@@ -100,7 +102,7 @@ function armorFx(item) {
   const arms = (item.mats ?? [item.id]).filter((x) => IT.BASE[x]?.kind === "armor");
   const f = arms.length > 1 ? 0.7 : 1;
   for (const a of arms) add(IT.armorArch(a)[1], f);
-  for (const g of runeList(item)) add(IT.runeMods(g, "armor"));
+  for (const g of runeList(item)) add(Object.fromEntries(Object.entries(IT.runeMods(g, "armor")).map(([k, v]) => [k, runeVal(item, g, v)])));
   const A = item.tier > 0 ? interp(item)?.armor : null;
   if (A) for (const [k, v] of Object.entries(A)) k !== "def" && (fx[k] = v);
   // 방패가 재료에 들어 있으면 막기는 항상 유지
@@ -271,7 +273,7 @@ function registerSlots(scene) {
 
 export function castMods(item) {
   const m = {};
-  for (const g of runeList(item)) for (const [k, v] of Object.entries(IT.runeMods(g, "cast"))) m[k] = (m[k] ?? 0) + v;
+  for (const g of runeList(item)) for (const [k, v] of Object.entries(IT.runeMods(g, "cast"))) m[k] = (m[k] ?? 0) + runeVal(item, g, v);
   return m;
 }
 

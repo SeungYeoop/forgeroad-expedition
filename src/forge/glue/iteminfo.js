@@ -86,6 +86,11 @@ export function itemInfo(sc, it) {
   rows.push(["종류", IT.KIND_KO[it.kind] ?? "-"]);
   it.el && rows.push(["속성", IT.elName(it.el)]);
   rows.push(["티어", `${IT.GRADE_ROMAN[IT.gradeOf(it)]} · ${IT.TIER_NAME[IT.gradeOf(it)]}`]);
+  // 각인 (5-6): 새긴 각인 · 그 장비에 주는 효과
+  if (it.engr && IT.BASE[it.engr]) {
+    const rb = IT.BASE[it.engr], on = it.kind === "weapon" ? rb.on_weapon : rb.on_armor;
+    rows.push(["각인", `${rb.name} ${IT.GRADE_ROMAN[it.engrT ?? 1]}${on ? " · " + noDot(String(on)) : ""}`]);
+  }
   IT.plusOf(it) && rows.push(["강화", `+${IT.plusOf(it)} · 위력 +${Math.round(BAL.enhBonus(IT.plusOf(it)) * 100)}%`]);
   const fusedW = it.tier > 0 && it.kind === "weapon";
   if (it.tier > 0) {
@@ -127,9 +132,8 @@ export function itemInfo(sc, it) {
     rows.push(["방어", `${armorDefense(it)}`]);
     it.tier === 0 && pb.desc && rows.push(["효과", noDot(pb.desc)]);
   } else if (it.kind === "rune") {
-    lines.push("장착하지 않는 융합 재료");
+    lines.push("각인석 · 무기나 방어구에 한 번 새긴다");
     pb.on_weapon && rows.push(["무기에", dmg(pb.on_weapon)]);
-    pb.on_cast && rows.push(["스킬에", dmg(pb.on_cast)]);
     pb.on_armor && rows.push(["방어구에", dmg(pb.on_armor)]);
   }
   return { lines, rows, need: IT.canEquip(it) ? "" : noDot(IT.needText(it)) };

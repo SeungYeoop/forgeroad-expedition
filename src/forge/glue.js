@@ -179,3 +179,5 @@ import { wwmShots, wwmSpecial } from "./fusion/wwm.js";
 export const fzShot = (ws, C, pr) => (fzShot0(ws, C, pr), formShotHook(ws, C, pr), pr?.active && !C?._wwm && wwmShots(ws, C, [pr]));
 export { wwmSpecial };
 export { mobilePanel, mobilePanelClose } from "../mobile/panels.js";
+export { mobileTitle } from "../mobile/title.js";
+export { isMobile as isMobileUI } from "../mobile/mode.js";

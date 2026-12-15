@@ -333,6 +333,7 @@
 - https://patch-gg.github.io/pixelfx/ 열어 보고 기록: 무엇을 만드는 도구인지 · 내보내기 형식(PNG 시트 · 프레임 수 · 크기) · 사용 허가 조건 · 색 바꾸기 가능 여부
 - 허가가 게임 배포에 맞지 않으면 사용자에게 먼저 알린다
 - 출처를 `docs/audio-credits.md`처럼 `docs/fx-credits.md`에 기록
+- **확인 결과 (2026-12-15)**: github.com/patch-gg/pixelfx · MIT (Patch · Hugo Duprez) — README "MIT, code and effects. Use them in anything, commercial included." 효과 244종 20묶음, 효과마다 JS 파일(시드 고정 → 프레임 같음). `node tools/render.mjs <묶음/이름> --sheet` → 투명 PNG 격자 + Aseprite식 JSON(Phaser atlas로 읽힘) · `--gif` · `--mp4`. 색은 `palette`(어둠→밝음 hex 줄)로 바꿈 → 달밤 색 맞추기 가능. 주의: 갤러리 글꼴(Patch Pixel)은 MIT 밖 — 글꼴은 쓰지 않는다. NOTICE.md의 다른 MIT 출처 표기도 fx-credits에 같이 적는다
 
 ### 8-1. 적용 목록
 | 묶음 | 이펙트 |

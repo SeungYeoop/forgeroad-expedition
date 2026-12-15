@@ -297,9 +297,11 @@ export class RunScene extends Phaser.Scene {
     (T.arena && this.setupArena(T), this.evm.onChunkLoad(T));
   }
   onChunkUnload(T) {
+    // 집 칸이 없는 몬스터(불려 나온 졸개 등)는 지금 서 있는 칸이 지워질 때 같이 치운다 — 남겨 두면 지운 칸 위에서 물리를 돌리며 칸 · 구역 설계를 다시 만든다 (2026-12-15)
+    const here = (C) => Math.floor(C.body.x / (CHUNK_TILES * TILE)) + this.world.originChunk;
     for (const C of this.enemies)
       C.dead ||
-        C.opts.homeChunk !== T.index ||
+        !(C.opts.homeChunk === T.index || (C.opts.homeChunk == null && !C.isBoss && here(C) === T.index)) ||
         (C.opts.spawnId && this.enemyHp.set(C.opts.spawnId, C.hp / C.maxHp), C.remove());
     ((this.enemies = this.enemies.filter((C) => !C.removed)), this.evm.onChunkUnload(T));
     for (const [C, E] of this.gateSprites) Math.floor(C / CHUNK_TILES) === T.index && (E.destroy(), this.gateSprites.delete(C));
@@ -1367,6 +1369,7 @@ export class RunScene extends Phaser.Scene {
       R = Math.floor(tx / CHUNK_TILES);
     for (const e of this.enemies) e.remove();
     ((this.enemies = []), this.boss && (this.boss.destroy(), (this.boss = null)), (this.arenaLock = null), (this.bossIntro = !1), this.projectiles.clearAll());
+    this.gold?.clear(); // 줍지 않은 금화는 옛 구역에 두고 온다 (남겨 두면 지워진 지형 칸 위에서 물리를 돌린다)
     for (let a = R; a <= R + 2; a++) this.world.gen.getMeta(a);
     const h = Math.max(0, R - 4),
       m = (h - this.world.originChunk) * CHUNK_TILES * TILE;

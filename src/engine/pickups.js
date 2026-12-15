@@ -7,6 +7,7 @@ import { rectsOverlap } from "./ui.js";
 import { LOOT_CFG } from "./rules.js";
 import { makeBody } from "./world.js";
 
+const FAR_PX = CHUNK_TILES * TILE * 8;
 export class Pickups {
   constructor(S, T, C, E) {
     defField(this, "coins", []);
@@ -83,6 +84,11 @@ export class Pickups {
       const m = T - h.body.x,
         t = C - 10 - (h.body.y - 3),
         a = Math.hypot(m, t);
+      // 아주 멀리 남은 금화(지형 칸이 이미 지워진 곳)는 움직이지 않는다 — 물리가 지운 칸을 다시 만들며(구역 설계까지) 게임이 멈추던 문제 (2026-12-15)
+      if (Math.abs(m) > FAR_PX) {
+        h.life <= 0 && ((h.active = !1), h.s.setVisible(!1));
+        continue;
+      }
       if ((h.delay <= 0 && a < LOOT_CFG.magnetRange * E && (h.magnet = !0), h.magnet)) {
         const v = LOOT_CFG.magnetSpeed;
         if (((h.body.x += (m / Math.max(1, a)) * v * S), (h.body.y += (t / Math.max(1, a)) * v * S), a < 10)) {

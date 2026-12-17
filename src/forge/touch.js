@@ -985,6 +985,7 @@ export function initTouch(opts = {}) {
   const fullscreen = () => {
     const d = document.documentElement;
     if (document.fullscreenElement || !d.requestFullscreen) return;
+    if (matchMedia("(display-mode: fullscreen)").matches) return; // 설치한 앱(PWA)은 이미 전체 화면 · 가로
     d.requestFullscreen({ navigationUI: "hide" }).then(() => screen.orientation?.lock?.("landscape").catch(() => {})).catch(() => {});
   };
   const first = (e) => {

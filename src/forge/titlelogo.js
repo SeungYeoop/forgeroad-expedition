@@ -122,8 +122,9 @@ function field(circles, R = 18) {
   return F;
 }
 let MEMO = null;
-export function logoData() {
-  if (MEMO) return MEMO;
+//   treeOnly: 달과 나무만 (앱 아이콘 — tools/appicon.mjs)
+export function logoData(treeOnly = !1) {
+  if (MEMO && !treeOnly) return MEMO;
   const FL = field(letters()), FV = field(vines(), 8), FT = field(tree(), 10), R = rng(77), n2 = makeNoise(9);
   const nz = (x, y) => 0.5 + 0.5 * clamp(n2.n2(x, y) * 0.75 + n2.n2(x * 2.1 + 7, y * 2.1) * 0.4, -1, 1);
   const buf = new Float32Array(LW * LH * 4); // 곱하지 않은 색 + 불투명도
@@ -136,6 +137,11 @@ export function logoData() {
   };
   const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], dith = (x, y) => (bayer[(y & 3) * 4 + (x & 3)] + 0.5) / 16 - 0.5;
   const step = (v, n, x, y) => clamp(Math.floor(v * n + dith(x, y) * 0.9 + 0.5) / n, 0, 1);
+  const pack = () => {
+    const data = new Uint8ClampedArray(LW * LH * 4);
+    for (let i = 0; i < LW * LH; i++) for (let k = 0; k < 4; k++) data[i * 4 + k] = k === 3 ? Math.round(buf[i * 4 + 3] * 255) : Math.round(buf[i * 4 + k]);
+    return data;
+  };
   // 달 + 달무리
   const MX = CX, MY = 45, MR = 41;
   for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) {
@@ -182,6 +188,7 @@ export function logoData() {
     k % 4 === 2 && over(x + (k % 8 === 2 ? 1 : -1), y, H(0x9af0e0), a * 0.8);
     k === len - 1 && (over(x, y + 1, H(0xffffff), 1), over(x, y + 2, H(0xe8d8ff), 0.8));
   }
+  if (treeOnly) return { data: pack() };
   // 글씨 뒤 어스름 (밝은 배경에서도 또렷하게) + 빛 번짐
   for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) {
     const f = FL[y * LW + x];
@@ -227,9 +234,7 @@ export function logoData() {
     over(x, y, H(0xffffff), 1);
     for (let k = 1; k <= s; k++) for (const [dx, dy] of [[k, 0], [-k, 0], [0, k], [0, -k]]) over(x + dx, y + dy, H(0xffffff), 1 - k / (s + 1));
   }
-  const data = new Uint8ClampedArray(LW * LH * 4);
-  for (let i = 0; i < LW * LH; i++) for (let k = 0; k < 4; k++) data[i * 4 + k] = k === 3 ? Math.round(buf[i * 4 + 3] * 255) : Math.round(buf[i * 4 + k]);
-  return (MEMO = { data, inside });
+  return (MEMO = { data: pack(), inside });
 }
 // 글씨 위를 훑는 달빛 한 장 (f 0~1)
 export function shimmerData(f) {

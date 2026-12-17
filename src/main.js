@@ -7,6 +7,7 @@ import { installFastCanvasTex } from "./forge/fasttex.js";
 import { setExtraRows, setOpenKeys } from "./engine/settings.js";
 import { initTouch, touchRows } from "./forge/touch.js";
 import { VIEW, installView } from "./forge/view.js";
+import { installAppUpdate } from "./forge/appupdate.js";
 import { GAME_H, GAME_W, INK, OREF, TOPR, UGR, WORLD_PX_H, WORLD_ROWS } from "./engine/consts.js";
 import { PixelCanvas, addSheet, addTex } from "./engine/pixel.js";
 import { ARMORS, ARMOR_BY_ID, HERO_POSES } from "./engine/data/armors.js";
@@ -72,6 +73,8 @@ installView(game, Phaser);
 FG.moonInstall(game);
 
 initTouch({ resume: () => sound.resume() });
+
+installAppUpdate(game, { hubBusy: (hub) => !!(hub.panelOpen || hub.leaving || hub.frDestiny || FG.hubBagOpen(hub)) });
 
 // 첫 클릭 · 키 · 터치에서 오디오를 켠다 (브라우저는 사용자 입력 전 소리를 막음) → 타이틀 음악 · 메뉴 소리가 그때부터 남
 for (const ev of ["pointerdown", "keydown", "touchend"]) window.addEventListener(ev, () => sound.resume(), { capture: !0, passive: !0 });

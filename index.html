@@ -6,7 +6,12 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="icon" href="data:," />
+  <meta name="theme-color" content="#000000" />
+  <!-- 홈 화면에 설치하는 앱 (PWA). 아이콘은 tools/appicon.mjs로 굽는다 -->
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icon-180.png" />
+  <meta name="apple-mobile-web-app-title" content="에버홀트" />
   <!-- 글꼴은 처음부터 받기 시작 (부팅이 글꼴 4종을 기다림) -->
   <link rel="preload" href="/src/assets/Galmuri11.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/src/assets/Galmuri14.woff2" as="font" type="font/woff2" crossorigin />

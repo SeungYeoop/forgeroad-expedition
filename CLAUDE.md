@@ -66,6 +66,8 @@ src/forge/foes/      몬스터: core.js(시스템) · r*.js(지역별) · boss*.
 - phaser를 불러오는 모듈은 Node에서 못 연다. forge 모듈 대부분과 engine/data는 열린다 (`node --import ./tools/json-hook.mjs …`)
 - 97개 구역 지형을 전부 만들면 4~5분. 실게임 검사와 무거운 계산을 같이 돌리면 로딩 시간 초과가 난다
 - guard · 긴 측정을 dev 서버(5173)에서 돌리는 동안 src를 고치면 페이지가 다시 불러와져 중간에 끊긴다 → 그동안 고치지 않거나, `npx vite build` 뒤 `npx vite preview --port 4173`에서 잰다
+- 로컬 빌드는 작업 폴더 드라이브 글자가 소문자(`c:\`)면 같은 모듈이 두 벌 묶여 거점에서 멈춘다(`Cannot set properties of undefined`) → 대문자 `C:\` 경로에서 빌드한다. Vercel 빌드는 상관없다
+- 앱(PWA): `public/manifest.webmanifest` · 아이콘 `node tools/appicon.mjs` · 새 배포 알아채기 `forge/appupdate.js`(빌드마다 바뀌는 version.json과 비교)
 - 저장 열쇠: 기본 장비는 글자 열쇠(`W02@3+5~G05.4` = 티어 3 · 강화 +5 · 각인 G05 티어 4), 융합템은 `fr.items[열쇠]`에 통째로. 열쇠 꼬리를 늘리면 shops.js `itemKey` · `mkItem`을 같이 고친다
 - 라이브 주소는 https://everholt.vercel.app/ (옛 forgeroad-expedition.vercel.app은 넘겨줌)
 - guard의 힙(MB)은 같은 코드에서도 400~630 사이로 흔들린다. 비교 신호가 아니다

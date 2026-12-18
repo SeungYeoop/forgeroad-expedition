@@ -3,7 +3,7 @@
 import * as K from "./keys.js";
 import { VIEW, anchorPt, cssToGame, setAnchorOffset } from "./view.js";
 
-export const TOUCH = { active: !1, aimDir: null, target: null, free: !1 }; // free = 활류를 끌어 쏘는 중: 적에게 맞추지 않고 끈 방향 그대로
+export const TOUCH = { active: !1, aimDir: null, target: null, free: !1, hold: !1 }; // free = 활류를 끌어 쏘는 중: 적에게 맞추지 않고 끈 방향 그대로
 
 // ── 터치 설정 (기기마다 · localStorage): 단추 크기 · 진하기 · 조이스틱 고정 · 자동 조준 (알비온 모바일 HUD 설정) ──
 const CFG_KEY = "forgeroad.touch";
@@ -609,6 +609,7 @@ export function initTouch(opts = {}) {
           G.mode = "hud";
           continue;
         }
+        TOUCH.hold = !1; // 창 단추를 누르고 있는 동안만 켜진다: 길게 눌러도 우클릭으로 바뀌지 않게 (iteminfo.js)
         mouse("mousemove", G.x0, G.y0, 0, 0);
         const g = toGame(G.x0, G.y0);
         const zs = g && inScroll(g.x, g.y);
@@ -619,7 +620,7 @@ export function initTouch(opts = {}) {
         G.t1 = setTimeout(() => G.mode === "wait" && !moved() && leftDown(), 260);
         // 길게 누르기 = 우클릭
         G.t2 = setTimeout(() => {
-          if (moved() || !(G.mode === "down" || G.mode === "wait")) return;
+          if (TOUCH.hold || moved() || !(G.mode === "down" || G.mode === "wait")) return;
           G.mode === "down" && mouse("mouseup", G.x0, G.y0, 0, 0);
           mouse("mousedown", G.x0, G.y0, 2, 2);
           G.mode = "right";

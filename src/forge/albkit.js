@@ -413,6 +413,85 @@ export function pillKey(scene, w, hh, style = "navy", hov = 0) {
   });
   return put(scene, k, c);
 }
+// ── 설명창 명판 단추 (12/19) ── 철틀 설명창에 박힌 금속 명판: 깎인 모서리 · 금속 테 · 안쪽 홈 · 칠보 면 · 양끝 징
+//   kind: main(주 동작 · 금테 밤하늘빛) / sub(은테 남회색) / drop(검붉은 쇠) · down = 눌림. 텍스처 높이 hh + 2 (그림자)
+const PLATE = {
+  main: { rim: [0xffe6a0, 0xc08a3c, 0x6a4218], face: [0x47507e, 0x20264a], glow: 0x6f86c4, stud: 0xffe9b0 },
+  sub: { rim: [0xdfe4f2, 0x8a90a8, 0x444860], face: [0x4c4e60, 0x292a38], glow: 0x686c84, stud: 0xdfe4f2 },
+  drop: { rim: [0xb89a9c, 0x745a60, 0x3a2a32], face: [0x5e2a36, 0x30141e], glow: 0x84404a, stud: 0xc8a4a4 },
+};
+export const PLATE_INK = { main: "#fff0c4", sub: "#e6e9f6", drop: "#f0c8c4" };
+export function plateKey(scene, w, hh, kind = "main", down = 0) {
+  const k = `alb_plate_${w}x${hh}_${kind}_${down}`;
+  if (scene.textures.exists(k)) return k;
+  const P = PLATE[kind], CUT = 4;
+  // 깎인 모서리까지 잰 가장자리 거리 (0 = 바깥선)
+  const edge = (x, y) => {
+    const ex = Math.min(x, w - 1 - x), ey = Math.min(y, hh - 1 - y);
+    return ex + ey < CUT ? -1 : Math.min(ex, ey, ex + ey - CUT);
+  };
+  const c = cv(w, hh + 2, (r) => {
+    const oy = down ? 1 : 0;
+    for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) edge(x, y) >= 0 && r(x, y + (down ? 1 : 2), 1, 1, 0x100c1c, down ? 0.4 : 0.55);
+    for (let y = 0; y < hh; y++)
+      for (let x = 0; x < w; x++) {
+        const e = edge(x, y);
+        if (e < 0) continue;
+        const t = y / (hh - 1), cx = Math.abs(x - (w - 1) / 2) / (w / 2);
+        let col;
+        if (e === 0) col = 0x0b0912;
+        else if (e === 1) {
+          // 금속 테: 위는 빛, 아래는 그늘 · 위 가운데쯤 달빛 반사
+          col = t < 0.5 ? mix(P.rim[0], P.rim[1], t * 2) : mix(P.rim[1], P.rim[2], t * 2 - 1);
+          y === 1 && (col = sh(col, 0.35 * Math.max(0, 1 - Math.abs(x / w - 0.3) * 3.2)));
+          down && (col = sh(col, -0.22));
+        } else if (e === 2) col = t < 0.5 ? sh(P.face[1], -0.55) : sh(P.face[1], -0.3); // 안쪽 홈
+        else {
+          const f = (y - 3) / (hh - 7);
+          col = mix(P.face[0], P.face[1], down ? 0.55 + f * 0.45 : f);
+          col = sh(col, (VN(x, y, 7, 5) - 0.5) * 0.12 + (H(x, y, 9) - 0.5) * 0.035);
+          // 아래에서 되비치는 은은한 빛 (가운데가 짙다)
+          const g = Math.max(0, f - 0.55) * Math.max(0, 1 - cx * 1.15);
+          down || (col = mix(col, P.glow, g * 0.85));
+          !down && e === 3 && y === 3 && (col = sh(col, 0.3)); // 윗면 모서리 빛
+          down && y === 3 && (col = sh(col, -0.35));
+        }
+        r(x, y + oy, 1, 1, col);
+      }
+    // 양끝 마름모 징
+    const my = Math.floor(hh / 2) + oy;
+    for (const x of w < 64 ? [] : [6, w - 7]) { // 좁은 단추는 글자 자리를 비운다
+      r(x - 1, my, 3, 1, sh(P.stud, -0.35));
+      r(x, my + 1, 1, 1, sh(P.stud, -0.6));
+      r(x, my - 1, 1, 1, P.stud);
+      r(x, my, 1, 1, down ? sh(P.stud, -0.2) : P.stud);
+    }
+  });
+  return put(scene, k, c);
+}
+// 단추 도트 그림 9×9 (+ 밝은 면 · # 본색 · % 그늘 · o 장식) — 둘레에 짙은 선을 두른다 (11×11)
+const PLATE_ICON = {
+  equip: ["......+++", ".....+##+", "....+##+.", "...+##+..", "o.+##+...", "oo##+....", ".ooo.....", "o.ooo....", "oo..o...."],
+  use: ["...ooo...", "...+.#...", "...+.#...", "..+...#..", ".+.....#.", ".+ooooo#.", ".+oo+oo#.", ".+ooooo#.", "..#####.."],
+  open: ["..+...#..", "..+#+##..", "...ooo...", "..+##%...", ".+####%..", "+##oo##%.", "+##oo##%.", "+#####%%.", ".%%%%%%.."],
+  off: ["....+....", "...+##...", "..+####..", ".+##+###.", "...+##...", "...+##...", ".........", "oo.....oo", "ooooooooo"],
+  drop: ["...+##...", "...+##...", "...+##...", ".+##+###.", "..+####..", "...+##...", "....#....", ".........", "ooooooooo"],
+};
+export function plateIconKey(scene, name, kind = "main") {
+  const k = `alb_plico_${name}_${kind}`;
+  if (scene.textures.exists(k)) return k;
+  const G = PLATE_ICON[name], acc = { use: 0xff7088, open: 0xffc850, equip: 0xd89a48 }[name];
+  const base = name === "open" ? 0xb07a48 : kind === "drop" ? 0xe0a8a4 : kind === "main" ? 0xe8dcc0 : 0xc8cee4;
+  const c = cv(11, 11, (r) => {
+    const at = (x, y) => (G[y]?.[x] ?? ".") !== ".";
+    for (let y = -1; y < 10; y++)
+      for (let x = -1; x < 10; x++) {
+        if (at(x, y)) r(x + 1, y + 1, 1, 1, { "+": sh(base, 0.6), "#": sh(base, -0.12), "%": sh(base, -0.45), o: acc ?? sh(base, -0.4) }[G[y][x]]);
+        else if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1)) r(x + 1, y + 1, 1, 1, 0x0e0a18, 0.8);
+      }
+  });
+  return put(scene, k, c);
+}
 // 초상 원 (지름 s) — 플레이어 머리를 2배로
 export function portraitKey(scene, s, spriteKey, cx = 11, cy = 4) {
   const k = `alb_portrait_${s}_${spriteKey}_${cx}_${cy}`;

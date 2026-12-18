@@ -11,6 +11,7 @@ import * as GH from "../guildhall.js";
 import * as DG from "../archi_dungeon.js";
 import * as GF2 from "../guildfield.js";
 import * as GUI2 from "../guildui2.js";
+import { designPt } from "../view.js";
 import { R, sd } from "./base.js";
 import { hubStats } from "./items.js";
 import { stackIn } from "./icons.js";
@@ -194,7 +195,8 @@ export function openBagOn(h, sc, opts) {
   B.onMove = (p) => dragMove(h, p);
   B.onUp = (p) => dragEnd(h, p);
   // 휠: 가방 칸 위에서 굴리면 줄을 넘긴다
-  B.onWheel = (p, objs, dx, dy) => {
+  B.onWheel = (p0, objs, dx, dy) => {
+    const p = designPt(h, p0); // 넓어진 화면: 포인터 자리 → 창 좌표
     const inB = (G) => G && dy && p.x >= G.x && p.x <= G.x + G.w && p.y >= G.y && p.y <= G.y + G.h;
     const G = B.gridBox, S = B.stashBox, CB = B.chestBox;
     if (B.opts.chest && inB(CB)) {

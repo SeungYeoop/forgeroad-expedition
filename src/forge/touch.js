@@ -2,6 +2,7 @@
 //   조작 버튼은 키를 흉내 내지 않고 행동(attack · jump …)을 누른다 → 키를 바꿔도 그대로. ESC만 키 이벤트(엔진이 Phaser 키로 읽음)
 import * as K from "./keys.js";
 import { VIEW, anchorPt, cssToGame, setAnchorOffset } from "./view.js";
+import { needAim } from "./aimneed.js";
 
 export const TOUCH = { active: !1, aimDir: null, target: null, free: !1, hold: !1 }; // free = 활류를 끌어 쏘는 중: 적에게 맞추지 않고 끈 방향 그대로
 
@@ -454,6 +455,19 @@ export function initTouch(opts = {}) {
     if (B.key) sendKey(on ? "keydown" : "keyup", B.key);
     if (on) navigator.vibrate?.(8);
   };
+  const skItem = (i) => { const r = scn()?.getScene?.("Run"), h = r?.sys?.isActive() ? r : scn()?.getScene?.("Hub"); return h?.fr?.slotItems?.[curPlayer()?.skills?.slots?.[i]]; };
+  // 기술 쓰기. 못 쓰는 기술(잠김 · 빈 칸 · 대기 중): 흔들고 짧게 두 번 떨림
+  const useSkill = (B) => {
+    const el = B.el;
+    if (el.classList.contains("lock") || el.classList.contains("empty") || B.cdT) {
+      TOUCH.aimDir = null;
+      el.classList.remove("no"), void el.offsetWidth, el.classList.add("no");
+      return navigator.vibrate?.([14, 30, 14]), !1;
+    }
+    tapAct(B.act);
+    navigator.vibrate?.(12);
+    return !0;
+  };
   for (const B of BTN) {
     const el = document.createElement("div");
     el.className = "b " + B.cls;
@@ -478,11 +492,13 @@ export function initTouch(opts = {}) {
       B.drag = { x0: e.clientX, y0: e.clientY, cx: r.left + r.width / 2, cy: r.top + r.height / 2, rad: r.width / 2, aim: !1, rng: B.id === "atk" && lastMode === "run" && rangedNow() };
       TOUCH.free = !!B.drag.rng;
       // 기술 · 원거리 공격은 손을 뗄 때 쓴다 (끌어 조준할 수 있게) · 나머지는 누르는 즉시
+      //   조준이 뜻 없는 기술(aimneed.js)은 누르는 즉시 쓰고, 끌어도 화살 · 취소가 나오지 않는다 (12/19)
+      if (B.sk !== void 0 && !needAim(skItem(B.sk))) return (B.drag.now = !0), el.classList.add("dn"), useSkill(B);
       B.sk !== void 0 || B.drag.rng ? (el.classList.add("dn"), navigator.vibrate?.(8)) : press(B, !0);
     });
     el.addEventListener("pointermove", (e) => {
       const D = B.drag;
-      if (!D || held.get(e.pointerId) !== B || !(B.sk !== void 0 || B.id === "atk")) return;
+      if (!D || D.now || held.get(e.pointerId) !== B || !(B.sk !== void 0 || B.id === "atk")) return;
       const dx = e.clientX - D.cx, dy = e.clientY - D.cy, far = Math.hypot(e.clientX - D.x0, e.clientY - D.y0) > (B.sk !== void 0 ? 14 : 20);
       if (!D.aim && far) {
         D.aim = !0;
@@ -504,21 +520,15 @@ export function initTouch(opts = {}) {
       held.delete(e.pointerId);
       const D = B.drag;
       B.drag = null;
+      if (D?.now) return el.classList.remove("dn");
       // 취소 판정은 ✕ 자리가 아직 보일 때 · 놓은 자리로 다시 (마지막 움직임을 놓쳐도)
       const cancel = !!D?.aim && (B.sk !== void 0 || D.rng) && (D.back || D.x || overX(e.clientX, e.clientY) || Math.hypot(e.clientX - D.cx, e.clientY - D.cy) < D.rad * 1.05);
       if (B.id === "atk" || B.sk !== void 0) aimEnd();
       if (B.sk === void 0 && !D?.rng) return press(B, !1), B.id === "atk" && (TOUCH.aimDir = null);
       el.classList.remove("dn", "aim");
       if (e.type === "pointercancel" || cancel) return (TOUCH.aimDir = null), navigator.vibrate?.([10, 40, 10]);
-      // 못 쓰는 기술(잠김 · 빈 칸 · 대기 중): 흔들고 짧게 두 번 떨림
-      if (el.classList.contains("lock") || el.classList.contains("empty") || B.cdT) {
-        TOUCH.aimDir = null;
-        el.classList.remove("no"), void el.offsetWidth, el.classList.add("no");
-        return navigator.vibrate?.([14, 30, 14]);
-      }
       D?.aim || (TOUCH.aimDir = null);
-      tapAct(B.act);
-      navigator.vibrate?.(12);
+      if (!useSkill(B)) return;
       // 조준 방향은 기술이 읽을 때까지 잠깐 남긴다
       D?.aim && setTimeout(() => !aimingNow() && ((TOUCH.aimDir = null), (TOUCH.free = !1)), 220);
     };
@@ -778,6 +788,26 @@ export function initTouch(opts = {}) {
     u && ICON.set(key, u);
     return u;
   };
+  // 무기 그림: 빈 둘레를 잘라 내 단추 한가운데에 (그림마다 손잡이 쪽 여백이 달라 치우쳐 보였다, 12/19)
+  const weaponURL = (key) => {
+    const ck = "crop_" + key;
+    if (ICON.has(ck)) return ICON.get(ck);
+    const tm = window.__game?.textures;
+    if (!tm?.exists(key)) return "";
+    const f = tm.get(key).get(), w = f.cutWidth, h = f.cutHeight, c = document.createElement("canvas");
+    (c.width = w), (c.height = h);
+    const g = c.getContext("2d");
+    g.drawImage(f.source.image, f.cutX, f.cutY, w, h, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data;
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 20) (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y));
+    if (x1 < 0) return iconURL(key);
+    const o = document.createElement("canvas");
+    (o.width = x1 - x0 + 1), (o.height = y1 - y0 + 1);
+    o.getContext("2d").drawImage(c, -x0, -y0);
+    const u = o.toDataURL();
+    return ICON.set(ck, u), u;
+  };
   const SKB = BTN.filter((B) => B.sk !== void 0), SPC = BTN.find((B) => B.id === "spc");
   // 강공격 단추: 든 무기 그림 + 특수 동작 다시 쓰기 대기 (12/16)
   const cdPaint = (B, cd, mx) => {
@@ -794,7 +824,7 @@ export function initTouch(opts = {}) {
     if (SPC?.el) {
       if (SPC.wid !== wid) {
         SPC.wid = wid;
-        const u = wid ? iconURL("w_" + wid) : "";
+        const u = wid ? weaponURL("w_" + wid) : "";
         SPC.el.style.setProperty("--ico", u ? `url(${u})` : "none");
         SPC.el.classList.toggle("wico", !!u);
       }
@@ -894,13 +924,22 @@ export function initTouch(opts = {}) {
   };
   // HUD 묶음 = 왼쪽 위 구석
   setAnchorOffset(2, () => {
-    const c = TOUCH.active && cluster()?.hud;
+    if (!TOUCH.active) {
+      // PC: 왼쪽 아래 묶음(폭 322)도 상자 창 옆으로 — 가방까지 자리가 모자라면 그만큼 줄인다
+      const dx = chestDx();
+      if (!dx) return null;
+      const z = Math.min(1, (270 + VIEW.ox * 2) / 322);
+      return { x: dx / z, y: VIEW.h / z - 360, z };
+    }
+    const c = cluster()?.hud;
     return c ? { x: Math.round(EDGE - c.x0), y: Math.round(EDGE - c.y0) } : null;
   });
   // 조각 하나를 HUD_LAY 자리 · 폭으로: 그린 자리 = (좌표 + 옮김) × z (view.js)
+  //   상자 창이 왼쪽에 열려 있으면 체력판은 그 창 오른쪽으로 비킨다
+  const chestDx = () => (hudOrHub()?.frBag?.opts?.chest ? 184 : 0);
   const fitTo = (L, b) => {
     if (!b || !(b.width > 0)) return null;
-    const z = L.w / b.width, X = L.r !== void 0 ? VIEW.w - L.r - L.w : L.x;
+    const z = L.w / b.width, X = L.r !== void 0 ? VIEW.w - L.r - L.w : L.x + chestDx();
     return { x: X / z - b.x, y: L.y / z - b.y, z };
   };
   // 초상 · 체력판 · 소모품 칸 (ui.js hudTopLayout 칸 11 · 12 · 13)

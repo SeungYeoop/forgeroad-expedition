@@ -1,16 +1,16 @@
 // 보물 상자 · 상자 전리품 창 · 떨어진 물건 줍기
 import * as IT from "../items.js";
 import { autoPick } from "../touch.js";
+import { VIEW } from "../view.js";
 import * as SND from "../sndgame.js";
 import * as CHS from "../chests.js";
 import * as ALB from "../albkit.js";
 import * as LT from "../loot.js";
-import * as CHA from "../chestart.js";
 import * as BAL from "../balance.js";
 import { R, dist2, rnd, sd } from "./base.js";
 import { albIcon, isStone, mkStone, sameStack, stackIn } from "./icons.js";
 import { backToBag, closeBag, openBagOn } from "./guild.js";
-import { albBtn, renderBag } from "./inventory.js";
+import { plateBtn, renderBag } from "./inventory.js";
 import { sellValue } from "./sell.js";
 import { noteFound } from "./shops.js";
 import { playerLayer } from "./foes.js";
@@ -30,14 +30,14 @@ const CHEST_LOOT = [
 //   움직이거나 맞거나 F를 놓으면 끊긴다. 열리면 상자 창에서 골라 가져간다 — 남은 건 상자에 그대로 (다시 F로 연다)
 //   o.camp: 지키는 무리 — 그 무리가 살아 있는 동안 사슬로 잠겨 있다
 const CHEST_T = [1.5, 3, 5, 8];
-const CHEST_SCALE = [0.8, 1.25, 1, 1]; // 황금 · 전설은 큰 그림을 그대로(늘리지 않음) — 보이는 크기는 32×28의 약 1.8 · 2.6배
+const CHEST_SCALE = [0.8, 1.25, 1, 1]; // 황금 · 전설은 큰 그림을 그대로(늘리지 않음) — 보이는 크기는 32×28의 약 1.45 · 1.7배
 
 export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
   tier = Math.max(0, Math.min(3, tier | 0));
   const col = CHS.TIER_COLOR[tier], name = CHS.TIER_NAME[tier];
   const ADD = R.Phaser.BlendModes.ADD;
   // 상자 크기: 등급마다 크게 다르다 (12/11 — 나무 작은 궤 → 전설 큰 궤)
-  const CS = CHEST_SCALE[tier], VS = [0.8, 1.25, 1.8, 2.2][tier], RW = 44 * Math.max(1, VS / 1.25), BY = Math.round(14 + 21 * VS);
+  const CS = CHEST_SCALE[tier], VS = [0.8, 1.25, 1.45, 1.7][tier], RW = 44 * Math.max(1, VS / 1.25), BY = Math.round(14 + 21 * VS);
   const glow = sc.add.image(x, y - 14 * VS, "vx_glow").setTint(col).setBlendMode(ADD).setDepth(5).setAlpha(0).setScale((0.7 + tier * 0.18) * VS);
   const spr = sc.add.sprite(x, y + 1, `fr_chest${tier}`, st.opened ? 3 : 0).setOrigin(0.5, 1).setScale(CS).setDepth(6);
   const bar = sc.add.graphics().setDepth(40);
@@ -178,51 +178,51 @@ function openChestWin(sc, st, tier) {
   openBagOn(h, sc, { free: !1, legend: !1, chest: st, chestTier: tier });
 }
 
-const CHEST_AX = () => 14;
-
- // 화면 왼쪽 (2026-12-01)
-// ── 상자 전리품 창 (2026-11-30 알비온식 작은 창 · 상자 모양): 아치 뚜껑 이름판 · 천 깐 칸 3열(휠로 넘김) · 예상 값 · 모두 가져가기 ──
+// ── 상자 전리품 창 (12/19): 가방과 같은 종이 · 같은 크기로 화면 왼쪽에 마주 보게 · 칸 5열 × 7줄(휠 · 쓸기) · 예상 값 · 모두 가져가기 ──
+export const CHEST_WW = 176;
 export function albChestWin(h, B, add, slotBox) {
-  const sc = B.sc, fr = sc.fr, { mkText } = R, st = B.opts.chest, tier = B.opts.chestTier ?? 0, ADD = R.Phaser.BlendModes.ADD, L = CHA.CL;
-  const AX = CHEST_AX(), AY = 22; // 왼쪽 아래 상태판을 가리지 않게
-  add(h.add.image(AX + 3, AY + 4, CHA.chestWinKey(h, tier)).setOrigin(0).setTint(0x000000).setAlpha(0.35).setDepth(90.8)); // 그림자
-  add(h.add.image(AX, AY, CHA.chestWinKey(h, tier)).setOrigin(0).setDepth(91));
-  add(h.add.zone(AX, AY, CHA.CW, CHA.CH).setOrigin(0).setInteractive().setDepth(90.6));
+  const sc = B.sc, fr = sc.fr, { mkText } = R, st = B.opts.chest, tier = B.opts.chestTier ?? 0;
+  const { WY, WH } = B.albWin, WW = CHEST_WW, WX = -VIEW.ox + 6; // 가방(오른쪽 끝에서 6)과 좌우 같은 여백
+  const ink = (x, y, s, f, col, o = {}) => add(mkText(h, x, y, s, f, col, { ...ALB.inkStyle, ...o }).setDepth(95));
+  add(h.add.image(WX + 4, WY + 6, ALB.parchKey(h, WW, WH - 10, { seed: 23, tone: -0.14 })).setOrigin(0).setDepth(90.5));
+  add(h.add.image(WX, WY, ALB.parchKey(h, WW, WH, { seed: 11 })).setOrigin(0).setDepth(91));
+  add(h.add.zone(WX, WY, WW, WH).setOrigin(0).setInteractive().setDepth(90.6));
   const items = st.contents ?? [];
-  add(mkText(h, AX + L.plate[0], AY + L.plate[1] - 4, CHS.TIER_NAME[tier], "tiny", CHS.TIER_CSS[tier], { ...ALB.darkStyle, stroke: "#140e18", strokeThickness: 2 }).setOrigin(0.5, 0).setDepth(95));
-  // 닫기
-  const cl = add(h.add.image(AX + CHA.CW - 15, AY + 26, "alb_close").setOrigin(0).setDepth(96).setInteractive({ useHandCursor: !0 }));
+  // 머리: 남은 개수 · 상자 이름 · 등급 색 짧은 줄
+  ink(WX + 12, WY + 9, `전리품  ${items.filter(Boolean).length}`, "tiny", ALB.C.label);
+  ink(WX + 12, WY + 19, CHS.TIER_NAME[tier], "body", ALB.C.ink, { stroke: ALB.C.ink, strokeThickness: 1 });
+  const cl = add(h.add.image(WX + WW - 16, WY + 5, "alb_close").setOrigin(0).setDepth(96).setInteractive({ useHandCursor: !0 }));
   cl.on("pointerover", () => cl.setTexture("alb_close_hov")), cl.on("pointerout", () => cl.setTexture("alb_close")), cl.on("pointerdown", () => closeBag(h));
-  // 안쪽 빛 (등급 색)
-  const [cx0, cy0, cx1, cy1] = L.cav;
-  const gl = add(h.add.image(AX + (cx0 + cx1) / 2, AY + cy0 + 6, "vx_glow").setTint(CHS.TIER_COLOR[tier]).setBlendMode(ADD).setDepth(92).setScale(4, 1.2).setAlpha(0.12 + tier * 0.07));
-  h.tweens.add({ targets: gl, alpha: gl.alpha * 0.45, duration: 1100, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
-  // 칸 3열 × 보이는 4줄 (넘치면 휠)
-  const COLS = 3, VR = 4, P = 31, rows = Math.max(VR, Math.ceil(items.length / COLS));
+  for (const o of ALB.groove(h, WX + 8, WY + 39, WW - 16, 92)) add(o);
+  add(h.add.rectangle(WX + 8, WY + 38, 46, 2, CHS.TIER_COLOR[tier], 0.9).setOrigin(0).setDepth(92.5));
+  // 예상 값 (판매소 기준)
+  const val = items.reduce((s2, it) => s2 + (it ? sellValue(it) : 0), 0), G = B.gridBox, P = 31;
+  const GY = G.y - P * 2, vy = Math.round((WY + 41 + GY) / 2) - 5; // 칸 줄을 가방 칸 줄과 나란히
+  ink(WX + 12, vy, "예상 값", "tiny", ALB.C.ink2);
+  const vt = ink(WX + WW - 12, vy, val.toLocaleString(), "tiny", ALB.C.ink).setOrigin(1, 0);
+  add(h.add.image(Math.round(vt.x - vt.width - 8), vy + 5, "icon_gold").setDepth(95));
+  // 칸
+  const COLS = 5, VR = 7, rows = Math.max(VR, Math.ceil(items.length / COLS)), GX = WX + (rows > VR ? 20 : 26);
   B.chScroll = Math.max(0, Math.min(rows - VR, B.chScroll ?? 0));
-  const GX = AX + cx0 + 18, GY = AY + cy0 + 18;
   for (let r = 0; r < VR; r++) for (let c2 = 0; c2 < COLS; c2++) {
     const i = (B.chScroll + r) * COLS + c2;
-    slotBox(GX + c2 * 33, GY + r * P, { where: "chest", key: i }, { type: "chest", key: i }, "alb");
+    slotBox(GX + c2 * P, GY + 14 + r * P, { where: "chest", key: i }, { type: "chest", key: i }, "alb");
   }
-  B.chestBox = { x: AX + cx0, y: AY + cy0, w: cx1 - cx0, h: cy1 - cy0, rows, VR };
+  B.chestBox = { x: WX + 6, y: GY, w: WW - 12, h: VR * P, rows, VR };
   if (rows > VR) {
-    const rx = AX + cx1 - 6, rh = cy1 - cy0 - 8, th = Math.max(10, Math.round((rh * VR) / rows));
-    add(h.add.image(rx, AY + cy0 + 4, ALB.railKey(h, rh)).setOrigin(0).setDepth(93));
-    add(h.add.image(rx, AY + cy0 + 4 + Math.round(((rh - th) * B.chScroll) / (rows - VR)), ALB.thumbKey(h, th)).setOrigin(0).setDepth(94));
+    const rx = WX + WW - 13, rh = VR * P - 4, th = Math.max(12, Math.round((rh * VR) / rows));
+    add(h.add.image(rx, GY, ALB.railKey(h, rh)).setOrigin(0).setDepth(93));
+    add(h.add.image(rx, GY + Math.round(((rh - th) * B.chScroll) / (rows - VR)), ALB.thumbKey(h, th)).setOrigin(0).setDepth(94));
   }
-  // 예상 값 (판매소 기준)
-  const val = items.reduce((s2, it) => s2 + (it ? sellValue(it) : 0), 0);
-  add(mkText(h, AX + 9, AY + L.valY, "예상 값", "tiny", "#c8b49a", { ...ALB.darkStyle }).setDepth(95));
-  add(h.add.image(AX + CHA.CW - 14, AY + L.valY + 5, "icon_gold").setDepth(95));
-  add(mkText(h, AX + CHA.CW - 20, AY + L.valY, val.toLocaleString(), "tiny", "#ffe08a", { ...ALB.darkStyle }).setOrigin(1, 0).setDepth(95));
-  albBtn(h, add, AX + 9, AY + L.btnY, CHA.CW - 18, "모두 가져가기", () => {
+  const by = GY + VR * P, bh = 22;
+  plateBtn(h, add, WX + 12, Math.round((by + WY + WH - bh) / 2) - 1, WW - 24, bh, "모두 가져가기", items.some(Boolean) ? "main" : "off", () => {
     let n = 0, full = !1;
     for (let i = 0; i < items.length; i++) if (items[i]) backToBag(fr, items[i]) ? ((items[i] = null), n++) : (full = !0);
     n && R.sound.play("coin", 0.8);
     full && ((B.msg = "가방이 가득 찼습니다"), R.sound.play("error", 0.5));
+    B.hover = null;
     renderBag(h);
-  }, { style: items.some(Boolean) ? "red" : "off", h: 15 });
+  }, { font: "body" });
 }
 
 const KO2K = { 무기: "weapon", 스킬: "skill", 마법: "magic", 방어구: "armor", 각인: "rune" };

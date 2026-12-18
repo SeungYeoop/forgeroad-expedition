@@ -28,10 +28,11 @@ import { HubScene } from "./engine/scenes/hub.js";
 import { RunScene } from "./engine/scenes/run.js";
 import { HudScene } from "./engine/scenes/hud.js";
 import { ResultScene } from "./engine/scenes/result.js";
+import { xpForLevel } from "./engine/runbuild.js";
 
 window.__FG = FG;
 
-FG.bind({ OREF, WORLD_ROWS, TOPR, UGR, WORLD_PX_H, MONSTERS, BOSSES, frTint, HERO_POSES, addSheet, save, WEAPON_BY_ID, ARMOR_BY_ID, SKILL_BY_ID, PERK_BY_ID, computeStats, addTex, weaponPix, PixelCanvas, mkText, mkPanel, mkButton, INK, sound, GAME_W, GAME_H, Panel, fmtNum, Phaser, COMBAT, WEAPONS, ARMORS, PANEL_X, PANEL_Y, PANEL_W, PANEL_H, TRAININGS, trainCost, trainValue, fmtPct, ACHIEVEMENTS, DIST_MILESTONES, nextMilestones, REACTIONS, SKILL_EVOS, fmtTime, UNLOCK_NAMES, REGIONS, EVOLUTIONS });
+FG.bind({ xpForLevel, OREF, WORLD_ROWS, TOPR, UGR, WORLD_PX_H, MONSTERS, BOSSES, frTint, HERO_POSES, addSheet, save, WEAPON_BY_ID, ARMOR_BY_ID, SKILL_BY_ID, PERK_BY_ID, computeStats, addTex, weaponPix, PixelCanvas, mkText, mkPanel, mkButton, INK, sound, GAME_W, GAME_H, Panel, fmtNum, Phaser, COMBAT, WEAPONS, ARMORS, PANEL_X, PANEL_Y, PANEL_W, PANEL_H, TRAININGS, trainCost, trainValue, fmtPct, ACHIEVEMENTS, DIST_MILESTONES, nextMilestones, REACTIONS, SKILL_EVOS, fmtTime, UNLOCK_NAMES, REGIONS, EVOLUTIONS });
 
 installFastCanvasTex(Phaser); // 캔버스 텍스처를 다시 읽지 않게 (렉 줄이기)
 const game = new Phaser.Game({

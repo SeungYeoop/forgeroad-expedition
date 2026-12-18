@@ -414,13 +414,14 @@ export function pillKey(scene, w, hh, style = "navy", hov = 0) {
   return put(scene, k, c);
 }
 // ── 설명창 명판 단추 (12/19) ── 철틀 설명창에 박힌 금속 명판: 깎인 모서리 · 금속 테 · 안쪽 홈 · 칠보 면
-//   kind: main(주 동작 · 금테 밤하늘빛) / sub(은테 남회색) / drop(검붉은 쇠) · down = 눌림. 텍스처 높이 hh + 2 (그림자)
+//   kind: main(주 동작 · 금테 밤하늘빛) / sub(은테 남회색) / drop(검붉은 쇠) / off(못 누름) · down = 눌림. 텍스처 높이 hh + 2 (그림자)
 const PLATE = {
   main: { rim: [0xffe6a0, 0xc08a3c, 0x6a4218], face: [0x47507e, 0x20264a], glow: 0x6f86c4 },
   sub: { rim: [0xdfe4f2, 0x8a90a8, 0x444860], face: [0x4c4e60, 0x292a38], glow: 0x686c84 },
   drop: { rim: [0xb89a9c, 0x745a60, 0x3a2a32], face: [0x5e2a36, 0x30141e], glow: 0x84404a },
+  off: { rim: [0x7c8094, 0x555868, 0x30323e], face: [0x34353f, 0x23242c], glow: 0x3a3c48 },
 };
-export const PLATE_INK = { main: "#fff8e0", sub: "#ffffff", drop: "#ffe4de" };
+export const PLATE_INK = { off: "#8c8e9c", main: "#fff8e0", sub: "#ffffff", drop: "#ffe4de" };
 export function plateKey(scene, w, hh, kind = "main", down = 0) {
   const k = `alb_plate_${w}x${hh}_${kind}_${down}`;
   if (scene.textures.exists(k)) return k;

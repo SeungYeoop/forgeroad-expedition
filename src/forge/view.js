@@ -222,8 +222,8 @@ function anchors(sc, key) {
     // 주 카메라를 숨기거나 흐리게 하면(로딩 · 장면 넘김) 같이
     const m = sc.cameras.main;
     // 터치: 설정(일시정지) · 운명 보드 창이 열리면 HUD · 작은 지도 · 소모품 칸을 숨긴다 · 가방이 열리면 소모품 칸(13)만 (12/16)
-    const tc = globalThis.__touch?.active, pz = tc && (sc._pauseOpen || sc.frDestiny), bag = tc && sc.frBag; // 운명 보드도 전부 숨김
-    for (const k in cams) cams[k].setVisible(m.visible && !pz && !(bag && +k === 13)).setAlpha(m.alpha);
+    const tc = globalThis.__touch?.active, pz = tc && (sc._pauseOpen || sc.frDestiny), bag = tc && sc.frBag, chest = bag && sc.frBag.opts?.chest; // 상자 창(왼쪽 끝)이 열리면 그 자리의 버프 그림(0)도 · 운명 보드도 전부 숨김
+    for (const k in cams) cams[k].setVisible(m.visible && !pz && !(bag && +k === 13) && !(chest && +k === 0)).setAlpha(m.alpha);
     if (--n > 0) return;
     n = 10;
     for (const o of sc.children.list) {

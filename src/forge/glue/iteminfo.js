@@ -6,7 +6,7 @@ import * as LT from "../loot.js";
 import { R, elCss } from "./base.js";
 import { armorDefense, itemCooldown, itemMana } from "./items.js";
 import { albIcon, isStone } from "./icons.js";
-import { badgeAt, parRar, tipAct, tipActs } from "./inventory.js";
+import { badgeAt, parRar, plateBtn, tipAct, tipActs } from "./inventory.js";
 import { TOUCH } from "../touch.js";
 import { sellValue } from "./sell.js";
 import { ink2 } from "./stash.js";
@@ -207,27 +207,13 @@ export function albDetail(h, DW = 172) {
   // 터치: 설명창 아래 단추 — 사용 · 열기 · 장착 · 해제 · 버리기 (12/16)
   const A = TOUCH.active && !B.hover.res && tipActs(h, B.hover.e);
   if (A) {
-    // 첫 단추 = 주 동작(금테), 버리기는 늘 맨 끝에 좁고 어둡게
+    // 글자 폭에 맞춘 작은 단추를 오른쪽에 모은다 (12/19). 첫 단추 = 주 동작(금테) · 버리기는 늘 맨 끝에 어둡게
     const L = [A.use && ["use", A.use], A.eq && ["eq", A.eq]].filter(Boolean).map((q, i) => [...q, i ? "sub" : "main"]);
-    L.push(["drop", "버리기", "drop"]);
-    const gap = 3, full = DW - 14, BH = 21, e = B.hover.e, n = L.length, dropW = n < 3 ? Math.round(full * 0.42) : 56, aw = n > 1 ? Math.floor((full - dropW - gap * (n - 1)) / (n - 1)) : 0;
-    let x = n > 1 ? DX + 7 : DX + 7 + full - dropW;
-    L.forEach(([act, label, kind], i) => {
-      const w = i < n - 1 ? aw : DX + 7 + full - x, by = y + 4;
-      const bg = add(h.add.image(x, by, ALB.plateKey(h, w, BH, kind)).setOrigin(0).setDepth(96).setInteractive({ useHandCursor: !0 }));
-      // 글자만, 크게 (12px · 짙은 테 그림자) — 정수 자리에 놓아야 획이 안 번진다
-      const tx = add(mkText(h, 0, 0, label, "body", ALB.PLATE_INK[kind], ALB.darkStyle).setOrigin(0).setDepth(96.5));
-      const ty = by + Math.round((BH - tx.height) / 2);
-      tx.setPosition(Math.round(x + (w - tx.width) / 2), ty);
-      // 누르면 들어가고, 그 위에서 떼면 실행 (밖으로 벗어나면 취소)
-      let on = 0;
-      const press = (v) => v !== on && ((on = v), (TOUCH.hold = !!v), bg.setTexture(ALB.plateKey(h, w, BH, kind, v)), (tx.y = ty + v));
-      bg.on("pointerdown", (p, lx, ly, ev) => (ev?.stopPropagation?.(), press(1)));
-      bg.on("pointerout", () => press(0));
-      bg.on("pointerup", () => on && (press(0), tipAct(h, e, act)));
-      x += w + gap;
-    });
-    y += 28;
+    A.drop && L.push(["drop", "버리기", "drop"]);
+    const gap = 4, BH = 17, e = B.hover.e, wOf = (s) => s.length * 10 + 16;
+    let x = DX + DW - 8 - L.reduce((s, q) => s + wOf(q[1]) + gap, -gap);
+    for (const [act, label, kind] of L) (plateBtn(h, add, x, y + 5, wOf(label), BH, label, kind, () => tipAct(h, e, act)), (x += wOf(label) + gap));
+    y += 25;
     // 설명이 길어 단추가 화면 밖으로 밀리면 창을 넓혀 다시 그린다 (줄바꿈이 줄어 짧아진다)
     if (y + 9 > maxBottom && DW < 316) {
       for (const o of B.det) o.destroy();

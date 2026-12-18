@@ -76,8 +76,10 @@ function ensure(sc) {
   D.day = sc.add.image(W / 2, Hh / 2, "dp_day").setScrollFactor(0).setDepth(-89.6).setDisplaySize(W, Hh).setAlpha(0);
   D.cloud = sc.add.tileSprite(W / 2, Hh - 60, W, 120, "dp_cloud").setScrollFactor(0).setDepth(-89.5).setAlpha(0);
   D.light = sc.add.image(W / 2, Hh / 2, lightTex(sc)).setScrollFactor(0).setDepth(40).setScale(4.2, 3.4).setAlpha(0);
+  D.light.__noFit = 1; // 아래 가장자리 판과 맞물리므로 view.js가 따로 늘리지 않게
   // 빛 이미지 바깥(가장자리)을 같은 어둠으로 채운다: 시야가 좁아질 때 네모난 경계가 보이지 않게
   D.edge = [0, 1, 2, 3].map(() => sc.add.rectangle(0, 0, 1, 1, 0x000000).setOrigin(0).setScrollFactor(0).setDepth(40).setAlpha(0));
+  for (const e of D.edge) e.__noFit = 1;
   // (6-6) 배경 막: 배경 겹 위 · 뒷벽 아래
   D.veil = sc.add.rectangle(W / 2, Hh / 2, W + 8, Hh + 8, 0x000000).setScrollFactor(0).setDepth(-60).setAlpha(0);
   D.glow = sc.add.image(0, 0, "vx_glow").setBlendMode(R.Phaser.BlendModes.ADD).setTint(0xa8c4ff).setDepth(9).setScale(3).setAlpha(0);
@@ -150,8 +152,10 @@ export function update(sc) {
   const la = Math.max(deep * 0.28, bl * 0.88), lsx = 4.2 - bl * 2.3, lsy = 3.4 - bl * 1.9, lx = p.cx - cam.scrollX, ly = p.cy - cam.scrollY;
   D.light.setAlpha(la).setScale(lsx, lsy).setPosition(lx, ly);
   if (D.edge) {
-    const hw = 128 * lsx, hh = 128 * lsy, l = lx - hw, r = lx + hw, t = ly - hh, b2 = ly + hh, SW = cam.width + 4, SH = cam.height + 4;
-    const rs = [[-2, -2, SW, t + 2], [-2, b2, SW, SH - b2], [-2, t, l + 2, b2 - t], [r, t, SW - r, b2 - t]];
+    const hw = 128 * lsx, hh = 128 * lsy, l = lx - hw, r = lx + hw, t = ly - hh, b2 = ly + hh;
+    // 넓어진 화면(view.js)은 왼쪽 · 위로도 더 보인다 → 640×360 바깥까지 넉넉히 덮는다
+    const X0 = -480, X1 = W + 480, Y0 = -320, Y1 = Hh + 320, SW = X1 - X0;
+    const rs = [[X0, Y0, SW, t - Y0], [X0, b2, SW, Y1 - b2], [X0, t, l - X0, b2 - t], [r, t, X1 - r, b2 - t]];
     D.edge.forEach((e, i) => { const [x, y, w, h] = rs[i]; e.setVisible(la > 0.01 && w > 0 && h > 0).setPosition(x, y).setSize(Math.max(1, w), Math.max(1, h)).setAlpha(la); });
   }
   // (6-6) 주인공 뒤 달빛: 동굴 빛과 구역 보정 중 큰 쪽 — 실루엣이 배경에 묻히지 않게

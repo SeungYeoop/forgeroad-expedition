@@ -139,12 +139,14 @@ function dropGround(h, src, n = 0) {
   R.sound.play("land", 0.4);
 }
 
-// 터치 설명창 단추 (12/16): 사용 · 열기 · 장착 · 해제 · 버리기 — 가방만 열린 때 (상점 · 융합 · 창고 창에서는 그 창 규칙대로)
+// 터치 설명창 단추 (12/16): 사용 · 열기 · 장착 · 해제 · 버리기 — 가방 · 상자 창 (상점 · 융합 · 창고 창에서는 그 창 규칙대로)
 export function tipActs(h, e) {
   const B = h.frBag, o = B?.opts ?? {};
-  if (!B || !e || (e.where !== "bag" && e.where !== "eq") || o.stash || o.sell || o.fuse || o.enh || o.engr || o.chest || o.appraise) return null;
+  if (!B || !e || (e.where !== "bag" && e.where !== "eq" && e.where !== "chest") || o.stash || o.sell || o.fuse || o.enh || o.engr || o.appraise) return null;
   const sc = B.sc, it = entItem(sc.fr, e);
   if (!it) return null;
+  // 상자 속 물건 (12/19): 주머니는 바로 열고, 나머지는 가방으로
+  if (e.where === "chest") return { use: LT.isPouch(it) ? "열기" : null, eq: "가져가기", drop: !1 };
   let eq = null, use = null;
   if (LT.isPouch(it)) use = "열기";
   else if (isUsable(it) && !o.hub && e.where === "bag") use = "사용"; // 거점에서는 소모품을 쓰지 않는다
@@ -158,6 +160,7 @@ export function tipAct(h, e, act) {
   if (!B) return;
   const sc = B.sc, fr = sc.fr, it = entItem(fr, e);
   if (!it) return;
+  if (act === "use" && LT.isPouch(it)) return void ((B.hover = null), openPouch(h, e));
   if (act === "drop") {
     // 탐험: 앞에 던진다 (다시 주울 수 있다) · 거점: 버린다
     if (fr.pickups && sc.player && !B.opts.hub) dropGround(h, e);
@@ -396,6 +399,18 @@ const sellPrice = (sc, it) => sellValue(it);
 
 export const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 
+// 골드 주머니 열기: 묶음째 열어 골드가 바로 들어온다 (가방 · 창고 · 상자)
+function openPouch(h, e) {
+  const B = h.frBag, sc = B.sc, it = entItem(sc.fr, e), g = LT.lootValue(it);
+  e.where === "chest" ? (B.opts.chest.contents[e.key] = null) : takeOut(sc.fr, e);
+  sc.run ? (sc.run.gold += g) : ((R.save.data.gold = (R.save.data.gold ?? 0) + g), R.save.write());
+  R.sound.play("coinBig");
+  const p = sc.player;
+  p && sc.fx?.text?.(p.cx, p.body.y - 34, `+${g}G`, "#ffe08a");
+  B.opts.hub && hubSync(sc);
+  renderBag(h);
+}
+
 // 우클릭: 바로 장착·해제 / Shift+클릭: 융합대
 function quickAction(h, e, toForge) {
   const B = h.frBag;
@@ -404,17 +419,7 @@ function quickAction(h, e, toForge) {
   if (e.where === "chest") return void (dropOn(h, e, null), renderBag(h));
   // 골드 주머니: 우클릭하면 묶음째 열어 골드가 바로 들어온다
   {
-    const it0 = entItem(fr, e);
-    if (LT.isPouch(it0) && (e.where === "bag" || e.where === "stash")) {
-      const g = LT.lootValue(it0), sc0 = B.sc;
-      takeOut(fr, e);
-      sc0.run ? (sc0.run.gold += g) : ((R.save.data.gold = (R.save.data.gold ?? 0) + g), R.save.write());
-      R.sound.play("coinBig");
-      const p0 = sc0.player;
-      p0 && sc0.fx?.text?.(p0.cx, p0.body.y - 34, `+${g}G`, "#ffe08a");
-      B.opts.hub && hubSync(sc0);
-      return void renderBag(h);
-    }
+    if (LT.isPouch(entItem(fr, e)) && (e.where === "bag" || e.where === "stash")) return void openPouch(h, e);
   }
   if (B.opts.appraise && e.where === "bag") {
     const it0 = entItem(fr, e), q = LT.isLoot(it0) && GU.state(sd()).mine.find((z) => GU.kindOf(z) === "deliver" && z.lid === it0.lid && z.have < z.n);
@@ -929,6 +934,20 @@ export function albBadges(h, x, y, it) {
   return out;
 }
 
+// 명판 단추 (12/19): 누르면 들어가고, 그 위에서 떼면 실행 (밖으로 벗어나면 취소). 닿는 자리는 그림보다 위아래로 넓다
+export function plateBtn(h, add, x, y, w, hh, label, kind, cb, o = {}) {
+  const dp = o.depth ?? 96, pad = o.pad ?? 4, Rc = R.Phaser.Geom.Rectangle;
+  const bg = add(h.add.image(x, y, ALB.plateKey(h, w, hh, kind)).setOrigin(0).setDepth(dp).setInteractive({ hitArea: new Rc(0, -pad, w, hh + pad * 2), hitAreaCallback: Rc.Contains, useHandCursor: !0 }));
+  const tx = add(R.mkText(h, 0, 0, label, o.font ?? "small", ALB.PLATE_INK[kind], ALB.darkStyle).setOrigin(0).setDepth(dp + 0.5));
+  const ty = y + Math.round((hh - tx.height) / 2);
+  tx.setPosition(Math.round(x + (w - tx.width) / 2), ty); // 정수 자리: 획이 안 번진다
+  let on = 0;
+  const press = (v) => v !== on && ((on = v), (TOUCH.hold = !!v), bg.setTexture(ALB.plateKey(h, w, hh, kind, v)), (tx.y = ty + v));
+  bg.on("pointerdown", (p, lx, ly, ev) => (ev?.stopPropagation?.(), kind !== "off" && press(1)));
+  bg.on("pointerout", () => press(0));
+  bg.on("pointerup", () => on && (press(0), cb()));
+  return { bg, tx };
+}
 export function albBtn(h, add, x, y, w, label, cb, o = {}) {
   const hh = o.h ?? 13, st = o.style ?? "navy", dp = o.depth ?? 96;
   const bg = add(h.add.image(x, y, ALB.pillKey(h, w, hh, st)).setOrigin(0).setDepth(dp).setInteractive({ useHandCursor: !0 }));

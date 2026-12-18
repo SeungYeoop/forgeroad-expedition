@@ -320,6 +320,7 @@ export function remakeHud(hud, R) {
     o !== hud.distText && o !== hud.goldText && o !== hud.goldIcon && o !== hud.killText && o.x < 236 && o.y < 72 && o.y > -20 && o.y !== void 0 && !((o.width ?? 0) > 200) && ![hud.bossName, hud.bossMark].includes(o) && (o.y += dy);
   mask.y += dy;
   hud.frHudDy = dy;
+  hud.frTop = null; // 장면 객체는 탐험마다 다시 쓰인다 — 지난 탐험의 배치 기억이 남으면 새 HUD가 터치 배치로 안 바뀐다 (12/19)
   // 위 가운데 맵 이름 패널과 오른쪽 위 돈 패널은 쓰지 않는다 (2026-11-28). 돈은 가방에서 본다
   hud.frTopHidden = [hud.distText, hud.bestText, hud.progBg, hud.progFill, hud.progBest, hud.progSkull, hud.progText, hud.goldText, hud.goldIcon, hud.killText];
   for (const o of hud.frTopHidden) o?.setVisible(!1);

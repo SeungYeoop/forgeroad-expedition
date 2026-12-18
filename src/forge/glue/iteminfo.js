@@ -151,13 +151,13 @@ export function drawInfoRows(t, rows, x, y, w, labCol, valCol, lw = 44) {
 }
 
 // 상세창: 아이템 (철틀 종이) / 능력치 (종이 한 장)
-export function albDetail(h) {
+export function albDetail(h, DW = 172) {
   const B = h.frBag, sc = B.sc, fr = sc.fr, { mkText } = R;
   const it = B.hover?.it;
   if (!it && !(fr.sp > 0) && !B.showStats) return;
   const add = (o) => (B.det.push(o), o);
   const { WX, WY } = B.albWin;
-  const DW = 172, DX = WX - 4 - DW, DY = WY + 4;
+  const DX = WX - 4 - DW, DY = WY + 4;
   const t = (x, y, s, st, col, o = {}) => add(mkText(h, x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(95));
   const maxBottom = (B.albAltarTop ?? R.GAME_H) - 4;
   if (!it) {
@@ -204,10 +204,10 @@ export function albDetail(h) {
   y += 2;
   for (const o of ALB.groove(h, DX + 8, y, DW - 16, 95)) add(o);
   B.hover.res && (t(DX + 8, y + 4, "융합 결과물", "tiny", ALB.C.label), (y += 12));
-  // 터치: 설명창 아래 단추 — 장착 · 해제 · 버리기 (12/16)
+  // 터치: 설명창 아래 단추 — 사용 · 열기 · 장착 · 해제 · 버리기 (12/16)
   const A = TOUCH.active && !B.hover.res && tipActs(h, B.hover.e);
   if (A) {
-    const L = [A.eq && ["eq", A.eq, "navy"], ["drop", "버리기", "red"]].filter(Boolean), gap = 4, bw = Math.floor((DW - 16 - gap * (L.length - 1)) / L.length), e = B.hover.e;
+    const L = [A.use && ["use", A.use, "navy"], A.eq && ["eq", A.eq, "navy"], ["drop", "버리기", "red"]].filter(Boolean), gap = 4, bw = Math.floor((DW - 16 - gap * (L.length - 1)) / L.length), e = B.hover.e;
     L.forEach(([k, label, st], i) => {
       const x = DX + 8 + i * (bw + gap), by = y + 5;
       const bg = add(h.add.image(x, by, ALB.pillKey(h, bw, 17, st)).setOrigin(0).setDepth(96).setInteractive({ useHandCursor: !0 }));
@@ -215,6 +215,12 @@ export function albDetail(h) {
       bg.on("pointerdown", (p, lx, ly, ev) => (ev?.stopPropagation?.(), tipAct(h, e, k)));
     });
     y += 24;
+    // 설명이 길어 단추가 화면 밖으로 밀리면 창을 넓혀 다시 그린다 (줄바꿈이 줄어 짧아진다)
+    if (y + 9 > maxBottom && DW < 316) {
+      for (const o of B.det) o.destroy();
+      B.det = [];
+      return albDetail(h, DW + 48);
+    }
   }
   // 높이를 내용에 맞춘다 (+아래 철 띠). 제단과 겹치지 않게
   const DH = Math.min(maxBottom - DY, y - DY + 9);

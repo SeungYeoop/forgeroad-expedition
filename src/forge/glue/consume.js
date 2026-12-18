@@ -91,14 +91,16 @@ export function useEffect(k, t) {
 }
 
 // i번째 칸 쓰기
-export function useSlot(sc, i) {
-  const p = sc.player, s = useSlots(sc)[i];
-  if (!p || p.dead || sc.dying || sc.frLoad || !s || s.n <= 0) return !1;
-  const g = s.g, k = g.use, t = g.t, L = { ...LT.LOOT[s.lid], lid: s.lid };
+export const useSlot = (sc, i) => useLid(sc, useSlots(sc)[i]?.lid);
+// 가방에 든 소모품 하나 쓰기 (HUD 칸 · 터치 설명창 「사용」)
+export function useLid(sc, lid) {
+  const p = sc.player, g = lid ? LT.LOOT[lid]?.good : null;
+  if (!p || p.dead || sc.dying || sc.frLoad || !g || !sc.fr?.bag.some((it) => it?.lid === lid)) return !1;
+  const k = g.use, t = g.t, L = { ...LT.LOOT[lid], lid };
   if (useCd(sc, k) > 0) return void R.sound.play("error"), !1;
   const ok = APPLY[g.kind]?.(sc, p, k, t, L);
   if (ok === !1) return !1;
-  takeOne(sc, s.lid);
+  takeOne(sc, lid);
   cdOf(sc)[k] = useCdMax(g);
   return !0;
 }

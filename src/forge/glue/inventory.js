@@ -23,7 +23,7 @@ import { SELL_N, albAppraiseWin, albSellWin, guildDeliver, sellValue } from "./s
 import { albStash, doFuse, drawStash, hideTip, moveTip, renderDetail, setHover, slotFits, slotKey, takeOut } from "./stash.js";
 import { FREE_KEYS, itemKey } from "./shops.js";
 import { progOf } from "./combat.js";
-import { isUsable, setUseSlot, useSlotAt, useSlots } from "./consume.js";
+import { isUsable, setUseSlot, useLid, useSlotAt, useSlots } from "./consume.js";
 import { TOUCH } from "../touch.js";
 import { makeScroller } from "../smoothscroll.js";
 import { zoneNameOf } from "./destiny.js";
@@ -100,6 +100,7 @@ export function dragEnd(h, p) {
   if (!D.ghost) {
     if (D.split) return void quickAction(h, D.ent, !1); // 우클릭만 (끌지 않음)
     B.pin = D.ent.where === "forge" ? B.forge[D.ent.key] : D.ent;
+    TOUCH.active && (B.hover = { e: D.ent, it: D.it }); // 터치: 올리기(hover) 신호를 기다리지 않고 누른 물건의 설명창을 띄운다
     R.sound.play("click");
     return void renderBag(h);
   }
@@ -138,17 +139,19 @@ function dropGround(h, src, n = 0) {
   R.sound.play("land", 0.4);
 }
 
-// 터치 설명창 단추 (12/16): 장착 · 해제 · 버리기 — 가방만 열린 때 (상점 · 융합 · 창고 창에서는 그 창 규칙대로)
+// 터치 설명창 단추 (12/16): 사용 · 열기 · 장착 · 해제 · 버리기 — 가방만 열린 때 (상점 · 융합 · 창고 창에서는 그 창 규칙대로)
 export function tipActs(h, e) {
   const B = h.frBag, o = B?.opts ?? {};
   if (!B || !e || (e.where !== "bag" && e.where !== "eq") || o.stash || o.sell || o.fuse || o.enh || o.engr || o.chest || o.appraise) return null;
   const sc = B.sc, it = entItem(sc.fr, e);
   if (!it) return null;
-  let eq = null;
+  let eq = null, use = null;
+  if (LT.isPouch(it)) use = "열기";
+  else if (isUsable(it) && !o.hub && e.where === "bag") use = "사용"; // 거점에서는 소모품을 쓰지 않는다
   if (isUsable(it)) eq = useSlots(sc).some((u) => u?.lid === it.lid) ? "해제" : "장착";
   else if (e.where === "eq") eq = "해제";
   else if (["weapon", "armor", "skill", "magic"].includes(it.kind)) eq = "장착";
-  return { eq, drop: !0 };
+  return { use, eq, drop: !0 };
 }
 export function tipAct(h, e, act) {
   const B = h.frBag;
@@ -159,6 +162,8 @@ export function tipAct(h, e, act) {
     // 탐험: 앞에 던진다 (다시 주울 수 있다) · 거점: 버린다
     if (fr.pickups && sc.player && !B.opts.hub) dropGround(h, e);
     else (takeOut(fr, e), (B.msg = `버림: ${it.name ?? ""}`), e.where === "eq" && applyLoadout(sc), B.opts.hub && hubSync(sc), R.sound.play("land", 0.4));
+  } else if (act === "use" && isUsable(it)) {
+    if (!useLid(sc, it.lid)) return;
   } else if (isUsable(it)) {
     // 소모품: 비어 있는 칸에 먼저 온 순서대로 · 이미 있으면 뺀다
     const L = useSlots(sc), i = L.findIndex((u) => u?.lid === it.lid), j = L.findIndex((u) => !u);

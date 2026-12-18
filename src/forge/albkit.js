@@ -413,14 +413,14 @@ export function pillKey(scene, w, hh, style = "navy", hov = 0) {
   });
   return put(scene, k, c);
 }
-// ── 설명창 명판 단추 (12/19) ── 철틀 설명창에 박힌 금속 명판: 깎인 모서리 · 금속 테 · 안쪽 홈 · 칠보 면 · 양끝 징
+// ── 설명창 명판 단추 (12/19) ── 철틀 설명창에 박힌 금속 명판: 깎인 모서리 · 금속 테 · 안쪽 홈 · 칠보 면
 //   kind: main(주 동작 · 금테 밤하늘빛) / sub(은테 남회색) / drop(검붉은 쇠) · down = 눌림. 텍스처 높이 hh + 2 (그림자)
 const PLATE = {
-  main: { rim: [0xffe6a0, 0xc08a3c, 0x6a4218], face: [0x47507e, 0x20264a], glow: 0x6f86c4, stud: 0xffe9b0 },
-  sub: { rim: [0xdfe4f2, 0x8a90a8, 0x444860], face: [0x4c4e60, 0x292a38], glow: 0x686c84, stud: 0xdfe4f2 },
-  drop: { rim: [0xb89a9c, 0x745a60, 0x3a2a32], face: [0x5e2a36, 0x30141e], glow: 0x84404a, stud: 0xc8a4a4 },
+  main: { rim: [0xffe6a0, 0xc08a3c, 0x6a4218], face: [0x47507e, 0x20264a], glow: 0x6f86c4 },
+  sub: { rim: [0xdfe4f2, 0x8a90a8, 0x444860], face: [0x4c4e60, 0x292a38], glow: 0x686c84 },
+  drop: { rim: [0xb89a9c, 0x745a60, 0x3a2a32], face: [0x5e2a36, 0x30141e], glow: 0x84404a },
 };
-export const PLATE_INK = { main: "#fff0c4", sub: "#e6e9f6", drop: "#f0c8c4" };
+export const PLATE_INK = { main: "#fff8e0", sub: "#ffffff", drop: "#ffe4de" };
 export function plateKey(scene, w, hh, kind = "main", down = 0) {
   const k = `alb_plate_${w}x${hh}_${kind}_${down}`;
   if (scene.textures.exists(k)) return k;
@@ -457,37 +457,6 @@ export function plateKey(scene, w, hh, kind = "main", down = 0) {
           down && y === 3 && (col = sh(col, -0.35));
         }
         r(x, y + oy, 1, 1, col);
-      }
-    // 양끝 마름모 징
-    const my = Math.floor(hh / 2) + oy;
-    for (const x of w < 64 ? [] : [6, w - 7]) { // 좁은 단추는 글자 자리를 비운다
-      r(x - 1, my, 3, 1, sh(P.stud, -0.35));
-      r(x, my + 1, 1, 1, sh(P.stud, -0.6));
-      r(x, my - 1, 1, 1, P.stud);
-      r(x, my, 1, 1, down ? sh(P.stud, -0.2) : P.stud);
-    }
-  });
-  return put(scene, k, c);
-}
-// 단추 도트 그림 9×9 (+ 밝은 면 · # 본색 · % 그늘 · o 장식) — 둘레에 짙은 선을 두른다 (11×11)
-const PLATE_ICON = {
-  equip: ["......+++", ".....+##+", "....+##+.", "...+##+..", "o.+##+...", "oo##+....", ".ooo.....", "o.ooo....", "oo..o...."],
-  use: ["...ooo...", "...+.#...", "...+.#...", "..+...#..", ".+.....#.", ".+ooooo#.", ".+oo+oo#.", ".+ooooo#.", "..#####.."],
-  open: ["..+...#..", "..+#+##..", "...ooo...", "..+##%...", ".+####%..", "+##oo##%.", "+##oo##%.", "+#####%%.", ".%%%%%%.."],
-  off: ["....+....", "...+##...", "..+####..", ".+##+###.", "...+##...", "...+##...", ".........", "oo.....oo", "ooooooooo"],
-  drop: ["...+##...", "...+##...", "...+##...", ".+##+###.", "..+####..", "...+##...", "....#....", ".........", "ooooooooo"],
-};
-export function plateIconKey(scene, name, kind = "main") {
-  const k = `alb_plico_${name}_${kind}`;
-  if (scene.textures.exists(k)) return k;
-  const G = PLATE_ICON[name], acc = { use: 0xff7088, open: 0xffc850, equip: 0xd89a48 }[name];
-  const base = name === "open" ? 0xb07a48 : kind === "drop" ? 0xe0a8a4 : kind === "main" ? 0xe8dcc0 : 0xc8cee4;
-  const c = cv(11, 11, (r) => {
-    const at = (x, y) => (G[y]?.[x] ?? ".") !== ".";
-    for (let y = -1; y < 10; y++)
-      for (let x = -1; x < 10; x++) {
-        if (at(x, y)) r(x + 1, y + 1, 1, 1, { "+": sh(base, 0.6), "#": sh(base, -0.12), "%": sh(base, -0.45), o: acc ?? sh(base, -0.4) }[G[y][x]]);
-        else if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1)) r(x + 1, y + 1, 1, 1, 0x0e0a18, 0.8);
       }
   });
   return put(scene, k, c);

@@ -208,20 +208,20 @@ export function albDetail(h, DW = 172) {
   const A = TOUCH.active && !B.hover.res && tipActs(h, B.hover.e);
   if (A) {
     // 첫 단추 = 주 동작(금테), 버리기는 늘 맨 끝에 좁고 어둡게
-    const L = [A.use && [A.use === "열기" ? "open" : "use", "use", A.use], A.eq && [A.eq === "해제" ? "off" : "equip", "eq", A.eq]].filter(Boolean).map((q, i) => [...q, i ? "sub" : "main"]);
-    L.push(["drop", "drop", "버리기", "drop"]);
+    const L = [A.use && ["use", A.use], A.eq && ["eq", A.eq]].filter(Boolean).map((q, i) => [...q, i ? "sub" : "main"]);
+    L.push(["drop", "버리기", "drop"]);
     const gap = 3, full = DW - 14, BH = 21, e = B.hover.e, n = L.length, dropW = n < 3 ? Math.round(full * 0.42) : 56, aw = n > 1 ? Math.floor((full - dropW - gap * (n - 1)) / (n - 1)) : 0;
     let x = n > 1 ? DX + 7 : DX + 7 + full - dropW;
-    L.forEach(([ic, act, label, kind], i) => {
+    L.forEach(([act, label, kind], i) => {
       const w = i < n - 1 ? aw : DX + 7 + full - x, by = y + 4;
       const bg = add(h.add.image(x, by, ALB.plateKey(h, w, BH, kind)).setOrigin(0).setDepth(96).setInteractive({ useHandCursor: !0 }));
-      const tx = add(mkText(h, 0, by + 5, label, "tiny", ALB.PLATE_INK[kind], ALB.darkStyle).setOrigin(0).setDepth(96.5));
-      const ix = Math.round(x + (w - 11 - 3 - tx.width) / 2);
-      const im = add(h.add.image(ix, by + 5, ALB.plateIconKey(h, ic, kind)).setOrigin(0).setDepth(96.5));
-      tx.x = ix + 14;
+      // 글자만, 크게 (12px · 짙은 테 그림자) — 정수 자리에 놓아야 획이 안 번진다
+      const tx = add(mkText(h, 0, 0, label, "body", ALB.PLATE_INK[kind], ALB.darkStyle).setOrigin(0).setDepth(96.5));
+      const ty = by + Math.round((BH - tx.height) / 2);
+      tx.setPosition(Math.round(x + (w - tx.width) / 2), ty);
       // 누르면 들어가고, 그 위에서 떼면 실행 (밖으로 벗어나면 취소)
       let on = 0;
-      const press = (v) => v !== on && ((on = v), (TOUCH.hold = !!v), bg.setTexture(ALB.plateKey(h, w, BH, kind, v)), (tx.y = by + 5 + v), (im.y = by + 5 + v));
+      const press = (v) => v !== on && ((on = v), (TOUCH.hold = !!v), bg.setTexture(ALB.plateKey(h, w, BH, kind, v)), (tx.y = ty + v));
       bg.on("pointerdown", (p, lx, ly, ev) => (ev?.stopPropagation?.(), press(1)));
       bg.on("pointerout", () => press(0));
       bg.on("pointerup", () => on && (press(0), tipAct(h, e, act)));

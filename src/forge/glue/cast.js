@@ -9,6 +9,7 @@ import * as SKF from "../skillfx.js";
 import * as PFX from "../pfx.js";
 import * as HF from "../hitfeel.js";
 import * as LFX from "../legendfx.js";
+import { landAhead, landBy, placeAt, seen } from "../blink.js";
 import { R, dispEl, dist2, elColor, elCss, elTxtOn, pick, rnd } from "./base.js";
 import { castMods, itemMana } from "./items.js";
 import { rarityColor } from "./icons.js";
@@ -583,21 +584,30 @@ export function runAction(sc, actId, it, o = {}) {
     }
     case "tele": {
       // S07 그림자 걸음: 선 자리에 검은 잔상이 조각나 흩어지고, 땅을 따라 그림자 줄이 이어진 뒤 적 뒤에서 나타나 벤다
-      const t = nearest(sc, p.cx, p.cy, 240)[0];
+      const ts = nearest(sc, p.cx, p.cy, 240, 6);
+      !ts.length && sc.dummy && dist2(sc.dummy.body.x, sc.dummy.body.y - 14, p.cx, p.cy) < 240 && ts.push(sc.dummy);
+      const t = seen(sc, p, ts);
       const shade = el ? SKF.palOf(sc, el) : SKF.SHADE;
       const ox = p.body.x, oy = p.body.y;
       SKF.ghost(sc, p, ox, oy, { tint: shade[3], a: 0.85, d: 0.4, shards: 10, pal: shade });
       if (t) {
-        const s = t.body.x > p.cx ? 1 : -1;
-        const nx = t.body.x + s * (t.body.w / 2 + 10);
-        sc.collider.solidAtPx(nx, t.body.y - 8) || ((p.body.x = nx), (p.body.y = Math.min(p.body.y, t.body.y)));
-        p.facing = -s;
+        const at = landBy(sc, p, t), s = at?.s ?? (t.body.x > p.cx ? -1 : 1);
+        p.weapons.interrupt();
+        at ? placeAt(p, at, -s) : (p.facing = -s);
         SKF.cut(sc, ox, oy - 1, p.body.x, p.body.y - 1, { pal: shade, w: 2, d: 0.32, back: 1, reveal: 0.2 });
         HERO.skPose(p, [["h2", 3, 0.16], ["h2", 5, 0.14]]);
         H(t, a.p, { stagger: 0.6, knock: 160, dir: -s });
         const [tx, ty] = tc(t);
         SKF.slash(sc, tx, ty, 24, s > 0 ? Math.PI + 2.3 : -2.3, s > 0 ? Math.PI - 0.9 : 0.9, { pal: shade, w: 7, d: 0.26 });
         SKF.ghost(sc, p, p.body.x + s * 8, p.body.y, { tint: shade[2], a: 0.5, d: 0.2, slide: -s * 8 });
+      } else {
+        // 가까이 적이 없으면 보는 쪽으로 그림자처럼 건너뛴다
+        const at = landAhead(sc, p, dir, 96);
+        if (at) {
+          placeAt(p, at, dir);
+          SKF.cut(sc, ox, oy - 1, p.body.x, p.body.y - 1, { pal: shade, w: 2, d: 0.32, back: 1, reveal: 0.2 });
+          SKF.ghost(sc, p, p.body.x - dir * 8, p.body.y, { tint: shade[2], a: 0.5, d: 0.2, slide: dir * 8 });
+        }
       }
       p.iframes = Math.max(p.iframes, 0.3);
       R.sound.play("dash");

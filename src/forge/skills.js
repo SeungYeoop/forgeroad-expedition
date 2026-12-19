@@ -1,6 +1,7 @@
 // 스킬 융합 전용 동작 — 스킬끼리(SS)·스킬+방어구(SA) 316종을 설명대로.
 // 각 레시피는 (S) => {...}. S는 주문 도구(spells.mkA)에 스킬 동작을 더한 묶음.
 import * as V from "./vfx.js";
+import { landAhead, landBy, placeAt, seen } from "./blink.js";
 import * as HERO from "./hero.js";
 import { mkA } from "./spells.js";
 import { SBOOK1 } from "./sbook1.js";
@@ -205,15 +206,26 @@ function mkS(K) {
   };
   // 순간이동
   S.tele = (o = {}) => {
-    const t = o.t ?? K.near(p.cx, p.cy, o.r ?? 260, 1)[0];
+    const t = o.t ?? seen(sc, p, K.near(p.cx, p.cy, o.r ?? 260, 6));
     fx.burst("glow", p.cx, p.cy, 14, tint ?? 0x9060d0);
     S.ghost(p.body.x, p.body.y, p.facing < 0, 400, 0x9060d0);
     const ox = p.cx, oy = p.body.y;
-    if (!t) return void o.none?.(ox, oy);
-    const s = o.front ? -Math.sign(t.body.x - p.cx) || 1 : t.body.x > p.cx ? 1 : -1;
-    let nx = t.body.x + s * (t.body.w / 2 + 10), ny = Math.min(p.body.y, t.body.y);
-    if (o.above) ((nx = t.body.x), (ny = t.body.y - t.body.h - 40));
-    if (o.above || !sc.collider.solidAtPx(nx, t.body.y - 8)) ((p.body.x = nx), (p.body.y = ny), (p.body.vy = o.above ? 0 : p.body.vy));
+    if (!t) {
+      if (o.none) return void o.none(ox, oy);
+      const a = landAhead(sc, p, p.facing, 96);
+      a && placeAt(p, a, p.facing), (p.iframes = Math.max(p.iframes, 0.3)), S.snd("dash");
+      return;
+    }
+    let s = o.front ? -Math.sign(t.body.x - p.cx) || 1 : t.body.x > p.cx ? 1 : -1;
+    if (o.above) {
+      // 머리 위: 천장에 걸리면 걸리지 않는 데까지만
+      let up = 40;
+      while (up > 0 && sc.collider?.overlapAt?.(p.body, t.body.x, t.body.y - t.body.h - up)) up -= 4;
+      placeAt(p, { x: t.body.x, y: t.body.y - t.body.h - up });
+    } else {
+      const a = landBy(sc, p, t, o.front);
+      a && ((s = a.s), placeAt(p, a));
+    }
     p.facing = -s;
     p.iframes = Math.max(p.iframes, 0.3);
     S.snd("dash");

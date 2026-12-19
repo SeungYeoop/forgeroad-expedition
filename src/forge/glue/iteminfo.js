@@ -162,26 +162,31 @@ export function albDetail(h, DW = 172) {
   const t = (x, y, s, st, col, o = {}) => add(mkText(h, x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(95));
   const maxBottom = (B.albAltarTop ?? R.GAME_H) - 4;
   if (!it) {
-    // 능력치 종이 (알비온 '세부 정보'처럼 가방 옆에 한 장 더)
-    const BW = 44; // 포인트 쓰기 단추 폭 (12/19 14 → 44)
-    fr.sp > 0 && DW === 172 && ((DW = 204), (DX = WX - 4 - DW));
-    const p = sc.player, DH = 30 + ATTR.length * 20 + 8;
+    // 능력치 종이 (알비온 '세부 정보'처럼 가방 옆에 한 장 더). 설명은 늘 한 줄 — 가장 긴 설명에 맞춰 종이 너비를 정한다 (12/19)
+    const plus = fr.sp > 0, RH = plus ? 26 : 20, BS = 20; // 줄 높이 · 동그란 + 단추 크기
+    fr.attr = fr.attr ?? { str: 0, vit: 0, int: 0, agi: 0, luk: 0 };
+    const D = ATTR.map(([k, , , fx]) => t(0, 0, fx(fr.attr[k]), "tiny", ALB.C.label)), TX = 52;
+    DW = Math.max(DW, TX + Math.ceil(Math.max(...D.map((o) => o.width))) + (plus ? BS + 16 : 10));
+    DX = WX - 4 - DW;
+    const DH = 34 + ATTR.length * RH + 6;
     add(h.add.image(DX, DY, ALB.parchKey(h, DW, DH, { seed: 31, tone: -0.05 })).setOrigin(0).setDepth(92));
     t(DX + 8, DY + 6, `방랑 대장장이  Lv ${sc.build?.level ?? progOf().level}`, "small", ALB.C.ink);
-    t(DX + DW - 8, DY + 8, `체력 ${Math.round(p.hp)}/${p.maxHp}`, "tiny", ALB.C.label).setOrigin(1, 0);
-    t(DX + 8, DY + 19, fr.sp ? `남은 능력치 포인트 ${fr.sp}` : "레벨 업마다 능력치 +1", "tiny", fr.sp ? ALB.C.inkRed : ALB.C.label);
-    for (const o of ALB.groove(h, DX + 8, DY + 29, DW - 16, 93)) add(o);
-    fr.attr = fr.attr ?? { str: 0, vit: 0, int: 0, agi: 0, luk: 0 };
-    ATTR.forEach(([k, ko, , fx], i) => {
-      const y = DY + 33 + i * 20;
+    t(DX + 8, DY + 19, plus ? `남은 능력치 포인트 ${fr.sp}` : "레벨 업마다 능력치 +1", "tiny", plus ? ALB.C.inkRed : ALB.C.label);
+    for (const o of ALB.groove(h, DX + 8, DY + 30, DW - 16, 93)) add(o);
+    ATTR.forEach(([k, ko], i) => {
+      const y0 = DY + 34 + i * RH, y = y0 + Math.round((RH - 13) / 2);
       t(DX + 8, y, ko, "small", ALB.C.ink);
       t(DX + 36, y, `${fr.attr[k]}`, "small", ALB.C.inkRed);
-      t(DX + 48, y + 1, fx(fr.attr[k]), "tiny", ALB.C.label, { wordWrap: { width: DW - 56 - (fr.sp > 0 ? BW + 8 : 0), useAdvancedWrap: !0 } });
-      if (fr.sp > 0) {
-        const bg = add(h.add.image(DX + DW - 8 - BW, y - 1, ALB.pillKey(h, BW, 15, "navy")).setOrigin(0).setDepth(96).setInteractive({ hitArea: new R.Phaser.Geom.Rectangle(-4, -2, BW + 8, 20), hitAreaCallback: R.Phaser.Geom.Rectangle.Contains, useHandCursor: !0 }));
-        add(mkText(h, DX + DW - 8 - BW / 2, y, "+", "small", ALB.C.gold).setOrigin(0.5, 0).setDepth(96.5));
-        bg.on("pointerdown", () => addAttr(h, k, 1));
-      }
+      D[i].setPosition(DX + TX, y + 1);
+      if (!plus) return;
+      const bx = DX + DW - 8 - BS, by = y0 + (RH - BS) / 2, key = (on) => ALB.pillKey(h, BS, BS, "navy", on);
+      const bg = add(h.add.image(bx, by, key(0)).setOrigin(0).setDepth(96));
+      add(mkText(h, bx + BS / 2, by + 4, "+", "small", ALB.C.gold).setOrigin(0.5, 0).setDepth(96.5));
+      // 누르는 자리는 줄 높이 전체 · 종이 오른쪽 끝까지
+      const hz = add(h.add.rectangle(bx - 14, y0, BS + 22, RH, 0xffffff, 0.001).setOrigin(0).setDepth(97).setInteractive({ useHandCursor: !0 }));
+      hz.on("pointerover", () => bg.setTexture(key(1)));
+      hz.on("pointerout", () => bg.setTexture(key(0)));
+      hz.on("pointerdown", () => addAttr(h, k, 1));
     });
     return;
   }

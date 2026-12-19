@@ -285,9 +285,13 @@ export function eat(S, x, y, r, o = {}) {
 // 내 몸 옮기기 (벽 속은 피함)
 export function moveTo(S, x, y) {
   const p = S.p;
-  if (S.sc.collider?.solidAtPx?.(x, (y ?? p.body.y) - 8)) return !1;
+  // 몸이 다 들어가는 높이를 위로 24px까지 찾는다 (벽 속에 끼지 않게)
+  const c = S.sc.collider, y0 = y ?? p.body.y;
+  let u = 0;
+  while (u <= 24 && (c?.overlapAt ? c.overlapAt(p.body, x, y0 - u) : c?.solidAtPx?.(x, y0 - u - 8))) u += 2;
+  if (u > 24) return !1;
   p.body.x = x;
-  y !== void 0 && (p.body.y = y);
+  (u || y !== void 0) && (p.body.y = y0 - u);
   return !0;
 }
 export const blink = (S, x, y) => (S.puff("wisp", S.p.cx, S.p.cy, 8, "dark"), S.ghost(S.p.body.x, S.p.body.y, S.p.facing < 0, 300, 0x9060d0), moveTo(S, x, y), S.puff("wisp", S.p.cx, S.p.cy, 8, "dark"));

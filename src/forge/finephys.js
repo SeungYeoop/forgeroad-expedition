@@ -184,9 +184,10 @@ export function installFinePhysics(proto, K) {
       this.moveY(S, S.vy * h);
       // 내리막: 땅에 붙어 내려간다
       if (S._g && !S.onGround && S.vy >= 0) {
-        const down = Math.ceil(Math.abs(S.vx * h) * CLIMB) + 2;
+        const mv = Math.abs(S.vx * h), down = Math.ceil(mv * (S.lip ? 3.5 : CLIMB)) + 2;
         for (let k = 0; k <= down; k++) {
           if (this.footOn(S, S.x, Math.floor(S.y) + k) && !this.overlapAt(S, S.x, Math.floor(S.y) + k)) {
+            S.lip && k > mv * CLIMB + 2 && (S.stepY = (S.stepY ?? 0) - k); // 내려선 턱도 그림은 부드럽게
             S.y = Math.floor(S.y) + k;
             this.land(S, S.x, S.y);
             break;
@@ -233,9 +234,9 @@ export function installFinePhysics(proto, K) {
       for (let k = 1; k <= lim; k++) {
         if (this.overlapAt(S, nx, S.y - k)) continue;
         // 짧은 턱이 아니라 계속 가파르게 오르는 면이면 벽이다
-        //   높은 턱을 넘는 몸(주인공)은 8px 앞까지 올라설 높이가 턱 한도 안이면 넘는다 (깎인 모서리 · 두 단짜리 턱)
-        if (k > maxUp && this.overlapAt(S, nx + dir * 3, S.y - k - 2) && !(S.lip && !this.overlapAt(S, nx + dir * 8, S.y - S.lip))) break;
-        k > 3 && S.lip && (S.stepY = Math.min(S.lip, (S.stepY ?? 0) + k)); // 그림은 부드럽게 따라 올라온다 (player.js)
+        //   주인공은 8px 앞이나 4px 앞이 턱 한도(16) 안이면 넘는다 (깎인 모서리 · 두 단짜리 턱 · 약 72°까지의 비탈)
+        if (k > maxUp && this.overlapAt(S, nx + dir * 3, S.y - k - 2) && !(S.lip && (!this.overlapAt(S, nx + dir * 8, S.y - S.lip) || !this.overlapAt(S, nx + dir * 4, S.y - S.lip)))) break;
+        k > 3 && S.lip && (S.stepY = (S.stepY ?? 0) + k); // 그림은 부드럽게 따라 올라온다 (player.js)
         S.x = nx;
         S.y -= k;
         ok = !0;

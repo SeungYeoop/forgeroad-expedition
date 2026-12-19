@@ -779,38 +779,37 @@ export function darkPill(h, add, x, y, w, label, fn, o = {}) {
   return { enabled: !0, setSelected: (v) => ((sel = v), al.setVisible(v), ar.setVisible(v), upd()), select: (v) => ((sel = v), al.setVisible(v), ar.setVisible(v), upd()), set: (s) => t.setText(s) };
 }
 
-// 설정 한 줄: 왼쪽 이름(살구색) · 오른쪽 값 알약. "이름: 값" 글을 나눈다
+// 설정 한 줄: 왼쪽 이름(살구색) · 오른쪽 값 알약. "이름: 값" 글을 나눈다. (x, y) = 줄 왼쪽 위 · 높이 SET_RH
+//   알약을 눌러야 바뀐다 — 이름은 눌러도 아무 일 없다 (12/19). 글쇠로 고른 줄은 알약만 밝아진다 (터치에는 표시 없음)
+const SET_RH = 27, SET_PW = 74, SET_PH = 19;
 function darkRow(h, add, x, y, w, text, fn, d = 92) {
   const split = (s) => {
     const i = s.lastIndexOf(": ");
     return i < 0 ? [s, ""] : [s.slice(0, i), s.slice(i + 2)];
   };
-  const [a, b] = split(text);
+  let [a, b] = split(text), sel = !1, hov = !1;
   const objs = [], add0 = add;
   add = (o) => (objs.push(o), (o._y0 = o.y), add0(o));
-  const band = add(h.add.rectangle(x - 4, y - 2, w + 8, 16, 0xffffff, 0.001).setOrigin(0).setDepth(d - 0.2).setInteractive({ useHandCursor: !0 }));
-  add(h.add.image(x - 8, y - 2, ALB.rowKey(h, w + 12, 17, "da", 1)).setOrigin(0).setDepth(d - 0.3));
-  const hl = add(h.add.image(x - 8, y - 2, ALB.rowKey(h, w + 12, 17, "dsel", 1)).setOrigin(0).setDepth(d - 0.1).setVisible(!1));
-  const lt = add(R.mkText(h, x, y + 1, a, "tiny", APRI, ALB.darkStyle).setDepth(d + 0.5));
-  const on = (v) => v === "켜짐" || /%$/.test(v) && v !== "0%";
-  const pw = 52, px = x + w - pw;
-  const pill = add(h.add.image(px, y - 1, ALB.pillKey(h, pw, 13, on(b) ? "navy" : "off")).setOrigin(0).setDepth(d));
-  const vt = add(R.mkText(h, px + pw / 2, y + 1, b, "tiny", on(b) ? ALB.C.gold : "#9a9a9e", ALB.darkStyle).setOrigin(0.5, 0).setDepth(d + 0.5));
-  band.on("pointerdown", () => fn());
-  band.on("pointerover", () => hl.setVisible(!0));
-  band.on("pointerout", () => sel || hl.setVisible(!1));
-  let sel = !1;
+  const on = (v) => v === "켜짐" || (/%$/.test(v) && v !== "0%");
+  const px = x + w - SET_PW, py = y + (SET_RH - 1 - SET_PH) / 2, key = () => ALB.pillKey(h, SET_PW, SET_PH, on(b) ? "navy" : "off", hov || (sel && !TOUCH.active) ? 1 : 0);
+  add(h.add.image(x - 8, y, ALB.rowKey(h, w + 12, SET_RH - 1, "da", 1)).setOrigin(0).setDepth(d - 0.3));
+  const lt = add(R.mkText(h, x, y + 7, a, "small", APRI, ALB.darkStyle).setDepth(d + 0.5));
+  const pill = add(h.add.image(px, py, key()).setOrigin(0).setDepth(d));
+  const vt = add(R.mkText(h, px + SET_PW / 2, y + 7, b, "small", on(b) ? ALB.C.gold : "#9a9a9e", ALB.darkStyle).setOrigin(0.5, 0).setDepth(d + 0.5));
+  const z = add(h.add.rectangle(px - 4, y, SET_PW + 8, SET_RH - 1, 0xffffff, 0.001).setOrigin(0).setDepth(d + 0.6).setInteractive({ useHandCursor: !0 }));
+  const upd = () => pill.setTexture(key());
+  z.on("pointerdown", () => fn());
+  z.on("pointerover", () => ((hov = !TOUCH.active), upd()));
+  z.on("pointerout", () => ((hov = !1), upd()));
+  const pick = (v) => ((sel = v), upd());
   return {
     enabled: !0,
     objs,
-    hl,
-    isSel: () => sel,
-    setSelected: (v) => ((sel = v), hl.setVisible(v)),
-    select: (v) => ((sel = v), hl.setVisible(v)),
+    setSelected: pick,
+    select: pick,
     set: (s) => {
-      const [a2, b2] = split(s);
-      lt.setText(a2), vt.setText(b2).setColor(on(b2) ? ALB.C.gold : "#9a9a9e");
-      pill.setTexture(ALB.pillKey(h, pw, 13, on(b2) ? "navy" : "off"));
+      [a, b] = split(s);
+      lt.setText(a), vt.setText(b).setColor(on(b) ? ALB.C.gold : "#9a9a9e"), upd();
     },
   };
 }
@@ -820,7 +819,7 @@ export function pauseUI(h, view, L) {
   const add = (o) => (h.modal.push(o), o);
   const W = R.GAME_W, Hh = R.GAME_H, run = h.run;
   const set = view === "settings", NR = set ? L.filter((e) => !e.back).length : 0, VR = Math.min(NR, 8);
-  const PW = set ? 256 : 236, PH = set ? 30 + (VR + 1) * 18 + 26 : 170;
+  const PW = set ? 330 : 236, PH = set ? 36 + VR * SET_RH + 40 : 170;
   const px = Math.round((W - PW) / 2), py = Math.round((Hh - PH) / 2);
   add(h.add.rectangle(-480, -320, W + 960, Hh + 640, 0x060508, 0.55).setOrigin(0).setDepth(90).setInteractive());
   add(UK.vignette(h, 0.7, 90.5));
@@ -843,14 +842,14 @@ export function pauseUI(h, view, L) {
   // 설정: 8줄만 보이고 휠 · 키 · 막대로 스크롤 (줄은 다 만들어 두고 옮기기 · 숨기기만)
   const rows = [], y0 = y;
   let bar = null;
-  const SC = set && NR > VR ? makeScroller(h, { rowPx: 18, max: NR - VR, onFrac: () => place() }) : null;
+  const SC = set && NR > VR ? makeScroller(h, { rowPx: SET_RH, max: NR - VR, onFrac: () => place() }) : null;
   let gMask = null;
   const place = () => {
     rows.forEach((P, r) => {
       const v = SC?.v ?? 0, on = r > v - 1 && r < v + VR;
       for (const o of P.objs) {
-        (o.y = o._y0 - Math.round(v * 18)), o.setVisible(on && (o !== P.hl || P.isSel()));
-        gMask && o.setMask(gMask);
+        (o.y = o._y0 - Math.round(v * SET_RH)), o.setVisible(on);
+        gMask && o.setMask?.(gMask);
         o.input && (o.input.enabled = r > v - 0.6 && r < v + VR - 0.4);
       }
     });
@@ -859,26 +858,26 @@ export function pauseUI(h, view, L) {
   L.forEach((e, r) => {
     let P;
     if (set && !e.back) {
-      P = darkRow(h, add, px + 18, y + 2, PW - 44, e.label(), () => e.fn(P));
+      P = darkRow(h, add, px + 22, y, PW - 51, e.label(), () => e.fn(P));
       rows.push(P);
       const ss = P.setSelected;
       P.setSelected = P.select = (v) => (ss(v), v && (SC && r < SC.v ? SC.to(r) : SC && r > SC.v + VR - 1 ? SC.to(r - VR + 1) : place()));
     } else {
-      set && (y = y0 + VR * 18 + 6);
-      P = darkPill(h, add, px + 22, y, PW - 44, e.label(), () => e.fn(P), { style: e.primary ? "red" : "navy", font: e.primary ? "small" : "tiny", h: e.primary ? 19 : 17 });
+      set && (y = y0 + VR * SET_RH + 9);
+      P = darkPill(h, add, px + 22, y, PW - 44, e.label(), () => e.fn(P), { style: e.primary ? "red" : "navy", font: e.primary || set ? "small" : "tiny", h: set ? 21 : e.primary ? 19 : 17 });
     }
     h.addModalBtn(P, () => e.fn(P));
-    y += set && !e.back ? 18 : e.primary ? 25 : 22;
+    y += set && !e.back ? SET_RH : e.primary ? 25 : 22;
   });
   if (set && NR > VR) {
-    bar = setBar(h, add, px + PW - 20, y0, VR * 18 - 2, NR, VR, 0, SC.set, 92);
-    const mg = h.make.graphics({ add: !1 }).fillStyle(0xffffff).fillRect(px, y0, PW, VR * 18);
+    bar = setBar(h, add, px + PW - 19, y0, VR * SET_RH - 1, NR, VR, 0, SC.set, 92);
+    const mg = h.make.graphics({ add: !1 }).fillStyle(0xffffff).fillRect(px, y0, PW, VR * SET_RH);
     gMask = mg.createGeometryMask();
     const wh = (p, o, dx, dy) => dy && SC.by(Math.sign(dy));
     h.input.on("wheel", wh);
     const z = add(h.add.zone(0, 0, 1, 1));
     z.once("destroy", () => (h.input.off("wheel", wh), SC.kill(), mg.destroy()));
-    touchScroll(h, () => ({ x: px, y: y0, w: PW, h: VR * 18 }), () => z.active, SC.drag);
+    touchScroll(h, () => ({ x: px, y: y0, w: PW, h: VR * SET_RH }), () => z.active, SC.drag);
   }
   set && place();
 }
@@ -889,7 +888,7 @@ function setBar(h, add, x, y, hh, n, VR, s, go, d) {
   add(h.add.image(x, y, ALB.railKey(h, hh)).setOrigin(0).setDepth(d));
   const th = Math.max(12, Math.round((hh * VR) / n)), ty = (s2) => y + Math.round(((hh - th) * s2) / (n - VR));
   const thumb = add(h.add.image(x, ty(s), ALB.thumbKey(h, th)).setOrigin(0).setDepth(d + 0.5));
-  const zone = add(h.add.zone(x - 4, y, 13, hh).setOrigin(0).setDepth(d + 1).setInteractive({ useHandCursor: !0 }));
+  const zone = add(h.add.rectangle(x - 4, y, 13, hh, 0xffffff, 0.001).setOrigin(0).setDepth(d + 1).setInteractive({ useHandCursor: !0 }));
   const at = (p) => go(((designPt(h, p).y - y - th / 2) / Math.max(1, hh - th)) * (n - VR));
   zone.on("pointerdown", at);
   zone.on("pointermove", (p) => p.isDown && at(p));
@@ -902,13 +901,14 @@ const keyRows = () => [["이동", kn("left", "right")], ["점프 (2단)", kn("ju
 
 export function settingsBuild(P) {
   const h = P.scene, add = (o) => (o.setScrollFactor(0), P.objs.push(o), o);
-  const W = R.GAME_W, Hh = R.GAME_H, PW = TOUCH.active ? 260 : 420, PH = 280, px = Math.round((W - PW) / 2), py = Math.round((Hh - PH) / 2);
+  const W = R.GAME_W, Hh = R.GAME_H, PW = TOUCH.active ? 330 : 500, PH = 300, px = Math.round((W - PW) / 2), py = Math.round((Hh - PH) / 2);
   darkHead(h, add, { x: px, y: py, w: PW, h: PH, title: "설정" }, 202);
   // 닫기
   add(ALB.closeBtn(h, px + PW - 6, py + 6, () => P.close()).setDepth(206));
-  const lx = px + 18, lw = TOUCH.active ? 210 : 190, n = P.rows.length, by = py + PH - 32;
+  //   왼쪽 줄 묶음의 너비 CW: 터치 = 창 전체 · PC = 세로 홈까지. 스크롤 막대는 그 오른쪽 끝에 (좌우 여백 같게)
+  const CW = TOUCH.active ? PW : 272, lx = px + 22, lw = CW - 51, n = P.rows.length, by = py + PH - 33;
   // 설정 줄: 보이는 만큼만 그리고 휠 · 키 · 막대로 스크롤
-  const RP = 22, y0 = py + 42, VR = Math.min(n, Math.floor((by - 10 - y0) / RP)), maxS = n - VR;
+  const RP = SET_RH, y0 = py + 40, VR = Math.min(n, Math.floor((by - 6 - y0) / RP)), maxS = n - VR;
   const SC = (P.scr ??= makeScroller(h, { rowPx: RP, onFrac: () => P.listV?.(P.scr.v) }));
   SC.setMax(maxS);
   if (P.sel !== P._lastSel && P._lastSel != null && P.sel < n) P.sel < SC.v ? SC.to(P.sel) : P.sel > SC.v + VR - 1 && SC.to(P.sel - VR + 1);
@@ -929,24 +929,24 @@ export function settingsBuild(P) {
     const row = darkRow(h, add, lx, y0 + v * RP, lw, e.label(), () => ((P.sel = v), e.apply(), P.render()), 205);
     P.sel === v && row.setSelected(!0);
   }
-  const list = bindList(h, P.objs.slice(o0), { x: lx - 10, y: y0 - 4, w: lw + 16, h: VR * RP }, 0, { rowPx: RP });
-  const sb = setBar(h, add, lx + lw + 8, y0 - 2, VR * RP - 6, n, VR, SC.v, SC.set, 205);
+  const list = bindList(h, P.objs.slice(o0), { x: lx - 10, y: y0, w: lw + 16, h: VR * RP }, 0, { rowPx: RP });
+  const sb = setBar(h, add, px + CW - 19, y0, VR * RP - 1, n, VR, SC.v, SC.set, 205);
   P.listV = (v) => (list.shift(v), sb?.set(v));
   P.listV(SC.v);
-  const bt = darkPill(h, add, lx + 10, by, lw - 20, "타이틀 화면으로", () => ((P.sel = n), P.primary()), { depth: 205 });
-  P.sel === n && bt.setSelected(!0);
+  const bt = darkPill(h, add, lx + 10, by, lw - 20, "타이틀 화면으로", () => ((P.sel = n), P.primary()), { depth: 205, font: "small", h: 21 });
+  P.sel === n && !TOUCH.active && bt.setSelected(!0);
   if (TOUCH.active) return; // 터치: 조작 키 표 없이 설정 줄만 (12/19)
   // 세로 홈
-  add(h.add.rectangle(px + 228, py + 36, 1, PH - 52, 0x060607).setOrigin(0).setDepth(203));
-  add(h.add.rectangle(px + 229, py + 36, 1, PH - 52, 0x4a4440).setOrigin(0).setDepth(203));
+  add(h.add.rectangle(px + CW, py + 36, 1, PH - 52, 0x060607).setOrigin(0).setDepth(203));
+  add(h.add.rectangle(px + CW + 1, py + 36, 1, PH - 52, 0x4a4440).setOrigin(0).setDepth(203));
   // 조작표
-  const rx = px + 240, rw = PW - 240 - 16;
+  const rx = px + CW + 14, rw = PW - CW - 30, KH = 18;
   keyRows().forEach(([a, b], k) => {
-    const y = py + 40 + k * 16;
-    add(h.add.image(rx - 2, y - 1, ALB.rowKey(h, rw + 4, 16, k % 2 ? "da" : "db", 1 + (k % 3))).setOrigin(0).setDepth(203));
-    add(R.mkText(h, rx + 2, y + 2, a, "tiny", APRI, ALB.darkStyle).setDepth(205));
-    const kt = R.mkText(h, rx + rw - 7, y + 1, b, "tiny", "#f4e6d0", ALB.darkStyle).setOrigin(1, 0).setDepth(206);
-    add(h.add.image(rx + rw - kt.width - 12, y - 1, ALB.keycapKey(h, Math.round(kt.width) + 10, 14)).setOrigin(0).setDepth(205));
+    const y = py + 38 + k * KH;
+    add(h.add.image(rx - 2, y, ALB.rowKey(h, rw + 4, KH, k % 2 ? "da" : "db", 1 + (k % 3))).setOrigin(0).setDepth(203));
+    add(R.mkText(h, rx + 2, y + 3, a, "small", APRI, ALB.darkStyle).setDepth(205));
+    const kt = R.mkText(h, rx + rw - 7, y + 3, b, "small", "#f4e6d0", ALB.darkStyle).setOrigin(1, 0).setDepth(206);
+    add(h.add.image(rx + rw - Math.round(kt.width) - 12, y + 1, ALB.keycapKey(h, Math.round(kt.width) + 10, 16)).setOrigin(0).setDepth(205));
     add(kt);
   });
 }

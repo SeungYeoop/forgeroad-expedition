@@ -129,6 +129,7 @@ const CSS = `
 #tc .b.atk{border-width:calc(calc(.95*var(--u))*var(--ts));background:radial-gradient(circle at 50% 28%,#615a52 0%,#2e2a27 50%,#141110 100%) padding-box,conic-gradient(from 200deg,#6a4a1c,#f3d58c 10%,#a7782e 22%,#4a3210 36%,#c99a48 50%,#fff0bc 61%,#a0702a 74%,#4a3210 87%,#6a4a1c) border-box;
   box-shadow:0 0 0 calc(.25*var(--u)) #070504,inset 0 0 0 calc(.25*var(--u)) rgba(0,0,0,.85),inset 0 0 0 calc(.7*var(--u)) rgba(255,226,160,.07),inset 0 calc(.6*var(--u)) calc(1*var(--u)) rgba(255,240,200,.16),inset 0 -calc(1.1*var(--u)) calc(1.7*var(--u)) rgba(0,0,0,.65),0 calc(1*var(--u)) calc(2*var(--u)) rgba(0,0,0,.55);opacity:calc(.94*var(--ta))}
 #tc .b.atk svg{width:66%;height:66%;filter:drop-shadow(0 calc(.4*var(--u)) 0 rgba(0,0,0,.8))}
+#tc .b.atk.int svg{width:58%;height:58%}
 #tc .b.m{opacity:calc(.8*var(--ta))}
 /* 위계 (12/14): 점프 · 공격 = 가장 큼 (공격 = 금) > 싸움(특수 · 기술 = 금테 + 색 판) > 움직임(회피 = 초록 · 점프 = 파랑, 쇠테) > 보조(막기 · 상호작용 · 무기 · 창 = 작은 회색) */
 #tc .b[data-id=jump]{border-width:calc(calc(.85*var(--u))*var(--ts));background:radial-gradient(circle at 50% 28%,#5596cc 0%,#26547f 52%,#0c1b2e 100%) padding-box,conic-gradient(from 210deg,#5d5a52,#c9c2ae 12%,#6a665c 24%,#2c2b28 38%,#8d8676 52%,#e4dcc4 63%,#77715f 76%,#34322d 88%,#5d5a52) border-box;opacity:calc(.94*var(--ta))}
@@ -446,6 +447,42 @@ export function initTouch(opts = {}) {
     f.setAttribute("ry", (4.5 * c.s).toFixed(1));
   }
 
+  // ── 공격 단추 = 상호작용 단추 (12/19): 가까이에 열 것 · 들어갈 곳 · 말 걸 사람이 있으면 그림이 손으로 바뀌고, 누르면 상호작용한다
+  //   적이 코앞이면 공격 그대로 (싸우는 중에 상자가 공격을 막지 않게)
+  const ATK = BTN.find((B) => B.id === "atk");
+  let intOn = null;
+  const intFind = (mode) => {
+    const sm = scn();
+    if (mode === "hub") return sm?.getScene("Hub")?.near ?? null;
+    const sc = mode === "run" && sm?.getScene("Run"), p = sc?.player;
+    if (!p || p.dead) return null;
+    const o = sc.evm?.nearest, t = o?.alive && o.interact && o.prompt ? o : sc.fr?.pickNear?.mine ? sc.fr.pickNear : null;
+    return t && !(sc.enemies ?? []).some((e) => alive(e) && Math.abs(e.cx - p.cx) < 130 && Math.abs(e.cy - p.cy) < 60) ? t : null;
+  };
+  const intTick = (mode) => {
+    const B = ATK;
+    if (!B?.el || [...held.values()].includes(B)) return; // 누르고 있는 동안에는 바꾸지 않는다
+    const t = intFind(mode), was = !!intOn;
+    intOn = t;
+    if (!!t === was) return;
+    B.el.classList.toggle("int", !!t);
+    B.el.innerHTML = svg(t ? "int" : B.ic);
+  };
+  const intPress = (B) => {
+    walk = null;
+    B.drag = { int: intOn };
+    B.el.classList.add("dn");
+    navigator.vibrate?.(8);
+    K.vPress("interact", !0);
+  };
+  // 살짝 눌렀다 떼도 상자 · 채집은 끝까지 (움직이면 그만) — 이어 쥐는 일은 walkTick이 한다
+  const intRelease = (B, D) => {
+    B.el.classList.remove("dn");
+    const sc = scn()?.getScene("Run");
+    if (lastMode === "run" && D.int.interact) walk = { sc, obj: D.int, hold: performance.now(), dir: 0 };
+    else K.vPress("interact", !1);
+  };
+
   // ── 버튼 ──
   const held = new Map(); // pointerId → btn
   const press = (B, on) => {
@@ -489,6 +526,7 @@ export function initTouch(opts = {}) {
       if ([...held.values()].includes(B)) return;
       if (B.l !== void 0 && nearStickBusy()) return;
       held.set(e.pointerId, B);
+      if (B.id === "atk" && intOn) return void intPress(B);
       const r = el.getBoundingClientRect();
       B.drag = { x0: e.clientX, y0: e.clientY, cx: r.left + r.width / 2, cy: r.top + r.height / 2, rad: r.width / 2, aim: !1, rng: B.id === "atk" && lastMode === "run" && rangedNow() };
       // 쏘는 무기도 노린 적이 있으면 조준 없이 누르는 즉시 쏜다 (누르고 있으면 계속) · 끌면 그때부터 직접 조준 (12/19)
@@ -502,7 +540,7 @@ export function initTouch(opts = {}) {
     });
     el.addEventListener("pointermove", (e) => {
       const D = B.drag;
-      if (!D || D.now || D.noAim || held.get(e.pointerId) !== B || !(B.sk !== void 0 || B.id === "atk")) return;
+      if (!D || D.int || D.now || D.noAim || held.get(e.pointerId) !== B || !(B.sk !== void 0 || B.id === "atk")) return;
       const dx = e.clientX - D.cx, dy = e.clientY - D.cy, far = Math.hypot(e.clientX - D.x0, e.clientY - D.y0) > (B.sk !== void 0 ? 14 : D.auto ? 30 : 20);
       if (!D.aim && far) {
         D.auto && (press(B, !1), (D.auto = !1), (TOUCH.free = !0), el.classList.add("dn"));
@@ -525,6 +563,7 @@ export function initTouch(opts = {}) {
       held.delete(e.pointerId);
       const D = B.drag;
       B.drag = null;
+      if (D?.int) return intRelease(B, D);
       if (D?.now) return el.classList.remove("dn");
       // 취소 판정은 ✕ 자리가 아직 보일 때 · 놓은 자리로 다시 (마지막 움직임을 놓쳐도)
       const cancel = !!D?.aim && (B.sk !== void 0 || D.rng) && (D.back || D.x || overX(e.clientX, e.clientY) || Math.hypot(e.clientX - D.cx, e.clientY - D.cy) < D.rad * 1.05);
@@ -551,7 +590,7 @@ export function initTouch(opts = {}) {
     aimSvg.classList.remove("off");
   }
   const releaseAll = () => {
-    for (const [id, B] of held) (B.sk === void 0 && !(B.drag?.rng && !B.drag.auto) ? press(B, !1) : B.el.classList.remove("dn", "aim")), (B.drag = null), held.delete(id);
+    for (const [id, B] of held) B.drag?.int ? (K.vPress("interact", !1), B.el.classList.remove("dn"), (B.drag = null), held.delete(id)) : (B.sk === void 0 && !(B.drag?.rng && !B.drag.auto) ? press(B, !1) : B.el.classList.remove("dn", "aim")), (B.drag = null), held.delete(id);
     TOUCH.aimDir = null;
     aimEnd();
     stickEnd();
@@ -794,9 +833,8 @@ export function initTouch(opts = {}) {
     return u;
   };
   // 무기 그림: 빈 둘레를 잘라 내 단추 한가운데에 (그림마다 손잡이 쪽 여백이 달라 치우쳐 보였다, 12/19)
+  //   같은 계열 무기는 한 텍스처(w_계열)를 다시 그려 쓰므로 기억해 두지 않고 무기가 바뀔 때마다 새로 읽는다 (다른 무기 그림이 남던 것, 12/19)
   const weaponURL = (key) => {
-    const ck = "crop_" + key;
-    if (ICON.has(ck)) return ICON.get(ck);
     const tm = window.__game?.textures;
     if (!tm?.exists(key)) return "";
     const f = tm.get(key).get(), w = f.cutWidth, h = f.cutHeight, c = document.createElement("canvas");
@@ -810,8 +848,7 @@ export function initTouch(opts = {}) {
     const o = document.createElement("canvas");
     (o.width = x1 - x0 + 1), (o.height = y1 - y0 + 1);
     o.getContext("2d").drawImage(c, -x0, -y0);
-    const u = o.toDataURL();
-    return ICON.set(ck, u), u;
+    return o.toDataURL();
   };
   const SKB = BTN.filter((B) => B.sk !== void 0), SPC = BTN.find((B) => B.id === "spc");
   // 강공격 단추: 든 무기 그림 + 특수 동작 다시 쓰기 대기 (12/16)
@@ -827,13 +864,14 @@ export function initTouch(opts = {}) {
     const p = curPlayer(), S = p?.skills, open = window.__save?.data?.skillSlots ?? 3;
     const W = p?.weapons, wid = W?.ids?.[W.slot ?? 0];
     if (SPC?.el) {
-      if (SPC.wid !== wid) {
-        SPC.wid = wid;
+      const art = W?.def?.art;
+      if (SPC.wid !== wid || SPC.art !== art || SPC.nm !== W?.def?.name) {
+        (SPC.wid = wid), (SPC.art = art), (SPC.nm = W?.def?.name);
         const u = wid ? weaponURL("w_" + wid) : "";
         SPC.el.style.setProperty("--ico", u ? `url(${u})` : "none");
         SPC.el.classList.toggle("wico", !!u); // 건틀릿처럼 짧고 뭉툭한 그림은 단추를 꽉 채우니 조금 작게
         const im = new Image();
-        im.onload = () => SPC.wid === wid && SPC.el.style.setProperty("--wi", im.naturalHeight < 1.35 * im.naturalWidth ? "19%" : "9%");
+        im.onload = () => SPC.wid === wid && SPC.art === art && SPC.el.style.setProperty("--wi", im.naturalHeight < 1.35 * im.naturalWidth ? "19%" : "9%");
         u && (im.src = u);
       }
       let cd = 0, mx = 1;
@@ -841,7 +879,7 @@ export function initTouch(opts = {}) {
       cdPaint(SPC, cd, mx);
     }
     for (const B of SKB) {
-      const i = B.sk, id = S?.slots?.[i], el = B.el, fr = scn()?.getScene?.("Run")?.fr ?? scn()?.getScene?.("Hub")?.fr, none = id && fr?.slotItems && !fr.slotItems[id];
+      const i = B.sk, id = S?.slots?.[i], el = B.el, fr = scn()?.getScene?.(mode === "run" ? "Run" : "Hub")?.fr, none = id && fr?.slotItems && !fr.slotItems[id];
       const st = i >= open || none ? "lock" : id ? "" : "empty"; // 장비 안 낀 칸 = 자물쇠 (게임의 도트 자물쇠 그림을 기술 그림으로 쓰지 않는다)
       if (B.st !== st + id) {
         B.st = st + id;
@@ -868,6 +906,7 @@ export function initTouch(opts = {}) {
     tickN++;
     const mode = modeNow();
     walkTick(mode);
+    tickN % 4 === 0 && intTick(mode);
     if (mode !== lastMode) {
       releaseAll();
       walk = null;

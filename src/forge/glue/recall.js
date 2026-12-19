@@ -174,7 +174,7 @@ export function recallTick(sc, dt) {
   }
   g.fillStyle(0x80f0ff, 0.04 + 0.1 * f).fillRect(hx - 10, gy - 30 - 90 * f, 20, 30 + 90 * f);
   g.fillStyle(0xe8fcff, 0.05 + 0.12 * f).fillRect(hx - 3, gy - 30 - 90 * f, 6, 30 + 90 * f);
-  const s = `귀환 ${(RECALL_T - C.t).toFixed(1)}초 · ${C.cost.toLocaleString()}G`;
+  const s = `귀환 · ${C.cost.toLocaleString()}G`;
   C.txt.text !== s && C.txt.setText(s);
   C.txt.setPosition(hx, hy - 3);
   C.fxT -= dt;

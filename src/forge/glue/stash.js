@@ -4,6 +4,7 @@ import * as SND from "../sndgame.js";
 import * as UK from "../uikit.js";
 import * as SCR from "../screens.js";
 import * as PAPER from "../paper.js";
+import { VIEW } from "../view.js";
 import * as ALB from "../albkit.js";
 import { R, elColor, elCss, rnd, sd } from "./base.js";
 import { armorDefense, itemCooldown, itemMana } from "./items.js";
@@ -24,7 +25,7 @@ export function albStash(h, B, add, slotBox, WX, D) {
   const sc = B.sc, fr = sc.fr, { mkText } = R;
   const ink = (x, y, s, st = "tiny", col = ALB.C.ink, o = {}) => add(mkText(h, x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(95));
   const COLS = 6, VR = 7, P = 31;
-  const SW = COLS * P - 3 + 30, SH = R.GAME_H - 16, SX = 6, SY = 8;
+  const SW = COLS * P - 3 + 30, SH = R.GAME_H - 16, SX = -VIEW.ox + 6, SY = 8; // 화면 왼쪽 끝 (가방 · 상자 창과 같은 여백)
   B.albStashX = SX + SW;
   add(h.add.image(SX - 4, SY + 6, ALB.parchKey(h, SW, SH - 10, { seed: 41, tone: -0.14 })).setOrigin(0).setDepth(90.5));
   add(h.add.image(SX, SY, ALB.parchKey(h, SW, SH, { seed: 13 })).setOrigin(0).setDepth(91));

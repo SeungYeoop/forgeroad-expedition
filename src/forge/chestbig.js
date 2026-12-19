@@ -1,13 +1,13 @@
-// 철 · 황금 · 전설 상자 그림 (12/19 새로): 나무 상자와 같은 소박한 널빤지 상자 — 단계마다 조금씩 크고, 나무 색과 쇠붙이 색만 다르다
+// 철 · 황금 · 전설 상자 그림 (12/19 새로): 소박한 궤짝이지만 멀리서도 구별되게 색과 뚜껑 모양이 다르다 — 철 = 푸른 잿빛 철판 · 납작 뚜껑 / 황금 = 붉은 나무 · 노란 놋쇠 띠 · 둥근 뚜껑 / 전설 = 보라 나무 · 은빛 띠 셋 · 높은 뚜껑
 //   철 30×26 · 황금 33×28 · 전설 36×31 (나무 상자는 화면에서 26×22). 프레임 5장(0 닫힘 · 1 틈 · 2 열림+내용물 · 3 빈 상자 · 4 사슬 잠김) — chests.js와 같은 순서
 //   보석 · 덩굴 · 왕관 · 룬 장식은 쓰지 않는다 (사용자: 너무 고급지지 않게)
 const hh = (a, b, c = 0) => { let x = (a * 374761393 + b * 668265263 + c * 1274126177) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 
 // wood: 그늘 · 본색 · 밝음 · 결 / iron: 어둠 · 본색 · 밝음 / lock: 자물쇠 / in: 안에서 새는 빛
 export const BIG = {
-  1: { W: 30, H: 26, wood: [0x47321f, 0x6b4c30, 0x886443, 0x553c26], iron: [0x33363c, 0x646971, 0x949aa2], lock: [0x3c4046, 0x7c828a, 0xb2b8be], in: 0xe8d8a8, o: 0x17100b },
-  2: { W: 33, H: 28, wood: [0x4a2817, 0x703f24, 0x8f5734, 0x5a311c], iron: [0x57401a, 0x917032, 0xbd9c52], lock: [0x5c431a, 0xa58038, 0xd0b060], in: 0xf0d890, o: 0x180d08 },
-  3: { W: 36, H: 31, wood: [0x2c2130, 0x45344a, 0x5d4962, 0x37293b], iron: [0x4e3c20, 0x836a3c, 0xb0945a], lock: [0x453358, 0x7c5f98, 0xae92c4], in: 0xdcc8e8, o: 0x100a12 },
+  1: { W: 30, H: 26, wood: [0x3a434e, 0x596675, 0x7c8b9a, 0x48535f], iron: [0x1f2328, 0x3a4149, 0x68727d], lock: [0x5c431a, 0xa58038, 0xd0b060], in: 0xe8d8a8, o: 0x0e1116, lh: 0.28, dome: [[0, 1]], st: 2 },
+  2: { W: 33, H: 28, wood: [0x56201a, 0x873528, 0xa64c39, 0x6a2a20], iron: [0x7c5614, 0xd09a2e, 0xf2d068], lock: [0x7c5614, 0xd8a638, 0xf6dc80], in: 0xf0d890, o: 0x180a08, lh: 0.37, dome: [[0, 5], [1, 3], [2, 2], [3, 1]], st: 2 },
+  3: { W: 36, H: 31, wood: [0x2e1d55, 0x4c328a, 0x6a4cb0, 0x3a266c], iron: [0x565870, 0xa4a6c0, 0xdcdeee], lock: [0x565870, 0xb4b6cc, 0xeceef8], in: 0xdcc8e8, o: 0x0e0818, lh: 0.42, dome: [[0, 7], [1, 5], [2, 3], [3, 2], [4, 1]], st: 3 },
 };
 
 function draw(t, f) {
@@ -16,8 +16,8 @@ function draw(t, f) {
   const rect = (x, y, w, h, c) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) set(xx, yy, c); };
   const [w0, w1, w2, wg] = S.wood, [m0, m1, m2] = S.iron, [l0, l1, l2] = S.lock;
   const open = f === 2 || f === 3, lift = f === 1 ? 3 : 0;
-  const X0 = 3, X1 = W - 4, BW = X1 - X0 + 1, BB = H - 2, BT = H - 2 - Math.round(H * 0.43), LH = Math.round(H * 0.36); // 몸 BT…BB · 뚜껑 높이 LH
-  const straps = [X0 + 3, X1 - 5];
+  const X0 = 3, X1 = W - 4, BW = X1 - X0 + 1, BB = H - 2, BT = H - 2 - Math.round(H * 0.43), LH = Math.round(H * S.lh); // 몸 BT…BB · 뚜껑 높이 LH
+  const straps = S.st === 3 ? [X0 + 3, Math.floor(W / 2) - 2, X1 - 5] : [X0 + 3, X1 - 5];
   // 널빤지: 판마다 밝기가 조금씩 다르고, 짧은 결과 옹이가 있다
   const planks = (x0, y0, w, h, n, seed, dark = 0) => {
     for (let y = 0; y < h; y++) {
@@ -56,6 +56,7 @@ function draw(t, f) {
   planks(X0, BT, BW, BB - BT, 3, 1);
   rect(X0, BT, 1, BB - BT, w2), rect(X1, BT, 1, BB - BT, w0);
   for (const x of straps) strap(x, BT, BB - BT);
+  t === 1 && (rect(X0, BT + 5, BW, 2, m0), rect(X0, BT + 5, BW, 1, m2)); // 철: 가로 띠 하나 더
   rect(X0, BB - 2, BW, 2, m0), rect(X0, BB - 2, BW, 1, m1); // 아래 쇠테
   rect(X0 + 1, BB, 3, 1, w0), rect(X1 - 3, BB, 3, 1, w0); // 굽
   // 철 이상: 모서리 쇠 (단계가 오를수록 한 칸씩 길다)
@@ -64,9 +65,10 @@ function draw(t, f) {
   if (!open) {
     const ly = BT - LH - lift;
     planks(X0 + 1, ly + 1, BW - 2, LH - 2, 2, 4);
-    for (const [k, n] of [[0, 4], [1, 2], [2, 1]]) rect(X0, ly + k, n, 1, -1), rect(X1 - n + 1, ly + k, n, 1, -1);
-    rect(X0 + 4, ly, BW - 8, 1, w2), rect(X0 + 2, ly + 1, BW - 4, 1, w2);
-    for (const x of straps) strap(x, ly + (x < X0 + 4 ? 1 : 1), LH - 3);
+    for (const [k, n] of S.dome) rect(X0, ly + k, n, 1, -1), rect(X1 - n + 1, ly + k, n, 1, -1);
+    rect(X0 + S.dome[0][1], ly, BW - 2 * S.dome[0][1], 1, w2);
+    S.dome[1] && rect(X0 + S.dome[1][1], ly + 1, BW - 2 * S.dome[1][1], 1, w2);
+    for (const x of straps) strap(x, ly + (S.dome.find(([, n]) => n <= 3)?.[0] ?? 0) * (x > X0 + 3 && x < X1 - 5 ? 0 : 1), LH - 2 - (S.dome.find(([, n]) => n <= 3)?.[0] ?? 0) * (x > X0 + 3 && x < X1 - 5 ? 0 : 1));
     rect(X0, BT - 2 - lift, BW, 2, m0), rect(X0, BT - 2 - lift, BW, 1, m1); // 뚜껑 테
     lift && rect(X0 + 1, BT - lift, BW - 2, lift, S.in);
     // 자물쇠: 네모난 쇠판 + 열쇠 구멍

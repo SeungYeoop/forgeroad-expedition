@@ -96,6 +96,8 @@ export function openStashHub(sc) {
   sc.fr.stash = stashOf(sd());
   sc.frHubEq = { ...sd().equip };
   withBagUI(sc, (ui) => {
+    // UI 장면이 준비되기를 기다리는 사이 거점 기술 쪽이 sc.fr을 새로 만들면 창고 목록이 사라진다 → 다시 채움
+    sc.fr?.stash || ((sc.fr = hubFrOf()), (sc.fr.stash = stashOf(sd())));
     openBagOn(ui, sc, { free: !1, legend: !1, hub: !0, stash: !0 });
     sc.events.once("shutdown", () => ui.frBag && closeBag(ui));
   });

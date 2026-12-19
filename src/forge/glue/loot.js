@@ -178,7 +178,7 @@ function openChestWin(sc, st, tier) {
   openBagOn(h, sc, { free: !1, legend: !1, chest: st, chestTier: tier });
 }
 
-// ── 상자 전리품 창 (12/19): 가방과 같은 종이 · 같은 크기로 화면 왼쪽에 마주 보게 · 칸 5열 × 7줄(휠 · 쓸기) · 예상 값 · 모두 가져가기 ──
+// ── 상자 전리품 창 (12/19): 가방과 같은 종이 · 같은 크기로 화면 왼쪽에 마주 보게 · 칸 5열 × 7줄(휠 · 쓸기) · 추정 가치 · 모두 가져가기 ──
 export const CHEST_WW = 176;
 export function albChestWin(h, B, add, slotBox) {
   const sc = B.sc, fr = sc.fr, { mkText } = R, st = B.opts.chest, tier = B.opts.chestTier ?? 0;
@@ -194,10 +194,10 @@ export function albChestWin(h, B, add, slotBox) {
   add(ALB.closeBtn(h, WX + WW - 5, WY + 5, () => closeBag(h)).setDepth(96));
   for (const o of ALB.groove(h, WX + 8, WY + 39, WW - 16, 92)) add(o);
   add(h.add.rectangle(WX + 8, WY + 38, 46, 2, CHS.TIER_COLOR[tier], 0.9).setOrigin(0).setDepth(92.5));
-  // 예상 값 (판매소 기준)
+  // 추정 가치 (판매소 기준)
   const val = items.reduce((s2, it) => s2 + (it ? sellValue(it) : 0), 0), G = B.gridBox, P = 31;
   const GY = G.y - P * 2, vy = Math.round((WY + 41 + GY) / 2) - 5; // 칸 줄을 가방 칸 줄과 나란히
-  ink(WX + 12, vy, "예상 값", "tiny", ALB.C.ink2);
+  ink(WX + 12, vy, "추정 가치", "tiny", ALB.C.ink2);
   const vt = ink(WX + WW - 12, vy, val.toLocaleString(), "tiny", ALB.C.ink).setOrigin(1, 0);
   add(h.add.image(Math.round(vt.x - vt.width - 8), vy + 5, "icon_gold").setDepth(95));
   // 칸

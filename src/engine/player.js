@@ -418,9 +418,14 @@ export class Player {
     const S = this.body, T = this.sprite, dt = this._dt ?? 0;
     this._dt = 0;
     // 발 맞춤 (⑥ 6-1): 그림만 보이는 땅 윤곽 높이에 맞춰 ±3px (충돌은 그대로)
-    //   턱에 올라선 높이(stepY)는 0.1초쯤에 걸쳐 따라 올라온다 (뚝 튀지 않게)
-    S.stepY > 0 && (S.stepY = S.stepY < 0.6 ? 0 : S.stepY * Math.exp(-dt * 22));
-    const VD = (this.vdy = (this.host.world?.footVis?.(this) ?? 0) + Math.round(S.stepY || 0));
+    //   오르내림은 부드럽게 (12/19): 비탈의 평균 속도(_vg)를 따라가고, 픽셀 계단의 떨림과 턱을 넘은 높이(stepY)는 0.1초쯤에 걸쳐 풀린다
+    const dy = S.y - (this._py ?? S.y), lump = S.stepY || 0;
+    this._py = S.y, S.stepY = 0;
+    if (dt > 0 && S.onGround && Math.abs(dy) < 30) {
+      this._vg = (this._vg ?? 0) + ((dy + lump) / dt - (this._vg ?? 0)) * Math.min(1, dt * 14);
+      this._voff = Math.max(-5, Math.min(16, ((this._voff ?? 0) + this._vg * dt - dy) * Math.exp(-dt * 18)));
+    } else (this._vg = 0), (this._voff = (this._voff ?? 0) * Math.exp(-dt * 18));
+    const VD = (this.vdy = (this.host.world?.footVis?.(this) ?? 0) + Math.round(this._voff));
     (T.setPosition(Math.round(S.x), Math.round(S.y) + VD),
       T.setFlipX(this.facing < 0),
       this.shadow.setPosition(S.x, S.y + VD).setVisible(S.onGround),

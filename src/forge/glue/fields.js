@@ -128,7 +128,7 @@ export function updateEnts(sc, dt) {
   const fr = sc.fr;
   const p = sc.player;
   for (let i = fr.ents.length - 1; i >= 0; i--) {
-    const e = fr.ents[i];
+    const e = (fr._ent = fr.ents[i]);
     if (e.kind === "gfx") {
       e.life -= dt;
       (e.life <= 0 || !e.gfx.active) && fr.ents.splice(i, 1);

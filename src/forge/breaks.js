@@ -166,9 +166,11 @@ export function update(B, sc, dt) {
 // 공격 판정 칸이 닿으면 한 대 (같은 휘두르기에 여러 번 안 맞게 0.2초)
 export function hit(B, sc, x, y, w, h, dir = 0, set = null) {
   if (!B?.vis) return;
+  const seen = set && typeof set.has === "function" ? (set._brk ??= new Set()) : null; // 맞은 적 목록과 따로 — 몸이 없는 벽을 넣으면 특수가 적으로 읽다 게임이 멈췄다 (12/19)
   for (const q of B.vis) {
     if (q.cd > 0 || q.x + q.w / 2 < x || q.x - q.w / 2 > x + w || q.y < y || q.y - q.h > y + h) continue;
-    if (set && typeof set.has === "function") { if (set.has(q)) continue; try { set.add(q); } catch (e) {} }
+    if (seen?.has(q)) continue;
+    seen?.add(q);
     q.cd = 0.2, q.hp--, q.shake = 0.18, q.fl = 0.06;
     const M = K[q.kind], ang = dir ? (dir > 0 ? -0.6 : Math.PI + 0.6) : -Math.PI / 2;
     HF.debris(sc, q.x, q.y - q.h * 0.5, ang, M.mat, !1, q.y);

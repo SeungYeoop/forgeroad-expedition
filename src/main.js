@@ -29,6 +29,7 @@ import { RunScene } from "./engine/scenes/run.js";
 import { HudScene } from "./engine/scenes/hud.js";
 import { ResultScene } from "./engine/scenes/result.js";
 import { xpForLevel } from "./engine/runbuild.js";
+import { installNoFlop } from "./forge/noflop.js";
 
 window.__FG = FG;
 
@@ -70,6 +71,7 @@ window.__keys = KEYS;
 setOpenKeys(FG.openKeyEditor);
 setExtraRows(touchRows);
 
+installNoFlop(Phaser, game); // 오류 하나로 게임이 멈추지 않게
 installView(game, Phaser);
 FG.moonInstall(game);
 

@@ -1,5 +1,6 @@
 // 주인공 무기 다루기 (콤보 · 특수)
 import { kickCorpsesRect } from "../forge/death.js";
+import { safely } from "../forge/noflop.js";
 import * as FG from "../forge/glue.js";
 import * as SPX from "../forge/specials.js";
 import { defField } from "./consts.js";
@@ -560,7 +561,7 @@ export class WeaponSet {
     const T = this.sp,
       C = this.p.body;
     if (!T) return !1;
-    if (T.spec) return T.spec.move(this._spx, T, S);
+    if (T.spec) return safely("특수 움직임 " + this.def?.id, () => T.spec.move(this._spx, T, S), () => (T.done = !0));
     switch (T.kind) {
       case "flurry":
         return ((C.vx = T.dir * 70), (C.vy = Math.min(200, C.vy + 1500 * S)), !0);
@@ -589,8 +590,9 @@ export class WeaponSet {
       R = E.host.fx;
     C.t += S;
     if (C.spec) {
-      C.spec.tick(this._spx, C, S, T);
-      (C.done || C.t >= C.dur) && (C.spec.end?.(this._spx, C), (this.sp = null));
+      // 특수 하나의 오류로 게임이 멈추지 않게 — 오류면 그 특수만 끝낸다 (noflop.js)
+      safely("특수 " + this.def?.id, () => C.spec.tick(this._spx, C, S, T), () => ((C.done = !0), (E.body.vx = 0)));
+      (C.done || C.t >= C.dur) && ((this.sp = null), safely("특수 끝 " + this.def?.id, () => C.spec.end?.(this._spx, C)));
       return;
     }
     const h = this.def.special.power;

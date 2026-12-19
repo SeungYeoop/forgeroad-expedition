@@ -24,6 +24,7 @@ import { updatePickups } from "./loot.js";
 import { fzArmorTick } from "../fusion/run.js";
 import { oxygenTick, recallTick } from "./recall.js";
 import { hubBagOpen, hubFrOf } from "./bag.js";
+import { safely } from "../noflop.js";
 import { audioSpace, bossSrc, devSrc, natAnimSrc, zoneOfPlayer } from "./zonesys.js";
 
 // ── 매 프레임 ───────────────────────────────────────
@@ -34,14 +35,14 @@ export function update(sc, dt) {
   const fr = sc.fr;
   if (!fr || !sc.player) return;
   const p = sc.player;
-  recallTick(sc, dt);
+  safely("귀환", () => recallTick(sc, dt));
   oxygenTick(sc, dt);
-  windupTick(sc, dt);
+  safely("기 모으기", () => windupTick(sc, dt));
   fzArmorTick(sc); // 방어구+방어구: 착지 · 공중 점프
-  PK.update(sc, dt);
-  GF2.update(sc, dt);
-  FOES.updateZones(sc, dt);
-  TEN.update(sc, dt, R); // 긴박감: 전투 북 · 체력 30% 가장자리 어둠 · 심장
+  safely("줍기", () => PK.update(sc, dt));
+  safely("길드", () => GF2.update(sc, dt));
+  safely("적 장판", () => FOES.updateZones(sc, dt));
+  safely("긴박감", () => TEN.update(sc, dt, R)); // 긴박감: 전투 북 · 체력 30% 가장자리 어둠 · 심장
   // 중간 보스 등장 알림
   for (const e of sc.enemies)
     if (e.opts?.midBoss && !e.dead && !e._announced && Math.abs(e.cx - p.cx) < 300 && Math.abs(e.body.y - p.body.y) < 160) {
@@ -51,17 +52,17 @@ export function update(sc, dt) {
       sc.cameras.main.shake(300, 0.006);
       R.sound.play("bossRoar");
     }
-  skillTick(sc, dt);
-  updateZones(sc, dt);
-  VFX.updateVfx(sc, dt);
-  ATMO.update(sc, dt);
+  safely("기술", () => skillTick(sc, dt), () => (fr.dash = fr.parry = null));
+  safely("장판", () => updateZones(sc, dt));
+  safely("효과", () => VFX.updateVfx(sc, dt));
+  safely("공기", () => ATMO.update(sc, dt));
   const naSrc = natAnimSrc(sc);
-  NATANIM.update(sc, dt, naSrc);
-  REACT.update(sc, dt, naSrc && { ...naSrc, z: zoneOfPlayer(sc) }); // ⑤ 5-1 긴 풀 · 매단 것 흔들림
-  SHADOWS.update(sc, dt, naSrc); // ⑤ 5-6 동적 그림자
+  safely("풍경 움직임", () => NATANIM.update(sc, dt, naSrc));
+  safely("반응", () => REACT.update(sc, dt, naSrc && { ...naSrc, z: zoneOfPlayer(sc) })); // ⑤ 5-1 긴 풀 · 매단 것 흔들림
+  safely("그림자", () => SHADOWS.update(sc, dt, naSrc)); // ⑤ 5-6 동적 그림자
   SCAPE.farLandmark?.(sc, naSrc); // ⑥ 6-5 먼 겹 랜드마크
-  DEV.update(sc, dt, devSrc(sc));
-  BR.update(sc, dt, bossSrc(sc)); // ④ 보스 방 문 (devices가 dyn을 비운 뒤에 문을 넣는다)
+  safely("장치", () => DEV.update(sc, dt, devSrc(sc)));
+  safely("보스 방", () => BR.update(sc, dt, bossSrc(sc))); // ④ 보스 방 문 (devices가 dyn을 비운 뒤에 문을 넣는다)
   R.sound.setSpace && R.sound.setSpace(audioSpace(sc));
   // 소리 1단계: 듣는 자리 = 카메라 가운데, 구역 음원 묶음
   if (R.sound.samp) {
@@ -74,9 +75,9 @@ export function update(sc, dt) {
     SND.step(sc, dt); // 소리 5단계: 발소리 · 착지 · 헤엄
     SND.world(sc, dt); // 비 · 바람 · 천둥 · 횃불
   }
-  updateEnts(sc, dt);
-  updatePickups(sc, dt);
-  LOOK.update(sc, dt);
+  safely("날아가는 것", () => updateEnts(sc, dt), () => { const e = fr._ent, i = fr.ents.indexOf(e); i >= 0 && fr.ents.splice(i, 1), e?.s?.destroy?.(); }); // 틀린 것 하나만 지운다
+  safely("떨어진 것", () => updatePickups(sc, dt));
+  safely("겉모습", () => LOOK.update(sc, dt));
 }
 
 // 기술·마법이 이어지는 동안 매 프레임 할 일 (탐험 · 거점 공통)

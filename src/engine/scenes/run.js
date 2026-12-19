@@ -30,6 +30,7 @@ import { Pickups, RunEvents } from "../pickups.js";
 import { Enemy } from "../enemy.js";
 import { Boss } from "../boss.js";
 import { RunBuild, SkillFx } from "../runbuild.js";
+import { safely } from "../../forge/noflop.js";
 
 const GATE_L = 12,
   GATE_R = 19;
@@ -1189,7 +1190,8 @@ export class RunScene extends Phaser.Scene {
       const n = Math.floor(R.regenAcc);
       ((R.regenAcc -= n), R.heal(n, !1));
     }
-    (R.update(E, this.dying ? emptyInput() : this.inp),
+    // 조각마다 따로 지킨다 — 하나가 틀려도 나머지(걷기 · 몬스터 · 화면)는 이어진다 (noflop.js)
+    (safely("주인공", () => R.update(E, this.dying ? emptyInput() : this.inp), () => (R.weapons.sp = R.weapons.cur = null)),
       FG.unstick(this.world, R.body),
       !R.dead && R.body.y > WORLD_PX_H + 40 && this.pitFall(),
       this.world.update(R.x),
@@ -1200,16 +1202,16 @@ export class RunScene extends Phaser.Scene {
       n.dead ||
         // 멀리 있는(가로 760 · 세로 480 밖) 쉬는 몬스터는 건너뜀 — 세로는 12/11 추가(지하처럼 층이 쌓인 맵에서 다른 층 몬스터까지 돌던 것)
         ((Math.abs(n.cx - R.x) > 760 || Math.abs(n.body.y - R.body.y) > 480) && !n.aggro) ||
-        (n.update(E), n.dead || FG.unstick(this.world, n.body), n.opts.homeChunk === void 0 && !n.dead && Math.abs(n.cx - R.x) > 1100 && n.remove());
+        (safely("몬스터 " + n.def?.id, () => n.update(E)), n.dead || FG.unstick(this.world, n.body), n.opts.homeChunk === void 0 && !n.dead && Math.abs(n.cx - R.x) > 1100 && n.remove());
     if (
       (this.enemies.length > 0 && Math.random() < 0.1 && (this.enemies = this.enemies.filter((n) => !n.removed)),
-      (v = this.boss) == null || v.update(E),
-      this.projectiles.update(E),
+      (v = this.boss) == null || safely("보스 " + v.def?.id, () => v.update(E)),
+      safely("투사체", () => this.projectiles.update(E)),
       this.gold.update(E, R.cx, R.body.y),
       this.evm.update(E),
       this.fx.update(E),
-      this.build.update(E),
-      this.effects.update(E),
+      safely("카드", () => this.build.update(E)),
+      safely("상태", () => this.effects.update(E)),
       FG.update(this, E),
       R.run.regen > 0 && !R.dead && ((R.regenAcc += R.maxHp * R.run.regen * E), R.regenAcc >= 1))
     ) {

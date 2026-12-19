@@ -98,6 +98,7 @@ export class Player {
     ((this.host = S), (this.stats = T));
     const R = S.ph;
     ((this.body = makeBody(C, E, PHYS.bodyW, PHYS.bodyH)),
+      (this.body.lip = PHYS.stepUp), // 저절로 올라서는 턱 높이
       (this.shadow = R.add.image(C, E, "shadow").setDepth(19).setAlpha(0.6).setScale(0.6, 1)),
       FG.HERO.ensureHero(R, FG.HERO_R(), T.armorId, T.armorLevel ?? 0),
       (this.sprite = R.add.sprite(C, E, `hero_${T.armorId}_body`, 0).setOrigin(0.5, 1).setDepth(20)),
@@ -417,7 +418,9 @@ export class Player {
     const S = this.body, T = this.sprite, dt = this._dt ?? 0;
     this._dt = 0;
     // 발 맞춤 (⑥ 6-1): 그림만 보이는 땅 윤곽 높이에 맞춰 ±3px (충돌은 그대로)
-    const VD = (this.vdy = this.host.world?.footVis?.(this) ?? 0);
+    //   턱에 올라선 높이(stepY)는 0.1초쯤에 걸쳐 따라 올라온다 (뚝 튀지 않게)
+    S.stepY > 0 && (S.stepY = S.stepY < 0.6 ? 0 : S.stepY * Math.exp(-dt * 22));
+    const VD = (this.vdy = (this.host.world?.footVis?.(this) ?? 0) + Math.round(S.stepY || 0));
     (T.setPosition(Math.round(S.x), Math.round(S.y) + VD),
       T.setFlipX(this.facing < 0),
       this.shadow.setPosition(S.x, S.y + VD).setVisible(S.onGround),

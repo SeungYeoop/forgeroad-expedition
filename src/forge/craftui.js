@@ -2,6 +2,8 @@
 //   왼쪽 = 만들 것 목록(고른 티어 그림), 오른쪽 = 결과 · 티어 고르기 · 재료(가방 + 창고) · 수수료 · 개수 · 만들기(망치질 · 끓이기 시간)
 import * as GD from "./goods.js";
 import { touchScroll } from "./touch.js";
+import { bindList, makeScroller } from "./smoothscroll.js";
+import { designPt } from "./view.js";
 import * as LT from "./loot.js";
 import * as BAL from "./balance.js";
 import * as ALB from "./albkit.js";
@@ -65,9 +67,13 @@ export function makeCraftUI(R, D, K) {
     if (P.seenSel !== P.sel) (P.seenSel = P.sel), P.sel < P.off && (P.off = P.sel), P.sel >= P.off + VR && (P.off = P.sel - VR + 1);
     const ty = hy + 14;
     vline(P, lx + 147, ty, VR * RH), vline(P, lx + 187, ty, VR * RH);
-    for (let k = 0; k < VR; k++) {
+    const S = (P.LS ??= makeScroller(sc, { rowPx: RH, onRow: (i) => P.closed || ((P.off = i), P.render()), onFrac: () => P.closed || P.lv?.shift(S.v) })), o0 = P.objs.length;
+    S.setMax(L.length - VR);
+    Math.floor(S.v + 1e-6) !== P.off && ((S.v = P.off), (S.target = null), (S.vel = 0));
+    S.i = P.off;
+    for (let k = 0; k < Math.max(VR, Math.min(VR + 1, L.length - P.off)); k++) {
       const i = P.off + k, q = L[i], y0 = ty + k * RH;
-      rowBg(P, lx, y0, 246, RH, k % 2 ? "b" : "a", k);
+      rowBg(P, lx, y0, 246, RH, i % 2 ? "b" : "a", i);
       if (!q) continue;
       const tt = q.fixT ?? t, on = i === P.sel, it = q.item(tt), m = maxTimes(q.rec(tt).need);
       on && rowBg(P, lx, y0, 246, RH, "sel");
@@ -80,10 +86,15 @@ export function makeCraftUI(R, D, K) {
       hit.on("pointerdown", () => P.sel !== i && ((P.sel = i), (P.qty = 1), sound.play("click"), P.render()));
     }
     P.listBox = { x: lx, y: ty, w: 246, h: VR * RH, rh: RH };
+    const lobjs = P.objs.slice(o0);
+    let thumb = null;
     if (L.length > VR) {
-      const sx = lx + 249, sh = VR * RH, th = Math.max(12, Math.round((sh * VR) / L.length)), thy = ty + Math.round(((sh - th) * P.off) / (L.length - VR));
-      A(P, sc.add.image(sx, ty, ALB.railKey(sc, sh)).setOrigin(0), 205), A(P, sc.add.image(sx, thy, ALB.thumbKey(sc, th)).setOrigin(0), 206);
+      const sx = lx + 249, sh = VR * RH, th = Math.max(12, Math.round((sh * VR) / L.length));
+      A(P, sc.add.image(sx, ty, ALB.railKey(sc, sh)).setOrigin(0), 205);
+      thumb = { o: A(P, sc.add.image(sx, ty, ALB.thumbKey(sc, th)).setOrigin(0), 206), y0: ty, span: sh - th, max: L.length - VR };
     }
+    P.lv = bindList(sc, lobjs, P.listBox, P.off, { rowPx: RH, thumb });
+    P.lv.shift(S.v);
     // ── 오른쪽: 결과 · 티어 · 재료 · 만들기 ──
     const dx = lx + 258, dw = B.bw - 258, dy = ly, dh = B.bh;
     inset(P, dx, dy, dw, dh, 7);
@@ -192,14 +203,13 @@ export function makeCraftUI(R, D, K) {
         (ev.key === "e" || ev.key === "E") && this.grade < BAL.TIER_MAX && ((this.grade += 1), tiered && (this.sel = this.grade - 1), (this.qty = 1), sound.play("click"), this.render());
       };
       scene.input.keyboard.on("keydown", this.k2);
-      this.wh = (p, o, ddx, ddy) => {
-        const lb = this.listBox;
+      this.wh = (p0, o, ddx, ddy) => {
+        const lb = this.listBox, p = designPt(scene, p0);
         if (this.closed || !ddy || !lb || p.x < lb.x || p.x > lb.x + lb.w + 10 || p.y < lb.y || p.y > lb.y + lb.h) return;
-        const n = Math.max(0, Math.min((this.cache?.length ?? 0) - 7, (this.off ?? 0) + (ddy > 0 ? 1 : -1)));
-        n !== this.off && ((this.off = n), this.render());
+        this.LS?.by(ddy > 0 ? 1 : -1);
       };
       scene.input.on("wheel", this.wh);
-      touchScroll(scene, () => this.listBox && { ...this.listBox, w: this.listBox.w + 10 }, () => !this.closed);
+      touchScroll(scene, () => this.listBox && { ...this.listBox, w: this.listBox.w + 10 }, () => !this.closed, (ph, dy) => this.LS?.drag(ph, dy));
       this.render();
     }
     count() { return (this.cache ??= entries(this.st)).length; }
@@ -211,7 +221,7 @@ export function makeCraftUI(R, D, K) {
     }
     close() {
       this.scene.input.keyboard.off("keydown", this.k2);
-      this.scene.input.off("wheel", this.wh);
+      this.scene.input.off("wheel", this.wh), this.LS?.kill();
       super.close();
     }
   }

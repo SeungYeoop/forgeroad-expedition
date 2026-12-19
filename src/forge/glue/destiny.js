@@ -148,16 +148,13 @@ function buildDestiny(scene) {
   add(scene.add.rectangle(0, 32, W, 1, 0xd8a860, 0.6).setOrigin(0), 5);
   add(mkText(scene, 14, 9, "운명 보드", "body", "#e2bf98", ALB.darkStyle), 6);
   // 직업 레벨 요약 (위 띠 오른쪽)
-  let sx0 = W - 36;
+  let sx0 = W - 38;
   for (const C of [...IT.destinyWeb()].reverse()) {
     const t = add(mkText(scene, sx0, 11, `${IT.levelOf(`c:${C.id}`)}`, "small", "#f4e6d0", ALB.darkStyle).setOrigin(1, 0), 6);
     const n2 = add(mkText(scene, sx0 - t.width - 4, 12, C.name, "tiny", "#a89a8a", ALB.darkStyle).setOrigin(1, 0), 6);
     sx0 -= t.width + n2.width + 16;
   }
-  const cl = add(scene.add.image(W - 22, 8, "alb_close").setOrigin(0).setInteractive({ useHandCursor: !0 }), 7);
-  cl.on("pointerover", () => cl.setTexture("alb_close_hov"));
-  cl.on("pointerout", () => cl.setTexture("alb_close"));
-  cl.on("pointerdown", () => closeDestiny(scene));
+  add(ALB.closeBtn(scene, W - 8, 6, () => closeDestiny(scene)), 7);
   add(scene.add.image(-4, H - 50, ALB.darkPanelKey(scene, W + 8, 56, 18)).setOrigin(0), 5);
   add(scene.add.rectangle(0, H - 51, W, 1, 0xd8a860, 0.6).setOrigin(0), 5);
   D.t1 = add(mkText(scene, 14, H - 43, "", "body", "#e2bf98", ALB.darkStyle), 6);

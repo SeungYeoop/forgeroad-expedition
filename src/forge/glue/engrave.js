@@ -6,9 +6,8 @@ import * as IT from "../items.js";
 import * as BAL from "../balance.js";
 import { R, sd } from "./base.js";
 import { albIcon } from "./icons.js";
-import { rarCss } from "./loot.js";
 import { entItem, hubSync, bagKeyOf } from "./guild.js";
-import { albBadges, cut, renderBag } from "./inventory.js";
+import { albBadges, cut, parRar, renderBag } from "./inventory.js";
 import { drawInfoRows } from "./iteminfo.js";
 import { goldHave } from "./recall.js";
 
@@ -88,7 +87,7 @@ export function albEngrave(h, B, add, slotBox) {
   B.egHammer = ham;
   ready && h.tweens.add({ targets: ham, angle: -20, duration: 460, yoyo: !0, repeat: -1, repeatDelay: 800, ease: "Sine.easeInOut" });
   const [bx, by, bw, bh] = ER.G.bench;
-  const hz = add(h.add.zone(WLX + bx, WLY + by - 30, bw, bh + 30).setOrigin(0).setDepth(93.5).setInteractive({ useHandCursor: ready }));
+  const hz = add(h.add.zone(WLX + bx, WLY + by - 30, bw, bh + 30).setOrigin(0).setDepth(92.9).setInteractive({ useHandCursor: ready }));
   hz.on("pointerdown", () => (ready && !B.egBusy ? engrStrike(h, B) : !B.egBusy && tap(h, B)));
   // ── 정보판 ──
   const IX = AX + 4, IY = WLY + ER.AH + 4, IW = AW - 8, IH = AY + AH - 4 - IY;
@@ -99,7 +98,7 @@ export function albEngrave(h, B, add, slotBox) {
   add(h.add.image(SX, SY, ALB.slotKey("alb", !1, it)).setDepth(93));
   add(h.add.image(SX, SY, albIcon(sc, it)).setDepth(94));
   for (const o of albBadges(h, SX, SY, it)) add(o);
-  ink(IX + 42, IY + 9, cut(IT.stripGrade(it.name), 17), rarCss(it), "small");
+  ink(IX + 42, IY + 9, cut(IT.stripGrade(it.name), 17), parRar(it), "small");
   const rows = [];
   if (IT.isEngraved(it)) {
     // 이미 새긴 것: 그 각인을 보여 준다 (옛 각인 융합템은 각인 이름들)

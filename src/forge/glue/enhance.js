@@ -11,9 +11,8 @@ import * as LT from "../loot.js";
 import * as GU from "../guild.js";
 import { R, sd } from "./base.js";
 import { albIcon } from "./icons.js";
-import { rarCss } from "./loot.js";
 import { entItem, held, backToBag, hubSync, bagKeyOf } from "./guild.js";
-import { albBadges, cut, renderBag } from "./inventory.js";
+import { albBadges, cut, parRar, renderBag } from "./inventory.js";
 import { drawInfoRows } from "./iteminfo.js";
 import { goldHave } from "./recall.js";
 
@@ -122,7 +121,7 @@ export function albAnvil(h, B, add, slotBox) {
   B.enHammer = ham;
   ready && h.tweens.add({ targets: ham, angle: -22, duration: 420, yoyo: !0, repeat: -1, repeatDelay: 700, ease: "Sine.easeInOut" });
   const [ax, ay, aw, ah] = AR.G.anvil;
-  const hz = add(h.add.zone(WLX + ax, WLY + ay, aw, ah).setOrigin(0).setDepth(93.5).setInteractive({ useHandCursor: ready }));
+  const hz = add(h.add.zone(WLX + ax, WLY + ay, aw, ah).setOrigin(0).setDepth(92.9).setInteractive({ useHandCursor: ready }));
   hz.on("pointerdown", () => (ready && !B.enBusy ? enhStrike(h, B) : !B.enBusy && tap(h, B)));
   // ── 정보판 ──
   const IX = AX + 4, IY = WLY + AR.AH + 4, IW = AW - 8, IH = AY + AH - 4 - IY;
@@ -133,7 +132,7 @@ export function albAnvil(h, B, add, slotBox) {
   add(h.add.image(SX, SY, ALB.slotKey("alb", !1, it)).setDepth(93));
   add(h.add.image(SX, SY, albIcon(sc, it)).setDepth(94));
   for (const o of albBadges(h, SX, SY, it)) add(o);
-  ink(IX + 42, IY + 9, cut(`${pl.cur ? "+" + pl.cur + " " : ""}${IT.stripGrade(it.name)}`, 17), rarCss(it), "small");
+  ink(IX + 42, IY + 9, cut(`${pl.cur ? "+" + pl.cur + " " : ""}${IT.stripGrade(it.name)}`, 17), parRar(it), "small");
   const pc = (v) => `${Math.round(v * 100)}%`, rows = [];
   if (pl.p != null) {
     rows.push(["목표", `+${pl.cur} → +${pl.n}`], ["성공", pc(pl.p)]);

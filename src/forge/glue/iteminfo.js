@@ -157,11 +157,14 @@ export function albDetail(h, DW = 172) {
   if (!it && !(fr.sp > 0) && !B.showStats) return;
   const add = (o) => (B.det.push(o), o);
   const { WX, WY } = B.albWin;
-  const DX = WX - 4 - DW, DY = WY + 4;
+  let DX = WX - 4 - DW;
+  const DY = WY + 4;
   const t = (x, y, s, st, col, o = {}) => add(mkText(h, x, y, s, st, col, { ...ALB.inkStyle, ...o }).setDepth(95));
   const maxBottom = (B.albAltarTop ?? R.GAME_H) - 4;
   if (!it) {
     // 능력치 종이 (알비온 '세부 정보'처럼 가방 옆에 한 장 더)
+    const BW = 44; // 포인트 쓰기 단추 폭 (12/19 14 → 44)
+    fr.sp > 0 && DW === 172 && ((DW = 204), (DX = WX - 4 - DW));
     const p = sc.player, DH = 30 + ATTR.length * 20 + 8;
     add(h.add.image(DX, DY, ALB.parchKey(h, DW, DH, { seed: 31, tone: -0.05 })).setOrigin(0).setDepth(92));
     t(DX + 8, DY + 6, `방랑 대장장이  Lv ${sc.build?.level ?? progOf().level}`, "small", ALB.C.ink);
@@ -173,10 +176,10 @@ export function albDetail(h, DW = 172) {
       const y = DY + 33 + i * 20;
       t(DX + 8, y, ko, "small", ALB.C.ink);
       t(DX + 36, y, `${fr.attr[k]}`, "small", ALB.C.inkRed);
-      t(DX + 48, y + 1, fx(fr.attr[k]), "tiny", ALB.C.label, { wordWrap: { width: DW - 56 - (fr.sp > 0 ? 22 : 0), useAdvancedWrap: !0 } });
+      t(DX + 48, y + 1, fx(fr.attr[k]), "tiny", ALB.C.label, { wordWrap: { width: DW - 56 - (fr.sp > 0 ? BW + 8 : 0), useAdvancedWrap: !0 } });
       if (fr.sp > 0) {
-        const bg = add(h.add.image(DX + DW - 22, y, ALB.pillKey(h, 14, 13, "navy")).setOrigin(0).setDepth(96).setInteractive({ useHandCursor: !0 }));
-        add(mkText(h, DX + DW - 15, y + 2, "+", "tiny", ALB.C.gold).setOrigin(0.5, 0).setDepth(96.5));
+        const bg = add(h.add.image(DX + DW - 8 - BW, y - 1, ALB.pillKey(h, BW, 15, "navy")).setOrigin(0).setDepth(96).setInteractive({ hitArea: new R.Phaser.Geom.Rectangle(-4, -2, BW + 8, 20), hitAreaCallback: R.Phaser.Geom.Rectangle.Contains, useHandCursor: !0 }));
+        add(mkText(h, DX + DW - 8 - BW / 2, y, "+", "small", ALB.C.gold).setOrigin(0.5, 0).setDepth(96.5));
         bg.on("pointerdown", () => addAttr(h, k, 1));
       }
     });
@@ -204,11 +207,11 @@ export function albDetail(h, DW = 172) {
   y += 2;
   for (const o of ALB.groove(h, DX + 8, y, DW - 16, 95)) add(o);
   B.hover.res && (t(DX + 8, y + 4, "융합 결과물", "tiny", ALB.C.label), (y += 12));
-  // 터치: 설명창 아래 단추 — 사용 · 열기 · 장착 · 해제 · 버리기 (12/16)
+  // 터치: 설명창 아래 단추 — 옮기기 · 사용 · 열기 · 장착 · 해제 · 버리기 (모든 창)
   const A = TOUCH.active && !B.hover.res && tipActs(h, B.hover.e);
   if (A) {
     // 글자 폭에 맞춘 작은 단추를 오른쪽에 모은다 (12/19). 첫 단추 = 주 동작(금테) · 버리기는 늘 맨 끝에 어둡게
-    const L = [A.use && ["use", A.use], A.eq && ["eq", A.eq]].filter(Boolean).map((q, i) => [...q, i ? "sub" : "main"]);
+    const L = [A.move && ["move", A.move], A.use && ["use", A.use], A.eq && ["eq", A.eq]].filter(Boolean).map((q, i) => [...q, i ? "sub" : "main"]);
     A.drop && L.push(["drop", "버리기", "drop"]);
     const gap = 4, BH = 17, e = B.hover.e, wOf = (s) => s.length * 10 + 16;
     let x = DX + DW - 8 - L.reduce((s, q) => s + wOf(q[1]) + gap, -gap);

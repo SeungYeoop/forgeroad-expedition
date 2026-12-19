@@ -33,6 +33,7 @@ export const BASE_STATS = {
     hurtKnock: 170,
     bodyW: 10,
     bodyH: 22,
+    stepUp: 16, // 걸어서 저절로 올라서는 턱 (px) · 한 칸
     minMoveMult: 0.8,
   },
   COMBAT = {

@@ -290,11 +290,8 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
   add(hud.add.image(FX, FY, ALB.darkPanelKey(hud, FW, FH, 15)).setOrigin(0));
   add(mkText(hud, FX + 14, FY + 9, "구역 지도", "body", APRI, DS), 2);
   const visited = ZONES.filter((z) => z.kind === "zone" && seen[z.id]).length;
-  add(mkText(hud, FX + FW - 30, FY + 12, `밟은 구역 ${visited} / 48`, "tiny", DIM, DS).setOrigin(1, 0), 2);
-  const cl = add(hud.add.image(FX + FW - 20, FY + 8, "alb_close").setOrigin(0).setInteractive({ useHandCursor: !0 }), 3);
-  cl.on("pointerover", () => cl.setTexture("alb_close_hov"));
-  cl.on("pointerout", () => cl.setTexture("alb_close"));
-  cl.on("pointerdown", () => extra.onClose?.());
+  add(mkText(hud, FX + FW - 34, FY + 12, `밟은 구역 ${visited} / 48`, "tiny", DIM, DS).setOrigin(1, 0), 2);
+  add(ALB.closeBtn(hud, FX + FW - 7, FY + 5, () => extra.onClose?.()), 3);
   add(hud.add.rectangle(FX + 10, FY + 28, FW - 20, 1, 0x060607).setOrigin(0), 1);
   add(hud.add.rectangle(FX + 10, FY + 29, FW - 20, 1, 0x4a4440).setOrigin(0), 1);
   // 지도 종이

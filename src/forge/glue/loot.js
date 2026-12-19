@@ -10,7 +10,7 @@ import * as BAL from "../balance.js";
 import { R, dist2, rnd, sd } from "./base.js";
 import { albIcon, isStone, mkStone, sameStack, stackIn } from "./icons.js";
 import { backToBag, closeBag, openBagOn } from "./guild.js";
-import { plateBtn, renderBag } from "./inventory.js";
+import { gridList, plateBtn, renderBag } from "./inventory.js";
 import { sellValue } from "./sell.js";
 import { noteFound } from "./shops.js";
 import { playerLayer } from "./foes.js";
@@ -30,14 +30,14 @@ const CHEST_LOOT = [
 //   움직이거나 맞거나 F를 놓으면 끊긴다. 열리면 상자 창에서 골라 가져간다 — 남은 건 상자에 그대로 (다시 F로 연다)
 //   o.camp: 지키는 무리 — 그 무리가 살아 있는 동안 사슬로 잠겨 있다
 const CHEST_T = [1.5, 3, 5, 8];
-const CHEST_SCALE = [0.8, 1.25, 1, 1]; // 황금 · 전설은 큰 그림을 그대로(늘리지 않음) — 보이는 크기는 32×28의 약 1.45 · 1.7배
+const CHEST_SCALE = [0.8, 1, 1, 1]; // 나무에서 전설까지 조금씩만 커진다 (12/19) — 철부터는 그림 크기 그대로
 
 export function chestObj(sc, evm, st, x, y, tier, after, o = {}) {
   tier = Math.max(0, Math.min(3, tier | 0));
   const col = CHS.TIER_COLOR[tier], name = CHS.TIER_NAME[tier];
   const ADD = R.Phaser.BlendModes.ADD;
-  // 상자 크기: 등급마다 크게 다르다 (12/11 — 나무 작은 궤 → 전설 큰 궤)
-  const CS = CHEST_SCALE[tier], VS = [0.8, 1.25, 1.45, 1.7][tier], RW = 44 * Math.max(1, VS / 1.25), BY = Math.round(14 + 21 * VS);
+  // VS = 빛 · 막대 크기 (그림 크기에 맞춤)
+  const CS = CHEST_SCALE[tier], VS = [0.8, 0.92, 1, 1.1][tier], RW = 44 * Math.max(1, VS / 1.25), BY = Math.round(14 + 21 * VS);
   const glow = sc.add.image(x, y - 14 * VS, "vx_glow").setTint(col).setBlendMode(ADD).setDepth(5).setAlpha(0).setScale((0.7 + tier * 0.18) * VS);
   const spr = sc.add.sprite(x, y + 1, `fr_chest${tier}`, st.opened ? 3 : 0).setOrigin(0.5, 1).setScale(CS).setDepth(6);
   const bar = sc.add.graphics().setDepth(40);
@@ -191,8 +191,7 @@ export function albChestWin(h, B, add, slotBox) {
   // 머리: 남은 개수 · 상자 이름 · 등급 색 짧은 줄
   ink(WX + 12, WY + 9, `전리품  ${items.filter(Boolean).length}`, "tiny", ALB.C.label);
   ink(WX + 12, WY + 19, CHS.TIER_NAME[tier], "body", ALB.C.ink, { stroke: ALB.C.ink, strokeThickness: 1 });
-  const cl = add(h.add.image(WX + WW - 16, WY + 5, "alb_close").setOrigin(0).setDepth(96).setInteractive({ useHandCursor: !0 }));
-  cl.on("pointerover", () => cl.setTexture("alb_close_hov")), cl.on("pointerout", () => cl.setTexture("alb_close")), cl.on("pointerdown", () => closeBag(h));
+  add(ALB.closeBtn(h, WX + WW - 5, WY + 5, () => closeBag(h)).setDepth(96));
   for (const o of ALB.groove(h, WX + 8, WY + 39, WW - 16, 92)) add(o);
   add(h.add.rectangle(WX + 8, WY + 38, 46, 2, CHS.TIER_COLOR[tier], 0.9).setOrigin(0).setDepth(92.5));
   // 예상 값 (판매소 기준)
@@ -203,17 +202,19 @@ export function albChestWin(h, B, add, slotBox) {
   add(h.add.image(Math.round(vt.x - vt.width - 8), vy + 5, "icon_gold").setDepth(95));
   // 칸
   const COLS = 5, VR = 7, rows = Math.max(VR, Math.ceil(items.length / COLS)), GX = WX + (rows > VR ? 20 : 26);
-  B.chScroll = Math.max(0, Math.min(rows - VR, B.chScroll ?? 0));
-  for (let r = 0; r < VR; r++) for (let c2 = 0; c2 < COLS; c2++) {
-    const i = (B.chScroll + r) * COLS + c2;
-    slotBox(GX + c2 * P, GY + 14 + r * P, { where: "chest", key: i }, { type: "chest", key: i }, "alb");
-  }
-  B.chestBox = { x: WX + 6, y: GY, w: WW - 12, h: VR * P, rows, VR };
+  let thumb = null;
   if (rows > VR) {
     const rx = WX + WW - 13, rh = VR * P - 4, th = Math.max(12, Math.round((rh * VR) / rows));
     add(h.add.image(rx, GY, ALB.railKey(h, rh)).setOrigin(0).setDepth(93));
-    add(h.add.image(rx, GY + Math.round(((rh - th) * B.chScroll) / (rows - VR)), ALB.thumbKey(h, th)).setOrigin(0).setDepth(94));
+    thumb = { o: add(h.add.image(rx, GY, ALB.thumbKey(h, th)).setOrigin(0).setDepth(94)), y0: GY, span: rh - th, max: rows - VR };
   }
+  const scr = gridList(h, B, "chScroll", { x: WX + 6, y: GY - 2, w: WW - 12, rows, VR, P, thumb }, (i0, nr) => {
+    for (let r = 0; r < nr; r++) for (let c2 = 0; c2 < COLS; c2++) {
+      const i = (i0 + r) * COLS + c2;
+      slotBox(GX + c2 * P, GY + 14 + r * P, { where: "chest", key: i }, { type: "chest", key: i }, "alb");
+    }
+  });
+  B.chestBox = { x: WX + 6, y: GY, w: WW - 12, h: VR * P, rows, VR, scr };
   const by = GY + VR * P, bh = 22;
   plateBtn(h, add, WX + 12, Math.round((by + WY + WH - bh) / 2) - 1, WW - 24, bh, "모두 가져가기", items.some(Boolean) ? "main" : "off", () => {
     let n = 0, full = !1;

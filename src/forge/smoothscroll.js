@@ -46,5 +46,34 @@ export function makeScroller(scene, o) {
     Math.abs(S.vel) < 0.8 && (S.vel = 0);
   };
   S.apply = apply;
+  // 스크롤 막대 · 글쇠: 그 자리로 (부드럽게 to · 바로 set)
+  S.set = (v) => ((S.target = null), (S.vel = 0), (S.v = v), apply());
+  S.to = (v) => ((S.vel = 0), (S.target = clamp(v)));
   return S;
+}
+
+// 목록 그림 묶기: base줄이 맨 위인 것처럼 그려 둔 물체들(objs)을 box 안만 보이게 가리고, 굴린 만큼(v - base) 옮긴다
+//   box {x, y, w, h} · o: rowPx 한 줄 높이 · hits 놓는 자리 네모들 · thumb {o 손잡이, y0, span, max}
+//   돌려주는 것: shift(v) · mask. 가리개는 objs의 첫 물체가 사라질 때 같이 지운다
+export function bindList(scene, objs, box, base, o) {
+  const g = scene.make.graphics({ add: !1 }).setScrollFactor(0);
+  g.fillStyle(0xffffff).fillRect(box.x, box.y, box.w, box.h);
+  const mask = g.createGeometryMask();
+  for (const q of objs) q.setMask?.(mask), (q.__gy = q.y);
+  for (const r of o.hits ?? []) r.__gy = r.y;
+  objs[0]?.once("destroy", () => g.destroy());
+  const shift = (v) => {
+    const d = Math.round((v - base) * o.rowPx), y1 = box.y + box.h;
+    for (const q of objs) {
+      if (!q.active) continue;
+      q.y = q.__gy - d;
+      if (!q.input) continue;
+      const cy = q.y + (0.5 - q.originY) * q.displayHeight; // 가려진 줄은 눌리지 않게
+      q.input.enabled = cy > box.y + 3 && cy < y1 - 3;
+    }
+    for (const r of o.hits ?? []) r.y = r.__gy - d;
+    const t = o.thumb;
+    t?.o.active && (t.o.y = Math.round(t.y0 + (t.span * v) / Math.max(1e-6, t.max)));
+  };
+  return { shift, mask };
 }

@@ -151,7 +151,7 @@ export function chestTextures(scene) {
   for (let t = 0; t < 4; t++) {
     const key = `fr_chest${t}`;
     if (scene.textures.exists(key)) continue;
-    if (t >= 2) { bigChestTexture(scene, t, key); continue; } // 황금 · 전설은 큰 그림 (chestbig.js)
+    if (t) { bigChestTexture(scene, t, key); continue; } // 철 · 황금 · 전설 (chestbig.js)
     const cv = document.createElement("canvas");
     cv.width = CW * FRAMES;
     cv.height = CH;

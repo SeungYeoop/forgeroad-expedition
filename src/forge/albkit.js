@@ -367,18 +367,19 @@ export function makeArt(scene) {
   for (let n = 1; n <= TIER_MAX; n++) put(scene, `alb_badge_tier_${n}`, pill(sh(TIER_COL[n], n === 9 ? 0.55 : 0.25), romanGlyph(TIER_ROMAN[n]), n === 9 ? 0xf0c860 : 0xf4f4f4));
   for (const [rar, ring] of Object.entries(RAR_RING)) [null, ...GLY.fuse].forEach((g, t) => put(scene, `alb_badge_${rar}${t ? "_" + t : ""}`, badge(ring, g)));
   for (const [k, g] of Object.entries(GLY.key)) put(scene, `alb_key_${k}`, badge(0x9a8048, g, 0xf0c860));
-  // 닫기 원 12×12
-  const closeBtn = (hov) => cv(12, 12, (r) => {
-    for (let y = 0; y < 12; y++)
-      for (let x = 0; x < 12; x++) {
-        const d = Math.hypot(x - 5.5, y - 5.5);
-        if (d > 6) continue;
-        r(x, y, 1, 1, d > 5.2 ? 0x0c0d12 : d > 4.2 ? (y < 6 ? 0xc8ccd8 : 0x5a5e6a) : mix(hov ? 0x34384a : 0x262a3a, 0x10121a, y / 12));
+  // 닫기 원 20×20 (12/19 12 → 20 · 두 픽셀 굵기 X)
+  const closeArt = (hov) => cv(20, 20, (r) => {
+    for (let y = 0; y < 20; y++)
+      for (let x = 0; x < 20; x++) {
+        const d = Math.hypot(x - 9.5, y - 9.5);
+        if (d > 10) continue;
+        r(x, y, 1, 1, d > 9 ? 0x0c0d12 : d > 7.6 ? (y < 8 ? 0xc8ccd8 : y < 13 ? 0x8a8e9a : 0x5a5e6a) : d > 6.8 ? 0x0e1018 : mix(hov ? 0x34384a : 0x262a3a, 0x10121a, y / 20));
       }
-    for (let i = 0; i < 5; i++) (r(3.5 + i, 3.5 + i, 1, 1, hov ? 0xfff0a0 : 0xfadf52), r(7.5 - i, 3.5 + i, 1, 1, hov ? 0xfff0a0 : 0xfadf52), r(4.5 + i, 3.5 + i, 1, 1, 0x8a6a10, 0.6));
+    for (const [dy, col] of [[1, 0x6a4c0c], [0, hov ? 0xfff0a0 : 0xfadf52]])
+      for (let i = 0; i < 8; i++) (r(6 + i, 6 + i + dy, i < 7 ? 2 : 1, 1, col), r(13 - i - (i < 7 ? 1 : 0), 6 + i + dy, i < 7 ? 2 : 1, 1, col));
   });
-  put(scene, "alb_close", closeBtn(0));
-  put(scene, "alb_close_hov", closeBtn(1));
+  put(scene, "alb_close", closeArt(0));
+  put(scene, "alb_close_hov", closeArt(1));
   // 스크롤 끝 단추 (주황 삼각) 7×6
   const arrow = (up) => cv(7, 6, (r) => {
     for (let y = 0; y < 5; y++) {
@@ -800,3 +801,11 @@ export function groove(scene, x, y, w, depth) {
 // 종이 위 글자 (외곽선 없이, 아래 1px 밝은 각인 그림자)
 export const inkStyle = { shadow: { offsetX: 0, offsetY: 1, color: "rgba(255,236,200,0.45)", blur: 0, fill: !0 } };
 export const darkStyle = { shadow: { offsetX: 0, offsetY: 1, color: "rgba(0,0,0,0.85)", blur: 0, fill: !0 } };
+
+// 창 닫기 단추: (right, top) = 단추의 오른쪽 위 모서리. 누르는 자리는 그림보다 사방 6px 넓다
+export function closeBtn(sc, right, top, cb) {
+  makeArt(sc);
+  const c = sc.add.image(right - 20, top, "alb_close").setOrigin(0);
+  c.setInteractive({ hitArea: { x: -6, y: -6, w: 32, h: 32 }, hitAreaCallback: (a, x, y) => x >= a.x && y >= a.y && x < a.x + a.w && y < a.y + a.h, useHandCursor: !0 });
+  return c.on("pointerover", () => c.setTexture("alb_close_hov")).on("pointerout", () => c.setTexture("alb_close")).on("pointerdown", cb);
+}

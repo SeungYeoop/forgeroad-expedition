@@ -63,8 +63,7 @@ class Win {
     return b;
   }
   closeBtn(x, y, d = 96) {
-    const c = this.img(x, y, "alb_close", d).setInteractive({ useHandCursor: !0 });
-    c.on("pointerover", () => c.setTexture("alb_close_hov")), c.on("pointerout", () => c.setTexture("alb_close")), c.on("pointerdown", () => this.busy || this.close());
+    this.add(ALB.closeBtn(this.h, x + 12, y, () => this.busy || this.close()).setDepth(d)); // (x, y) = 옛 12px 단추 자리: 오른쪽 위를 맞춘다
   }
   clear() {
     for (const o of this.objs) (this.h.tweens.killTweensOf(o), o.active && o.destroy());

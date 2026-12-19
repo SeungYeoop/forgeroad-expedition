@@ -2,7 +2,7 @@
 //   조작 버튼은 키를 흉내 내지 않고 행동(attack · jump …)을 누른다 → 키를 바꿔도 그대로. ESC만 키 이벤트(엔진이 Phaser 키로 읽음)
 import * as K from "./keys.js";
 import { VIEW, anchorPt, cssToGame, setAnchorOffset } from "./view.js";
-import { needAim } from "./aimneed.js";
+import { needAim } from "./aimneed.js";
 
 export const TOUCH = { active: !1, aimDir: null, target: null, free: !1, hold: !1 }; // free = 활류를 끌어 쏘는 중: 적에게 맞추지 않고 끈 방향 그대로
 
@@ -135,7 +135,7 @@ const CSS = `
 #tc .b[data-id=jump] svg{width:60%;height:60%}
 #tc .b[data-id=dash]{background:radial-gradient(circle at 50% 28%,#4fae86 0%,#22604a 52%,#0a2219 100%) padding-box,conic-gradient(from 210deg,#5d5a52,#c9c2ae 12%,#6a665c 24%,#2c2b28 38%,#8d8676 52%,#e4dcc4 63%,#77715f 76%,#34322d 88%,#5d5a52) border-box;opacity:calc(.92*var(--ta))}
 #tc.hub .b[data-id=rcl]{filter:grayscale(1) brightness(.55);opacity:calc(.55*var(--ta))}
-#tc .b .wi{position:absolute;inset:14%;background:var(--ico) center/contain no-repeat;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 calc(.3*var(--u)) 0 rgba(0,0,0,.8))}
+#tc .b .wi{position:absolute;inset:var(--wi,9%);rotate:-45deg;background:var(--ico) center/contain no-repeat;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(calc(-.2*var(--u)) calc(.2*var(--u)) 0 rgba(0,0,0,.8))} /* 날 끝이 오른쪽 위로 서게 (12/19) · 그림자도 돌아간 만큼 */
 #tc .b.wico svg{display:none}
 #tc .b[data-id=spc]{border-width:calc(calc(.72*var(--u))*var(--ts));background:radial-gradient(circle at 50% 28%,#c2504a 0%,#6e2024 52%,#250a0c 100%) padding-box,conic-gradient(from 200deg,#6a4a1c,#f3d58c 10%,#a7782e 22%,#4a3210 36%,#c99a48 50%,#fff0bc 61%,#a0702a 74%,#4a3210 87%,#6a4a1c) border-box;opacity:calc(.95*var(--ta))}
 #tc .b.m:not(.near){background:radial-gradient(circle at 50% 28%,#4a4d55 0%,#272a30 55%,#121317 100%) padding-box,conic-gradient(from 210deg,#3e3d3a,#8f8b80 14%,#4a4843 30%,#232220 50%,#6e6a60 66%,#33322e 85%,#3e3d3a) border-box}
@@ -194,7 +194,7 @@ const CSS = `
 #tc .tgt i:nth-child(4){right:0;bottom:0;border-right-width:calc(.6*var(--u));border-bottom-width:calc(.6*var(--u))}
 @keyframes tcbr{0%,100%{opacity:.75}50%{opacity:1}}
 #tc .tgt.pick i{border-color:#ffe08a;animation:none}
-#tc:not(.play) .play,#tc:not(.run) .runonly,#tc:not(.modal) .modalonly,#tc.nocancel .modalonly,#tc:not(.run) .tgt{display:none}
+#tc:not(.play) .play,#tc:not(.run) .runonly,#tc:not(.run) .tgt{display:none}
 #rot{position:fixed;inset:0;z-index:30;background:#0b0a10;color:#e8d9a8;display:none;align-items:center;justify-content:center;
   flex-direction:column;gap:14px;font-family:Galmuri11,monospace;font-size:18px;text-align:center}
 #rot .ph{width:46px;height:78px;border:3px solid #e8d9a8;border-radius:8px;animation:rot 1.8s ease-in-out infinite}
@@ -224,7 +224,6 @@ const BTN = [
   // 위: 운명 보드 = 체력판 옆 · 설정 = 작은 지도 밑 오른쪽 (placeMenu)
   { id: "dst", ic: "dst", act: "destiny", t: 3, l: 2.5, s: 9.5, cls: "play m" },
   { id: "pause", ic: "gear", fn: "gear", key: "ESC", t: 3, l: 2.5, s: 8, cls: "play m" },
-  { id: "close", ic: "close", key: "ESC", t: 3, r: 3, s: 11, cls: "modalonly m" },
 ];
 
 // 터치 자동 조준 (알비온 모바일): 끌어 조준 중이면 그 방향에 가장 맞는 적(없으면 그 방향),
@@ -278,6 +277,8 @@ const rangedNow = () => {
   const k = curPlayer()?.weapons?.def?.kind;
   return k === "ranged" || k === "magic";
 };
+// 공격을 끌어 조준할 뜻이 있는 무기인가: 무언가 쏘는 무기만 (휘두르는 무기는 끌어도 화살이 없다, 12/19)
+const shootsNow = () => rangedNow() || !!curPlayer()?.weapons?.def?.combo?.[0]?.projectile;
 
 export function initTouch(opts = {}) {
   if (typeof window === "undefined") return;
@@ -490,17 +491,21 @@ export function initTouch(opts = {}) {
       held.set(e.pointerId, B);
       const r = el.getBoundingClientRect();
       B.drag = { x0: e.clientX, y0: e.clientY, cx: r.left + r.width / 2, cy: r.top + r.height / 2, rad: r.width / 2, aim: !1, rng: B.id === "atk" && lastMode === "run" && rangedNow() };
-      TOUCH.free = !!B.drag.rng;
+      // 쏘는 무기도 노린 적이 있으면 조준 없이 누르는 즉시 쏜다 (누르고 있으면 계속) · 끌면 그때부터 직접 조준 (12/19)
+      B.drag.auto = B.drag.rng && alive(TOUCH.target);
+      B.drag.noAim = B.id === "atk" && !shootsNow();
+      TOUCH.free = B.drag.rng && !B.drag.auto;
       // 기술 · 원거리 공격은 손을 뗄 때 쓴다 (끌어 조준할 수 있게) · 나머지는 누르는 즉시
       //   조준이 뜻 없는 기술(aimneed.js)은 누르는 즉시 쓰고, 끌어도 화살 · 취소가 나오지 않는다 (12/19)
       if (B.sk !== void 0 && !needAim(skItem(B.sk))) return (B.drag.now = !0), el.classList.add("dn"), useSkill(B);
-      B.sk !== void 0 || B.drag.rng ? (el.classList.add("dn"), navigator.vibrate?.(8)) : press(B, !0);
+      B.sk !== void 0 || (B.drag.rng && !B.drag.auto) ? (el.classList.add("dn"), navigator.vibrate?.(8)) : press(B, !0);
     });
     el.addEventListener("pointermove", (e) => {
       const D = B.drag;
-      if (!D || D.now || held.get(e.pointerId) !== B || !(B.sk !== void 0 || B.id === "atk")) return;
-      const dx = e.clientX - D.cx, dy = e.clientY - D.cy, far = Math.hypot(e.clientX - D.x0, e.clientY - D.y0) > (B.sk !== void 0 ? 14 : 20);
+      if (!D || D.now || D.noAim || held.get(e.pointerId) !== B || !(B.sk !== void 0 || B.id === "atk")) return;
+      const dx = e.clientX - D.cx, dy = e.clientY - D.cy, far = Math.hypot(e.clientX - D.x0, e.clientY - D.y0) > (B.sk !== void 0 ? 14 : D.auto ? 30 : 20);
       if (!D.aim && far) {
+        D.auto && (press(B, !1), (D.auto = !1), (TOUCH.free = !0), el.classList.add("dn"));
         D.aim = !0;
         B.sk !== void 0 && (el.classList.add("aim"), root.classList.add("xon"));
         root.classList.add("aiming");
@@ -524,7 +529,7 @@ export function initTouch(opts = {}) {
       // 취소 판정은 ✕ 자리가 아직 보일 때 · 놓은 자리로 다시 (마지막 움직임을 놓쳐도)
       const cancel = !!D?.aim && (B.sk !== void 0 || D.rng) && (D.back || D.x || overX(e.clientX, e.clientY) || Math.hypot(e.clientX - D.cx, e.clientY - D.cy) < D.rad * 1.05);
       if (B.id === "atk" || B.sk !== void 0) aimEnd();
-      if (B.sk === void 0 && !D?.rng) return press(B, !1), B.id === "atk" && (TOUCH.aimDir = null);
+      if (B.sk === void 0 && (!D?.rng || D.auto)) return press(B, !1), B.id === "atk" && (TOUCH.aimDir = null);
       el.classList.remove("dn", "aim");
       if (e.type === "pointercancel" || cancel) return (TOUCH.aimDir = null), navigator.vibrate?.([10, 40, 10]);
       D?.aim || (TOUCH.aimDir = null);
@@ -546,7 +551,7 @@ export function initTouch(opts = {}) {
     aimSvg.classList.remove("off");
   }
   const releaseAll = () => {
-    for (const [id, B] of held) (B.sk === void 0 ? press(B, !1) : B.el.classList.remove("dn", "aim")), (B.drag = null), held.delete(id);
+    for (const [id, B] of held) (B.sk === void 0 && !(B.drag?.rng && !B.drag.auto) ? press(B, !1) : B.el.classList.remove("dn", "aim")), (B.drag = null), held.delete(id);
     TOUCH.aimDir = null;
     aimEnd();
     stickEnd();
@@ -762,21 +767,21 @@ export function initTouch(opts = {}) {
   let lastMode = "", tickN = 0;
   const modeNow = () => {
     const sm = scn();
-    if (!sm) return ["off", !0];
+    if (!sm) return "off";
     if (sm.isActive("Run") || sm.isPaused("Run")) {
       const hud = sm.getScene("Hud"), run = sm.getScene("Run");
-      if (run?.dying || run?.player?.dead || run?.frLoad || !run?.player) return ["off", !0]; // 로딩 중에는 단추를 숨긴다
-      if (hud?.modalOpen || hud?.frBag || hud?.frMap || hud?.frDestiny || sm.isPaused("Run")) return ["modal", !hud?.cardMode && !hud?._pauseOpen]; // 설정(일시정지) 창: ✕ 없음 — 돌아가기로 닫는다
-      return ["run", !0];
+      if (run?.dying || run?.player?.dead || run?.frLoad || !run?.player) return "off"; // 로딩 중에는 단추를 숨긴다
+      if (hud?.modalOpen || hud?.frBag || hud?.frMap || hud?.frDestiny || sm.isPaused("Run")) return "modal";
+      return "run";
     }
     if (sm.isActive("Hub")) {
       const hub = sm.getScene("Hub");
-      if (hub?.leaving) return ["off", !0];
-      if (hub?.panelOpen || hub?.frDestiny || window.__FG?.hubBagOpen?.(hub)) return ["modal", !0];
-      return ["hub", !0];
+      if (hub?.leaving) return "off";
+      if (hub?.panelOpen || hub?.frDestiny || window.__FG?.hubBagOpen?.(hub)) return "modal";
+      return "hub";
     }
-    if (sm.isActive("Title") && sm.getScene("Title")?.panelOpen) return ["modal", !0];
-    return ["off", !0];
+    if (sm.isActive("Title") && sm.getScene("Title")?.panelOpen) return "modal";
+    return "off";
   };
   // 단추에 지금 상태: 기술 그림 · 다시 쓰기 대기 · 상호작용할 것이 가까운가
   const ICON = new Map(); // 텍스처 키 → data URL
@@ -826,7 +831,10 @@ export function initTouch(opts = {}) {
         SPC.wid = wid;
         const u = wid ? weaponURL("w_" + wid) : "";
         SPC.el.style.setProperty("--ico", u ? `url(${u})` : "none");
-        SPC.el.classList.toggle("wico", !!u);
+        SPC.el.classList.toggle("wico", !!u); // 건틀릿처럼 짧고 뭉툭한 그림은 단추를 꽉 채우니 조금 작게
+        const im = new Image();
+        im.onload = () => SPC.wid === wid && SPC.el.style.setProperty("--wi", im.naturalHeight < 1.35 * im.naturalWidth ? "19%" : "9%");
+        u && (im.src = u);
       }
       let cd = 0, mx = 1;
       try { wid && ((mx = W.specialCooldownMax(wid)), (cd = mx > 0 ? W.specialCd?.[wid] ?? 0 : 0)); } catch {}
@@ -858,7 +866,7 @@ export function initTouch(opts = {}) {
     requestAnimationFrame(tick);
     if (!enabled) return;
     tickN++;
-    const [mode, cancel] = modeNow();
+    const mode = modeNow();
     walkTick(mode);
     if (mode !== lastMode) {
       releaseAll();
@@ -869,7 +877,6 @@ export function initTouch(opts = {}) {
       placeMenu();
     }
     tickN % 30 === 0 && placeMenu(); // HUD 묶음 폭이 바뀌면(버프 · 로딩 끝) 단추 줄도
-    root.classList.toggle("nocancel", !cancel);
     (mode === "run" || mode === "hub") && tickN % 3 === 0 && live(mode);
     drawAim(mode);
     // HUD의 키 글자(Q · E · R · Z …)는 터치에선 숨긴다 (칸을 바로 누른다)
@@ -924,22 +931,14 @@ export function initTouch(opts = {}) {
   };
   // HUD 묶음 = 왼쪽 위 구석
   setAnchorOffset(2, () => {
-    if (!TOUCH.active) {
-      // PC: 왼쪽 아래 묶음(폭 322)도 상자 창 옆으로 — 가방까지 자리가 모자라면 그만큼 줄인다
-      const dx = chestDx();
-      if (!dx) return null;
-      const z = Math.min(1, (270 + VIEW.ox * 2) / 322);
-      return { x: dx / z, y: VIEW.h / z - 360, z };
-    }
+    if (!TOUCH.active) return null;
     const c = cluster()?.hud;
     return c ? { x: Math.round(EDGE - c.x0), y: Math.round(EDGE - c.y0) } : null;
   });
   // 조각 하나를 HUD_LAY 자리 · 폭으로: 그린 자리 = (좌표 + 옮김) × z (view.js)
-  //   상자 창이 왼쪽에 열려 있으면 체력판은 그 창 오른쪽으로 비킨다
-  const chestDx = () => (hudOrHub()?.frBag?.opts?.chest ? 184 : 0);
   const fitTo = (L, b) => {
     if (!b || !(b.width > 0)) return null;
-    const z = L.w / b.width, X = L.r !== void 0 ? VIEW.w - L.r - L.w : L.x + chestDx();
+    const z = L.w / b.width, X = L.r !== void 0 ? VIEW.w - L.r - L.w : L.x;
     return { x: X / z - b.x, y: L.y / z - b.y, z };
   };
   // 초상 · 체력판 · 소모품 칸 (ui.js hudTopLayout 칸 11 · 12 · 13)

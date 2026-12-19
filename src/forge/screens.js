@@ -7,6 +7,8 @@ import * as ZN from "./zones.js";
 import "./world.js";
 import { ZONE_BOSSES } from "./bestiary.js";
 import { drawZoneCodex, stopCodex } from "./codex.js";
+import { bindList, makeScroller } from "./smoothscroll.js";
+import { designPt } from "./view.js";
 
 export const ink = (css) => {
   if (!css || css[0] !== "#") return css;
@@ -46,8 +48,7 @@ export function panelFrame(P, S, title, R) {
   add(S.add.nineslice(W - 160, 12, "ui_hud_gold", void 0, 98, 20, 6, 6, 6, 6).setOrigin(0), 2);
   add(S.add.image(W - 148, 22, "icon_gold"), 3);
   const goldText = add(mkText(S, W - 138, 16, "", "body", "#ffd84a"), 3);
-  const x = mkButton(S, W - 54, 12, 28, 20, "✕", () => P.close(), { small: !0, depth: D + 3 });
-  x.bg.setScrollFactor(0), x.label.setScrollFactor(0), out.push(...x.container);
+  add(ALB.closeBtn(S, W - 24, 11, () => P.close()), 3);
   add(S.add.rectangle(16, H - 27, W - 36, 1, LINE).setOrigin(0), 2);
   P.hintText = add(mkText(S, W / 2, H - 22, "", "tiny", "#d8c8a8", { stroke: "#140a04", strokeThickness: 2 }).setOrigin(0.5, 0), 3);
   P.switchTo = () => {};
@@ -125,66 +126,65 @@ export function makeScreens(R, D) {
       };
       scene.input.keyboard.on("keydown", this.k2);
       // 설명·티어 상자 스크롤 (휠)
-      this.wh = (p, o, ddx, ddy) => {
-        const b = this.detBox, lb = this.listBox;
-        if (!this.closed && ddy && lb && inBox(p, lb)) return void this.scrollList((this.off ?? 0) + (ddy > 0 ? 1 : -1));
-        if (this.closed || !b || !ddy || !(this.detMax > 0) || p.x < b.x || p.x > b.x + b.w || p.y < b.y || p.y > b.y + b.h) return;
-        const n = Math.max(0, Math.min(this.detMax, (this.detOff ?? 0) + (ddy > 0 ? 16 : -16)));
-        n !== this.detOff && ((this.detOff = n), this.render());
+      //   굴림은 smoothscroll.js: 목록 = 줄 단위(LS) · 설명 상자 = 픽셀 단위(DS)
+      const LS = (this.LS = makeScroller(scene, { rowPx: 30, onRow: (i) => !this.closed && ((this.off = i), this.render()), onFrac: () => this.closed || this.lv?.shift(LS.v) }));
+      const DS = (this.DS = makeScroller(scene, { rowPx: 1, onFrac: () => this.closed || this.dv?.shift(DS.v) }));
+      this.wh = (p0, o, ddx, ddy) => {
+        if (this.closed || !ddy) return;
+        const p = designPt(scene, p0), b = this.detBox, lb = this.listBox;
+        if (lb && inBox(p, lb)) LS.by(ddy > 0 ? 1 : -1);
+        else if (b && inBox(p, b)) DS.by(ddy > 0 ? 24 : -24);
       };
       scene.input.on("wheel", this.wh);
       // 끌기 (2026-12-01): 진열 목록 · 스크롤 손잡이 · 설명 상자. 살짝 눌렀다 떼면 물건 고르기
-      this.dn = (p) => {
-        if (this.closed || !p.leftButtonDown()) return;
+      this.dn = (p0) => {
+        if (this.closed || !p0.leftButtonDown()) return;
+        const p = designPt(scene, p0);
+        LS.vel = DS.vel = 0;
         const lb = this.listBox, db = this.detBox, r = lb?.rail, dr = this.detRail;
         if (r && inBox(p, r, 4)) {
-          const on = p.y >= r.ty - 1 && p.y <= r.ty + r.th + 1;
-          this.grab = { k: "rail", dy: on ? p.y - r.ty : r.th / 2 };
-          this.mv(p);
+          const ty = r.o.y, on = p.y >= ty - 1 && p.y <= ty + r.th + 1;
+          this.grab = { k: "rail", dy: on ? p.y - ty : r.th / 2 };
+          this.mv(p0);
         } else if (dr && inBox(p, dr, 4)) {
-          const on = p.y >= dr.ty - 1 && p.y <= dr.ty + dr.th + 1;
-          this.grab = { k: "drail", dy: on ? p.y - dr.ty : dr.th / 2 };
-          this.mv(p);
-        } else if (lb && inBox(p, lb)) this.grab = { k: "list", y: p.y, off: this.off ?? 0, row: Math.floor((p.y - lb.y) / lb.rh), moved: 0 };
-        else if (db && this.detMax > 0 && inBox(p, db)) this.grab = { k: "det", y: p.y, off: this.detOff ?? 0, moved: 0 };
+          const ty = dr.o.y, on = p.y >= ty - 1 && p.y <= ty + dr.th + 1;
+          this.grab = { k: "drail", dy: on ? p.y - ty : dr.th / 2 };
+          this.mv(p0);
+        } else if (lb && inBox(p, lb)) this.grab = { k: "list", y: p.y, ly: p.y, row: Math.floor((p.y - lb.y) / lb.rh + LS.v), moved: 0 };
+        else if (db && this.detMax > 0 && inBox(p, db)) this.grab = { k: "det", y: p.y, ly: p.y, moved: 0 };
       };
-      this.mv = (p) => {
+      const scrOf = (g) => (g.k === "list" ? LS : DS);
+      this.mv = (p0) => {
         const g = this.grab;
         if (this.closed || !g) return;
-        if (!p.leftButtonDown()) return void (this.grab = null);
+        if (!p0.leftButtonDown()) return void this.up();
+        const p = designPt(scene, p0);
         const r = this.listBox?.rail, dr = this.detRail;
-        if (g.k === "rail" && r) this.scrollList(Math.round(((p.y - g.dy - r.y) / Math.max(1, r.h - r.th)) * r.max));
-        else if (g.k === "drail" && dr) this.scrollDet(((p.y - g.dy - dr.y) / Math.max(1, dr.h - dr.th)) * this.detMax);
+        if (g.k === "rail" && r) LS.set(((p.y - g.dy - r.y) / Math.max(1, r.h - r.th)) * r.max);
+        else if (g.k === "drail" && dr) DS.set(((p.y - g.dy - dr.y) / Math.max(1, dr.h - dr.th)) * this.detMax);
         else {
-          if (Math.abs(p.y - g.y) > 4) g.moved = 1;
+          if (!g.moved && Math.abs(p.y - g.y) > 4) (g.moved = 1), scrOf(g).drag("start");
           if (!g.moved) return;
-          g.k === "list" ? this.scrollList(g.off + Math.round((g.y - p.y) / this.listBox.rh)) : this.scrollDet(g.off + (g.y - p.y));
+          scrOf(g).drag("move", p.y - g.ly), (g.ly = p.y);
         }
       };
       this.up = () => {
         const g = this.grab;
         this.grab = null;
+        g?.moved && scrOf(g).drag("end");
         if (this.closed || g?.k !== "list" || g.moved) return;
-        const i = g.off + g.row;
+        const i = g.row;
         if (i >= this.count() || this.sel === i) return;
         (this.sel = i), (this.say = KEEPER[this.kind][2]), sound.play("click"), this.render();
       };
       scene.input.on("pointerdown", this.dn), scene.input.on("pointermove", this.mv), scene.input.on("pointerup", this.up);
       this.render();
     }
-    scrollList(n) {
-      const v = Math.max(0, Math.min(this.listBox?.rail?.max ?? 0, n));
-      v !== this.off && ((this.off = v), this.render());
-    }
-    scrollDet(n) {
-      const v = Math.max(0, Math.min(this.detMax ?? 0, Math.round(n)));
-      v !== (this.detOff ?? 0) && ((this.detOff = v), this.render());
-    }
     close() {
       this.scene.input.keyboard.off("keydown", this.k2);
       this.scene.input.off("wheel", this.wh);
       this.scene.input.off("pointerdown", this.dn), this.scene.input.off("pointermove", this.mv), this.scene.input.off("pointerup", this.up);
-      this.detMaskG?.destroy();
+      this.LS.kill(), this.DS.kill();
       super.close();
     }
     pickGrade(g) {
@@ -549,12 +549,9 @@ export function makeScreens(R, D) {
     dt(P, x + 48, y + 6, o.title, "body", "#f2dfc2", { stroke: "#f2dfc2", strokeThickness: 1 });
     o.sub && dt(P, x + 48, y + 22, o.sub, "tiny", "#c8b49a");
     // 골드
-    const gt = dt(P, x + w - 24, y + 8, fmtNum(SAVE.data.gold), "small", "#ffe08a").setOrigin(1, 0);
-    A(P, sc.add.image(x + w - 30 - gt.width, y + 13, "icon_gold"), 206);
-    const cl = A(P, sc.add.image(x + w - 17, y + 5, "alb_close").setOrigin(0).setInteractive({ useHandCursor: !0 }), 209);
-    cl.on("pointerover", () => cl.setTexture("alb_close_hov"));
-    cl.on("pointerout", () => cl.setTexture("alb_close"));
-    cl.on("pointerdown", () => P.close());
+    const gt = dt(P, x + w - 32, y + 9, fmtNum(SAVE.data.gold), "small", "#ffe08a").setOrigin(1, 0);
+    A(P, sc.add.image(x + w - 38 - gt.width, y + 14, "icon_gold"), 206);
+    A(P, ALB.closeBtn(sc, x + w - 5, y + 5, () => P.close()), 209);
     return { bx: x + 10, by: y + head + 4, bw: w - 20, bh: h - head - 10, x, y, w, h };
   }
   // 종이 위 설명 (잉크 색)
@@ -605,9 +602,13 @@ export function makeScreens(R, D) {
     }
     const ty = hy + 14;
     vline(this, lx + 147, ty, VR * RH), vline(this, lx + 187, ty, VR * RH);
-    for (let r = 0; r < VR; r++) {
+    const LS = this.LS, lo0 = this.objs.length;
+    LS.setMax(L.length - VR);
+    Math.floor(LS.v + 1e-6) !== this.off && ((LS.v = this.off), (LS.target = null), (LS.vel = 0));
+    LS.i = this.off;
+    for (let r = 0; r < Math.max(VR, Math.min(VR + 1, L.length - this.off)); r++) {
       const i = this.off + r, row = L[i], y0 = ty + r * RH;
-      rowBg(this, lx, y0, 246, RH, r % 2 ? "b" : "a", r);
+      rowBg(this, lx, y0, 246, RH, i % 2 ? "b" : "a", i);
       if (!row) {
         aslot(this, lx + 15, y0 + 15, null);
         at(this, lx + 34, y0 + 10, "빈 진열대", "tiny", "#a8886c");
@@ -627,16 +628,20 @@ export function makeScreens(R, D) {
       A(this, sc.add.rectangle(lx, y0, 246, RH, 0, 0).setOrigin(0).setInteractive({ useHandCursor: !0 }), 208); // 고르기 · 끌기는 생성자의 dn · mv · up
     }
     this.listBox = { x: lx, y: ty, w: 246, h: VR * RH, rh: RH, rail: null };
+    const lobjs = this.objs.slice(lo0);
+    let lthumb = null;
     // 스크롤 (목록이 길 때)
     if (L.length > VR) {
       const sx = lx + 249, sh = VR * RH;
       A(this, sc.add.image(sx, ty, ALB.railKey(sc, sh)).setOrigin(0), 205);
       const th = Math.max(12, Math.round((sh * VR) / L.length));
-      const thy = ty + Math.round(((sh - th) * this.off) / (L.length - VR));
-      A(this, sc.add.image(sx, thy, ALB.thumbKey(sc, th)).setOrigin(0), 206);
+      const to = A(this, sc.add.image(sx, ty, ALB.thumbKey(sc, th)).setOrigin(0), 206);
+      lthumb = { o: to, y0: ty, span: sh - th, max: L.length - VR };
       A(this, sc.add.rectangle(sx - 3, ty, 12, sh, 0, 0).setOrigin(0).setInteractive({ useHandCursor: !0 }), 208);
-      this.listBox.rail = { x: sx, y: ty, w: 6, h: sh, ty: thy, th, max: L.length - VR };
+      this.listBox.rail = { x: sx, y: ty, w: 6, h: sh, o: to, th, max: L.length - VR };
     }
+    this.lv = bindList(sc, lobjs, this.listBox, this.off, { rowPx: RH, thumb: lthumb });
+    this.lv.shift(LS.v);
     // ── 오른쪽: 고른 물건 (안쪽 판) ──
     const dx = lx + 258, dw = B.bw - 258, dy = ly, dh = B.bh;
     inset(this, dx, dy, dw, dh, 3);
@@ -650,9 +655,8 @@ export function makeScreens(R, D) {
     const by = dy + dh - 62;
     // 설명 + 티어 표는 스크롤 구역 (휠로 넘긴다 · 2026-11-29)
     const sy0 = dy + 40, sy1 = by - 3, o0 = this.objs.length;
-    this.detKey !== id && ((this.detKey = id), (this.detOff = 0));
-    const off = Math.min(this.detOff ?? 0, this.detMax ?? 0);
-    const descEnd = inkDescribe(this, it, dx + 8, dy + 43 - off, dw - 16);
+    this.detKey !== id && ((this.detKey = id), (this.DS.v = 0), (this.DS.target = null), (this.DS.vel = 0));
+    const descEnd = inkDescribe(this, it, dx + 8, dy + 43, dw - 16);
     const RT = 11, tTop = descEnd + 4;
     colHead(this, dx + 6, tTop, 30, "티어", !0), colHead(this, dx + 38, tTop, 44, "위력"), colHead(this, dx + 84, tTop, dw - 96, "값");
     for (let g = 1; g <= IT.GRADE_MAX; g++) {
@@ -662,27 +666,25 @@ export function makeScreens(R, D) {
       at(this, dx + 42, y + 1, `×${IT.GRADE_MULT[g]}`, "tiny", ALB.C.ink);
       const pr = g === 1 && FREE.has(bid) ? "무료" : `${fmtNum(shopPrice(bid, g))}G`, mc2 = matCost(g);
       at(this, dx + 88, y + 1, ok ? `${pr}${mc2 ? ` + ${mc2.mat.name} ${mc2.n}` : ""}` : "잠김", "tiny", ok ? ALB.C.ink : ALB.C.inkRed);
-      if (y >= sy0 && y + RT <= sy1) {
-        const hit = A(this, sc.add.rectangle(dx + 6, y, dw - 18, RT, 0, 0).setOrigin(0).setInteractive({ useHandCursor: !0 }), 208);
-        hit.on("pointerdown", () => this.pickGrade(g));
-      }
+      const hit = A(this, sc.add.rectangle(dx + 6, y, dw - 18, RT, 0, 0).setOrigin(0).setInteractive({ useHandCursor: !0 }), 208);
+      hit.on("pointerup", () => this.grab?.moved || (this.grab && this.grab.k !== "det") || this.pickGrade(g)); // 끌어 굴릴 때는 고르지 않는다
     }
-    const contentEnd = tTop + 12 + IT.GRADE_MAX * RT + off;
+    const contentEnd = tTop + 12 + IT.GRADE_MAX * RT;
     this.detMax = Math.max(0, contentEnd - sy1 + 2);
-    this.detMaskG?.destroy();
-    const mg = (this.detMaskG = sc.make.graphics({ add: !1 }));
-    mg.setScrollFactor(0).fillStyle(0xffffff).fillRect(dx, sy0, dw, sy1 - sy0);
-    const mask = mg.createGeometryMask();
-    for (const o of this.objs.slice(o0)) o.setMask?.(mask);
+    this.DS.setMax(this.detMax);
+    const dobjs = this.objs.slice(o0);
+    let dthumb = null;
     this.detBox = { x: dx, y: sy0, w: dw, h: sy1 - sy0 };
     this.detRail = null;
     if (this.detMax > 0) {
       const rh = sy1 - sy0 - 4, th = Math.max(10, Math.round((rh * rh) / (rh + this.detMax)));
       A(this, sc.add.rectangle(dx + dw - 6, sy0 + 2, 3, rh, 0x5a3a22, 0.25).setOrigin(0), 205);
-      const thy = sy0 + 2 + Math.round(((rh - th) * off) / this.detMax);
-      A(this, sc.add.rectangle(dx + dw - 6, thy, 3, th, 0x8a6a42, 0.9).setOrigin(0), 206);
-      this.detRail = { x: dx + dw - 6, y: sy0 + 2, w: 3, h: rh, ty: thy, th };
+      const to = A(this, sc.add.rectangle(dx + dw - 6, sy0 + 2, 3, th, 0x8a6a42, 0.9).setOrigin(0), 206);
+      dthumb = { o: to, y0: sy0 + 2, span: rh - th, max: this.detMax };
+      this.detRail = { x: dx + dw - 6, y: sy0 + 2, w: 3, h: rh, o: to, th };
     }
+    this.dv = bindList(sc, dobjs, this.detBox, 0, { rowPx: 1, thumb: dthumb });
+    this.dv.shift(this.DS.v);
     grooveP(this, dx + 6, by, dw - 12);
     const mc = matCost(this.grade), have = mc ? matsOf()[mc.mat.id] ?? 0 : 0;
     if (mc) (A(this, sc.add.image(dx + 13, by + 10, `fr_mat_${mc.mat.id}`), 206), at(this, dx + 22, by + 5, `${mc.mat.name} ×${mc.n}  (보유 ${have})`, "tiny", have < mc.n ? ALB.C.inkRed : ALB.C.ink));

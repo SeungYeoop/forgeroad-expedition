@@ -25,7 +25,7 @@ import { FREE_KEYS, itemKey } from "./shops.js";
 import { progOf } from "./combat.js";
 import { isUsable, setUseSlot, useLid, useSlotAt, useSlots } from "./consume.js";
 import { TOUCH } from "../touch.js";
-import { makeScroller } from "../smoothscroll.js";
+import { bindList, makeScroller } from "../smoothscroll.js";
 import { zoneNameOf } from "./destiny.js";
 import { VIEW, designPt } from "../view.js";
 
@@ -89,7 +89,7 @@ function hitAt(B, x, y) {
 }
 
 export function dragEnd(h, p) {
-  p = designPt(h, p); // 넓은 화면: 화면 좌표 → 창 좌표 (view.js)
+  p = { ...designPt(h, p), t: p.upTime }; // 넓은 화면: 화면 좌표 → 창 좌표 (view.js)
   const B = h.frBag;
   const D = B?.drag;
   if (!D) return;
@@ -99,6 +99,10 @@ export function dragEnd(h, p) {
   B.hlBox?.setVisible(!1);
   if (!D.ghost) {
     if (D.split) return void quickAction(h, D.ent, !1); // 우클릭만 (끌지 않음)
+    // 두 번 빠르게 누르기: 왼쪽 창으로(왼쪽 창 물건은 가방으로) 옮긴다 (12/19)
+    const dbl = B.tap && sameEnt(B.tap.e, D.ent) && p.t - B.tap.t < 400, mv = dbl && moveLabel(B, D.ent);
+    B.tap = dbl ? null : { e: D.ent, t: p.t };
+    if (mv) return void ((B.hover = null), quickAction(h, D.ent, 1));
     B.pin = D.ent.where === "forge" ? B.forge[D.ent.key] : D.ent;
     TOUCH.active && (B.hover = { e: D.ent, it: D.it }); // 터치: 올리기(hover) 신호를 기다리지 않고 누른 물건의 설명창을 띄운다
     R.sound.play("click");
@@ -139,12 +143,35 @@ function dropGround(h, src, n = 0) {
   R.sound.play("land", 0.4);
 }
 
-// 터치 설명창 단추 (12/16): 사용 · 열기 · 장착 · 해제 · 버리기 — 가방 · 상자 창 (상점 · 융합 · 창고 창에서는 그 창 규칙대로)
+// 터치 설명창 단추 (12/16): 사용 · 열기 · 장착 · 해제 · 버리기 — 가방 · 상자 · 창고 · 융합 · 강화 · 각인 · 판매 · 감정 창 모두 (12/19)
+//   왼쪽에 창이 있으면 그 창으로 옮기기가 주 동작이고, 장비는 장착 · 해제도 된다. 버리기는 가방만 열렸을 때
+const tipItem = (B, e) => entItem(B.sc.fr, e?.where === "forge" ? B.forge[e.key] : e);
+// 지금 창에서 이 물건을 옮길 수 있으면 그 단추 이름 (옮기기 자체는 quickAction)
+function moveLabel(B, e) {
+  const o = B.opts, it = tipItem(B, e), bag = e.where === "bag", own = bag || e.where === "eq";
+  if (!it) return null;
+  if (e.where === "chest") return "가져가기";
+  if (e.where === "out") return "꺼내기";
+  if (e.where === "forge" || e.where === "sellq") return "내리기";
+  if (o.stash) return e.where === "stash" ? "꺼내기" : own ? (e.where === "eq" && (e.key === "weapon" || e.key === "armor") && FREE_KEYS.has(itemKey(it)) ? null : "넣기") : null;
+  if (o.sell) return bag ? "올리기" : null;
+  if (o.appraise) return bag && LT.isLoot(it) && GU.state(sd()).mine.some((z) => GU.kindOf(z) === "deliver" && z.lid === it.lid && z.have < z.n) ? "납품" : null;
+  if (o.enh) return own && enhSlotFor(it) >= 0 ? "올리기" : null;
+  if (o.engr) return own && engrSlotFor(it) >= 0 ? "올리기" : null;
+  if (o.fuse) return own && !LT.isLoot(it) && it.kind !== "rune" ? "올리기" : null;
+  return null;
+}
 export function tipActs(h, e) {
   const B = h.frBag, o = B?.opts ?? {};
-  if (!B || !e || (e.where !== "bag" && e.where !== "eq" && e.where !== "chest") || o.stash || o.sell || o.fuse || o.enh || o.engr || o.appraise) return null;
-  const sc = B.sc, it = entItem(sc.fr, e);
+  if (!B || !e) return null;
+  const sc = B.sc, it = tipItem(B, e), win = o.stash || o.sell || o.fuse || o.enh || o.engr || o.appraise;
   if (!it) return null;
+  if (win) {
+    const move = moveLabel(B, e), own = e.where === "bag" || e.where === "eq";
+    const use = LT.isPouch(it) && (own || e.where === "stash") ? "열기" : null;
+    const eq = e.where === "eq" ? "해제" : e.where === "bag" && ["weapon", "armor", "skill", "magic"].includes(it.kind) ? "장착" : null;
+    return move || use || eq ? { move, use, eq, drop: !1 } : null;
+  }
   // 상자 속 물건 (12/19): 주머니는 바로 열고, 나머지는 가방으로
   if (e.where === "chest") return { use: LT.isPouch(it) ? "열기" : null, eq: "가져가기", drop: !1 };
   let eq = null, use = null;
@@ -158,8 +185,10 @@ export function tipActs(h, e) {
 export function tipAct(h, e, act) {
   const B = h.frBag;
   if (!B) return;
-  const sc = B.sc, fr = sc.fr, it = entItem(fr, e);
+  const sc = B.sc, fr = sc.fr, it = tipItem(B, e);
   if (!it) return;
+  if (act === "move") return void ((B.hover = null), quickAction(h, e, 1));
+  if (act === "eq" && e.where !== "chest" && !isUsable(it)) return void ((B.hover = null), equipToggle(h, e, it));
   if (act === "use" && LT.isPouch(it)) return void ((B.hover = null), openPouch(h, e));
   if (act === "drop") {
     // 탐험: 앞에 던진다 (다시 주울 수 있다) · 거점: 버린다
@@ -412,6 +441,7 @@ function openPouch(h, e) {
 }
 
 // 우클릭: 바로 장착·해제 / Shift+클릭: 융합대
+//   toForge = 1: 옮기기 단추 · 두 번 누르기 (주머니도 열지 않고 옮긴다)
 function quickAction(h, e, toForge) {
   const B = h.frBag;
   const fr = B.sc.fr;
@@ -419,7 +449,7 @@ function quickAction(h, e, toForge) {
   if (e.where === "chest") return void (dropOn(h, e, null), renderBag(h));
   // 골드 주머니: 우클릭하면 묶음째 열어 골드가 바로 들어온다
   {
-    if (LT.isPouch(entItem(fr, e)) && (e.where === "bag" || e.where === "stash")) return void openPouch(h, e);
+    if (toForge !== 1 && LT.isPouch(entItem(fr, e)) && (e.where === "bag" || e.where === "stash")) return void openPouch(h, e);
   }
   if (B.opts.appraise && e.where === "bag") {
     const it0 = entItem(fr, e), q = LT.isLoot(it0) && GU.state(sd()).mine.find((z) => GU.kindOf(z) === "deliver" && z.lid === it0.lid && z.have < z.n);
@@ -453,7 +483,7 @@ function quickAction(h, e, toForge) {
     return void renderBag(h);
   }
   if (isStone(it) && !fr.stash) return void R.sound.play("error");
-  if ((toForge || it.kind === "rune") && !isStone(it)) {
+  if ((toForge || it.kind === "rune") && !isStone(it) && !(toForge === 1 && fr.stash)) {
     if (!B.opts.fuse) return void R.sound.play("error");
     {
       const j = B.forge.slice(0, B.opts.legend ? 3 : 2).indexOf(null);
@@ -462,7 +492,7 @@ function quickAction(h, e, toForge) {
     }
     return void renderBag(h);
   }
-  if (fr.stash && (e.where === "stash" || e.where === "bag")) {
+  if (fr.stash && (e.where === "stash" || e.where === "bag" || (toForge === 1 && e.where === "eq"))) {
     if (e.where === "stash") {
       const i = bagSlots(fr).indexOf(null);
       if (i < 0) return void ((B.msg = "가방이 가득 찼습니다"), R.sound.play("error"), renderBag(h));
@@ -472,6 +502,11 @@ function quickAction(h, e, toForge) {
   }
   // 전리품 · 재료는 장착할 곳이 없다 (우클릭해도 아무 일 없음)
   if (e.where === "bag" && (LT.isLoot(it) || isStone(it))) return;
+  equipToggle(h, e, it);
+}
+// 장착 · 해제 (알맞은 칸으로)
+function equipToggle(h, e, it) {
+  const B = h.frBag, fr = B.sc.fr;
   if (e.where === "eq") {
     const i = bagSlots(fr).indexOf(null);
     if (i < 0) return void ((B.msg = "가방이 가득 찼습니다"), R.sound.play("error"), renderBag(h));
@@ -527,6 +562,19 @@ function gridShift(B, f) {
   if (A) for (const S of B.slots ?? []) if (G.has(S.bg) && S.bg.input) { const cy = S.bg.y; S.bg.input.enabled = cy > A[0] + 4 && cy < A[1] - 4; }
   const t = B.gridThumb;
   t?.active && (t.y = Math.round(t.__y0 + t.__k * (B.scroll + f)));
+}
+// 왼쪽 창의 칸 목록 (상자 · 창고)을 부드럽게: key = B에 둘 이름 ("chScroll" · "stScroll"). draw(i0, 줄 수)로 칸을 그린다
+export function gridList(h, B, key, G, draw) {
+  const { rows, VR, P } = G, S = ((B.scrs ??= {})[key] ??= makeScroller(h, { rowPx: P, onRow: (i) => h.frBag === B && ((B[key] = i), renderBag(h)), onFrac: () => h.frBag === B && B.lists[key]?.shift(S.v) }));
+  S.setMax(rows - VR);
+  const b = (B[key] = Math.max(0, Math.min(rows - VR, B[key] ?? 0)));
+  Math.floor(S.v + 1e-6) !== b && ((S.v = b), (S.target = null), (S.vel = 0)); // 탭을 바꾸면 처음으로
+  S.i = b;
+  const o0 = B.objs.length, h0 = B.hits.length;
+  draw(b, Math.min(VR + 1, rows - b));
+  (B.lists ??= {})[key] = bindList(h, B.objs.slice(o0), { x: G.x, y: G.y, w: G.w, h: VR * P }, b, { rowPx: P, hits: B.hits.slice(h0), thumb: G.thumb });
+  B.lists[key].shift(S.v);
+  return S;
 }
 export function renderBag(h) {
   const B = h.frBag;
@@ -794,22 +842,27 @@ export function pauseUI(h, view, L) {
   }
   // 설정: 8줄만 보이고 휠 · 키 · 막대로 스크롤 (줄은 다 만들어 두고 옮기기 · 숨기기만)
   const rows = [], y0 = y;
-  let S = 0, bar = null;
+  let bar = null;
+  const SC = set && NR > VR ? makeScroller(h, { rowPx: 18, max: NR - VR, onFrac: () => place() }) : null;
+  let gMask = null;
   const place = () => {
     rows.forEach((P, r) => {
-      const on = r >= S && r < S + VR;
-      for (const o of P.objs) (o.y = o._y0 - S * 18), o.setVisible(on && (o !== P.hl || P.isSel()));
+      const v = SC?.v ?? 0, on = r > v - 1 && r < v + VR;
+      for (const o of P.objs) {
+        (o.y = o._y0 - Math.round(v * 18)), o.setVisible(on && (o !== P.hl || P.isSel()));
+        gMask && o.setMask(gMask);
+        o.input && (o.input.enabled = r > v - 0.6 && r < v + VR - 0.4);
+      }
     });
-    bar?.set(S);
+    bar?.set(SC?.v ?? 0);
   };
-  const go = (s) => ((s = Math.max(0, Math.min(NR - VR, s))) !== S && ((S = s), place()));
   L.forEach((e, r) => {
     let P;
     if (set && !e.back) {
       P = darkRow(h, add, px + 18, y + 2, PW - 44, e.label(), () => e.fn(P));
       rows.push(P);
       const ss = P.setSelected;
-      P.setSelected = P.select = (v) => (ss(v), v && (r < S ? go(r) : r >= S + VR ? go(r - VR + 1) : place()));
+      P.setSelected = P.select = (v) => (ss(v), v && (SC && r < SC.v ? SC.to(r) : SC && r > SC.v + VR - 1 ? SC.to(r - VR + 1) : place()));
     } else {
       set && (y = y0 + VR * 18 + 6);
       P = darkPill(h, add, px + 22, y, PW - 44, e.label(), () => e.fn(P), { style: e.primary ? "red" : "navy", font: e.primary ? "small" : "tiny", h: e.primary ? 19 : 17 });
@@ -818,12 +871,14 @@ export function pauseUI(h, view, L) {
     y += set && !e.back ? 18 : e.primary ? 25 : 22;
   });
   if (set && NR > VR) {
-    bar = setBar(h, add, px + PW - 20, y0, VR * 18 - 2, NR, VR, 0, go, 92);
-    const wh = (p, o, dx, dy) => dy && go(S + Math.sign(dy));
+    bar = setBar(h, add, px + PW - 20, y0, VR * 18 - 2, NR, VR, 0, SC.set, 92);
+    const mg = h.make.graphics({ add: !1 }).fillStyle(0xffffff).fillRect(px, y0, PW, VR * 18);
+    gMask = mg.createGeometryMask();
+    const wh = (p, o, dx, dy) => dy && SC.by(Math.sign(dy));
     h.input.on("wheel", wh);
     const z = add(h.add.zone(0, 0, 1, 1));
-    z.once("destroy", () => h.input.off("wheel", wh));
-    touchScroll(h, () => ({ x: px, y: y0, w: PW, h: VR * 18 }), () => z.active);
+    z.once("destroy", () => (h.input.off("wheel", wh), SC.kill(), mg.destroy()));
+    touchScroll(h, () => ({ x: px, y: y0, w: PW, h: VR * 18 }), () => z.active, SC.drag);
   }
   set && place();
 }
@@ -835,7 +890,7 @@ function setBar(h, add, x, y, hh, n, VR, s, go, d) {
   const th = Math.max(12, Math.round((hh * VR) / n)), ty = (s2) => y + Math.round(((hh - th) * s2) / (n - VR));
   const thumb = add(h.add.image(x, ty(s), ALB.thumbKey(h, th)).setOrigin(0).setDepth(d + 0.5));
   const zone = add(h.add.zone(x - 4, y, 13, hh).setOrigin(0).setDepth(d + 1).setInteractive({ useHandCursor: !0 }));
-  const at = (p) => go(Math.round(((designPt(h, p).y - y - th / 2) / Math.max(1, hh - th)) * (n - VR)));
+  const at = (p) => go(((designPt(h, p).y - y - th / 2) / Math.max(1, hh - th)) * (n - VR));
   zone.on("pointerdown", at);
   zone.on("pointermove", (p) => p.isDown && at(p));
   return { set: (s2) => thumb.setY(ty(s2)) };
@@ -847,38 +902,40 @@ const keyRows = () => [["이동", kn("left", "right")], ["점프 (2단)", kn("ju
 
 export function settingsBuild(P) {
   const h = P.scene, add = (o) => (o.setScrollFactor(0), P.objs.push(o), o);
-  const W = R.GAME_W, Hh = R.GAME_H, PW = 420, PH = 280, px = Math.round((W - PW) / 2), py = Math.round((Hh - PH) / 2);
+  const W = R.GAME_W, Hh = R.GAME_H, PW = TOUCH.active ? 260 : 420, PH = 280, px = Math.round((W - PW) / 2), py = Math.round((Hh - PH) / 2);
   darkHead(h, add, { x: px, y: py, w: PW, h: PH, title: "설정" }, 202);
   // 닫기
-  const cl = add(h.add.image(px + PW - 18, py + 8, "alb_close").setOrigin(0).setDepth(206).setInteractive({ useHandCursor: !0 }));
-  cl.on("pointerover", () => cl.setTexture("alb_close_hov"));
-  cl.on("pointerout", () => cl.setTexture("alb_close"));
-  cl.on("pointerdown", () => P.close());
-  const lx = px + 18, lw = 190, n = P.rows.length, by = py + PH - 32;
+  add(ALB.closeBtn(h, px + PW - 6, py + 6, () => P.close()).setDepth(206));
+  const lx = px + 18, lw = TOUCH.active ? 210 : 190, n = P.rows.length, by = py + PH - 32;
   // 설정 줄: 보이는 만큼만 그리고 휠 · 키 · 막대로 스크롤
   const RP = 22, y0 = py + 42, VR = Math.min(n, Math.floor((by - 10 - y0) / RP)), maxS = n - VR;
-  P.scroll = Math.max(0, Math.min(maxS, P.scroll ?? 0));
-  if (P.sel !== P._lastSel && P.sel < n) P.scroll = P.sel < P.scroll ? P.sel : P.sel >= P.scroll + VR ? P.sel - VR + 1 : P.scroll;
+  const SC = (P.scr ??= makeScroller(h, { rowPx: RP, onFrac: () => P.listV?.(P.scr.v) }));
+  SC.setMax(maxS);
+  if (P.sel !== P._lastSel && P._lastSel != null && P.sel < n) P.sel < SC.v ? SC.to(P.sel) : P.sel > SC.v + VR - 1 && SC.to(P.sel - VR + 1);
   P._lastSel = P.sel;
-  const go = (s) => ((s = Math.max(0, Math.min(maxS, s))) !== P.scroll && ((P.scroll = s), P.render()));
   if (!P._wheel && maxS > 0) {
-    P._wheel = (p, o, dx, dy) => !P.closed && dy && go(P.scroll + Math.sign(dy));
+    P._wheel = (p, o, dx, dy) => !P.closed && dy && SC.by(Math.sign(dy));
     h.input.on("wheel", P._wheel);
-    touchScroll(h, () => ({ x: lx, y: y0, w: lw, h: VR * RP }), () => !P.closed);
+    touchScroll(h, () => ({ x: lx, y: y0, w: lw, h: VR * RP }), () => !P.closed, SC.drag);
     const c0 = P.close;
     P.close = function () {
-      h.input.off("wheel", P._wheel);
+      h.input.off("wheel", P._wheel), SC.kill();
       return c0.call(this);
     };
   }
-  for (let v = P.scroll; v < P.scroll + VR; v++) {
+  const o0 = P.objs.length;
+  for (let v = 0; v < n; v++) {
     const e = P.rows[v];
-    const row = darkRow(h, add, lx, y0 + (v - P.scroll) * RP, lw, e.label(), () => ((P.sel = v), e.apply(), P.render()), 205);
+    const row = darkRow(h, add, lx, y0 + v * RP, lw, e.label(), () => ((P.sel = v), e.apply(), P.render()), 205);
     P.sel === v && row.setSelected(!0);
   }
-  setBar(h, add, lx + lw + 8, y0 - 2, VR * RP - 6, n, VR, P.scroll, go, 205);
+  const list = bindList(h, P.objs.slice(o0), { x: lx - 10, y: y0 - 4, w: lw + 16, h: VR * RP }, 0, { rowPx: RP });
+  const sb = setBar(h, add, lx + lw + 8, y0 - 2, VR * RP - 6, n, VR, SC.v, SC.set, 205);
+  P.listV = (v) => (list.shift(v), sb?.set(v));
+  P.listV(SC.v);
   const bt = darkPill(h, add, lx + 10, by, lw - 20, "타이틀 화면으로", () => ((P.sel = n), P.primary()), { depth: 205 });
   P.sel === n && bt.setSelected(!0);
+  if (TOUCH.active) return; // 터치: 조작 키 표 없이 설정 줄만 (12/19)
   // 세로 홈
   add(h.add.rectangle(px + 228, py + 36, 1, PH - 52, 0x060607).setOrigin(0).setDepth(203));
   add(h.add.rectangle(px + 229, py + 36, 1, PH - 52, 0x4a4440).setOrigin(0).setDepth(203));
@@ -976,10 +1033,7 @@ function albBag(h, B, add, slotBox, res, D) {
   add(h.add.image(WX + 7, WY + 6, ALB.portraitKey(h, 28, `player_${sc.player?.stats?.armorId ?? "cloth"}`)).setOrigin(0).setDepth(93));
   ink(WX + 40, WY + 9, `방랑 대장장이의  ·  Lv ${sc.build?.level ?? progOf().level}`, "tiny", ALB.C.label);
   ink(WX + 40, WY + 19, "가방", "body", ALB.C.ink, { stroke: ALB.C.ink, strokeThickness: 1 });
-  const cl = add(h.add.image(WX + WW - 16, WY + 5, "alb_close").setOrigin(0).setDepth(96).setInteractive({ useHandCursor: !0 }));
-  cl.on("pointerover", () => cl.setTexture("alb_close_hov"));
-  cl.on("pointerout", () => cl.setTexture("alb_close"));
-  cl.on("pointerdown", () => closeBag(h));
+  add(ALB.closeBtn(h, WX + WW - 5, WY + 5, () => closeBag(h)).setDepth(96));
   for (const o of ALB.groove(h, WX + 8, WY + 39, WW - 16, 92)) add(o);
   // ── 장비: 1줄 무기·방어구, 2줄 Q·E·R (뒤에 사람 모양 연한 선) ──
   const cx = WX + 8 + 76, r1 = WY + 58, r2 = WY + 92;

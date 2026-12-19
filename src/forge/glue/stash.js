@@ -11,7 +11,7 @@ import { isStone, itemIcon, rarityColor, mergeStacks } from "./icons.js";
 import { applyLoadout } from "./runstate.js";
 import { SLOT_KEYS } from "./bag.js";
 import { bagReplace, bagSlots, closeBag, sameEnt } from "./guild.js";
-import { INK, INK2, INK_R, LIGHT2, albBtn, canDrop, parRar, renderBag } from "./inventory.js";
+import { INK, INK2, INK_R, LIGHT2, albBtn, canDrop, gridList, parRar, renderBag } from "./inventory.js";
 import { sellValue } from "./sell.js";
 import { albDetail } from "./iteminfo.js";
 import { makeHubPanels, noteFound } from "./shops.js";
@@ -47,27 +47,24 @@ export function albStash(h, B, add, slotBox, WX, D) {
   // 칸
   const GX = SX + 8 + 14, GY0 = SY + 78, GY = GY0 + 14;
   const rows = Math.max(VR, Math.ceil((view.length + 1) / COLS));
-  B.stScroll = Math.max(0, Math.min(rows - VR, B.stScroll ?? 0));
   const over = D && B.hl?.startsWith("stash:") && canDrop(B, D.it, D.ent, { type: "stash", key: 0 });
   over && add(h.add.rectangle(SX + 6, GY0 - 2, COLS * P + 1, VR * P + 1, 0xffe090, 0.12).setOrigin(0).setStrokeStyle(1, 0xc8a050, 0.8).setDepth(92));
-  for (let r = 0; r < VR; r++)
-    for (let c = 0; c < COLS; c++) {
-      const i = (B.stScroll + r) * COLS + c;
-      slotBox(GX + c * P, GY + r * P, { where: "stash", key: i }, { type: "stash", key: i }, "alb");
-    }
   const sx = SX + SW - 13, sh = VR * P - 3;
   const up = add(h.add.image(sx - 1, GY0, "alb_arr_up").setOrigin(0).setDepth(94).setInteractive({ useHandCursor: !0 }));
   const dn = add(h.add.image(sx - 1, GY0 + sh - 6, "alb_arr_dn").setOrigin(0).setDepth(94).setInteractive({ useHandCursor: !0 }));
-  const scr = (d) => {
-    const s = Math.max(0, Math.min(rows - VR, B.stScroll + d));
-    s !== B.stScroll && ((B.stScroll = s), R.sound.play("click"), renderBag(h));
-  };
+  const scr = (d) => (R.sound.play("click"), B.scrs.stScroll.by(d));
   up.on("pointerdown", () => scr(-1));
   dn.on("pointerdown", () => scr(1));
   const rh = sh - 16, th = Math.max(12, Math.round((rh * VR) / rows));
   add(h.add.image(sx, GY0 + 8, ALB.railKey(h, rh)).setOrigin(0).setDepth(93));
-  add(h.add.image(sx, GY0 + 8 + Math.round(((rh - th) * B.stScroll) / Math.max(1, rows - VR)), ALB.thumbKey(h, th)).setOrigin(0).setDepth(94));
-  B.stashBox = { x: SX + 4, y: GY0, w: SW - 8, h: VR * P, rows, VR };
+  const thumb = { o: add(h.add.image(sx, GY0 + 8, ALB.thumbKey(h, th)).setOrigin(0).setDepth(94)), y0: GY0 + 8, span: rh - th, max: rows - VR };
+  const scS = gridList(h, B, "stScroll", { x: SX + 4, y: GY0 - 2, w: SW - 20, rows, VR, P, thumb }, (i0, nr) => {
+    for (let r = 0; r < nr; r++) for (let c = 0; c < COLS; c++) {
+      const i = (i0 + r) * COLS + c;
+      slotBox(GX + c * P, GY + r * P, { where: "stash", key: i }, { type: "stash", key: i }, "alb");
+    }
+  });
+  B.stashBox = { x: SX + 4, y: GY0, w: SW - 8, h: VR * P, rows, VR, scr: scS };
   // 칸 사이 어디에 놓아도 창고로
   B.hits.push({ x: SX + 4, y: GY0 - 2, w: SW - 8, h: VR * P + 2, type: "stash", key: 0 });
   // 아래: 단추 + 안내

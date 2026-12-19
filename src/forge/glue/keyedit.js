@@ -37,10 +37,7 @@ export function openKeyEditor(sc, onClose) {
   // 뒤를 덮는 판 (아래 창을 못 누르게)
   add(sc.add.rectangle(-480, -320, W + 960, Hh + 640, 0x060508, 0.6).setOrigin(0).setDepth(D).setInteractive());
   darkHead(sc, add, { x: px, y: py, w: PW, h: PH, title: "조작" }, D + 1);
-  const cl = add(sc.add.image(px + PW - 18, py + 8, "alb_close").setOrigin(0).setDepth(D + 6).setInteractive({ useHandCursor: !0 }));
-  cl.on("pointerover", () => cl.setTexture("alb_close_hov"));
-  cl.on("pointerout", () => cl.setTexture("alb_close"));
-  cl.on("pointerdown", () => close());
+  add(ALB.closeBtn(sc, px + PW - 6, py + 6, () => close()).setDepth(D + 6));
   // 두 단: 왼쪽 이동 · 전투 / 오른쪽 행동 · 창
   const L = K.ACTIONS.filter((a) => a.group === "이동" || a.group === "전투"), Rr = K.ACTIONS.filter((a) => !L.includes(a));
   const colW = (PW - 36) / 2;

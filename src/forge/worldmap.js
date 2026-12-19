@@ -128,11 +128,8 @@ export function drawMap(hud, R, cur, seen, extra = {}) {
   add(hud.add.image(FX, FY, ALB.darkPanelKey(hud, FW, FH, 15)).setOrigin(0));
   add(mkText(hud, FX + 12, FY + 6, "세계 지도", "small", "#e2bf98", DS), 2);
   const visited = ZONES.filter((z) => z.kind === "zone" && seen[z.id]).length;
-  add(mkText(hud, FX + FW - 26, FY + 8, `밟은 구역 ${visited} / 48`, "tiny", "#a89a8a", DS).setOrigin(1, 0), 2);
-  const cl = add(hud.add.image(FX + FW - 19, FY + 5, "alb_close").setOrigin(0).setInteractive({ useHandCursor: !0 }), 9);
-  cl.on("pointerover", () => cl.setTexture("alb_close_hov"));
-  cl.on("pointerout", () => cl.setTexture("alb_close"));
-  cl.on("pointerdown", () => extra.onClose?.());
+  add(mkText(hud, FX + FW - 32, FY + 8, `밟은 구역 ${visited} / 48`, "tiny", "#a89a8a", DS).setOrigin(1, 0), 2);
+  add(ALB.closeBtn(hud, FX + FW - 5, FY + 3, () => extra.onClose?.()), 9);
   const here = cur?.kind === "dungeon" ? zoneOfPocket(cur) : cur;
   const kOf = (z) => (z === HUB_ID || !z ? 24 : (z.y + 3) * 7 + (z.x + 3));
   const hk = kOf(here);

@@ -7,7 +7,7 @@ import { footDy, OB } from "./outline.js";
 // - 1px 옆으로 갈 때 2px까지 오른다 (약 63°까지 걸어서 오른다), 한 블록(8px) 턱은 저절로 올라선다
 // - 더 가파르면 벽이다 (뛰어서 오른다). 턱 모서리에 어깨가 걸리면 옆으로 미끄러져 떨어진다
 // - 내리막에서는 땅에 붙어 내려간다 (발이 떠서 통통 튀지 않게)
-export const CLIMB = 2, LIP = 8; // 8px 블록 한 칸 턱은 저절로 올라선다
+export const CLIMB = 2, LIP = 8; // 8px 블록 한 칸 턱은 저절로 올라선다 (주인공은 body.lip = 16, 12/19)
 
 export function installFinePhysics(proto, K) {
   const { gt, vt, Oe, fe, ze, plat, SKY_EDGE } = K;
@@ -229,11 +229,13 @@ export function installFinePhysics(proto, K) {
       // 오르막·턱
       let ok = !1;
       const maxUp = Math.max(1, Math.ceil(Math.abs(st) * CLIMB));
-      const lim = S._g || S.onGround ? LIP : maxUp;
+      const lim = S._g || S.onGround ? S.lip ?? LIP : maxUp;
       for (let k = 1; k <= lim; k++) {
         if (this.overlapAt(S, nx, S.y - k)) continue;
         // 짧은 턱이 아니라 계속 가파르게 오르는 면이면 벽이다
-        if (k > maxUp && this.overlapAt(S, nx + dir * 3, S.y - k - 2)) break;
+        //   높은 턱을 넘는 몸(주인공)은 8px 앞까지 올라설 높이가 턱 한도 안이면 넘는다 (깎인 모서리 · 두 단짜리 턱)
+        if (k > maxUp && this.overlapAt(S, nx + dir * 3, S.y - k - 2) && !(S.lip && !this.overlapAt(S, nx + dir * 8, S.y - S.lip))) break;
+        k > 3 && S.lip && (S.stepY = Math.min(S.lip, (S.stepY ?? 0) + k)); // 그림은 부드럽게 따라 올라온다 (player.js)
         S.x = nx;
         S.y -= k;
         ok = !0;

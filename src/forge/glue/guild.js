@@ -198,26 +198,15 @@ export function openBagOn(h, sc, opts) {
   B.onWheel = (p0, objs, dx, dy) => {
     const p = designPt(h, p0); // 넓어진 화면: 포인터 자리 → 창 좌표
     const inB = (G) => G && dy && p.x >= G.x && p.x <= G.x + G.w && p.y >= G.y && p.y <= G.y + G.h;
-    const G = B.gridBox, S = B.stashBox, CB = B.chestBox;
-    if (B.opts.chest && inB(CB)) {
-      const s = Math.max(0, Math.min(CB.rows - CB.VR, (B.chScroll ?? 0) + (dy > 0 ? 1 : -1)));
-      return void (s !== B.chScroll && ((B.chScroll = s), renderBag(h)));
-    }
-    if (inB(S)) {
-      const s = Math.max(0, Math.min(S.rows - S.VR, (B.stScroll ?? 0) + (dy > 0 ? 1 : -1)));
-      return void (s !== B.stScroll && ((B.stScroll = s), renderBag(h)));
-    }
-    if (!inB(G)) return;
-    if (G.grid && B.gScr) return void B.gScr.by(dy > 0 ? 1 : -1); // 부드럽게 (inventory.js albBag)
-    const s = Math.max(0, Math.min(G.rows - G.VR, B.scroll + (dy > 0 ? 1 : -1)));
-    s !== B.scroll && ((B.scroll = s), renderBag(h));
+    const G = [B.opts.chest && B.chestBox, B.stashBox, B.gridBox].find(inB);
+    (G?.grid ? B.gScr : G?.scr)?.by(dy > 0 ? 1 : -1); // 부드럽게 (smoothscroll.js)
   };
   h.input.on("pointermove", B.onMove);
   h.input.on("pointerup", B.onUp);
   h.input.on("pointerupoutside", B.onUp); // 게임 화면 밖에서 놓아도 끌던 그림이 남지 않게
   h.input.on("wheel", B.onWheel);
   // 터치: 넘칠 만큼 찬 칸 상자 안에서 위아래로 쓸면 줄 넘기기 (forge/touch.js)
-  touchScroll(h, () => [B.opts.chest && B.chestBox, B.stashBox, B.gridBox].filter((G) => G && G.rows > G.VR), () => h.frBag === B, (ph, dy, b) => (ph === "start" && !(b?.grid && B.gScr) ? !1 : B.gScr?.drag(ph, dy)));
+  touchScroll(h, () => [B.opts.chest && B.chestBox, B.stashBox, B.gridBox].filter((G) => G && G.rows > G.VR), () => h.frBag === B, (ph, dy, b) => (b?.grid ? B.gScr : b?.scr)?.drag(ph, dy) ?? void 0);
   R.sound.play("open");
   renderBag(h);
 }
@@ -230,6 +219,7 @@ export function closeBag(h) {
   h.input.off("pointerupoutside", B.onUp);
   h.input.off("wheel", B.onWheel);
   B.gScr?.kill(), B.gridMask?.destroy();
+  for (const S of Object.values(B.scrs ?? {})) S.kill();
   B.valTw?.remove();
   B.drag?.ghost?.destroy();
   B.hlImg?.destroy();

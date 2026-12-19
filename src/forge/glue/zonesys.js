@@ -4,7 +4,10 @@ import * as IT from "../items.js";
 import * as DEV from "../devices.js";
 import { showLoad } from "../loadscreen.js";
 import { testLoad } from "../testload.js";
-import { warmProps, prepaintStep } from "../terrain.js";
+import { warmProps, prepaintStep, bandPri } from "../terrain.js";
+import { RUSH, rush, calm, onCalm } from "../rush.js";
+import { prep, aheadDone, exitAhead } from "./ahead.js";
+import { WORLD_SEED } from "./foes.js";
 import * as FOES from "../foes/core.js";
 import * as ZN from "../zones.js";
 import * as WM from "../worldmap.js";
@@ -232,6 +235,8 @@ export function travel(sc, to, back) {
   if (ZN.isLocked(to)) return void sc.hud?.()?.toast(ZN.isSealed(to) ? "붉은 봉인에 막혔다" : "아직 갈 수 없는 지역", "#c8c8d0");
   sc.zoneBusy = 1;
   R.sound.play("portal");
+  rush();
+  prep(sc, z, back ?? "L", 1);
   ensurePlan(sc, z);
   // 로딩 화면이 다 덮인 뒤 설계를 기다려 옮기고, 보이는 띠가 다 그려질 때까지 덮어 둔다 (그동안 게임은 멈춤)
   const L = startLoad(sc, z, () => ((sc.zoneBusy = 0), arrive(sc, z)));
@@ -295,6 +300,7 @@ function pfxWarm(sc, L) {
 export function loadGate(sc, dt) {
   const L = sc.frLoad;
   if (!L) {
+    exitAhead(sc, dt);
     if (sc.frInputLocked && (sc.frUnlockT = (sc.frUnlockT ?? 0) - dt) <= 0) setInputLock(sc, !1);
     return !1;
   }
@@ -314,7 +320,13 @@ export function loadGate(sc, dt) {
     sc.updateCamera(1);
     sc.updateParallax();
     let pend = 0, bands = 0;
-    for (const ch of sc.world.loaded?.values() ?? []) for (const B of ch.bands?.values() ?? []) (bands++, B.rt && B.rt._frJob && pend++);
+    // 화면(과 바로 옆)에 드는 띠만 기다린다 — 나머지는 들어간 뒤 이어서 그린다 (12/19)
+    const cam = sc.cameras.main, x0 = cam.scrollX - VIEW.ox - 200, x1 = cam.scrollX + 640 + VIEW.ox + 200, y0 = cam.scrollY - VIEW.oy - 70, y1 = cam.scrollY + 360 + VIEW.oy + 70;
+    for (const ch of sc.world.loaded?.values() ?? []) for (const { rt } of ch.bands?.values() ?? []) {
+      if (!rt || rt.x > x1 || rt.x + rt.width < x0 || rt.y > y1 || rt.y + rt.height < y0) continue;
+      bands++;
+      rt._frJob && (pend++, bandPri(rt._frJob, 3));
+    }
     L.total = Math.max(L.total, bands);
     L.painted = bands - pend;
     const el = L.t - (L.t0 ?? 0);
@@ -322,6 +334,8 @@ export function loadGate(sc, dt) {
     if (((el > 0.25 && bands > 0 && pend === 0) || el > 8) && sc.hud?.()) {
       const f = L.onDone;
       L.close();
+      calm();
+      aheadDone();
       f && f();
     }
   }
@@ -357,11 +371,18 @@ export const hubArrivalX = (def) => { const k = HUB_ARRIVE; HUB_ARRIVE = null; r
 export const hubArrival = () => { const k = HUB_ARRIVE; HUB_ARRIVE = null; return HUB4.ARRIVE[k] ?? null; };
 
 export const setHubDest = (d) => (HUB_DEST = HUB_DIR[d] ? d : "R");
+export const hubDest = () => HUB_DEST;
+// 거점 문 → 그 너머 구역과 들어설 자리 (갈 수 없으면 동쪽)
+export function hubZone(d) {
+  let [dx, dy, side] = HUB_DIR[d] ?? HUB_DIR.R, z = ZN.cell(dx, dy);
+  if (!z || z === ZN.HUB_ID || ZN.isLocked(z.id)) ([dx, dy, side] = HUB_DIR.R), (z = ZN.cell(1, 0));
+  return { z, side };
+}
 
 export function zoneBegin(sc) {
   ZN.setRunSeed(sc.fr?.runSeed ?? (Math.random() * 4294967295) >>> 0);
-  let [dx, dy, side] = HUB_DIR[HUB_DEST] ?? HUB_DIR.R, c = ZN.cell(dx, dy);
-  if (!c || c === ZN.HUB_ID || ZN.isLocked(c.id)) ([dx, dy, side] = HUB_DIR.R), (c = ZN.cell(1, 0));
+  const hz = hubZone(HUB_DEST), c = hz.z;
+  let side = hz.side;
   HUB_DEST = "R";
   let zr = null;
   try { zr = resumeRun(sc); } catch (e) { console.warn("resume", e); }
@@ -369,6 +390,8 @@ export function zoneBegin(sc) {
   (sc.frDuel || z0.arena) && (side = "L");
   // 첫 화면부터 로딩 화면으로 덮는다 (설계를 기다리는 동안 빈 시작 자리가 보이거나 움직이지 않게)
   const L = startLoad(sc, z0, () => arrive(sc, z0), { instant: 1 });
+  rush();
+  prep(sc, z0, side, 1, rs?.tx != null && rs.py > 0 ? { tx: rs.tx, py: rs.py + 1 } : null);
   readyAt(sc, z0, z0.kind === "dungeon" && !sc.frDuel ? "L" : side, z0.arena ? ((z0.c1 - z0.c0) * 16) : rs?.tx).then(() => {
     if (sc.sys?.isActive?.() === !1 || !sc.world || L.dead) return;
     const p0 = arrivePos(sc.world, z0, z0.kind === "dungeon" && !sc.frDuel ? "L" : side);
@@ -595,6 +618,7 @@ function natWorker() {
     const n = CORES >= 6 ? 2 : 1;
     NW = [];
     for (let i = 0; i < n; i++) nwAdd();
+    onCalm(nwPump);
   } catch {
     NW = !1;
   }
@@ -626,21 +650,22 @@ function nwAdd() {
 function nwPump() {
   if (!NW) return;
   // 지금 들어가는 구역이 미리 만들기에 막혀 있으면 스레드를 하나 더 (한 번만)
-  if (CORES >= 4 && NW.length < 3 && NW_Q.some((q) => q.pri > 0) && NW.every((s) => s.dead || s.job)) try { nwAdd(); } catch (e) {}
+  if (CORES >= 4 && NW.length < 3 && NW_Q.some((q) => q.pri >= 1) && NW.every((s) => s.dead || s.job)) try { nwAdd(); } catch (e) {}
   for (const s of NW) {
     if (s.dead || s.job || !NW_Q.length) continue;
     let k = 0;
     for (let i = 1; i < NW_Q.length; i++) NW_Q[i].pri > NW_Q[k].pri && (k = i);
+    if (RUSH.on && NW_Q[k].pri < 1) return; // 들어가는 중에는 미리 만들기를 쉰다
     const q = NW_Q.splice(k, 1)[0];
     s.job = q.id;
     s.w.postMessage(q.msg);
   }
 }
 
-export const planOpts = (sc, z) => ({ seed: sc.world.gen.seed, Ft: R.WORLD_ROWS, up: z.kind === "zone" ? ZN.upChunk(z) : -1, down: z.kind === "zone" ? ZN.downChunk(z) : -1 });
+export const planOpts = (sc, z) => ({ seed: sc.world?.gen?.seed ?? WORLD_SEED, Ft: R.WORLD_ROWS, up: z.kind === "zone" ? ZN.upChunk(z) : -1, down: z.kind === "zone" ? ZN.downChunk(z) : -1 });
 
 // 그 구역에 나오는 몬스터
-const foesIn = (q) => (q?.reg?.layers ? Object.values(q.reg.layers).flatMap((b) => [...b.enemies.map((e) => e.id), ...b.elites]) : []);
+export const foesIn = (q) => (q?.reg?.layers ? Object.values(q.reg.layers).flatMap((b) => [...b.enemies.map((e) => e.id), ...b.elites]) : []);
 // 들어갈 준비: 지형 설계 + 몬스터 그림 + 배경 그림 (둘 다 뒤 스레드 — 배경은 길어도 12초까지만 기다린다)
 const zoneReady = (sc, z, at, tile) => Promise.all([ensurePlan(sc, z).then(() => sc.world && warmChunks(sc, z, at, tile)), FOES.allBuilt(sc, foesIn(z)), z.reg?.id && Promise.race([HOOKS.bg?.(sc, z.reg, 1), new Promise((r) => setTimeout(r, 12000))])]);
 // 들어설 자리 둘레 조각을 한 장면에 하나씩 미리 만든다 (옮기는 순간 한꺼번에 만들어 로딩 화면이 멈추던 것)
@@ -657,7 +682,9 @@ async function warmChunks(sc, z, at, tile) {
 }
 // 배경을 기다리는 동안 조각을 만들어 둔다
 const readyAt = (sc, z, at, tile) => zoneReady(sc, z, at, tile).catch((e) => console.warn("zone ready", e));
-export const planReady = (sc, z) => !z || ZG.hasPlan(z, sc.world.gen.seed);
+// 그 조각을 만드는 데 구역 설계를 새로 하지 않아도 되는가 (finephys.js)
+export const planAt = (C) => { const z = ZN.zoneAtChunk(C); return !z || ZG.hasPlan(z, WORLD_SEED); };
+export const planReady = (sc, z) => !z || ZG.hasPlan(z, planOpts(sc, z).seed);
 
 // 설계가 준비되면 풀리는 약속 (이미 있으면 바로). 작업 스레드가 없으면 그냥 풀린다(필요할 때 그 자리에서 만든다)
 //   pri: 0 = 미리 만들기 · 1 = 지금 들어가는 구역 (줄에서 기다리던 것도 앞으로 당긴다)

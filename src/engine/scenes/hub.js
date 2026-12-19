@@ -104,7 +104,8 @@ export class HubScene extends Phaser.Scene {
   create(DATA) {
     bootRest(this); // 미룬 그림이 아직이면 여기서 마저
     var n;
-    const HALL = !!DATA?.hall; this.sys.settings.data = {};
+    const HALL = (this.inHall = !!DATA?.hall); this.sys.settings.data = {};
+    (this._ahT = this._ahAll = this._duelGo = void 0);
     // 세 층 (2026-12-11): DATA.floor로 오거나, 탐험에서 돌아온 방향(위 = 하늘 정원 · 아래 = 지하 공방)으로 정한다
     const ARR = HALL || DATA?.floor || DATA?.from ? null : FG.hubArrival();
     const FLOOR = HALL ? null : DATA?.floor ?? ARR?.[0] ?? "ground";
@@ -334,12 +335,14 @@ export class HubScene extends Phaser.Scene {
     this.leaving ||
       ((this.leaving = !0),
       sound.play("portal"),
+      FG.hubGo(this, FG.hubDest()),
       this.cameras.main.fadeOut(600, 0, 0, 0),
       this.time.delayedCall(650, () => this.scene.start("Run")));
   }
   update(T, C) {
     const E = Math.min(0.05, C / 1e3);
     save.tick(performance.now());
+    this.inHall || FG.hubAhead(this, E); // 가까운 문 너머를 미리
     const R = this.keys,
       h = this.input.activePointer,
       m = Phaser.Input.Keyboard.JustDown,

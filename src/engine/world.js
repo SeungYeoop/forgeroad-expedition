@@ -382,4 +382,4 @@ export class World {
 }
 
 // 자연 지형: 픽셀 단위 충돌로 move·moveX·moveY·solidAtPx·ledgeAhead·wallAhead를 바꾼다 (예전 칸 지형도 그대로 처리)
-installFinePhysics(World.prototype, { gt: TILE, vt: CHUNK_TILES, Oe: WORLD_PX_H, fe: T_SOLID, ze: T_AIR, plat: T_PLATFORM, SKY_EDGE, Ft: WORLD_ROWS });
+installFinePhysics(World.prototype, { gt: TILE, vt: CHUNK_TILES, Oe: WORLD_PX_H, fe: T_SOLID, ze: T_AIR, plat: T_PLATFORM, SKY_EDGE, Ft: WORLD_ROWS, planAt: (C) => FG.planAt(C) });

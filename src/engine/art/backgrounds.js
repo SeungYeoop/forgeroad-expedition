@@ -1,4 +1,5 @@
 // 지역 배경 그리기 (워커 · 칠하기)
+import { RUSH, onCalm } from "../../forge/rush.js";
 import { hasScape, keepScape, moodOf } from "../../forge/scape.js";
 import * as FG from "../../forge/glue.js";
 import { FRBG } from "../../forge/bg.js";
@@ -509,6 +510,7 @@ function bgWorkers() {
   if (BGW !== null) return BGW;
   try {
     BGW = Array.from({ length: BG_CORES >= 6 ? 2 : 1 }, bgAdd);
+    onCalm(bgPump);
   } catch {
     BGW = !1;
   }
@@ -533,7 +535,7 @@ function bgAdd() {
 function bgPump() {
   // 지금 들어가는 구역이 미리 그리기에 막혀 있으면 스레드를 하나 더 (한 번만)
   if (BGW && BG_CORES >= 4 && BGW.length < 3 && BG_Q[0]?.hot && BGW.every((s) => s.job)) try { BGW.push(bgAdd()); } catch (e) {}
-  for (const s of BGW || []) if (!s.job && BG_Q.length) (s.job = BG_Q.shift()), s.w.postMessage(s.job.msg);
+  for (const s of BGW || []) if (!s.job && BG_Q.length && (BG_Q[0].hot || (!RUSH.on && !BGW.some((q) => q.job)))) (s.job = BG_Q.shift()), s.w.postMessage(s.job.msg);
 }
 
 // 준비되면 풀리는 약속 (실패해도 풀린다 — 그때는 쓰는 자리에서 그린다)

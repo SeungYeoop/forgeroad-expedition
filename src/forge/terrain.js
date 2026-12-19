@@ -3,6 +3,7 @@
 // - 윗면은 두께 있는 풀판(앞으로 늘어진 입술 + 아래 그늘), 옆면은 테두리 빛/그늘, 밑면은 매달린 바위
 // - 덩어리 안쪽으로 갈수록 어두워진다 (공기와의 거리)
 // - 지하는 생물군계(이끼·종유석·자수정·심층암·용암)마다 재질과 장식이 다르다
+import { RUSH, onCalm } from "./rush.js";
 import { H, sh, mix, pack, CAP, ramp, BIOMES, lvq } from "./terrpal.js";
 import { pixFine, fineSlice, cropBand, BANDH } from "./terrfine.js";
 import { finishRGBA } from "./paintfx.js";
@@ -84,20 +85,8 @@ export function askProps(list, ok) {
   for (let i = 0; i < L.length; i += n) left++, PROP_Q.push({ list: L.slice(i, i + n), ok: () => --left || ok() });
   pump();
 }
-function onResult(w, ev) {
-  const was = w.busy;
-  w.busy = null;
-  if (ev.data.props) {
-    ev.data.props.forEach((r, i) => r && keepProp(was.props.list[i], r));
-    was.props.ok();
-    return void pump();
-  }
-  if (ev.data.warmDone) return void pump();
-  const d = ev.data, j = WK_JOBS.get(d.id);
-  j && WK_LAT.push(Math.round(performance.now() - j.t0));
-  WK_JOBS.delete(d.id);
-  pump();
-  if (!j) return;
+// 일꾼 결과를 그림판에 올릴 단계로
+function give(j, d) {
   if (j.dead) return void FREE.push(j.S);
   if (d.error) return void (j.gen = paintSteps(j.scene, j.S, j.ch, j.base, j.raw, j.region, j.band), (j.wait = !1));
   const img = new ImageData(new Uint8ClampedArray(d.img), PW, d.h);
@@ -113,9 +102,58 @@ function onResult(w, ev) {
   })();
   j.wait = !1;
 }
+// ── 곧 갈 구역의 첫 화면 띠 (glue/ahead.js): 장면 없이 픽셀만 만들어 쥐고 있다가, 그 띠를 그릴 때 바로 쓴다 ──
+const AHEAD = new Map();
+export function bandsAhead(list, pri = 0.5) {
+  const keep = new Set(list.map((q) => q.base + ":" + q.band));
+  // 목적지가 바뀌면 옛것은 버린다
+  for (const [k, A] of AHEAD) if (!keep.has(k)) (AHEAD.delete(k), dropJob(A));
+  if (!worker()) return;
+  list.forEach((q, i) => {
+    const pk = q.base + ":" + q.band, A0 = AHEAD.get(pk), p = pri - i * 0.001; // 앞엣것부터
+    if (A0) return void (A0.pri = Math.max(A0.pri, p));
+    if (PRE.has(pk)) return;
+    const ch = q.ch(), A = { ahead: 1, pk, pri: p, region: q.region, data: null, hook: null };
+    if (!ch?.fine) return;
+    AHEAD.set(pk, A);
+    ch.grid = { length: ch.fine.F.HP / T * COLS };
+    postFine(A, ch, q.base, q.band, q.region);
+  });
+  pump();
+}
+function dropJob(A) {
+  const i = WK_Q.findIndex((q) => q.j === A);
+  i >= 0 && WK_JOBS.delete(WK_Q.splice(i, 1)[0].id);
+}
+function postFine(j, ch, base, band, region) {
+  // 자연 지형: 칸 대신 밀도장 조각(좌우 여유 포함)을 보낸다 — 옆 구역을 만들지 않는다
+  const id = ++WK_N, fine = fineSlice(ch, band);
+  WK_JOBS.set(id, j);
+  WK_Q.push({ id, j, msg: { id, fine, base, band, ch: { n: ch.grid.length, ug: ch.ug }, region: { pal: region.pal, theme: region.theme, look: region.look, id: region.id } }, tr: [fine.d.buffer] });
+}
+function onResult(w, ev) {
+  const was = w.busy;
+  w.busy = null;
+  if (ev.data.props) {
+    ev.data.props.forEach((r, i) => r && keepProp(was.props.list[i], r));
+    was.props.ok();
+    return void pump();
+  }
+  if (ev.data.warmDone) return void pump();
+  const d = ev.data, j = WK_JOBS.get(d.id);
+  j && WK_LAT.push(Math.round(performance.now() - j.t0));
+  WK_JOBS.delete(d.id);
+  pump();
+  if (!j) return;
+  if (!j.ahead) return void give(j, d);
+  if (j.hook) give(j.hook, d);
+  else if (AHEAD.get(j.pk) === j) d.error ? AHEAD.delete(j.pk) : (j.data = d);
+}
 // 줄에서 급한 것(보이는 띠)부터, 쉬는 스레드에 하나씩. 버린 일은 보내지 않는다
 function pump() {
   if (!WK) return;
+  // 들어가는 중에 띠가 밀려 있으면 스레드를 더 (그때만)
+  while (WK.length < NMAX && RUSH.on && WK_Q.length > WK.filter((w) => !w.busy).length) try { WK.push(mkW()); } catch (e) { break; }
   for (const w of WK) {
     if (w.busy) continue;
     let bi = -1;
@@ -136,7 +174,7 @@ function pump() {
     if (bi < 0) {
       // 할 일이 없으면 소품 그림 미리 그리기 (하나씩: 급한 띠가 오래 기다리지 않게)
       const i = w.warmI ?? 0;
-      if (WARM.list.length && i < WARM.list.length) {
+      if (!RUSH.on && WARM.list.length && i < WARM.list.length) {
         w.warmI = i + 1;
         w.busy = { warm: 1 };
         w.postMessage({ warm: WARM.list.slice(i, i + 1), pal: WARM.pal });
@@ -149,29 +187,36 @@ function pump() {
     w.postMessage(q.msg, q.tr);
   }
 }
+const NMAX = ((typeof navigator !== "undefined" && navigator.hardwareConcurrency) || 2) >= 8 ? 5 : NWK;
 function worker() {
   if (WK !== null) return WK;
   try {
     WK = [];
-    for (let i = 0; i < NWK; i++) {
-      const w = new Worker(new URL("./terrworker.js", import.meta.url), { type: "module" });
-      w.busy = null;
-      w.onmessage = (ev) => onResult(w, ev);
-      w.onerror = () => {
-        // 스레드가 죽으면 맡긴 일과 줄의 일을 화면 스레드에서 (드문 경우)
-        WK = !1;
-        for (const j of WK_JOBS.values()) (j.gen = paintSteps(j.scene, j.S, j.ch, j.base, j.raw, j.region, j.band)), (j.wait = !1);
-        WK_JOBS.clear();
-        WK_Q.length = 0;
-        // 맡긴 소품은 쓰는 자리에서 그린다
-        for (const q of [...PROP_Q.splice(0), w.busy?.props]) q?.ok();
-      };
-      WK.push(w);
-    }
+    for (let i = 0; i < NWK; i++) WK.push(mkW());
+    onCalm(pump);
   } catch (e) {
     WK = !1;
   }
   return WK;
+}
+function mkW() {
+  const w = new Worker(new URL("./terrworker.js", import.meta.url), { type: "module" });
+  w.busy = null;
+  w.onmessage = (ev) => onResult(w, ev);
+  w.onerror = () => {
+    // 스레드가 죽으면 맡긴 일과 줄의 일을 화면 스레드에서 (드문 경우)
+    WK = !1;
+    for (const a of WK_JOBS.values()) {
+      const j = a.ahead ? a.hook : a;
+      j && ((j.gen = paintSteps(j.scene, j.S, j.ch, j.base, j.raw, j.region, j.band)), (j.wait = !1));
+    }
+    AHEAD.clear();
+    WK_JOBS.clear();
+    WK_Q.length = 0;
+    // 맡긴 소품은 쓰는 자리에서 그린다
+    for (const q of [...PROP_Q.splice(0), w.busy?.props]) q?.ok();
+  };
+  return w;
 }
 // 띠(band) 높이: 맨 아래 띠는 짧을 수 있다
 const bandH = (ch, band) => Math.min(BANDH, Math.round(ch.grid.length / COLS) * T - band * BANDH);
@@ -185,18 +230,26 @@ export function prepaint(scene, ch, base, raw, region, band = 0, force = !1) {
   const j = { scene, S, ch, base, raw, region, band, gen: null, done: !1, wait: !1, pk, rt: null, pri: force ? 2 : 1 };
   PRE.set(pk, j);
   const W = worker();
-  if (W) {
-    const post = (msg, tr) => (WK_Q.push({ id: msg.id, j, msg, tr }), pump());
-    const id = ++WK_N;
-    j.wait = !0;
-    j.t0 = performance.now();
-    WK_JOBS.set(id, j);
-    if (ch.fine) {
-      // 자연 지형: 칸 대신 밀도장 조각(좌우 여유 포함)을 보낸다 — 옆 구역을 만들지 않는다
-      const fine = fineSlice(ch, band);
-      post({ id, fine, base, band, ch: { n: ch.grid.length, ug: ch.ug }, region: { pal: region.pal, theme: region.theme, look: region.look, id: region.id } }, [fine.d.buffer]);
+  // 미리 만들어 둔 띠 (같은 지역 자료로 그린 것만)
+  const A = W && AHEAD.get(pk);
+  if (A) {
+    AHEAD.delete(pk);
+    if (A.region === region) {
+      j.wait = !0;
+      // 이미 다 됐으면 다음 차례에 (한 장면에 몰아 올리지 않고 prepaintStep이 나눠 올린다), 아직이면 그 일을 이어받는다
+      if (A.data) setTimeout(() => give(j, A.data), 0);
+      else (A.hook = j), (j.src = A), (A.pri = j.pri);
       return;
     }
+    dropJob(A);
+  }
+  if (W) {
+    const post = (msg, tr) => (WK_Q.push({ id: msg.id, j, msg, tr }), pump());
+    j.wait = !0;
+    j.t0 = performance.now();
+    if (ch.fine) return void (postFine(j, ch, base, band, region), pump());
+    const id = ++WK_N;
+    WK_JOBS.set(id, j);
     const ROWS = Math.round(ch.grid.length / COLS), CW = COLS + MARGIN * 2;
     const codes = new Uint8Array(CW * ROWS);
     for (let c = 0; c < CW; c++) {
@@ -206,6 +259,8 @@ export function prepaint(scene, ch, base, raw, region, band = 0, force = !1) {
     post({ id, codes, CW, ROWS, margin: MARGIN, base, band, bandTop: band * BANDH, bandH: PH, ch: { n: ch.grid.length, ug: ch.ug, clouds: ch.clouds, pools: ch.pools }, region: { pal: region.pal, theme: region.theme, look: region.look } }, [codes.buffer]);
   } else j.gen = paintSteps(scene, S, ch, base, raw, region, band);
 }
+// 띠 차례 올리기 (이어받은 일이면 그 일도)
+export const bandPri = (j, p) => void ((j.pri = p), j.src && (j.src.pri = p));
 // 늦게 끝난 띠: 기다리던 그림판이 아직 같은 띠면 그린다
 function lateDraw(j) {
   PRE.delete(j.pk);
@@ -252,7 +307,7 @@ export function paintChunk(scene, rt, ch, base, raw, region, band = 0) {
   // 작업 스레드가 있으면 화면 스레드에서 그리지 않는다: 미리 그려 둔 게 없으면 지금 맡기고, 끝나면 그린다
   if (!pre && worker()) (prepaint(scene, ch, base, raw, region, band, !0), (pre = PRE.get(pk)));
   if (pre && pre.wait && !pre.dead && pre.scene === scene && pre.ch === ch && pre.S.cv.height === PH) {
-    pre.pri = 2;
+    bandPri(pre, 2);
     const old = pool.get(rt);
     old && old !== pre.S && FREE.push(old);
     pool.set(rt, pre.S);

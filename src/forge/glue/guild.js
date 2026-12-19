@@ -103,7 +103,7 @@ export const floodSpawn = (sc, e) => GF2.floodSpawn(sc, e);
 
 export const duelDeath = (sc) => !!sc.frDuel && (GF2.duelDone(sc, !1), !0);
 
-export const goDuel = (sc) => { GF2.setDuel(GU.state(sd()).rank); sc.startRun(); };
+export const goDuel = (sc) => { GF2.setDuel(GU.state(sd()).rank); sc._duelGo = 1; sc.startRun(); };
 
 export function toggleBagHub(sc) {
   const cur = sc.scene.get("FrBagUI");

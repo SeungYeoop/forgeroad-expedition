@@ -4799,6 +4799,24 @@ export function chunk(z, S, r, l, s, o) {
   return drawChunk(P, z, S, r, l, s, o);
 }
 const HZ = { spikes: "spikes", poison: "poison", quicksand: "quicksand", ice: "ice", firetrap: "fireJet" };
+// 조각 하나를 그리는 데 필요한 것만 (지형 띠 그림: 밀도장 · 재질 · 소품 + 지하 표시) — 조각을 다 만들지 않고 미리 그릴 때도 쓴다 (glue/ahead.js)
+export function bandSrc(P, z, S, o) {
+  const vt = 32, x0 = (S - z.c0) * vt * TS, F = P.F, Ft = o.Ft, out = { fine: null, ug: null };
+  const inR = (r) => r.x1 > x0 - 40 && r.x0 < x0 + vt * TS + 40;
+  out.fine = { F, x0, kind: P.kind, pkey: P.pkey, render: P.prof.render, zone: z.id, ox: x0, mats: (P.mats ?? []).filter(inR), walls: (P.walls ?? []).filter((r) => r.x1 > x0 - 140 && r.x0 < x0 + vt * TS + 140), spec: (P.spec ?? []).filter(inR), props: (P.props ?? []).filter((p) => { const m = p.lm ? p.s * 0.9 + 16 : 96; return p.x > x0 - m && p.x < x0 + vt * TS + m; }) };
+  if (P.kind === "cave") out.ug = { top: 0, biome: o.biome, entrances: [], surface: new Array(vt).fill(0) };
+  else if (P.kind === "ground")
+    out.ug = {
+      top: P.ugTop,
+      biome: o.biome,
+      entrances: [],
+      surface: Array.from({ length: vt }, (_, x) => Math.floor(P.h[Math.min(P.h.length - 1, ((x0 + x * TS + 8) / Q) | 0)] / TS)),
+      // 4px마다 지표 높이(px): 뒷벽은 지표 아래 덮인 곳에만, 땅속 암석은 지표에서 일정 깊이 아래부터
+      surfPx: Array.from({ length: (vt * TS) / Q + 1 }, (_, k) => Math.round((P.hu ??= ugSurf(P))[Math.min(P.h.length - 1, x0 / Q + k)])),
+    };
+  else out.ug = { top: Ft + 20, biome: null, entrances: [], surface: [] };
+  return out;
+}
 export function drawChunk(P, z, S, r, l, s, o) {
   const { Ft, fe, ze } = o;
   const vt = 32, base = (S - z.c0) * vt, x0 = base * TS;
@@ -4830,8 +4848,7 @@ export function drawChunk(P, z, S, r, l, s, o) {
   }
   const R = rng((P.seed ^ Math.imul(S + 1, 0x85ebca6b)) >>> 0);
   const out = { clouds: [], chests: [], spawns: [], hazards: [], peak: null, deep: null, ug: null, natural: 1 };
-  const inR = (r) => r.x1 > x0 - 40 && r.x0 < x0 + vt * TS + 40;
-  out.fine = { F, x0, kind: P.kind, pkey: P.pkey, render: P.prof.render, zone: z.id, ox: x0, mats: (P.mats ?? []).filter(inR), walls: (P.walls ?? []).filter((r) => r.x1 > x0 - 140 && r.x0 < x0 + vt * TS + 140), spec: (P.spec ?? []).filter(inR), props: (P.props ?? []).filter((p) => { const m = p.lm ? p.s * 0.9 + 16 : 96; return p.x > x0 - m && p.x < x0 + vt * TS + m; }) };
+  Object.assign(out, bandSrc(P, z, S, o));
   out.gy = gy;
   out.flat = flat;
   out.trees = (P.trees ?? []).filter((T) => T.x + T.w / 2 + 8 > x0 && T.x - T.w / 2 - 8 < x0 + vt * TS).map((T) => ({ key: T.key, x: (T.x - x0 - 8) / TS, py: T.y, row: Math.floor(T.y / TS), nat: 1 }));
@@ -4844,17 +4861,6 @@ export function drawChunk(P, z, S, r, l, s, o) {
   }
   if (P.deep && o.down >= 0 && inC(P.deep.x)) out.deep = { x: Math.floor((P.deep.x - x0) / TS), row: P.deep.y / TS, py: P.deep.y };
   // 지하 표시 (뒷벽·어둠)
-  if (P.kind === "cave") out.ug = { top: 0, biome: o.biome, entrances: [], surface: new Array(vt).fill(0) };
-  else if (P.kind === "ground")
-    out.ug = {
-      top: P.ugTop,
-      biome: o.biome,
-      entrances: [],
-      surface: Array.from({ length: vt }, (_, x) => Math.floor(P.h[Math.min(P.h.length - 1, ((x0 + x * TS + 8) / Q) | 0)] / TS)),
-      // 4px마다 지표 높이(px): 뒷벽은 지표 아래 덮인 곳에만, 땅속 암석은 지표에서 일정 깊이 아래부터
-      surfPx: Array.from({ length: (vt * TS) / Q + 1 }, (_, k) => Math.round((P.hu ??= ugSurf(P))[Math.min(P.h.length - 1, x0 / Q + k)])),
-    };
-  else out.ug = { top: Ft + 20, biome: null, entrances: [], surface: [] };
   // 적·보물 자리
   if (!o.arena) {
     const near = (g, p) => g && Math.abs(g.x - p.x) < 5 && Math.abs(g.row - p.row) < 3;

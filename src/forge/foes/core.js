@@ -3,6 +3,7 @@
 // - 적마다 3D 픽셀 애니메이션 시트(관절 포즈를 프레임마다 그려 만든다)
 // - 생성기(function*) 스크립트로 쓰는 AI: 생각 → 예고 → 공격 → 빈틈. 맞아서 경직되면 생각부터 다시
 // - 예고 연출(느낌표·붉은 번쩍임·바닥 경고·무기 빛), 적 쪽 위험 지대(불길 등)
+import { RUSH, onCalm } from "../rush.js";
 import { prims, ramp5 } from "../props3d.js";
 import { renderSheet, sheetLayout, putFrame } from "./sheet.js";
 
@@ -207,13 +208,28 @@ function worker(scene) {
     const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency ?? 4) - 2));
     WK = Array.from({ length: n }, () => {
       const w = new Worker(new URL("./foeworker.js", import.meta.url), { type: "module" });
-      w.onmessage = (ev) => done(ev.data);
+      w.busy = !1;
+      w.onmessage = (ev) => { w.busy = !1; done(ev.data); bakePump(); };
       return w;
     });
+    onCalm(bakePump);
   } catch (e) {
     WK = !1;
   }
   return WK;
+}
+// 굽는 줄 (12/19): 지금 들어가는 구역 몬스터가 이웃 구역 것 뒤에 서지 않게 — 쉬는 스레드에 급한 것부터 하나씩
+const BQ = [];
+function bakePump() {
+  for (const w of WK || []) {
+    if (w.busy) continue;
+    let b = -1;
+    for (let i = 0; i < BQ.length; i++) (b < 0 || BQ[i].pri > BQ[b].pri) && (b = i);
+    // 급하지 않은 것은 절반만 돌린다 (설계 · 지형이 느려지지 않게)
+    if (b < 0 || (RUSH.on && BQ[b].pri < 1) || (BQ[b].pri < 0.5 && WK.filter((q) => q.busy).length >= Math.max(1, WK.length >> 1))) return;
+    w.busy = !0;
+    w.postMessage(BQ.splice(b, 1)[0].msg);
+  }
 }
 function done(d) {
   const J = JOB.get(d.id), spec = SPECS[d.id];
@@ -240,14 +256,19 @@ export function ensure(scene, id) {
 }
 // 지역 몬스터를 뒤에서 미리 만든다
 const ASKED = new Set();
-export function preloadRegion(scene, ri, list = null) {
+//   pri: 0 미리 · 0.5 곧 갈 구역 · 1 지금 들어가는 구역
+export function preloadRegion(scene, ri, list = null, pri = 0) {
   if (!list && (ri < 0 || ASKED.has(ri))) return;
   list || ASKED.add(ri);
   // 옛 지역 번호(ri)로 부르면 그 지역 보스만 (일반 몬스터는 지웠다)
   const ids = (list ?? [`frb${ri}`]).filter((id) => SPECS[id]?.model || SPECS[id]?.px);
   const w = worker(scene);
   for (const id of ids) {
-    if (BUILT.has(id) || PENDING.has(id)) continue;
+    if (BUILT.has(id)) continue;
+    if (PENDING.has(id)) {
+      for (const q of BQ) q.msg.id === id && q.pri < pri && (q.pri = pri);
+      continue;
+    }
     if (!w) {
       ensure(scene, id);
       continue;
@@ -255,14 +276,15 @@ export function preloadRegion(scene, ri, list = null) {
     const L = sheetLayout(SPECS[id]), parts = Math.min(w.length, L.total);
     JOB.set(id, { L, buf: new Uint32Array(L.W * L.H), left: parts, scene });
     PENDING.add(id);
-    for (let p = 0; p < parts; p++) w[p].postMessage({ id, part: p, parts });
+    for (let p = 0; p < parts; p++) BQ.push({ pri, msg: { id, part: p, parts } });
   }
+  bakePump();
 }
 // 뒤 스레드에서 굽는 중인지 (보스 방: 다 구워질 때까지 기다렸다가 나온다 — 그 자리에서 다시 구우면 몇 초씩 멈춤)
 export const isPending = (id) => PENDING.has(id);
 // 이 몬스터들 그림이 뒤에서 다 구워지면 풀리는 약속 (구역에 들어서기 전에 기다린다 — 안 그러면 나오는 순간 그 자리에서 구워 화면이 몇 초 멈춘다)
 export function allBuilt(scene, ids, cap = 40000) {
-  preloadRegion(scene, -1, ids);
+  preloadRegion(scene, -1, ids, 1);
   const t0 = performance.now();
   return new Promise((ok) => {
     const see = () => (performance.now() - t0 > cap || !scene.sys?.textures || !ids.some((id) => PENDING.has(id)) ? ok() : void setTimeout(see, 60));

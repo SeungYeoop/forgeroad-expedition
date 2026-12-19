@@ -22,7 +22,9 @@ export function installFinePhysics(proto, K) {
     const tx = Math.floor(gx / gt);
     if (tx < 0 || this.gates.has(tx) || SKY_EDGE.has(tx)) return true;
     const C = Math.floor(tx / vt);
-    const d = this.gen.get(C);
+    // 설계가 없는 옆 구역은 벽 너머: 묻는 것만으로 구역을 통째로 설계하지 않는다 (0.4초씩 멈추던 것 12/19)
+    const d = this.gen.cache.get(C) ?? (K.planAt && !K.planAt(C) ? null : this.gen.get(C));
+    if (!d) return true;
     const f = d.fine;
     if (f) return f.F.v(f.x0 + (gx - C * CPX) + 0.5, py + 0.5) > 0;
     const row = Math.floor(py / gt);

@@ -57,6 +57,28 @@ export function installFinePhysics(proto, K) {
     e._vdyF = Math.abs(v - tgt) < 0.05 ? tgt : v;
     return Math.round(e._vdyF);
   };
+  // 비탈 다듬기 (12/19): 발 앞뒤 12px 땅 높이를 가운데일수록 크게 쳐서 고른 값 − 몸 높이 (px, 위 음수)
+  //   땅은 8px 계단이라 몸은 톡톡 올라서지만, 그림은 걸은 만큼만 고르게 오르내린다 (늦게 따라오지 않는다)
+  proto.slopeDy = function (b) {
+    const g = this.originChunk * CPX, y0 = Math.round(b.y), x0 = b.x + g, bx = Math.floor(x0 / 2) * 2, N = 7;
+    let sum = 0, wt = 0;
+    for (const d of [1, -1]) {
+      let y = y0;
+      for (let i = d > 0 ? 0 : 1; i <= N; i++) {
+        const gx = bx + d * i * 2, w = 14 - Math.abs(gx + 1 - x0); // 무게가 x를 따라 이어져 값이 튀지 않는다
+        let k = 0;
+        if (this.fsolid(gx, y - 1)) {
+          for (k = 1; k <= 17 && this.fsolid(gx, y - 1 - k); k++);
+          y = k > 17 ? y : y - k; // 벽이면 그 앞 높이 그대로
+        } else {
+          for (; k <= 17 && !this.fsolid(gx, y + k); k++);
+          y = k > 17 ? y : y + k; // 낭떠러지 · 나무판 위면 그대로
+        }
+        w > 0 && ((sum += (y - y0) * w), (wt += w));
+      }
+    }
+    return y0 - b.y + sum / wt;
+  };
   // 자연 지형의 특수 블럭 (구역 좌표 사각형): 1 나무판 2 구름 3 물 4 얼음 5 튕김 버섯
   proto.fspec = function (gx, py) {
     const tx = Math.floor(gx / gt);
@@ -193,7 +215,6 @@ export function installFinePhysics(proto, K) {
         const mv = Math.abs(S.vx * h), down = Math.ceil(mv * (S.lip ? 3.5 : CLIMB)) + 2;
         for (let k = 0; k <= down; k++) {
           if (this.footOn(S, S.x, Math.floor(S.y) + k) && !this.overlapAt(S, S.x, Math.floor(S.y) + k)) {
-            S.lip && k > mv * CLIMB + 2 && (S.stepY = (S.stepY ?? 0) - k); // 내려선 턱도 그림은 부드럽게
             S.y = Math.floor(S.y) + k;
             this.land(S, S.x, S.y);
             break;
@@ -241,8 +262,7 @@ export function installFinePhysics(proto, K) {
         if (this.overlapAt(S, nx, S.y - k)) continue;
         // 짧은 턱이 아니라 계속 가파르게 오르는 면이면 벽이다
         //   주인공은 8px 앞이나 4px 앞이 턱 한도(16) 안이면 넘는다 (깎인 모서리 · 두 단짜리 턱 · 약 72°까지의 비탈)
-        if (k > maxUp && this.overlapAt(S, nx + dir * 3, S.y - k - 2) && !(S.lip && (!this.overlapAt(S, nx + dir * 8, S.y - S.lip) || !this.overlapAt(S, nx + dir * 4, S.y - S.lip)))) break;
-        k > 3 && S.lip && (S.stepY = (S.stepY ?? 0) + k); // 그림은 부드럽게 따라 올라온다 (player.js)
+        if (k > maxUp && this.overlapAt(S, nx + dir * 3, S.y - k - 2) && !(S.lip && (!this.overlapAt(S, nx + dir * 8, S.y - S.lip) || !this.overlapAt(S, nx + dir * 4, S.y - S.lip) || !this.overlapAt(S, nx + dir * 6, S.y - k - 10)))) break;
         S.x = nx;
         S.y -= k;
         ok = !0;
@@ -286,6 +306,8 @@ export function installFinePhysics(proto, K) {
         const s = shp(S), g = this.originChunk * CPX, yc = Math.floor(ny - s.corner);
         const left = this.fsolid(Math.floor(S.x - s.hw) + g, yc) || this.fsolid(Math.floor(S.x - s.hw) + g, yc + 2);
         const d = left ? 1 : -1;
+        // 비탈을 걸어 오르는 중이면 미끄러뜨리지 않는다 (한 단마다 2px씩 뒤로 밀려 덜컥거리던 것 12/19)
+        if (S._g && S.lip && S.vx * d < -20) return void this.land(S, S.x, S.y);
         if (!this.overlapAt(S, S.x + d, ny)) {
           S.x += d;
           S.y = ny;

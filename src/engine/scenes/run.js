@@ -1228,7 +1228,7 @@ export class RunScene extends Phaser.Scene {
     const t = this.evm.nearest;
     (t && !R.dead
       ? (this.prompt
-          .setText(t.prompt ?? "")
+          .setText(t.noLabel ? "" : t.prompt ?? "") // 구역 문은 이름을 띄우지 않는다 (12/19)
           .setPosition(t.x - this.prompt.width / 2 + (globalThis.__touch?.active ? 0 : 8), t.y - 46)
           .setVisible(!0),
         this.promptKey.setPosition(this.prompt.x - 9, t.y - 46).setVisible(!globalThis.__touch?.active), // 터치: F 표시 없이 눌러서 연다
@@ -1310,7 +1310,7 @@ export class RunScene extends Phaser.Scene {
       E = this.player;
     this.camLook = lerp(this.camLook, E.facing * 56 + E.body.vx * 0.15, Math.min(1, T * 2.2));
     let R = E.x + this.camLook - GAME_W / 2,
-      h = E.body.y - GAME_H * 0.62;
+      h = (E.visY ?? E.body.y) - GAME_H * 0.62; // 그림 높이를 따라가 비탈에서 흔들리지 않는다
     const bc = FG.bossCam(this); // ④ 구역 보스: 들어감은 보스로, 싸움은 둘 사이로
     bc && ((R = bc.x - GAME_W / 2), (h = bc.y - GAME_H * 0.62));
     (this.arenaLock && (R = (this.arenaLock.l + this.arenaLock.r) / 2 - GAME_W / 2), (h = clamp(h, VIEW.oy, WORLD_PX_H - GAME_H - VIEW.oy)));

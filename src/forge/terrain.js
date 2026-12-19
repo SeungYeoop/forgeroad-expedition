@@ -3,7 +3,7 @@
 // - 윗면은 두께 있는 풀판(앞으로 늘어진 입술 + 아래 그늘), 옆면은 테두리 빛/그늘, 밑면은 매달린 바위
 // - 덩어리 안쪽으로 갈수록 어두워진다 (공기와의 거리)
 // - 지하는 생물군계(이끼·종유석·자수정·심층암·용암)마다 재질과 장식이 다르다
-import { RUSH, onCalm } from "./rush.js";
+import { PHONE, RUSH, onCalm } from "./rush.js";
 import { H, sh, mix, pack, CAP, ramp, BIOMES, lvq } from "./terrpal.js";
 import { pixFine, fineSlice, cropBand, BANDH } from "./terrfine.js";
 import { finishRGBA } from "./paintfx.js";
@@ -46,17 +46,49 @@ function trackEntries(scene) {
 }
 function makeEntry(scene, PH) {
   const id = `${ENTRY_N++}_${Math.random().toString(36).slice(2, 7)}`;
-  const mk = (k) => {
-    const cv = document.createElement("canvas");
-    cv.width = PW;
-    cv.height = PH;
-    scene.textures.addCanvas(k, cv);
-    return cv;
-  };
-  const cv = mk(`frterr_${id}`), cvF = mk(`frterrF_${id}`), cvW = mk(`frterrW_${id}`);
-  const entry = { scene, key: `frterr_${id}`, keyF: `frterrF_${id}`, keyW: `frterrW_${id}`, cv, cvF, cvW, ctx: cv.getContext("2d"), ctxF: cvF.getContext("2d"), ctxW: cvW.getContext("2d") };
+  // 텍스처는 픽셀이 왔을 때 처음 만든다 (빈 그림 석 장을 먼저 올리느라 한 장면에 24장씩 몰려 멈추던 것 — 12/19)
+  const entry = { scene, key: `frterr_${id}`, keyF: `frterrF_${id}`, keyW: `frterrW_${id}`, h: PH, noF: !0, noW: !0 };
   trackEntries(scene).add(entry);
   return entry;
+}
+// 픽셀을 GPU에 바로 올린다: 캔버스를 거치지 않아 베끼기가 한 번 줄고, 띠마다 캔버스 석 장(4.5MB)을 들고 있지 않는다
+//   투명도는 미리 곱해 온 것을 쓴다(premul) — 올리는 순간 곱하게 두면 한 장에 3~4ms씩 화면 스레드가 멈춘다 (곱해 두면 0.4ms)
+export function premul(px) {
+  const b = new Uint32Array(px.buffer, px.byteOffset, px.byteLength >> 2);
+  for (let i = 0; i < b.length; i++) {
+    const c = b[i], a = c >>> 24;
+    if (a === 255) continue;
+    b[i] = a ? ((a << 24) | (Math.round((((c >> 16) & 255) * a) / 255) << 16) | (Math.round((((c >> 8) & 255) * a) / 255) << 8) | Math.round(((c & 255) * a) / 255)) >>> 0 : 0;
+  }
+  return px;
+}
+function upload(S, key, px) {
+  const tm = S.scene.textures, u8 = new Uint8Array(px.buffer, px.byteOffset, px.byteLength), r = S.scene.sys.renderer, gl = r?.gl;
+  if (!tm) return;
+  if (gl) {
+    S.pm || premul(u8);
+    const g = tm.exists(key) && tm.get(key).source[0]?.glTexture;
+    if (!g) {
+      const t = tm.addGLTexture(key, r.createTexture2D(0, gl.NEAREST, gl.NEAREST, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE, gl.RGBA, u8, PW, S.h, !1));
+      t && (t.source[0].isGLTexture = !1); // 그리는 텍스처처럼 위아래로 뒤집지 않게
+      return;
+    }
+    return void g.update(u8, PW, S.h, g.flipY, g.wrapS, g.wrapT, g.minFilter, g.magFilter, g.format);
+  }
+  const t = tm.exists(key) ? tm.get(key) : tm.createCanvas(key, PW, S.h);
+  // (캔버스 화면: 미리 곱한 그림도 거의 불투명해 그대로 쓴다)
+  t.context.putImageData(new ImageData(new Uint8ClampedArray(px.buffer, px.byteOffset, px.byteLength), PW, S.h), 0, 0);
+  t.refresh();
+}
+// 빈 겹(앞면 · 뒷벽이 없는 하늘 띠)은 올리지도 그리지도 않는다 (depth.js가 noF · noW를 본다)
+export const blank = (px) => { const b = new Uint32Array(px.buffer, px.byteOffset, px.byteLength >> 2); for (let i = 0; i < b.length; i++) if (b[i] >>> 24) return !1; return !0; };
+function* putSteps(S, img, front, wall, pm = !1) {
+  S.pm = pm;
+  S.noF = !front || blank(front);
+  S.noW = !wall || blank(wall);
+  upload(S, S.key, img);
+  if (!S.noF) yield, upload(S, S.keyF, front);
+  if (!S.noW) yield, upload(S, S.keyW, wall);
 }
 // ── 미리 그리기: 곧 불러올 구역을 여러 프레임에 나눠 그려 둔다 (불러오는 순간의 끊김 제거) ──
 const PRE = new Map(), FREE = [];
@@ -85,21 +117,26 @@ export function askProps(list, ok) {
   for (let i = 0; i < L.length; i += n) left++, PROP_Q.push({ list: L.slice(i, i + n), ok: () => --left || ok() });
   pump();
 }
+// 구역을 잇는 문 그림 (zonesys.js zoneGate): 다 되면 ok(결과) · 스레드가 없으면 null
+//   far() = 주인공까지 거리 (떠난 문은 Infinity). 눈앞의 문은 띠보다 먼저, 먼 문은 급한 띠 다음에 그린다
+const GATE_Q = [];
+export function askGate(msg, far, ok) {
+  if (!worker()) return void ok(null);
+  GATE_Q.push({ gate: msg, far, ok });
+  pump();
+}
+function takeGate(pri) {
+  for (let i = GATE_Q.length - 1; i >= 0; i--) GATE_Q[i].far() === Infinity && GATE_Q.splice(i, 1);
+  if (!GATE_Q.length) return null;
+  let bi = 0;
+  GATE_Q.forEach((q, i) => q.far() < GATE_Q[bi].far() && (bi = i));
+  return pri < 1 || GATE_Q[bi].far() < 600 ? GATE_Q.splice(bi, 1)[0] : null;
+}
 // 일꾼 결과를 그림판에 올릴 단계로
 function give(j, d) {
   if (j.dead) return void FREE.push(j.S);
   if (d.error) return void (j.gen = paintSteps(j.scene, j.S, j.ch, j.base, j.raw, j.region, j.band), (j.wait = !1));
-  const img = new ImageData(new Uint8ClampedArray(d.img), PW, d.h);
-  j.gen = (function* () {
-    finishPut(j.S, img, new Uint8ClampedArray(d.front), new Uint8ClampedArray(d.wall));
-    yield;
-    // 불러오는 중 장면이 바뀌어 그림이 지워졌으면 건너뛴다
-    const rf = (k) => { const t = j.scene.textures?.exists(k) && j.scene.textures.get(k); t?.refresh?.(); };
-    rf(j.S.key);
-    yield;
-    rf(j.S.keyF);
-    rf(j.S.keyW);
-  })();
+  j.gen = putSteps(j.S, new Uint8Array(d.img), d.front && new Uint8Array(d.front), d.wall && new Uint8Array(d.wall), !0);
   j.wait = !1;
 }
 // ── 곧 갈 구역의 첫 화면 띠 (glue/ahead.js): 장면 없이 픽셀만 만들어 쥐고 있다가, 그 띠를 그릴 때 바로 쓴다 ──
@@ -109,8 +146,10 @@ export function bandsAhead(list, pri = 0.5) {
   // 목적지가 바뀌면 옛것은 버린다
   for (const [k, A] of AHEAD) if (!keep.has(k)) (AHEAD.delete(k), dropJob(A));
   if (!worker()) return;
-  list.forEach((q, i) => {
-    const pk = q.base + ":" + q.band, A0 = AHEAD.get(pk), p = pri - i * 0.001; // 앞엣것부터
+  // 띠 자료 떼어 내기는 장면마다 하나씩 (한꺼번에 하느라 거점에 들어가고 3초쯤 뒤 · 출구에 다가갈 때 화면이 멈추던 것 — 12/19)
+  const L = list.map((q, i) => [q, pri - i * 0.001]), my = ++AH_RUN;
+  const one = ([q, p]) => {
+    const pk = q.base + ":" + q.band, A0 = AHEAD.get(pk); // 앞엣것부터
     if (A0) return void (A0.pri = Math.max(A0.pri, p));
     if (PRE.has(pk)) return;
     const ch = q.ch(), A = { ahead: 1, pk, pri: p, region: q.region, data: null, hook: null };
@@ -118,9 +157,18 @@ export function bandsAhead(list, pri = 0.5) {
     AHEAD.set(pk, A);
     ch.grid = { length: ch.fine.F.HP / T * COLS };
     postFine(A, ch, q.base, q.band, q.region);
-  });
-  pump();
+    pump();
+    return !0;
+  };
+  const step = () => {
+    if (my !== AH_RUN) return;
+    const t0 = performance.now(), ms = RUSH.on ? 10 : 2;
+    while (L.length) if (one(L.shift()) && performance.now() - t0 > ms) break;
+    L.length && setTimeout(step, 24);
+  };
+  step();
 }
+let AH_RUN = 0;
 function dropJob(A) {
   const i = WK_Q.findIndex((q) => q.j === A);
   i >= 0 && WK_JOBS.delete(WK_Q.splice(i, 1)[0].id);
@@ -134,6 +182,7 @@ function postFine(j, ch, base, band, region) {
 function onResult(w, ev) {
   const was = w.busy;
   w.busy = null;
+  if ("gate" in ev.data) return was.props.ok(ev.data.gate), void pump();
   if (ev.data.props) {
     ev.data.props.forEach((r, i) => r && keepProp(was.props.list[i], r));
     was.props.ok();
@@ -164,6 +213,12 @@ function pump() {
       FREE.push(q.j.S);
       bi = -1;
       for (let i = 0; i < WK_Q.length; i++) if (bi < 0 || WK_Q[i].j.pri > WK_Q[bi].j.pri) bi = i;
+    }
+    const gq = GATE_Q.length ? takeGate(bi < 0 ? 0 : WK_Q[bi].j.pri) : null;
+    if (gq) {
+      w.busy = { props: gq };
+      w.postMessage({ gate: gq.gate });
+      continue;
     }
     if (bi < 0 && PROP_Q.length) {
       const q = PROP_Q.shift();
@@ -214,7 +269,7 @@ function mkW() {
     WK_JOBS.clear();
     WK_Q.length = 0;
     // 맡긴 소품은 쓰는 자리에서 그린다
-    for (const q of [...PROP_Q.splice(0), w.busy?.props]) q?.ok();
+    for (const q of [...PROP_Q.splice(0), ...GATE_Q.splice(0), w.busy?.props]) q?.ok();
   };
   return w;
 }
@@ -226,7 +281,7 @@ export function prepaint(scene, ch, base, raw, region, band = 0, force = !1) {
   if (PRE.has(pk) || (!force && PRE.size >= 4)) return;
   const PH = bandH(ch, band);
   let S = FREE.pop();
-  (!S || S.scene !== scene || S.cv.height !== PH) && (S = makeEntry(scene, PH));
+  (!S || S.scene !== scene || S.h !== PH) && (S = makeEntry(scene, PH));
   const j = { scene, S, ch, base, raw, region, band, gen: null, done: !1, wait: !1, pk, rt: null, pri: force ? 2 : 1 };
   PRE.set(pk, j);
   const W = worker();
@@ -270,6 +325,8 @@ function lateDraw(j) {
 }
 export function prepaintStep(ms = 5) {
   const t0 = performance.now();
+  // 폰: 한 장면에 큰 그림을 두 장까지만 올린다 (들어가는 중에는 빼고)
+  let left = PHONE && !RUSH.on ? 2 : 99;
   for (const j of [...PRE.values()]) {
     if (j.dead && !j.wait) {
       PRE.delete(j.pk);
@@ -281,9 +338,9 @@ export function prepaintStep(ms = 5) {
       continue;
     }
     if (j.wait || !j.gen) continue;
-    while (performance.now() - t0 < ms) if (j.gen.next().done) { j.done = !0; break; }
+    while (performance.now() - t0 < ms && left-- > 0) if (j.gen.next().done) { j.done = !0; break; }
     j.done && j.rt && lateDraw(j);
-    if (performance.now() - t0 >= ms) return;
+    if (performance.now() - t0 >= ms || left <= 0) return;
   }
 }
 export function paintChunk(scene, rt, ch, base, raw, region, band = 0) {
@@ -306,7 +363,7 @@ export function paintChunk(scene, rt, ch, base, raw, region, band = 0) {
   let pre = PRE.get(pk);
   // 작업 스레드가 있으면 화면 스레드에서 그리지 않는다: 미리 그려 둔 게 없으면 지금 맡기고, 끝나면 그린다
   if (!pre && worker()) (prepaint(scene, ch, base, raw, region, band, !0), (pre = PRE.get(pk)));
-  if (pre && pre.wait && !pre.dead && pre.scene === scene && pre.ch === ch && pre.S.cv.height === PH) {
+  if (pre && pre.wait && !pre.dead && pre.scene === scene && pre.ch === ch && pre.S.h === PH) {
     bandPri(pre, 2);
     const old = pool.get(rt);
     old && old !== pre.S && FREE.push(old);
@@ -317,7 +374,7 @@ export function paintChunk(scene, rt, ch, base, raw, region, band = 0) {
   }
   if (pre) {
     PRE.delete(pk);
-    if (pre.scene === scene && pre.ch === ch && pre.S.cv.height === PH && !pre.wait) {
+    if (pre.scene === scene && pre.ch === ch && pre.S.h === PH && !pre.wait) {
       // 남은 단계가 있으면 마저 그린다
       if (!pre.done) for (;;) if (pre.gen.next().done) break;
       const old = pool.get(rt);
@@ -330,7 +387,7 @@ export function paintChunk(scene, rt, ch, base, raw, region, band = 0) {
     pre.wait || FREE.push(pre.S);
   }
   let S = pool.get(rt);
-  (!S || S.cv.height !== PH) && ((S = makeEntry(scene, PH)), pool.set(rt, S));
+  (!S || S.h !== PH) && ((S = makeEntry(scene, PH)), pool.set(rt, S));
   const g = paintSteps(scene, S, ch, base, raw, region, band);
   while (!g.next().done);
   rt.draw(S.key, 0, 0);
@@ -353,18 +410,7 @@ export function* bandPixels(ch, base, raw, region, band) {
 function* paintSteps(scene, S, ch, base, raw, region, band = 0) {
   const { img, front, wall } = yield* bandPixels(ch, base, raw, region, band);
   yield;
-  finishPut(S, img, front, wall);
-  yield;
-  scene.textures.get(S.key).refresh();
-  yield;
-  scene.textures.get(S.keyF).refresh();
-  scene.textures.get(S.keyW).refresh();
-}
-function finishPut(S, img, front, wall) {
-  const PH = img.height;
-  S.ctx.putImageData(img, 0, 0);
-  S.ctxF.putImageData(new ImageData(front, PW, PH), 0, 0);
-  S.ctxW.putImageData(new ImageData(wall, PW, PH), 0, 0);
+  yield* putSteps(S, img.data, front, wall);
 }
 // 픽셀 계산만 (DOM 없이 — 작업 스레드에서도 돈다)
 export function* pixSteps(ch, base, raw, region) {
@@ -755,8 +801,7 @@ export function paintPreview(scene, name, grid, region) {
   const g0 = pixSteps({ grid, ug: { top: ROWS + 40, biome: null } }, 0, raw, region);
   let st;
   do st = g0.next(); while (!st.done);
-  finishPut(S, st.value.img, st.value.front, st.value.wall);
-  scene.textures.get(S.key).refresh();
+  upload(S, S.key, st.value.img.data);
   PREVIEW.set(name, S.key);
   return S.key;
 }

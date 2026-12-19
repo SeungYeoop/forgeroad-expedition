@@ -418,14 +418,20 @@ export class Player {
     const S = this.body, T = this.sprite, dt = this._dt ?? 0;
     this._dt = 0;
     // 발 맞춤 (⑥ 6-1): 그림만 보이는 땅 윤곽 높이에 맞춰 ±3px (충돌은 그대로)
-    //   오르내림은 부드럽게 (12/19): 비탈의 평균 속도(_vg)를 따라가고, 픽셀 계단의 떨림과 턱을 넘은 높이(stepY)는 0.1초쯤에 걸쳐 풀린다
-    const dy = S.y - (this._py ?? S.y), lump = S.stepY || 0;
-    this._py = S.y, S.stepY = 0;
-    if (dt > 0 && S.onGround && Math.abs(dy) < 30) {
-      this._vg = (this._vg ?? 0) + ((dy + lump) / dt - (this._vg ?? 0)) * Math.min(1, dt * 14);
-      this._voff = Math.max(-5, Math.min(16, ((this._voff ?? 0) + this._vg * dt - dy) * Math.exp(-dt * 18)));
-    } else (this._vg = 0), (this._voff = (this._voff ?? 0) * Math.exp(-dt * 18));
-    const VD = (this.vdy = (this.host.world?.footVis?.(this) ?? 0) + Math.round(this._voff));
+    //   비탈 (12/19): 땅 계단을 고른 높이(slopeDy)로 그린다 — 걸은 거리만큼만 오르내려 톡톡 튀지 않는다. 뛰고 내릴 때는 0.1초에 걸쳐 섞는다
+    const W = this.host.world;
+    if (S.onGround && W?.slopeDy) {
+      this._soff = W.slopeDy(S);
+      const gap = this._vyo != null && this._sg >= 1 ? S.y + this._soff - this._vyo : 0, lim = 3 + Math.abs(S.vx) * dt; // 한 장면에 넘는 폭은 나눠 푼다
+      Math.abs(gap) > lim && Math.abs(gap) < 30 && (this._serr = (this._serr ?? 0) - (gap - Math.sign(gap) * lim));
+    }
+    this._sg = Math.max(0, Math.min(1, (this._sg ?? 0) + (S.onGround ? dt : -dt) * 12));
+    this._serr = (this._serr ?? 0) * Math.exp(-dt * 16);
+    const sy = S.y + (this._soff ?? 0) * this._sg;
+    this._vyo = sy;
+    W?.footVis?.(this);
+    this._fv = (this._fv ?? 0) + ((this._vdyF ?? 0) - (this._fv ?? 0)) * Math.min(1, dt * 7); // 윤곽 맞춤은 칸마다 ±3px 출렁이므로 천천히
+    const vy = (this.visY = sy + this._serr) + this._fv, VD = (this.vdy = Math.round(vy) - Math.round(S.y));
     (T.setPosition(Math.round(S.x), Math.round(S.y) + VD),
       T.setFlipX(this.facing < 0),
       this.shadow.setPosition(S.x, S.y + VD).setVisible(S.onGround),

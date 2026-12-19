@@ -100,11 +100,13 @@ export function update(sc) {
   const rts = [], z0 = cam.zoom, hx = cam.width / z0 / 2 + 60, hy = cam.height / z0 / 2 + 60;
   for (const ch of sc.world.loaded.values()) for (const B of ch.bands?.values() ?? []) { const t = B.rt; t && t.x < vx + hx && t.x + t.width > vx - hx && t.y < vy + hy && t.y + t.height > vy - hy && rts.push(t); }
   for (const rt of rts) {
-    const key = sc._frTerr?.get(rt)?.keyF;
-    if (!rt || !rt.visible || !key) continue;
+    const E = sc._frTerr?.get(rt), key = E?.keyF;
+    if (!rt || !rt.visible || !key || rt._frJob || (E.noF && E.noW)) continue; // 아직 그리는 중이거나 빈 띠
     live.add(rt);
-    const wallKey = sc._frTerr.get(rt).keyW;
+    const wallKey = E.keyW;
     let wall = D.walls.get(rt);
+    if (E.noW) wall?.setVisible(!1);
+    else {
     if (!wall) {
       wall = sc.add.image(0, 0, wallKey).setOrigin(0).setDepth(-1);
       D.walls.set(rt, wall);
@@ -112,7 +114,9 @@ export function update(sc) {
     if (wall.texture.key !== wallKey) wall.setTexture(wallKey);
     // 뒷벽은 입체 겹의 가장 뒤 층과 같은 깊이에 둔다 (앞면과 같이 움직이면 튀어나온 바위보다 앞에 붙어 보인다)
     wall.setVisible(true).setPosition(vx + (rt.x - vx) * ws, vy + (rt.y - vy) * ws).setScale(ws).setTint(shade(0xffffff, (deep > 0 ? 1 - deep * 0.12 : 1) * wdim));
+    }
     let bs = D.backs.get(rt);
+    if (E.noF) { bs?.forEach((b) => b.setVisible(!1)); continue; }
     if (!bs) {
       bs = LAYERS.map((L) => sc.add.image(0, 0, key).setOrigin(0, 0).setTint(L.tint).setDepth(L.d));
       D.backs.set(rt, bs);

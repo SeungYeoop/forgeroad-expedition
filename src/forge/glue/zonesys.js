@@ -4,7 +4,8 @@ import * as IT from "../items.js";
 import * as DEV from "../devices.js";
 import { showLoad } from "../loadscreen.js";
 import { testLoad } from "../testload.js";
-import { warmProps, prepaintStep, bandPri } from "../terrain.js";
+import { warmProps, prepaintStep, bandPri, askGate } from "../terrain.js";
+import * as GA from "../gateart.js";
 import { RUSH, rush, calm, onCalm } from "../rush.js";
 import { prep, aheadDone, exitAhead } from "./ahead.js";
 import { WORLD_SEED } from "./foes.js";
@@ -436,17 +437,16 @@ function exitObj(sc, chunk, x, y, z, e) {
   const D = dst ? ZN.dangerOf(dst) : { color: 0xffe08a, css: "#ffe08a", name: "거점" };
   const L = EXIT_LOOK[e.at];
   const inDg = z.kind === "dungeon", tex = e.at === "DG" ? GF2.dgateKey(sc) : inDg ? GF2.doutKey(sc) : L.tex;
+  if (dst && !inDg && e.at !== "DG" || !dst && !inDg) return zoneGate(sc, chunk, x, y, z, e, dst, D);
   const arch = sc.add.image(x, y + 1, tex).setOrigin(0.5, 1).setDepth(5);
   const glow = sc.add.image(x, y - L.gy, "fg_gate_glow").setTint(e.at === "DG" ? 0xff7a30 : inDg ? 0xfff0c0 : D.color).setBlendMode(ADD).setDepth(5.5).setAlpha(0.7);
   (e.at === "DG" || inDg) && glow.setTexture("vx_glow").setScale(2);
   const what = !dst ? "거점으로 귀환 (안전)" : e.at === "DG" ? dgName(z) : z.kind === "dungeon" ? "던전 밖으로" : dst.name;
   const prompt = `${L.arrow} ${what}${dst && z.kind !== "dungeon" ? ` · ${D.name}` : ""}`;
   const shut = dst && ZN.isLocked(dst.id);
-  const tagTxt = (!dst ? "거점" : e.at === "DG" ? dgName(z) : e.at === "U" ? `▲ ${dst.short}` : e.at === "D" ? `▼ ${dst.short}` : dst.short) + (shut ? ` · ${ZN.lockTag(dst.id)}` : "");
   shut && (glow.setTint(0x6a6a72), arch.setTint(0x8a8a90));
-  const tag = R.mkText(sc, x, y - L.th, tagTxt, "tiny", shut ? "#9a9aa0" : D.css, { stroke: "#140e18", strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(6);
   e.at === "DG" && sc.fr && ((sc.fr.dgSeen ??= []).includes(z.id) || sc.fr.dgSeen.push(z.id));
-  const o = { chunk, x, y, sprites: [arch, glow, tag], alive: !0, prompt };
+  const o = { chunk, x, y, sprites: [arch, glow], alive: !0, prompt, noLabel: e.at !== "DG" }; // 문 위 이름 없음 (12/19) — 던전 입구만 다가가면 등급을 알려 준다
   let t = Math.random() * 6, fxT = 0;
   const up = e.at === "U" ? -1 : e.at === "D" || e.at === "DG" ? 1 : 0;
   let gT = 0, guarded = !1;
@@ -466,14 +466,70 @@ function exitObj(sc, chunk, x, y, z, e) {
       up < 0 ? sc.fx.burst("rise", x + rnd(-10, 10), y - 6, 1, D.color) : sc.fx.burst("glow", x + rnd(-11, 11), y - rnd(6, L.gy * 2 - 6), 1, D.color);
     }
   };
-  o.interact = () => {
-    if (sc.boss && !sc.boss.dead) return void sc.hud?.()?.toast("보스가 길을 막고 있다", "#ff8a7a");
-    if (bossGuards(sc, z, e.at)) return void (sc.fx.text(sc.player.cx, sc.player.body.y - 44, "보스를 쓰러뜨려야 지나갈 수 있다", "#ff9a8a"), R.sound.play("thud", 0.6));
-    if (GF2.sealedIn(sc)) return void (sc.fx.text(sc.player.cx, sc.player.body.y - 44, "돌문이 닫혀 있다", "#ff9a8a"), R.sound.play("thud", 0.6));
-    const blk = e.at === "DG" ? GF2.gateBlock(z.id) : null;
-    if (blk) return void (sc.fx.text(sc.player.cx, sc.player.body.y - 44, blk, "#ff9a8a"), R.sound.play("error", 0.6));
-    travel(sc, e.to, e.back);
+  o.interact = () => goExit(sc, z, e);
+  return o;
+}
+function goExit(sc, z, e) {
+  if (sc.boss && !sc.boss.dead) return void sc.hud?.()?.toast("보스가 길을 막고 있다", "#ff8a7a");
+  if (bossGuards(sc, z, e.at)) return void (sc.fx.text(sc.player.cx, sc.player.body.y - 44, "보스를 쓰러뜨려야 지나갈 수 있다", "#ff9a8a"), R.sound.play("thud", 0.6));
+  if (GF2.sealedIn(sc)) return void (sc.fx.text(sc.player.cx, sc.player.body.y - 44, "돌문이 닫혀 있다", "#ff9a8a"), R.sound.play("thud", 0.6));
+  const blk = e.at === "DG" ? GF2.gateBlock(z.id) : null;
+  if (blk) return void (sc.fx.text(sc.player.cx, sc.player.body.y - 44, blk, "#ff9a8a"), R.sound.play("error", 0.6));
+  travel(sc, e.to, e.back);
+}
+// 구역을 잇는 문 (12/19): 그 자리 땅과 같은 돌로 깎은 바위 아치 (gateart.js, 뒤 스레드에서 그린다) · 글자 없음
+//   빛 = 건너편 위험도 색 · 잠긴 곳은 빛이 꺼진 문 · 보스가 지키면 붉고 어두운 빛
+function zoneGate(sc, chunk, x, y, z, e, dst, D) {
+  const shut = dst && ZN.isLocked(dst.id), key = `zg_${z.id}_${e.at}`, sp = [];
+  const o = { chunk, x, y, sprites: sp, alive: !0, prompt: " ", noLabel: 1 };
+  let sw = null, ru = null, halo = null, t = Math.random() * 6, gT = 0, fxT = 0, guarded = !1;
+  const tint = (c) => [sw, ru, halo].forEach((q) => q?.setTint(c));
+  const build = () => {
+    if (!sc.sys?.isActive() || !sc.world || !o.alive) return;
+    const put = (k, d, f) => { const q = sc.add.image(x, y, k, f).setOrigin(0.5, GA.GY / GA.GH).setDepth(d); sp.push(q); return q; };
+    put(key + "_in", 4.6);
+    if (!shut) {
+      halo = sc.add.image(x, y - 36, "vx_glow").setBlendMode(R.Phaser.BlendModes.ADD).setDepth(5.4).setAlpha(0.22), sp.push(halo);
+      (sw = put(key + "_sw", 4.8, 0)).setBlendMode(R.Phaser.BlendModes.ADD);
+    }
+    put(key + "_rock", 5);
+    shut || (ru = put(key + "_ru", 5.1)).setBlendMode(R.Phaser.BlendModes.ADD);
+    tint(guarded ? 0xb02818 : D.color);
   };
+  if (sc.textures.exists(key + "_rock")) build();
+  else {
+    const P = ZG.planOf(z, planOpts(sc, z)), zx = x - sc.world.lx(z.c0 * 32), x0 = Math.floor((zx - 256) / 16) * 16, o2 = { Ft: R.WORLD_ROWS, biome: biomeOf(z) };
+    askGate(GA.gateMsg(ZG.bandSrc(P, z, z.c0 + x0 / 512, o2), { base: z.c0 * 32 + x0 / 16, x0, py: y, region: z.reg, dir: e.at === "U" || e.at === "D" ? e.at : "", seed: (z.c0 * 7 + e.at.charCodeAt(0)) % 997 }), () => (!sc.sys?.isActive() || !sc.player || !o.alive ? Infinity : Math.hypot(sc.player.x - o.x, sc.player.cy - o.y)), (g) => {
+      if (!g || !sc.textures) return;
+      const tm = sc.textures, add = (k, b, w, h) => {
+        if (tm.exists(k)) return tm.get(k);
+        const c = document.createElement("canvas");
+        (c.width = w), (c.height = h);
+        c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(b.buffer), w, h), 0, 0);
+        return tm.addCanvas(k, c);
+      };
+      add(key + "_in", g.ins, GA.GW, GA.GH), add(key + "_ru", g.rune, GA.GW, GA.GH);
+      const s = add(key + "_sw", g.sw, GA.GW, GA.GH * GA.SWN);
+      for (let f = 0; f < GA.SWN; f++) s.has(f) || s.add(f, 0, 0, f * GA.GH, GA.GW, GA.GH);
+      add(key + "_rock", g.rock, GA.GW, GA.GH);
+      build();
+    });
+  }
+  o.update = (dt) => {
+    t += dt;
+    if (!sw) return;
+    if ((gT -= dt) <= 0) {
+      gT = 0.5;
+      const g = !!dst && bossGuards(sc, z, e.at);
+      g !== guarded && ((guarded = g), tint(g ? 0xb02818 : D.color));
+    }
+    const near = Math.abs(sc.player.cx - x) < 90 && Math.abs(sc.player.cy - y) < 110 ? 1 : 0;
+    sw.setFrame(Math.floor(t * (near ? 11 : 7)) % GA.SWN).setAlpha(0.82 + Math.sin(t * 2.1) * 0.12);
+    ru.setAlpha((near ? 0.85 : 0.45) + Math.sin(t * 1.6) * 0.15); // 다가가면 새김 글자가 밝아진다
+    halo.setAlpha(0.18 + near * 0.08 + Math.sin(t * 1.9) * 0.05).setScale(3.1 + Math.sin(t * 1.3) * 0.12);
+    if ((fxT -= dt) <= 0) (fxT = near ? 0.22 : 0.5), sc.fx.burst("rise", x + rnd(-15, 15), y - rnd(2, 30), 1, guarded ? 0xb02818 : D.color);
+  };
+  o.interact = () => goExit(sc, z, e);
   return o;
 }
 

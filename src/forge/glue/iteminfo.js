@@ -163,10 +163,10 @@ export function albDetail(h, DW = 172) {
   const maxBottom = (B.albAltarTop ?? R.GAME_H) - 4;
   if (!it) {
     // 능력치 종이 (알비온 '세부 정보'처럼 가방 옆에 한 장 더). 설명은 늘 한 줄 — 가장 긴 설명에 맞춰 종이 너비를 정한다 (12/19)
-    const plus = fr.sp > 0, RH = plus ? 26 : 20, BS = 20; // 줄 높이 · 동그란 + 단추 크기
+    const plus = fr.sp > 0, RH = 20, BS = 17; // 줄 높이 · 동그란 + 단추 크기 — 단추가 생겨도 종이 크기는 그대로 (12/19)
     fr.attr = fr.attr ?? { str: 0, vit: 0, int: 0, agi: 0, luk: 0 };
-    const D = ATTR.map(([k, , , fx]) => t(0, 0, fx(fr.attr[k]), "tiny", ALB.C.label)), TX = 52;
-    DW = Math.max(DW, TX + Math.ceil(Math.max(...D.map((o) => o.width))) + (plus ? BS + 16 : 10));
+    const D = ATTR.map(([k, , , fx]) => t(0, 0, fx(fr.attr[k]), "tiny", ALB.C.label)), TX = 46;
+    DW = Math.max(DW, TX + Math.ceil(Math.max(...D.map((o) => o.width))) + BS + 10); // 단추 자리는 늘 비워 둔다
     DX = WX - 4 - DW;
     const DH = 34 + ATTR.length * RH + 6;
     add(h.add.image(DX, DY, ALB.parchKey(h, DW, DH, { seed: 31, tone: -0.05 })).setOrigin(0).setDepth(92));
@@ -176,10 +176,10 @@ export function albDetail(h, DW = 172) {
     ATTR.forEach(([k, ko], i) => {
       const y0 = DY + 34 + i * RH, y = y0 + Math.round((RH - 13) / 2);
       t(DX + 8, y, ko, "small", ALB.C.ink);
-      t(DX + 36, y, `${fr.attr[k]}`, "small", ALB.C.inkRed);
+      t(DX + 32, y, `${fr.attr[k]}`, "small", ALB.C.inkRed);
       D[i].setPosition(DX + TX, y + 1);
       if (!plus) return;
-      const bx = DX + DW - 8 - BS, by = y0 + (RH - BS) / 2, key = (on) => ALB.pillKey(h, BS, BS, "navy", on);
+      const bx = DX + DW - 6 - BS, by = y0 + (RH - BS) / 2, key = (on) => ALB.pillKey(h, BS, BS, "navy", on);
       const bg = add(h.add.image(bx, by, key(0)).setOrigin(0).setDepth(96));
       add(mkText(h, bx + BS / 2, by + 4, "+", "small", ALB.C.gold).setOrigin(0.5, 0).setDepth(96.5));
       // 누르는 자리는 줄 높이 전체 · 종이 오른쪽 끝까지

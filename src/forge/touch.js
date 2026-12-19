@@ -249,15 +249,18 @@ export function touchAim(sc, p, dir) {
     return best ? { x: best.cx, y: best.cy } : { x: p.cx + D.x * 160, y: p.cy + D.y * 160 };
   }
   if (!CFG.aim) return (TOUCH.target = null), null;
+  // 조이스틱을 기울인 쪽 적이 먼저지만, 그쪽에 아무도 없으면 등 뒤 적이라도 노린다
+  //   (물러서며 · 지나치며 때리면 대상이 풀려 허공을 치던 것 — 12/19). 닿는 거리 = 화면에 보이는 만큼
   const away = (e) => dir && Math.sign(e.cx - p.cx) !== dir && Math.abs(e.cx - p.cx) > 14;
-  const T = TOUCH.target;
-  if (alive(T) && Math.abs(T.cx - p.cx) < 300 && Math.abs(T.cy - p.cy) < 190 && !away(T)) return { x: T.cx, y: T.cy };
+  const T = L.includes(TOUCH.target) && alive(TOUCH.target) ? TOUCH.target : null;
+  const held = T && Math.abs(T.cx - p.cx) < 380 && Math.abs(T.cy - p.cy) < 210;
+  if (held && !away(T)) return { x: T.cx, y: T.cy };
   let best = null, bd = 1e9;
   for (const e of L) {
     if (!alive(e)) continue;
     const dx = e.cx - p.cx, dy = e.cy - p.cy;
-    if (Math.abs(dx) > 240 || Math.abs(dy) > 150 || away(e)) continue;
-    const d = Math.hypot(dx, dy * 1.6) + (!dir && Math.sign(dx) !== p.facing ? 50 : 0);
+    if (Math.abs(dx) > 340 || Math.abs(dy) > 180) continue;
+    const d = Math.hypot(dx, dy * 1.6) + (away(e) ? 1e4 : 0) + (!dir && Math.sign(dx) !== p.facing ? 50 : 0) - (e === T ? 40 : 0);
     d < bd && ((bd = d), (best = e));
   }
   TOUCH.target = best;
@@ -549,7 +552,7 @@ export function initTouch(opts = {}) {
     el.addEventListener("pointermove", (e) => {
       const D = B.drag;
       if (!D || D.int || D.now || D.noAim || held.get(e.pointerId) !== B || !(B.sk !== void 0 || B.id === "atk")) return;
-      const dx = e.clientX - D.cx, dy = e.clientY - D.cy, far = Math.hypot(e.clientX - D.x0, e.clientY - D.y0) > (B.sk !== void 0 ? 14 : D.auto ? 30 : 20);
+      const dx = e.clientX - D.cx, dy = e.clientY - D.cy, far = Math.hypot(e.clientX - D.x0, e.clientY - D.y0) > (B.sk !== void 0 ? Math.max(24, D.rad * 0.95) : D.auto ? Math.max(34, D.rad * 0.9) : 24); // 엄지가 조금 밀린 것은 조준이 아니다 (자동 조준이 풀리던 것 12/19)
       if (!D.aim && far) {
         D.auto && (press(B, !1), (D.auto = !1), (TOUCH.free = !0), el.classList.add("dn"));
         D.aim = !0;
@@ -580,7 +583,8 @@ export function initTouch(opts = {}) {
       el.classList.remove("dn", "aim");
       if (e.type === "pointercancel" || cancel) return (TOUCH.aimDir = null), navigator.vibrate?.([10, 40, 10]);
       D?.aim || (TOUCH.aimDir = null);
-      if (!useSkill(B)) return;
+      // 못 쓴 기술(쿨타임 · 마나)도 조준은 거둔다 — 끈 방향이 그대로 남아 자동 조준이 꺼져 있던 것 (12/19)
+      if (!useSkill(B)) return (TOUCH.aimDir = null), void (TOUCH.free = !1);
       // 조준 방향은 기술이 읽을 때까지 잠깐 남긴다
       D?.aim && setTimeout(() => !aimingNow() && ((TOUCH.aimDir = null), (TOUCH.free = !1)), 220);
     };
@@ -600,6 +604,7 @@ export function initTouch(opts = {}) {
   const releaseAll = () => {
     for (const [id, B] of held) B.drag?.int ? (K.vPress("interact", !1), B.el.classList.remove("dn"), (B.drag = null), held.delete(id)) : (B.sk === void 0 && !(B.drag?.rng && !B.drag.auto) ? press(B, !1) : B.el.classList.remove("dn", "aim")), (B.drag = null), held.delete(id);
     TOUCH.aimDir = null;
+    TOUCH.free = !1;
     aimEnd();
     stickEnd();
     K.vReleaseAll();

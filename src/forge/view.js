@@ -223,7 +223,7 @@ function anchors(sc, key) {
     const m = sc.cameras.main;
     // 설정(일시정지)이 열리면 PC · 터치 모두, 터치는 운명 보드 창에서도 HUD · 작은 지도 · 소모품 칸을 숨긴다 · 가방이 열리면 소모품 칸(13)만 (12/16)
     const tc = globalThis.__touch?.active, pz = sc._pauseOpen || (tc && sc.frDestiny), bag = tc && sc.frBag, chest = sc.frBag?.opts?.chest; // 상자 창이 열리면 HUD 전부 (12/19)
-    for (const k in cams) cams[k].setVisible(m.visible && !pz && !chest && !(bag && +k === 13)).setAlpha(m.alpha);
+    for (const k in cams) cams[k].setVisible(m.visible && !pz && !chest && !sc.frMap && !(bag && +k === 13)).setAlpha(m.alpha);
     if (--n > 0) return;
     n = 10;
     for (const o of sc.children.list) {

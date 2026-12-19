@@ -110,7 +110,7 @@ function clear(S) {
   WEATHER.clear(S.wx), (S.wx = null);
   for (const o of S.imgs) o.destroy();
   for (const q of S.swings) q.img?.destroy();
-  S.imgs = [], S.swings = [], S.tufts.clear(), S.cols.clear();
+  S.imgs = [], S.swings = [], S.tufts.clear(), S.cols.clear(), (S.gk = "");
 }
 function build(S, sc, src) {
   clear(S);
@@ -256,11 +256,14 @@ export function update(sc, dt, src) {
   let n = 0;
   const vis = (S.vis = []);
   if (on && S.dens) {
-    const x0 = Math.floor(vx0 / STEP) * STEP;
-    outer: for (let x = x0; x < vx1; x += STEP) for (const y of surfacesAt(S, sc, x, vy0, vy1)) {
-      const q = tuftAt(S, x, y);
-      if (!q) continue;
-      if (n >= MAX_TUFT) break outer;
+    // 화면에 드는 덤불 목록은 화면이 한 칸(7px · 세로 16px) 넘어갈 때만 다시 센다 (12/19)
+    const x0 = Math.floor(vx0 / STEP) * STEP, yq = Math.floor(vy0 / 16) * 16, vk = x0 + ":" + yq + ":" + Math.round(vx1 - vx0);
+    if (S.gk !== vk) {
+      (S.gk = vk), (S.gl = []);
+      for (let x = x0; x < vx1 + STEP; x += STEP) for (const y of surfacesAt(S, sc, x, yq, yq + (vy1 - vy0) + 16)) { const q = tuftAt(S, x, y); q && S.gl.push(q); }
+    }
+    for (const q of S.gl) {
+      if (n >= MAX_TUFT) break;
       vis.push(q);
       // 바람: 구역 공용 값 + 지나가는 돌풍 물결
       const wave = Math.sin(t * 1.6 - q.x * 0.025 + q.ph * 0.3);

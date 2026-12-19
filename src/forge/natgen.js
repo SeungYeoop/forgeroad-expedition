@@ -97,7 +97,7 @@ export const exitsOf = (z, seed) => EXITS.get(`${z.id}:${seed}`) ?? null;
 // ── 다른 스레드(natworker)에서 만든 설계를 주고받기 ──
 export const planKey = (z, seed) => `${z.id}:${seed}`;
 export const hasPlan = (z, seed) => PLANS.has(planKey(z, seed));
-const KEEP = ["boss", "base", "props", "kind", "pkey", "seed", "attempt", "W", "WP", "HP", "Ft", "LW", "LH", "isZone", "arenaFrom", "upX", "downX", "gy", "h", "spots", "hzSpots", "pads", "peak", "chest", "deep", "ugTop", "islands", "check", "tries", "ms", "repairs", "trees", "mats", "walls", "feats", "spec", "roomTags", "structs"];
+const KEEP = ["boss", "base", "props", "kind", "pkey", "seed", "attempt", "W", "WP", "HP", "Ft", "LW", "LH", "isZone", "arenaFrom", "upX", "downX", "gy", "h", "spots", "hzSpots", "pads", "peak", "chest", "deep", "ugTop", "islands", "check", "tries", "ms", "repairs", "trees", "mats", "walls", "feats", "spec", "roomTags", "structs", "hu"];
 //   값이 -8 · 0 · 8뿐이면(블록 맞춤이 끝난 보통 구역) 1바이트로 줄인다: 구역당 35MB → 9MB, 읽는 값은 그대로 (12/19)
 const tiny = (d) => {
   const o = new Int8Array(d.length);
@@ -105,11 +105,13 @@ const tiny = (d) => {
   return o;
 };
 export function packPlan(P) {
+  P.kind === "ground" && P.h && (P.hu ??= ugSurf(P)); // 화면 스레드에서 세면 폰에서 0.3초 멈춘다 (12/19)
   const data = { d: tiny(P.F.d) };
   for (const k of KEEP) data[k] = P[k];
   const transfer = [data.d.buffer];
   P.gy && transfer.push(P.gy.buffer);
   P.h && transfer.push(P.h.buffer);
+  P.hu && transfer.push(P.hu.buffer);
   // 보낸 배열은 이 스레드에서 쓸 수 없게 되므로 캐시에서 뺀다
   PLANS.delete(planKey(P.z, P.seedIn));
   return { data, transfer };

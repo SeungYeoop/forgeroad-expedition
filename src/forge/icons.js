@@ -258,9 +258,11 @@ export function tierIcon(scene, id, t, bare = !0) {
   LTX(scene, key, B);
   return key;
 }
-export function bootIcons(scene, ht, lt) {
+// 하나 구울 때마다 쉬어 갈 수 있게 yield (boot.js가 나눠 돌린다)
+export function* bootIcons(scene, ht, lt) {
   (HT = ht), (LTX = lt);
   for (const id of Object.keys(IT.BASE)) {
+    yield;
     const b = IT.BASE[id];
     // 스킬 · 마법 · 각인 (2단계 2-3): 문양을 바탕 없이 그려 다듬은 뒤(입체 빛 · 빛 번짐) fa_, 바탕판 위에 얹어 fi_
     if (b.kind === "skill" || b.kind === "magic" || b.kind === "rune") {

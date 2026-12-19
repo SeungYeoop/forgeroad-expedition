@@ -5,12 +5,25 @@
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const lum = (r, g, b) => r * 0.3 + g * 0.59 + b * 0.11;
 export function palette(D, n, step = 7) {
-  const S = [];
-  for (let i = 0; i < D.length; i += 4 * step) D[i + 3] > 127 && S.push([D[i], D[i + 1], D[i + 2]]);
-  if (!S.length) return [];
-  S.sort((a, b) => lum(...a) - lum(...b));
+  // 같은 색은 한 번만 세고 개수(p[3])를 곱한다 — 결과는 그대로, 몇 배 빠르다 (12/19)
+  const U = new Map();
+  let total = 0;
+  for (let i = 0; i < D.length; i += 4 * step) {
+    if (D[i + 3] <= 127) continue;
+    const k = (D[i] << 16) | (D[i + 1] << 8) | D[i + 2], u = U.get(k);
+    total++;
+    u ? u[3]++ : U.set(k, [D[i], D[i + 1], D[i + 2], 1]);
+  }
+  if (!total) return [];
+  const S = [...U.values()];
+  for (const p of S) p[4] = lum(p[0], p[1], p[2]);
+  S.sort((a, b) => a[4] - b[4]);
   const C = [];
-  for (let k = 0; k < n; k++) C.push(S[Math.min(S.length - 1, Math.floor(((k + 0.5) / n) * S.length))].slice());
+  for (let k = 0, i = 0, run = S[0][3]; k < n; k++) {
+    const want = Math.min(total - 1, Math.floor(((k + 0.5) / n) * total));
+    while (run <= want) run += S[++i][3];
+    C.push([S[i][0], S[i][1], S[i][2]]);
+  }
   const acc = new Float64Array(n * 4);
   for (let it = 0; it < 8; it++) {
     acc.fill(0);
@@ -20,8 +33,8 @@ export function palette(D, n, step = 7) {
         const c = C[k], dr = p[0] - c[0], dg = p[1] - c[1], db = p[2] - c[2], d = dr * dr * 0.3 + dg * dg * 0.59 + db * db * 0.11;
         d < bd && ((bd = d), (bi = k));
       }
-      const o = bi * 4;
-      (acc[o] += p[0]), (acc[o + 1] += p[1]), (acc[o + 2] += p[2]), acc[o + 3]++;
+      const o = bi * 4, w = p[3];
+      (acc[o] += p[0] * w), (acc[o + 1] += p[1] * w), (acc[o + 2] += p[2] * w), (acc[o + 3] += w);
     }
     for (let k = 0; k < n; k++) {
       const o = k * 4;

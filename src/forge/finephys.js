@@ -112,6 +112,10 @@ export function installFinePhysics(proto, K) {
     }
     return out;
   };
+  // 이 자리 조각의 지형이 이미 만들어져 있는가 (묻는 것만으로 새로 짓지 않게)
+  proto.loadedAtPx = function (x) {
+    return this.gen.cache.has(Math.floor((Math.floor(x) + this.originChunk * CPX) / CPX));
+  };
   proto.solidAtPx = function (x, y) {
     return this.fsolid(Math.floor(x) + this.originChunk * CPX, Math.floor(y));
   };

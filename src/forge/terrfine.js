@@ -9,7 +9,7 @@
 // - 장식(풀·버섯·수정·종유석·덩굴)은 실제 윤곽 픽셀에 붙는다
 import { H, sh, mix, pack, CAP, ramp, BIOMES, lvq } from "./terrpal.js";
 import { LIGHTFIX, RIM_BASE } from "./lightfix.js";
-import { paintProp } from "./natprops.js";
+import { paintProp, propReach } from "./natprops.js";
 import { swingProp } from "./react.js";
 import { makeDetail } from "./terrdetail.js";
 import { art } from "./detailart.js";
@@ -110,13 +110,30 @@ export function* pixFine(ch, base, region, S) {
       y = y < 0 ? 0 : y >= PH ? PH - 1 : y;
       return M[y * EW + x] === 1;
     };
+    const SAME = new Map();
+    const same = (bx, by) => {
+      const q = (by + 64) * 4096 + (bx - Math.floor(GX / OB) + 64);
+      let v = SAME.get(q);
+      if (v === undefined) {
+        const a = blk(bx - 1, by - 1);
+        v = !0;
+        for (let j = -1; j <= 2 && v; j++) for (let i = -1; i <= 2; i++) if (blk(bx + i, by + j) !== a) { v = !1; break; }
+        SAME.set(q, v);
+      }
+      return v;
+    };
     const MR = (S.mats ?? []).map((r) => [r.x0 - (S.ox ?? X0) + X0 - 6, r.y0 - 6, r.x1 - (S.ox ?? X0) + X0 + 6, r.y1 + 6]);
     const inMat = (wx, wy) => MR.some((r) => wx >= r[0] && wx < r[2] && wy >= r[1] && wy < r[3]);
     const MV = new Uint8Array(M);
     for (let y = 0; y < PH; y++) {
-      const wy = y + OY;
+      const wy = y + OY, by = Math.floor(wy / OB);
       for (let x = 0, k = y * EW; x < EW; x++, k++) {
         const wx = x + GX, m = M[k];
+        // 둘레 4×4 블록이 모두 같으면 바뀔 것이 없다 → 블록째 건너뛴다
+        if (x === 0 || (wx & (OB - 1)) === 0) {
+          const bx = Math.floor(wx / OB);
+          if (same(bx, by)) { const n = OB - 1 - (wx & (OB - 1)); x += n, k += n; continue; }
+        }
         // 블록 모양이 아닌 곳(블록 가운데와 다른 픽셀)은 건드리지 않는다
         if (m !== (blk(Math.floor(wx / OB), Math.floor(wy / OB)) ? 1 : 0)) continue;
         const v = visAt(blk, wx, wy) ? 1 : 0;
@@ -1129,6 +1146,7 @@ export function* pixFine(ch, base, region, S) {
   // ── 8) 소품 (3D 픽셀 그림, 설계도 구역): 아무것도 안 그려진 공기 칸에만 ──
   const PP = { top: P.top, rock: P.rock, acc: P.accent ?? 0xffe060 };
   const LMH = mix(P.rock ?? 0x6a6a7a, 0x2a3450, 0.6); // 랜드마크를 묻히는 먼 공기 색
+  const reach = (p) => propReach(p.k, p.s, p.v, PP, p.sc ?? 1, p.ext ? { h: p.s, w: p.v } : null);
   const propSprite = (p) => paintProp(p.k, p.s, p.v, p.acc != null ? { ...PP, acc: p.acc } : PP, p.sc ?? 1, p.g ?? 0, p.ext ? { h: p.s, w: p.v } : null);
   if (S.props && S.props.length) {
     let nP = 0;
@@ -1137,6 +1155,9 @@ export function* pixFine(ch, base, region, S) {
     for (const p of order) {
       (++nP & 7) === 0 && (yield);
       if (swingProp(p)) continue; // ⑤ 5-1 흔드는 매단 것은 react.js가 따로 그린다
+      // 이 띠에 닿지 않는 소품은 그리지 않는다 (12/19: 구역의 모든 소품을 3D로 계산해 버리던 것 — 띠 하나에 몇 초)
+      const Q = reach(p), px = p.x - MX, py = p.y - OY;
+      if (Q && (px + Q.r < 0 || px - Q.r > PW || py + Q.dn < 0 || py - Q.up > PH)) continue;
       const D = propSprite(p);
       const bx = Math.round(p.x - MX - D.ax), by = Math.round(p.y - OY - D.ay);
       if (bx + D.w < 0 || bx >= PW || by + D.h < 0 || by >= PH) continue;
@@ -1174,7 +1195,9 @@ export function* pixFine(ch, base, region, S) {
       const Lp = LIT[p.k];
       if (!Lp) continue;
       (++nL & 3) === 0 && (yield);
-      const D = propSprite(p), sc = p.sc ?? 1, r = Lp[0] * Math.sqrt(sc), tint = Lp[1] || (p.acc ?? 0x80d0ff);
+      const sc = p.sc ?? 1, r = Lp[0] * Math.sqrt(sc), Q = reach(p);
+      if (Q && (p.x - MX + Q.w + r < 0 || p.x - MX - Q.w - r > PW || p.y - OY + Q.h + r < 0 || p.y - OY - Q.h - r > PH)) continue;
+      const D = propSprite(p), tint = Lp[1] || (p.acc ?? 0x80d0ff);
       const cx = p.x - MX - D.ax + D.w / 2, cy = (p.hang ? p.y + D.h * 0.7 : p.y - D.h * 0.65) - OY;
       const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(PW - 1, Math.ceil(cx + r)), y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(PH - 1, Math.ceil(cy + r));
       for (let y = y0; y <= y1; y++)

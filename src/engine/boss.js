@@ -48,7 +48,7 @@ export class Boss {
       (this.baseDef = this.def.def + t.defAdd),
       (this.body = makeBody(C, this.def.flying ? E - 80 : E, this.def.w, this.def.h)),
       BOSS_SIZES[T],
-      (FG.foeEnsure(S, T), (this.sprite = S.add.sprite(C, this.body.y, `b_${T}`, 0).setOrigin(0.5, 1).setDepth(12))),
+      (FG.foeEnsure(S, T, !0), (this.sprite = S.add.sprite(C, this.body.y, `b_${T}`, 0).setOrigin(0.5, 1).setDepth(12))),
       (this.speedMul = 1 + t.tier * 0.04));
   }
   get cx() {

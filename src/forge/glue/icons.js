@@ -216,8 +216,8 @@ export function rarityDeco(scene, it, x, y, s, depth) {
 
 // 부팅 시 생성하는 공용 텍스처
 // 타이틀에 필요 없는 그림: 아이템 아이콘 (boot.js bootRest가 부른다)
-export function bootIconsLate(scene) {
-  ICON.bootIcons(scene, R.PixelCanvas, R.addTex);
+export function* bootIconsLate(scene) {
+  yield* ICON.bootIcons(scene, R.PixelCanvas, R.addTex);
 }
 export function bootTextures(scene) {
   GATES.gateTextures(scene);

@@ -228,8 +228,8 @@ export class RunScene extends Phaser.Scene {
         FG.closeOverlays(this) || (this.pauseReq = !0);
       }),
       FG.zoneBegin(this),
-      this.world.update(this.player.x),
-      this.updateRegion(!0),
+      // 첫 배경 · 지형은 구역에 들어설 때(travelTo) 만든다 — 여기서 만들면 바로 버려져 로딩만 길어진다 (12/19)
+      ((this.regionIdx = 0), (this.bgBlank = !0)),
       this.computeNextMilestone());
     const t = this.cameras.main;
     ((this.camX = Math.max(this.world.lx(0), this.player.x - GAME_W / 2 + 60)),
@@ -404,6 +404,7 @@ export class RunScene extends Phaser.Scene {
   }
   updateRegion(T = !1) {
     var n, i;
+    this.bgBlank && ((T = !0), (this.bgBlank = !1));
     const C = this.dist,
       E = regionIndexAt(C),
       R = regionByIndex(E + 1);

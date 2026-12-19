@@ -12,15 +12,26 @@ const PALS = () => Array.from({ length: 49 }, (_, k) => {
   return { sky: p.sky, top: p.top, topHi: p.topHi, soil: p.soil, soilDark: p.soilDark, rock: p.rock, accent: p.accent };
 });
 let ST = null, WK = null;
+const WAIT = [];
+// 바탕이 준비되면 f() — 아직이면 일꾼을 기다린다 (그 자리에서 만들면 화면이 몇 초 멈춘다)
+export const mapReady = () => !!ST || WK === 1;
+export const whenMap = (f) => (mapReady() ? f() : (WAIT.push(f), warmMap()));
+const mapDone = () => { for (const f of WAIT.splice(0)) f(); };
 // 탐험을 시작하면 일꾼에게 바탕을 맡겨 둔다 (지도를 열 때는 어둡게 칠하기만)
 export function warmMap() {
   if (ST || WK) return;
   try {
     WK = new Worker(new URL("./worldmap_worker.js", import.meta.url), { type: "module" });
-    WK.onmessage = (ev) => (ev.data && !ev.data.error && !ST && (ST = ev.data), WK.terminate());
+    WK.onmessage = (ev) => {
+      WK.terminate();
+      ev.data && !ev.data.error ? (ST ??= ev.data) : (WK = 1);
+      mapDone();
+    };
+    WK.onerror = () => ((WK = 1), mapDone());
     WK.postMessage({ pals: PALS() });
   } catch (e) {
     WK = 1;
+    mapDone();
   }
 }
 function paintBase(scene, seen, hereK) {

@@ -260,6 +260,15 @@ export function preloadRegion(scene, ri, list = null) {
 }
 // 뒤 스레드에서 굽는 중인지 (보스 방: 다 구워질 때까지 기다렸다가 나온다 — 그 자리에서 다시 구우면 몇 초씩 멈춤)
 export const isPending = (id) => PENDING.has(id);
+// 이 몬스터들 그림이 뒤에서 다 구워지면 풀리는 약속 (구역에 들어서기 전에 기다린다 — 안 그러면 나오는 순간 그 자리에서 구워 화면이 몇 초 멈춘다)
+export function allBuilt(scene, ids, cap = 40000) {
+  preloadRegion(scene, -1, ids);
+  const t0 = performance.now();
+  return new Promise((ok) => {
+    const see = () => (performance.now() - t0 > cap || !scene.sys?.textures || !ids.some((id) => PENDING.has(id)) ? ok() : void setTimeout(see, 60));
+    see();
+  });
+}
 // ── 썸네일 (테스트 모드 목록): 시트 전체를 기다리지 않고 대기 첫 장 한 장만 따로 굽는다 ──
 //   굽기 스레드와 따로 둔 스레드 둘 · 차례: 가장 최근 묶음(ep = 지금 연 탭)이 먼저, 같은 묶음 안에서는 부탁한 차례(목록 위 = 보이는 칸부터) · cb(canvas fw×fh)
 const TQ = [], TCB = new Map();

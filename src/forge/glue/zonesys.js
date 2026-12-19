@@ -26,6 +26,7 @@ import { BOSS_OF, bossDone } from "../bossroom.js";
 export const zoneStage = (A) => ZN.stageAt(A);
 
 export const moonInstall = (game) => (MOON.bindMoon(R), MOON.install(game));
+export const moonWarm = (sc) => MOON.warm(sc);
 
 export let SE = null;
 
@@ -235,7 +236,7 @@ export function travel(sc, to, back) {
   // 로딩 화면이 다 덮인 뒤 설계를 기다려 옮기고, 보이는 띠가 다 그려질 때까지 덮어 둔다 (그동안 게임은 멈춤)
   const L = startLoad(sc, z, () => ((sc.zoneBusy = 0), arrive(sc, z)));
   L.onOpaque.push(() =>
-    ensurePlan(sc, z).then(() => {
+    readyAt(sc, z, back ?? "L").then(() => {
       if (!sc.world || L.dead) return;
       const at = back ?? "L";
       const p = arrivePos(sc.world, z, at);
@@ -338,6 +339,7 @@ function arrive(sc, z) {
   }
   R.save.write();
   sc.time.delayedCall(800, () => sc.world && prefetchNeighbors(sc, z));
+  sc.time.delayedCall(4000, () => WM.warmMap()); // 큰 지도 바탕 — 들어오는 일(설계 · 배경 · 지형)이 끝난 뒤에
   const D = ZN.dangerOf(z);
   // 지역 이름 배너는 띄우지 않는다 (2026-11-28 사용자 요청: 맵 이름 라벨 필요 없음 — 이름은 로딩 화면에서 본다)
   void D, void first;
@@ -367,7 +369,7 @@ export function zoneBegin(sc) {
   (sc.frDuel || z0.arena) && (side = "L");
   // 첫 화면부터 로딩 화면으로 덮는다 (설계를 기다리는 동안 빈 시작 자리가 보이거나 움직이지 않게)
   const L = startLoad(sc, z0, () => arrive(sc, z0), { instant: 1 });
-  ensurePlan(sc, z0).then(() => {
+  readyAt(sc, z0, z0.kind === "dungeon" && !sc.frDuel ? "L" : side, z0.arena ? ((z0.c1 - z0.c0) * 16) : rs?.tx).then(() => {
     if (sc.sys?.isActive?.() === !1 || !sc.world || L.dead) return;
     const p0 = arrivePos(sc.world, z0, z0.kind === "dungeon" && !sc.frDuel ? "L" : side);
     rs?.tx != null && rs.py > 0 ? sc.travelTo(z0.c0 * 32 + rs.tx, rs.face ?? 1, null, rs.py + 1) : sc.travelTo(p0.tile, 1, p0.row > 0 ? p0.row : null, p0.py > 0 ? p0.py : null);
@@ -486,6 +488,13 @@ export function toggleMap(hud) {
   }
   const run = hud.run;
   if (!run?.fr) return;
+  if (!WM.mapReady()) {
+    // 지도 바탕이 아직이면 다 되는 대로 편다 (다시 누르면 그만둔다)
+    if (hud.frMapWait) return void (hud.frMapWait = 0);
+    hud.frMapWait = 1;
+    hud.toast?.("지도를 펼치는 중", "#e8d8b0");
+    return void WM.whenMap(() => hud.frMapWait && ((hud.frMapWait = 0), hud.sys.isActive() && !hud.frMap && toggleMap(hud)));
+  }
   hud.frMap = WM.drawMap(hud, R, zoneOfPlayer(run), sd().seen ?? {}, mapExtra(run.fr.dgSeen ?? [], () => hud.frMap && toggleMap(hud)));
   R.sound.play("open");
 }
@@ -579,41 +588,45 @@ let NW = null, NW_N = 0;
 
 const NW_JOBS = new Map(), NW_PEND = new Map(), NW_Q = [];
 
+const CORES = (typeof navigator !== "undefined" && navigator.hardwareConcurrency) || 2;
 function natWorker() {
   if (NW !== null) return NW;
   try {
-    const cores = (typeof navigator !== "undefined" && navigator.hardwareConcurrency) || 2, n = cores >= 6 ? 2 : 1;
+    const n = CORES >= 6 ? 2 : 1;
     NW = [];
-    for (let i = 0; i < n; i++) {
-      const s = { w: new Worker(new URL("../natworker.js", import.meta.url), { type: "module" }), job: 0, dead: !1 };
-      s.w.onmessage = (ev) => {
-        const j = NW_JOBS.get(ev.data.id);
-        NW_JOBS.delete(ev.data.id);
-        s.job = 0;
-        j && (ev.data.error ? j.reject(ev.data.error) : j.resolve(ev.data.data));
-        nwPump();
-      };
-      s.w.onerror = () => {
-        s.dead = !0;
-        const j = NW_JOBS.get(s.job);
-        j && (NW_JOBS.delete(s.job), j.reject("worker"));
-        s.job = 0;
-        // 모두 죽으면 줄에 남은 것도 풀어 준다 (필요할 때 그 자리에서 만든다)
-        if (NW.every((q) => q.dead)) {
-          NW = !1;
-          for (const q of NW_Q.splice(0)) NW_JOBS.get(q.id)?.reject("worker"), NW_JOBS.delete(q.id);
-        } else nwPump();
-      };
-      NW.push(s);
-    }
+    for (let i = 0; i < n; i++) nwAdd();
   } catch {
     NW = !1;
   }
   return NW;
 }
+function nwAdd() {
+  const s = { w: new Worker(new URL("../natworker.js", import.meta.url), { type: "module" }), job: 0, dead: !1 };
+  s.w.onmessage = (ev) => {
+    const j = NW_JOBS.get(ev.data.id);
+    NW_JOBS.delete(ev.data.id);
+    s.job = 0;
+    j && (ev.data.error ? j.reject(ev.data.error) : j.resolve(ev.data.data));
+    nwPump();
+  };
+  s.w.onerror = () => {
+    s.dead = !0;
+    const j = NW_JOBS.get(s.job);
+    j && (NW_JOBS.delete(s.job), j.reject("worker"));
+    s.job = 0;
+    // 모두 죽으면 줄에 남은 것도 풀어 준다 (필요할 때 그 자리에서 만든다)
+    if (NW.every((q) => q.dead)) {
+      NW = !1;
+      for (const q of NW_Q.splice(0)) NW_JOBS.get(q.id)?.reject("worker"), NW_JOBS.delete(q.id);
+    } else nwPump();
+  };
+  NW.push(s);
+}
 // 빈 스레드에 급한 것부터 (같으면 먼저 온 것)
 function nwPump() {
   if (!NW) return;
+  // 지금 들어가는 구역이 미리 만들기에 막혀 있으면 스레드를 하나 더 (한 번만)
+  if (CORES >= 4 && NW.length < 3 && NW_Q.some((q) => q.pri > 0) && NW.every((s) => s.dead || s.job)) try { nwAdd(); } catch (e) {}
   for (const s of NW) {
     if (s.dead || s.job || !NW_Q.length) continue;
     let k = 0;
@@ -626,6 +639,24 @@ function nwPump() {
 
 export const planOpts = (sc, z) => ({ seed: sc.world.gen.seed, Ft: R.WORLD_ROWS, up: z.kind === "zone" ? ZN.upChunk(z) : -1, down: z.kind === "zone" ? ZN.downChunk(z) : -1 });
 
+// 그 구역에 나오는 몬스터
+const foesIn = (q) => (q?.reg?.layers ? Object.values(q.reg.layers).flatMap((b) => [...b.enemies.map((e) => e.id), ...b.elites]) : []);
+// 들어갈 준비: 지형 설계 + 몬스터 그림 + 배경 그림 (둘 다 뒤 스레드 — 배경은 길어도 12초까지만 기다린다)
+const zoneReady = (sc, z, at, tile) => Promise.all([ensurePlan(sc, z).then(() => sc.world && warmChunks(sc, z, at, tile)), FOES.allBuilt(sc, foesIn(z)), z.reg?.id && Promise.race([HOOKS.bg?.(sc, z.reg, 1), new Promise((r) => setTimeout(r, 12000))])]);
+// 들어설 자리 둘레 조각을 한 장면에 하나씩 미리 만든다 (옮기는 순간 한꺼번에 만들어 로딩 화면이 멈추던 것)
+async function warmChunks(sc, z, at, tile) {
+  const c0 = tile != null ? z.c0 + (tile >> 5) : at === "L" ? z.c0 : at === "R" ? z.c1 - 1 : null;
+  const P = c0 == null && ZG.exitsOf(z, planOpts(sc, z).seed), c = c0 ?? (at === "U" ? (P?.peak ? z.c0 + Math.floor(P.peak.x / 512) : ZN.upChunk(z)) : P?.deep ? z.c0 + Math.floor(P.deep.x / 512) : ZN.downChunk(z));
+  for (const d of [0, 1, -1, 2, -2, 3, 4, -3]) {
+    const C = c + d;
+    if (C < z.c0 || C >= z.c1) continue;
+    await new Promise((r) => setTimeout(r, 0));
+    if (!sc.world || sc.sys?.isActive?.() === !1) return;
+    sc.world.gen.get(C);
+  }
+}
+// 배경을 기다리는 동안 조각을 만들어 둔다
+const readyAt = (sc, z, at, tile) => zoneReady(sc, z, at, tile).catch((e) => console.warn("zone ready", e));
 export const planReady = (sc, z) => !z || ZG.hasPlan(z, sc.world.gen.seed);
 
 // 설계가 준비되면 풀리는 약속 (이미 있으면 바로). 작업 스레드가 없으면 그냥 풀린다(필요할 때 그 자리에서 만든다)
@@ -635,7 +666,7 @@ export function ensurePlan(sc, z, pri = 1) {
   const o = planOpts(sc, z), key = ZG.planKey(z, o.seed);
   if (NW_PEND.has(key)) {
     const q = NW_Q.find((x) => x.key === key);
-    q && q.pri < pri && (q.pri = pri);
+    q && q.pri < pri && ((q.pri = pri), nwPump());
     return NW_PEND.get(key);
   }
   if (!natWorker()) return Promise.resolve();
@@ -659,7 +690,7 @@ function prefetchNeighbors(sc, z) {
   if (!zz) return;
   // 지금 구역과 이웃 구역 몬스터 그림을 뒤에서 미리
   // 이웃 구역 몬스터 그림 + 배경 그림(로딩 화면에 바로 보이게 · 2026-11-28)을 뒤에서 미리
-  const pre = (q) => (q?.reg?.id && !sc.textures.exists(`bg_${q.reg.id}_sky`) && HOOKS.bg?.(sc, q.reg), q?.reg?.layers && FOES.preloadRegion(sc, -1, Object.values(q.reg.layers).flatMap((b) => [...b.enemies.map((e) => e.id), ...b.elites])));
+  const pre = (q) => (q?.reg?.id && HOOKS.bg?.(sc, q.reg), q?.reg?.layers && FOES.preloadRegion(sc, -1, foesIn(q)));
   pre(zz);
   for (const e of ZN.exitList(zz)) {
     const t = ZN.BY_ID[e.to];

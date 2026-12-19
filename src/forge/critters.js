@@ -227,7 +227,8 @@ export function clear(C) {
 }
 const CELLW = 300, MAX = 6;
 // 지형 물음: 아직 안 불러온 칸이면 막힘으로 (멀리 달아난 생물)
-const SOL = (c, x, y) => { try { return c.solidAtPx(x, y); } catch (e) { return !0; } };
+//   (물어보는 것만으로 그 조각 지형을 새로 지으면 게임이 몇백 ms씩 멈춘다 — 12/19)
+const SOL = (c, x, y) => { try { return c.loadedAtPx && !c.loadedAtPx(x) ? !0 : c.solidAtPx(x, y); } catch (e) { return !0; } };
 function groundY(sc, x, y) {
   const c = sc.collider;
   if (SOL(c, x, y - 1)) { for (let k = 0; k < 10 && SOL(c, x, y - 1); k++) y -= 2; return SOL(c, x, y - 1) ? null : y; }

@@ -60,10 +60,13 @@ const S = {
     return Math.min(Math.max(dx, dy), 0) + Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) - rr;
   },
   // 위로 좁아지는 원뿔대 (바닥 반지름 r0, 윗면 r1)
-  taper: (cx, cz, r0, r1, y0, y1) => (x, y, z) => {
-    const t = clamp((y - y0) / (y1 - y0), 0, 1), r = r0 + (r1 - r0) * t, k = (r0 - r1) / (y1 - y0);
-    const dr = (Math.hypot(x - cx, z - cz) - r) / Math.sqrt(1 + k * k), dy = Math.max(y0 - y, y - y1);
-    return Math.max(dr, dy);
+  taper: (cx, cz, r0, r1, y0, y1) => {
+    const k = (r0 - r1) / (y1 - y0), kk = Math.sqrt(1 + k * k), hh = y1 - y0, rr = r1 - r0;
+    return (x, y, z) => {
+      const t = (y - y0) / hh, dx = x - cx, dz = z - cz;
+      const dr = (Math.sqrt(dx * dx + dz * dz) - (r0 + rr * (t < 0 ? 0 : t > 1 ? 1 : t))) / kk, dy = y0 - y > y - y1 ? y0 - y : y - y1;
+      return dr > dy ? dr : dy;
+    };
   },
   capsule: (ax, ay, az, bx, by, bz, r) => (x, y, z) => {
     const px = x - ax, py = y - ay, pz = z - az, qx = bx - ax, qy = by - ay, qz = bz - az;
@@ -92,10 +95,13 @@ function render(W, H, parts, mats, o = {}) {
   const rampOf = (c) => (base5.has(c) || base5.set(c, ramp(mute(o.grime ? mix(c, 0x241c28, 0.26) : c))), base5.get(c));
   const fx = 0, fy = -sp, fz = -cp;
   const base = o.base ?? 4;
-  const scene = (x, y, z) => {
+  // 맞은 조각 번호는 sm에 남긴다 (배열을 새로 만들지 않게 — 픽셀마다 수십 번 부른다)
+  let sm = 0;
+  const np = parts.length;
+  const dist = (x, y, z) => {
     let d = 1e9, m = 0;
-    for (const P of parts) {
-      const v = P.d(x, y, z);
+    for (let q = 0; q < np; q++) {
+      const P = parts[q], v = P.d(x, y, z);
       if (P.sub) {
         -v > d && ((d = -v), (m = P.m));
         continue;
@@ -106,9 +112,9 @@ function render(W, H, parts, mats, o = {}) {
         d = nd;
       } else if (v < d) ((d = v), (m = P.m));
     }
-    return [d, m];
+    sm = m;
+    return d;
   };
-  const dist = (x, y, z) => scene(x, y, z)[0];
   const col = new Int32Array(W * H).fill(-1), dep = new Float32Array(W * H).fill(1e9), lvl = new Int8Array(W * H).fill(-1), mid = new Int8Array(W * H).fill(-1);
   const Lx = -0.56, Ly = 0.7, Lz = 0.44, Fx = 0.72, Fy = 0.12, Fz = 0.3;
   for (let j = 0; j < H; j++)
@@ -116,7 +122,7 @@ function render(W, H, parts, mats, o = {}) {
       const sx = (i + 0.5 - W / 2) / SC, sy = (H - base - (j + 0.5)) / SC;
       let x = sx, y = sy * cp + Z0 * sp, z = -sy * sp + Z0 * cp, t = 0, hit = false, m = 0;
       for (let k = 0; k < 90 && t < Z0 * 2.2; k++) {
-        const [d, mm] = scene(x, y, z);
+        const d = dist(x, y, z), mm = sm;
         if (d < 0.25) {
           hit = true;
           m = mm;
@@ -1050,9 +1056,26 @@ export function propSize(kind, s) {
 }
 export const propHangs = (kind) => ["p_stalac", "p_roots", "p_banner", "p_chain", "p_web", "p_tapestry", "p_cage", "p_chand", "p_moss"].includes(kind);
 const CACHE = new Map();
+// 그리지 않고 아는 크기: 붙는 점에서 옆 r · 위 up · 아래 dn 안에 다 들어온다 (띠 밖 소품은 아예 계산하지 않게 — terrfine.js). 랜드마크는 모름(null)
+const REACH = new Map();
+export function propReach(kind, s, v, pal, sc = 1, e = null) {
+  if (kind === "p_lm") return null;
+  const key = kind + ":" + s + ":" + v + ":" + sc + ":" + (e ? e.h + "x" + e.w : "");
+  let q = REACH.get(key);
+  if (!q) {
+    const d = KINDS[kind](s, rng((v + 1) * 7919 + s * 131 + kind.length * 17), pal, e), k = d.p2 ? 1 : sc;
+    const W = Math.ceil(d.W * k) + 10, H = Math.ceil(d.H * k) + 10;
+    REACH.set(key, (q = { r: W / 2 + 2, up: d.hang ? 2 : H, dn: d.hang ? H : 2, w: W, h: H }));
+  }
+  return q;
+}
 // sc = 크기 배율, g = 때·이끼, e = 기둥 높이·폭 { h, w }
+const propKey = (kind, s, v, pal, sc = 1, g = 0, e = null) => [kind, s, v, pal.top, pal.rock, pal.acc, sc, g, e ? e.h + "x" + e.w : ""].join(":");
+// 뒤 스레드가 그린 것을 받아 두기 · 있나 보기 (terrain.js askProp)
+export const hasProp = (...a) => CACHE.has(propKey(...a));
+export const keepProp = (a, res) => void CACHE.set(propKey(...a), res);
 export function paintProp(kind, s, v, pal, sc = 1, g = 0, e = null) {
-  const key = [kind, s, v, pal.top, pal.rock, pal.acc, sc, g, e ? e.h + "x" + e.w : ""].join(":");
+  const key = propKey(kind, s, v, pal, sc, g, e);
   if (CACHE.has(key)) return CACHE.get(key);
   // (⑥ 6-5) 구역 랜드마크: s = 그림 높이(px), v = 구역 번호 (landmarks.js)
   if (kind === "p_lm") {

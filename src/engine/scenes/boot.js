@@ -4,30 +4,64 @@ import * as FG from "../../forge/glue.js";
 import { FONT_BIG, FONT_BODY, FONT_SMALL, FONT_TINY, GAME_H, GAME_W } from "../consts.js";
 import { ARMORS } from "../data/armors.js";
 import { bakeWeaponTex } from "../data/weapons.js";
-import { bakeBossTex, bakeEnemyTex, bakeMiscTex } from "../art/oldfoes.js";
+import { bakeMiscTex } from "../art/oldfoes.js";
 import { bakeHubTex, bakePerkTex, bakeUiTex } from "../art/uitex.js";
-import { BOSSES, MONSTERS } from "../data/monsters.js";
 import { save } from "../save.js";
 
-// 타이틀에 필요 없는 그림 (시작 로딩 줄이기 12/11): 옛 몬스터 · 보스 그림 · 다듬기 · 아이템 아이콘 · 주인공 창 그림
-//   타이틀 연출이 끝난 뒤 한 단계씩 굽고(bootRestSoon), 그 전에 거점 · 탐험 · 게시판을 열면 그 자리에서 마저 굽는다(bootRest)
-// 옛 몬스터 · 보스 동작 (그림이 있어야 만든다)
-function mobAnims(scene) {
-  const S = scene.anims, T = (R, h, m, t, a = -1) => (S.exists(R) && S.remove(R), S.create({ key: R, frames: m.map((v) => ({ key: h, frame: v })), frameRate: t, repeat: a }));
-  for (const R of MONSTERS) (T(`e_${R.id}_idle`, `e_${R.id}`, [0, 1], 3), T(`e_${R.id}_move`, `e_${R.id}`, [2, 3, 4, 5], 8));
-  for (const R of BOSSES) (T(`b_${R.id}_idle`, `b_${R.id}`, [0, 1], 3), T(`b_${R.id}_move`, `b_${R.id}`, [2, 3], 5));
-}
-const REST = [(s) => bakeEnemyTex(s), (s) => bakeBossTex(s), (s) => FG.bootMobs(s), (s) => mobAnims(s), (s) => FG.bootIconsLate(s)];
-let restAt = 0;
+// 타이틀에 필요 없는 그림 (시작 로딩 줄이기 12/11): 아이템 아이콘 · 거점 첫 장면에 쓰는 그림
+//   타이틀이 뜬 뒤 한 장면에 몇 ms씩만 나눠 굽고(bootRestSoon — 멈칫하지 않게 12/19), 그 전에 거점 · 탐험 · 게시판을 열면 그 자리에서 마저 굽는다(bootRest)
+//   옛 몬스터 · 보스 그림은 굽지 않는다: 나올 때 그 한 마리만 (glue/shops.js oldFoe)
+let restJob = null;
+const REST = function* (s) {
+  yield* FG.bootIconsLate(s);
+  // 주인공 (지금 입은 갑옷)
+  try {
+    const t = FG.hubStats(s);
+    yield* FG.HERO.heroJob(s, FG.HERO_R(), t.armorId, t.armorLevel ?? 0);
+  } catch (e) { console.warn("hero prebake", e); } // 못 구우면 거점에서 그때 굽는다
+  // 거점 밤하늘 · 작은 지도 틀
+  yield* FG.moonWarm(s);
+  FG.miniFrameKey(s);
+};
 const restDone = () => { if (globalThis.__frRestDone) return; globalThis.__frRestDone = 1; for (const f of globalThis.__frRestQ?.splice(0) ?? []) f(); };
 export function bootRest(scene) {
   window.__ldHandoff?.(300); // 타이틀을 거치지 않고 거점 · 탐험으로 바로 갔으면 시작 로딩을 여기서 치운다
-  for (; restAt < REST.length; restAt++) REST[restAt](scene);
+  if (globalThis.__frRestDone) return;
+  restJob ??= REST(scene);
+  while (!restJob.next().done);
   restDone();
 }
+// 시작 단추: 덜 구운 것이 있으면 작은 초승달을 돌리며 조금씩 마저 굽고 넘어간다 (한꺼번에 구워 화면이 멈추던 것 — 12/19)
+export function bootRestWait(scene, ok) {
+  if (globalThis.__frRestDone) return void ok();
+  restJob ??= REST(scene);
+  const el = document.createElement("div");
+  el.id = "loading";
+  el.innerHTML = '<div class="st"><div class="moon"><div class="cres"></div></div></div>';
+  document.body.appendChild(el);
+  el.animate?.([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], 700); // 금방 끝나면 아예 보이지 않는다
+  const step = () => {
+    const t0 = performance.now();
+    while (performance.now() - t0 < 14) if (restJob.next().done) {
+      scene.events.off("update", step);
+      restDone(), ok(), el.remove();
+      return;
+    }
+  };
+  scene.events.on("update", step);
+  scene.events.once("shutdown", () => (scene.events.off("update", step), el.remove()));
+}
 export function bootRestSoon(scene, delay = 2900) {
-  const step = () => restAt >= REST.length ? restDone() : scene.sys.isActive() && (REST[restAt++](scene), scene.time.delayedCall(60, step));
-  scene.time.delayedCall(delay, step);
+  const step = () => {
+    if (globalThis.__frRestDone) return void scene.events.off("update", step);
+    restJob ??= REST(scene);
+    const t0 = performance.now();
+    // 느린 기기는 장면이 길다 → 그 3할까지 (안 그러면 준비가 한없이 늘어진다)
+    const ms = Math.max(4, Math.min(12, (scene.game.loop.delta || 16) * 0.3));
+    while (performance.now() - t0 < ms) if (restJob.next().done) return restDone();
+  };
+  scene.time.delayedCall(delay, () => scene.events.on("update", step));
+  scene.events.once("shutdown", () => scene.events.off("update", step));
 }
 
 export class BootScene extends Phaser.Scene {
@@ -85,7 +119,6 @@ export class BootScene extends Phaser.Scene {
       // 창(UI)용 대기 동작만 (게임 속 주인공은 hero.js 재생기가 세 겹을 직접 넘긴다)
       T(`pl_${R.id}_idle`, h, FG.HERO.ANIM.idle.f.map((_, i) => i), 1000 / FG.HERO.ANIM.idle.ms);
     }
-    // 옛 몬스터 · 보스 동작은 그 그림을 구운 뒤(bootRest 끝)에 mobAnims로
     const C = [
       ["fx_slash", 4, 28],
       ["fx_heavy", 4, 22],

@@ -14,6 +14,7 @@ import * as ZG from "../natgen.js";
 import * as PK from "../passives.js";
 import { R, sd } from "./base.js";
 import { planOpts } from "./zonesys.js";
+import { oldFoe } from "./shops.js";
 
 export const foeDef = (d) => FOES.foeDef(d);
 
@@ -167,7 +168,10 @@ export function dodgeHit(p, S) {
 
 export const foeFrame = (id, nm, k) => FOES.frameOf(id, nm, k);
 
-export const foeEnsure = (scene, id) => FOES.ensure(scene, id);
+export const foeEnsure = (scene, id, boss) => {
+  const s = FOES.SPECS[id];
+  s?.model || s?.px ? FOES.ensure(scene, id) : oldFoe(scene, id, boss);
+};
 
 // 지역 몬스터 그림 미리 만들기: 그 구역(엔진 지역 ri)이 쓰는 층 띠 몬스터 전부
 export const foePreloadIds = (scene, ids) => FOES.preloadRegion(scene, -1, ids);

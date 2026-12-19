@@ -220,6 +220,11 @@ const beamKey = (sc) => put(sc, "mn_beam", 90, 320, (x, y) => {
   return d > 1 ? null : [200, 220, 255, (1 - d) ** 1.6 * (1 - y / 320) ** 1.2 * 150];
 });
 
+// 밤 장면에 쓰는 그림 미리 만들기 (타이틀에서 한 장씩 — boot.js)
+export function* warm(sc) {
+  for (const f of [moonKey, mistKey, beamKey, (s) => auroraKey(s, 0), (s) => auroraKey(s, 1)]) f(sc), yield;
+}
+
 // 구역 밤하늘: 위 → 가운데 → 지평선, 점으로 섞어 띠가 없게
 const skyKey = (sc, m, id) => {
   const C = m.sky.map((c) => [(c >> 16) & 255, (c >> 8) & 255, c & 255]), k0 = `mn_sky__${id}`;

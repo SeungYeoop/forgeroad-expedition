@@ -5,7 +5,7 @@
 import * as G3 from "./bg3d.js";
 import { mass, mix, hash, vn, fbm } from "./bgart.js";
 import * as FGR from "./scapefg.js";
-import { pixelizeCanvas } from "./bgpix.js";
+import { pixelizeData } from "./bgpix.js";
 import { landmark } from "./landmarks.js";
 const W = 640, H = 360, LH = 600;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -66,14 +66,39 @@ function stops(m, d) {
   return [mix(m.deep, m.haze, air * 0.95), mix(mix(mix(m.deep, m.haze, 0.42), m.haze, air * 0.8), m.deep, sink * 0.8), mix(mix(mix(m.haze, m.lit, 0.34), m.haze, air * 0.55), m.deep, sink), mix(mix(m.lit, m.haze, 0.12 + air * 0.5), m.deep, sink)];
 }
 const at4 = (S, t) => { t = clamp(t) * 3; const i = Math.min(2, Math.floor(t)); return mix(S[i], S[i + 1], t - i); };
-function gradTex(sc, key, m, d, id) {
+const DEPTHS = (m) => (m.far === "isles" ? [0.14, 0.38, 0.66] : [0.22, 0.52, 0.78]);
+// 뒤 스레드(bgworker)가 다 칠해 보낸 겹 그림: 구역 → { g: [세 겹], far, near } (w × h RGBA)
+const READY = new Map();
+export const hasScape = (sc, id) => READY.has(id) || sc.textures.exists(`bg_${id}_2__${id}`);
+export function keepScape(id, P) {
+  READY.delete(id), READY.set(id, P);
+  while (READY.size > 5) READY.delete(READY.keys().next().value);
+}
+const addData = (sc, key, D, w, h) => {
+  const c = document.createElement("canvas");
+  (c.width = w), (c.height = h);
+  c.getContext("2d").putImageData(new ImageData(D, w, h), 0, 0);
+  sc.textures.addCanvas(key, c);
+  return key;
+};
+// 원래 세 겹(raws = RGBA 바이트)과 구역 색으로 다섯 겹을 칠한다 (DOM 없이 — 뒤 스레드용)
+export function scapeData(m, raws, w, h) {
+  const D = DEPTHS(m), t = (T, s, n) => { if (!T) return null; const B = G3.buffer(W, LH, !0); T(B, s, m); const o = B.toData(); pixelizeData(o, W, LH, n); return o; };
+  return { g: raws.map((r, i) => gradData(r, w, h, m, D[i])), far: t(FAR[m.far], stops(m, 0.02), 12), near: t(NEAR[m.near], stops(m, m.near === "clouds" ? 0.72 : 0.97), 20) };
+}
+function gradTex(sc, key, m, i, id) {
   const k2 = `${key}__${id}`;
   if (sc.textures.exists(k2)) return k2;
-  const im = sc.textures.get(key).getSourceImage(), w = im.width, h = im.height, c = document.createElement("canvas");
+  const im = sc.textures.get(key).getSourceImage(), w = im.width, h = im.height, P = READY.get(id)?.g[i];
+  if (P && P.length === w * h * 4) return addData(sc, k2, P, w, h);
+  const c = document.createElement("canvas");
   (c.width = w), (c.height = h);
   const g = c.getContext("2d", { willReadFrequently: !0 });
   g.drawImage(im, 0, 0);
-  const I = g.getImageData(0, 0, w, h), D = I.data, hist = new Uint32Array(256);
+  return addData(sc, k2, gradData(g.getImageData(0, 0, w, h).data, w, h, m, DEPTHS(m)[i]), w, h);
+}
+function gradData(D, w, h, m, d) {
+  const hist = new Uint32Array(256);
   let n = 0;
   for (let i = 0; i < D.length; i += 16) if (D[i + 3] > 60) hist[(D[i] * 77 + D[i + 1] * 150 + D[i + 2] * 29) >> 8]++, n++;
   const pct = (p) => { let s = 0; for (let v = 0; v < 256; v++) if ((s += hist[v]) >= n * p) return v; return 255; };
@@ -97,14 +122,12 @@ function gradTex(sc, key, m, d, id) {
       }
     }
   }
-  g.putImageData(I, 0, 0);
-  pixelizeCanvas(c, d < 0.3 ? 12 : d < 0.6 ? 16 : 20); // ⑥ 6-3: 겹마다 색 수 · 반투명 가장자리 없앰
-  sc.textures.addCanvas(k2, c);
-  return k2;
+  pixelizeData(D, w, h, d < 0.3 ? 12 : d < 0.6 ? 16 : 20); // ⑥ 6-3: 겹마다 색 수 · 반투명 가장자리 없앰
+  return D;
 }
 
 // ── 2) 겹 그림 ──
-const tile = (sc, key, f, n = 0) => { if (!sc.textures.exists(key)) { const B = G3.buffer(W, LH, !0); f(B); const cv = B.toCanvas(); n && pixelizeCanvas(cv, n); sc.textures.addCanvas(key, cv); } return key; };
+const tile = (sc, key, f, n, P) => { if (!sc.textures.exists(key)) { if (P) return addData(sc, key, P, W, LH); const B = G3.buffer(W, LH, !0); f(B); const D = B.toData(); pixelizeData(D, W, LH, n); addData(sc, key, D, W, LH); } return key; };
 const each = (x, f) => f(x); // 버퍼가 가로로 감긴다 (이음매 없음)
 const rampOf = (S) => [at4(S, 1), at4(S, 0.78), at4(S, 0.58), at4(S, 0.4), at4(S, 0.22), at4(S, 0.06)];
 // 능선 f(x) 아래를 채우고, 왼쪽 위를 바라보는 면은 밝게
@@ -255,18 +278,19 @@ function layers(sc, reg, m) {
   const id = reg.id;
   recycle(sc, id);
   const base = b.layers.slice(), a0 = base[0]?.alpha ?? 1;
-  base.forEach((l, i) => l.setTexture(gradTex(sc, l.displayTexture?.key ?? l.texture.key, m, (m.far === "isles" ? [0.14, 0.38, 0.66] : [0.22, 0.52, 0.78])[i], id)).clearTint());
+  base.forEach((l, i) => l.setTexture(gradTex(sc, l.displayTexture?.key ?? l.texture.key, m, i, id)).clearTint());
   const put = (key, f, depth, o = {}) => {
     const t = sc.add.tileSprite(W / 2, H / 2, W, LH, key).setOrigin(0.5, H / 2 / LH).setScrollFactor(0).setDepth(depth).setAlpha(a0 >= 1 ? o.a ?? 1 : 0).setData("f", f);
     o.tint != null && t.setTint(o.tint);
     a0 < 1 && sc.tweens.add({ targets: t, alpha: o.a ?? 1, duration: 1500 });
     b.layers.push(t);
   };
-  FAR[m.far] && put(tile(sc, `sp_far__${id}`, (B) => FAR[m.far](B, stops(m, 0.02), m), 12), 0.045, -99.2);
+  FAR[m.far] && put(tile(sc, `sp_far__${id}`, (B) => FAR[m.far](B, stops(m, 0.02), m), 12, READY.get(id)?.far), 0.045, -99.2);
   put(veilTex(sc), 0.06, -99.1, { tint: m.haze, a: 0.34 });
   put(veilTex(sc), 0.16, -98.5, { tint: m.haze, a: 0.3 });
   put(veilTex(sc), 0.34, -97.5, { tint: m.haze, a: 0.2 });
-  NEAR[m.near] && put(tile(sc, `sp_near__${id}`, (B) => NEAR[m.near](B, stops(m, m.near === "clouds" ? 0.72 : 0.97), m), 20), 0.66, -96.7, { a: m.near === "clouds" ? 0.8 : 1 });
+  NEAR[m.near] && put(tile(sc, `sp_near__${id}`, (B) => NEAR[m.near](B, stops(m, m.near === "clouds" ? 0.72 : 0.97), m), 20, READY.get(id)?.near), 0.66, -96.7, { a: m.near === "clouds" ? 0.8 : 1 });
+  READY.delete(id); // 텍스처가 됐으니 바이트는 놓아준다
 }
 export function region(sc, reg) {
   const m = (sc._mood = moodOf(reg));

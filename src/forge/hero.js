@@ -359,6 +359,10 @@ let R0g = null;
 export const armorTier = (lvl) => (lvl >= 10 ? 3 : lvl >= 6 ? 2 : lvl >= 3 ? 1 : 0);
 const bakedTier = {};
 export function ensureHero(scene, R0, id, lvl = 0) {
+  for (const J = heroJob(scene, R0, id, lvl); !J.next().done; );
+}
+// 한 장씩 그리며 쉬어 갈 수 있는 꼴 (타이틀에서 미리 나눠 굽는다 — boot.js)
+export function* heroJob(scene, R0, id, lvl = 0) {
   R0g = R0;
   const key = `hero_${id}_body`, tier = armorTier(lvl);
   if (baked.has(id) && scene.textures.exists(key) && bakedTier[id] === tier) return;
@@ -369,10 +373,13 @@ export function ensureHero(scene, R0, id, lvl = 0) {
   for (let i = 0; i < COMMON_N; i++) {
     const F = drawHero(R0.PixelCanvas, POSES[i], L, A.id);
     bs.push(F.body), as.push(F.arm), fs.push(composite(R0.PixelCanvas, F));
+    yield;
   }
   const capes = [], hairs = [];
-  for (const s of CAPE_STATES) for (let k = 0; k < 3; k++) capes.push(A.id === "bare" ? new R0.PixelCanvas(HW, HH) : drawCape(R0.PixelCanvas, s, k, P));
-  for (const s of HAIR_STATES) for (let k = 0; k < 2; k++) hairs.push(drawHair(R0.PixelCanvas, s, k, P, L, A.id));
+  for (const s of CAPE_STATES) for (let k = 0; k < 3; k++) { capes.push(A.id === "bare" ? new R0.PixelCanvas(HW, HH) : drawCape(R0.PixelCanvas, s, k, P)); yield; };
+  for (const s of HAIR_STATES) for (let k = 0; k < 2; k++) { hairs.push(drawHair(R0.PixelCanvas, s, k, P, L, A.id)); yield; };
+  // 굽는 사이 다른 쪽이 먼저 끝냈으면 그대로 둔다
+  if (baked.has(id) && scene.textures.exists(key) && bakedTier[id] === tier) return;
   const N = POSES.length;
   BAKE[id] = { A, L, fams: new Set(), tex: { body: gridSheet(scene, key, bs, N), arm: gridSheet(scene, `hero_${id}_arm`, as, N), full: gridSheet(scene, `hero_${id}_full`, fs, N) } };
   gridSheet(scene, `hero_${id}_capes`, capes);

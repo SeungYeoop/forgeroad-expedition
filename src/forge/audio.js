@@ -4,7 +4,7 @@
 //   환경음: 지역마다 바람·새·물방울… (동굴에선 동굴 울림으로 바뀜) → 효과음 크기를 따른다
 //   모두 → 마스터 → 리미터(찢어짐 방지)
 //   옛 Dn과 같은 API: init · resume · setVolumes · play · playMusic · stopMusic   (+ setSpace)
-import { mulberry, makeWaves, makeNoise, makeIR, driveCurve, gainN, filt } from "./audcore.js";
+import { IR_MAIN, PRE, mulberry, makeWaves, makeNoise, makeIR, driveCurve, gainN, filt } from "./audcore.js";
 import { Track, styleKey, STYLES } from "./audmusic.js";
 import { SFX, GAP, LVL } from "./audsfx.js";
 import { Ambience } from "./audamb.js";
@@ -30,6 +30,17 @@ export class AudioEngine {
     this.cave = null;
     this.space = 0;
     this.rnd = mulberry(20261120);
+  }
+  // 타이틀이 뜰 때: 잡음 · 잔향을 뒤 스레드에서 미리 계산해 둔다
+  prime() {
+    if (this.ctx || this.primed) return;
+    this.primed = 1;
+    try {
+      const w = new Worker(new URL("./audworker.js", import.meta.url), { type: "module" });
+      w.onmessage = ({ data: d }) => (d.end ? w.terminate() : PRE.set(d.key, d));
+      w.onerror = () => w.terminate();
+      w.postMessage(0);
+    } catch {} // 못 만들면 예전처럼 켤 때 계산
   }
   init() {
     if (this.ctx) return;
@@ -102,7 +113,7 @@ export class AudioEngine {
     this.sfxSend.connect(this.verbSV);
     const vsum = g(1), vhp = filt(ctx, "highpass", 170, 0.7), conv = ctx.createConvolver();
     for (const n of [vsum, vhp, conv]) ((n.channelCount = 1), (n.channelCountMode = "explicit"));
-    conv.buffer = makeIR(ctx, 1.9, { t60: 1.7, pre: 0.02, bright: 0.22, dark: 0.86, ch: 1 });
+    conv.buffer = makeIR(ctx, ...IR_MAIN);
     this.verbMV.connect(vsum);
     this.verbSV.connect(vsum);
     vsum.connect(vhp);

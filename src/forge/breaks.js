@@ -4,6 +4,7 @@
 //   자리: 화면에 들어오는 평평한 땅 윗면(위 32px 비어 있음)에 세계 좌표 해시로 — 평균 230px에 하나, 보스 방 · 물 · 비탈은 뺌.
 import * as SND from "./sndgame.js";
 import { paintProp } from "./natprops.js";
+import { askProps } from "./terrain.js";
 import * as HF from "./hitfeel.js";
 // 지형 물음: 아직 안 불러온 칸이면 막힘으로
 const SOL = (c, x, y) => { try { return c.solidAtPx(x, y); } catch (e) { return !0; } };
@@ -82,11 +83,12 @@ function crack(D, stage, seed) {
   }
   return { ...D, data: d };
 }
+const propArgs = (kind, v, pal) => [K[kind].prop, 0, v, { top: pal?.top ?? 0x7cc04a, rock: pal?.rock ?? 0x9a8a7a, acc: pal?.accent ?? 0xffe060 }, kind === "crystal" ? 0.8 : 1];
 export function tex(sc, kind, v, stage, pal, zid) {
   const key = `bk_${zid}_${kind}_${v}_${stage}`;
   if (sc.textures.exists(key)) return [key, sc.textures.get(key).customData];
   const S = K[kind];
-  let D = S.prop ? paintProp(S.prop, 0, v, { top: pal?.top ?? 0x7cc04a, rock: pal?.rock ?? 0x9a8a7a, acc: pal?.accent ?? 0xffe060 }, kind === "crystal" ? 0.8 : 1) : S.own(v);
+  let D = S.prop ? paintProp(...propArgs(kind, v, pal)) : S.own(v);
   stage && (D = crack(D, stage, v * 7 + kind.length));
   const cv = document.createElement("canvas");
   cv.width = D.w, cv.height = D.h;
@@ -99,7 +101,10 @@ export function tex(sc, kind, v, stage, pal, zid) {
 }
 
 export function build(sc, z, ox) {
-  return { zid: z?.id, kinds: KINDS[z?.id] ?? null, pal: z?.reg?.pal, ox, cols: new Map(), items: new Map(), imgs: [] };
+  const B = { zid: z?.id, kinds: KINDS[z?.id] ?? null, pal: z?.reg?.pal, ox, cols: new Map(), items: new Map(), imgs: [], ready: !1 };
+  // 그림은 뒤 스레드에서 먼저 (다 되면 보인다)
+  askProps((B.kinds ?? []).filter((k) => K[k].prop).flatMap((k) => [0, 1, 2].map((v) => propArgs(k, v, B.pal))), () => (B.ready = !0));
+  return B;
 }
 export function clear(B) {
   if (!B) return;
@@ -128,7 +133,7 @@ function spotsAt(B, sc, x, y0, y1) {
   return out;
 }
 export function update(B, sc, dt) {
-  if (!B?.kinds || !sc.collider?.solidAtPx) return;
+  if (!B?.kinds || !B.ready || !sc.collider?.solidAtPx) return;
   const cam = sc.cameras.main, fr = sc.fr;
   const broken = fr ? (fr._broken ??= new Set()) : new Set();
   const vx0 = cam.scrollX - 30, vx1 = cam.scrollX + cam.width / cam.zoom + 30, vy0 = cam.scrollY - 30, vy1 = cam.scrollY + cam.height / cam.zoom + 30;

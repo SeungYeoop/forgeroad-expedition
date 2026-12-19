@@ -58,7 +58,7 @@ function skyTex(sc, key, top, mid, bot, sun) {
   const cv = document.createElement("canvas");
   cv.width = W / 2;
   cv.height = H / 2;
-  const g = cv.getContext("2d"), sx = W * 0.36, sy = H * 0.2;
+  const g = cv.getContext("2d"), sx = W * 0.36, sy = H * 0.2, im = g.createImageData(cv.width, cv.height), D = new Uint32Array(im.data.buffer);
   for (let y = 0; y < H / 2; y++)
     for (let x = 0; x < W / 2; x++) {
       const d = (((x * 7 + y * 13) % 16) / 16 - 0.5) / 14, t = y / (H / 2 - 1) + d;
@@ -66,9 +66,9 @@ function skyTex(sc, key, top, mid, bot, sun) {
       const r = Math.hypot(x - sx, (y - sy) * 1.3) / 120 + d * 0.8;
       r < 1 && (c = mix(c, sun, 0.75 * Math.pow(1 - r, 2.4)));
       Math.hypot(x - sx, y - sy) < 9 && (c = mix(sun, 0xffffff, 0.35));
-      g.fillStyle = css(c);
-      g.fillRect(x, y, 1, 1);
+      D[y * cv.width + x] = (0xff000000 | ((c & 255) << 16) | (c & 0xff00) | ((c >> 16) & 255)) >>> 0; // 한 점씩 칠하던 것 → 한 번에
     }
+  g.putImageData(im, 0, 0);
   sc.textures.addCanvas(key, cv);
   return key;
 }
@@ -197,7 +197,7 @@ export function showLoad(sc, z, R, o = {}) {
   // ── 실제 지역 배경 (게임 안 배경 그림 · 준비되면 실루엣 위로 서서히) ──
   const bgKey = `bg_${reg.id}`, art = [];
   let artA = 0;
-  reg.id && !sc.textures.exists(bgKey + "_sky") && HOOKS.bg?.(sc, reg);
+  reg.id && HOOKS.bg?.(sc, reg, 1);
   const putArt = () => {
     if (art.length || !sc.textures.exists(bgKey + "_sky") || [0, 1, 2].some((l) => !sc.textures.exists(`${bgKey}_${l}`))) return;
     art.push(sc.add.image(W / 2, H / 2, bgKey + "_sky").setDisplaySize(W, H));

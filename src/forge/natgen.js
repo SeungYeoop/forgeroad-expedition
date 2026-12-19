@@ -98,10 +98,16 @@ export const exitsOf = (z, seed) => EXITS.get(`${z.id}:${seed}`) ?? null;
 export const planKey = (z, seed) => `${z.id}:${seed}`;
 export const hasPlan = (z, seed) => PLANS.has(planKey(z, seed));
 const KEEP = ["boss", "base", "props", "kind", "pkey", "seed", "attempt", "W", "WP", "HP", "Ft", "LW", "LH", "isZone", "arenaFrom", "upX", "downX", "gy", "h", "spots", "hzSpots", "pads", "peak", "chest", "deep", "ugTop", "islands", "check", "tries", "ms", "repairs", "trees", "mats", "walls", "feats", "spec", "roomTags", "structs"];
+//   값이 -8 · 0 · 8뿐이면(블록 맞춤이 끝난 보통 구역) 1바이트로 줄인다: 구역당 35MB → 9MB, 읽는 값은 그대로 (12/19)
+const tiny = (d) => {
+  const o = new Int8Array(d.length);
+  for (let i = 0; i < d.length; i++) if ((o[i] = d[i]) !== d[i]) return d;
+  return o;
+};
 export function packPlan(P) {
-  const data = { d: P.F.d };
+  const data = { d: tiny(P.F.d) };
   for (const k of KEEP) data[k] = P[k];
-  const transfer = [P.F.d.buffer];
+  const transfer = [data.d.buffer];
   P.gy && transfer.push(P.gy.buffer);
   P.h && transfer.push(P.h.buffer);
   // 보낸 배열은 이 스레드에서 쓸 수 없게 되므로 캐시에서 뺀다
@@ -224,6 +230,7 @@ export function makePlan(z, o, attempt) {
     else ((A = A2), (P.A = A2), (P.check = { ...P.check, ok: A2.ok, score: A2.score, miss: A2.miss, traps: A2.trapCount }));
   }
   P.polishReverted !== 3 && finishMeta(P, A);
+  P._an = null; // 앞선 검사 기억은 여기까지
   relocateExits(P);
   P.kind === "ground" && P.h && clipWalls(P);
   patchWalls(P);
@@ -580,8 +587,23 @@ export function fixClimbs(P) {
   const PLAT = P.spec.filter((r) => r.t === 1 || r.t === 2 || r.t === 13 || r.t === 21);
   const PASS = P.spec.filter((r) => r.t === 1 || r.t === 2 || r.t === 13 || r.t === 14 || r.t === 21);
   const WAT = P.spec.filter((r) => r.t === 3 || r.t === 11 || r.t === 12);
-  const platAt = (x, y, m = 0) => PLAT.some((r) => x >= r.x0 - m && x < r.x1 + m && y >= r.y0 - 1 - m && y < r.y1 + m);
-  const passAt = (x, y) => PASS.some((r) => x >= r.x0 - 4 && x < r.x1 + 4 && y >= r.y0 - 5 && y < r.y1 + 4);
+  // 64px 세로 띠마다 걸친 것만 본다 (발판이 수백 개인 구역에서 매번 다 훑지 않게 12/19)
+  const strip = (L, m) => {
+    const B = new Map();
+    for (const r of L) for (let k = Math.floor((r.x0 - m) / 64); k <= Math.floor((r.x1 + m) / 64); k++) (B.get(k) ?? (B.set(k, []), B.get(k))).push(r);
+    return (x) => B.get(Math.floor(x / 64));
+  };
+  const platB = strip(PLAT, 0), passB = strip(PASS, 4);
+  const platAt = (x, y, m = 0) => {
+    const L = m ? PLAT : platB(x);
+    if (L) for (const r of L) if (x >= r.x0 - m && x < r.x1 + m && y >= r.y0 - 1 - m && y < r.y1 + m) return !0;
+    return !1;
+  };
+  const passAt = (x, y) => {
+    const L = passB(x);
+    if (L) for (const r of L) if (x >= r.x0 - 4 && x < r.x1 + 4 && y >= r.y0 - 5 && y < r.y1 + 4) return !0;
+    return !1;
+  };
   const rock = (x, y) => y >= HP || x < 0 || x >= WP || (y >= 0 && F.solid(x, y));
   const solid = (x, y) => rock(x, y) && !passAt(x, y);
   const foot = (x, y) => solid(x, y) || platAt(x, y);
@@ -811,7 +833,10 @@ function patchWalls(P) {
     const x0 = Math.max(0, Math.floor(w.x0 / G)), x1 = Math.min(GW, Math.ceil(w.x1 / G)), y0 = Math.max(0, Math.floor(w.y0 / G)), y1 = Math.min(GH, Math.ceil(w.y1 / G));
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) WL[y * GW + x] = v;
   }
-  const AIR = (x, y) => x >= 0 && y >= 0 && x < GW && y < GH && !F.solid(x * G + 4, y * G + 4);
+  // 칸마다 한 번만 잰다 (예전엔 같은 칸을 여러 번 물었다)
+  const AR = new Uint8Array(GW * GH);
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) AR[y * GW + x] = F.solid(x * G + 4, y * G + 4) ? 0 : 1;
+  const AIR = (x, y) => x >= 0 && y >= 0 && x < GW && y < GH && AR[y * GW + x] === 1;
   const W = (x, y) => (x < 0 || y < 0 || x >= GW || y >= GH ? 0 : WL[y * GW + x]);
   const full = (x, y) => !AIR(x, y) || W(x, y) > 0;
   let added = 0;
@@ -1296,6 +1321,21 @@ function cellsOf(P) {
 function writeCells(P, C) {
   const { F } = P, LW = F.LW, LH = F.LH, d = F.d;
   const { cell, NX, NY } = C;
+  // (12/19 속도) 줄마다 위아래 두 칸 줄의 합을 먼저 만들고 좌우로 묶는다 — 칸은 늘 ±1이라 결과는 아래 설명과 같다
+  if (LW === NX * 2 + 1 && LH === NY * 2 + 1) {
+    const lo = new Int8Array(NX), hi = new Int8Array(NX);
+    for (let j = 0; j < LH; j++) {
+      const cy1 = Math.min(NY - 1, j >> 1), cy0 = j & 1 ? cy1 : Math.max(0, (j >> 1) - 1), r0 = cy0 * NX, r1 = cy1 * NX, row = j * LW;
+      for (let x = 0; x < NX; x++) { const a = cell[r0 + x], b = cell[r1 + x]; (lo[x] = a < b ? a : b), (hi[x] = a > b ? a : b); }
+      for (let x = 0; x < NX; x++) {
+        const l = lo[x], h = hi[x], k = row + x * 2, l0 = x ? lo[x - 1] : l, h0 = x ? hi[x - 1] : h;
+        d[k + 1] = l === h ? l * 8 : 0;
+        d[k] = l === h && l0 === h0 && l === l0 ? l * 8 : 0;
+      }
+      d[row + LW - 1] = lo[NX - 1] === hi[NX - 1] ? lo[NX - 1] * 8 : 0;
+    }
+    return;
+  }
   // 격자점마다 둘레 칸(최대 넷): 바위(1)와 빈 곳(-1)이 섞이면 0, 아니면 그 부호 × 8 (칸 밖 = 0, 무시)
   //   (2026-12-15 속도: 점마다 작은 배열을 만들던 것을 미리 센 칸 번호로 — 결과 같음)
   const CX0 = new Int32Array(LW), CX1 = new Int32Array(LW);
@@ -4126,14 +4166,34 @@ function columns(P) {
   const NC = Math.floor(WP / CW);
   const ivS = new Int32Array(NC + 1), dvS = new Int32Array(NC + 1);
   const tops = [], bots = [], dts = [], dbs = [], tT = [], tB = [];
+  // 기둥마다 세 열(가운데 · 왼쪽 · 오른쪽)을 가로줄 순서로 한꺼번에 훑는다 (세로로 하나씩 내려가면 메모리를 건너뛰어 몇 배 느리다 — 결과는 colIntervals와 같음)
+  const NP = NC * 3, pi = new Int32Array(NP), pf = new Float64Array(NP), V0 = new Float64Array(NP), ST = new Int32Array(NP), LT = Array.from({ length: NP }, () => []), LB = Array.from({ length: NP }, () => []);
+  for (let c = 0; c < NC; c++) for (let s = 0; s < 3; s++) {
+    const px = s === 0 ? c * CW + 4 : s === 1 ? Math.max(0, c * CW - 1) : Math.min(WP - 1, c * CW + 9), u = (px + 0.5) / Q, i = Math.min(LW - 2, u | 0), p = c * 3 + s;
+    (pi[p] = i), (pf[p] = u - i), (V0[p] = d[i] + (d[i + 1] - d[i]) * (u - i)), (ST[p] = V0[p] > 0 ? 0 : -1);
+  }
+  for (let j = 0; j < LH - 1; j++) {
+    const row = (j + 1) * LW;
+    for (let p = 0; p < NP; p++) {
+      const k = row + pi[p], a = d[k], v0 = V0[p], v1 = a + (d[k + 1] - a) * pf[p];
+      if (v0 > 0 !== v1 > 0) {
+        const y = Math.floor(Q * (j + v0 / (v0 - v1)) - 0.5) + 1;
+        if (v1 > 0) ST[p] = y;
+        else (LT[p].push(ST[p]), LB[p].push(y), (ST[p] = -1));
+      }
+      V0[p] = v1;
+    }
+  }
+  for (let p = 0; p < NP; p++) ST[p] >= 0 && (LT[p].push(ST[p]), LB[p].push(P.HP));
+  const take = (p, A, B) => { const a = LT[p], b = LB[p]; for (let k = 0; k < a.length; k++) (A.push(a[k]), B.push(b[k])); };
   for (let c = 0; c < NC; c++) {
     ivS[c] = tops.length;
-    colIntervals(d, LW, LH, P.HP, c * CW + 4, tops, bots);
+    take(c * 3, tops, bots);
     dvS[c] = dts.length;
     tT.length = tB.length = 0;
     for (let k = ivS[c]; k < tops.length; k++) (tT.push(tops[k]), tB.push(bots[k]));
-    colIntervals(d, LW, LH, P.HP, Math.max(0, c * CW - 1), tT, tB);
-    colIntervals(d, LW, LH, P.HP, Math.min(WP - 1, c * CW + 9), tT, tB);
+    take(c * 3 + 1, tT, tB);
+    take(c * 3 + 2, tT, tB);
     const ord = tT.map((_, k) => k).sort((a, b) => tT[a] - tT[b]);
     let cs = -1, ce = -1;
     for (const k of ord) {
@@ -4169,25 +4229,31 @@ export function analyze(P) {
   // 가운데 열 [y0, y1]에 바위가 없는가
   const airC = (c, y0, y1) => {
     if (c < 0 || c >= NC) return false;
-    for (let k = ivS[c]; k < ivS[c + 1]; k++) if (top[k] <= y1 && bot[k] > y0) return false;
-    return true;
+    // 구간은 위에서 아래로 정렬돼 있다: 아래 끝이 y0을 넘는 첫 구간만 보면 된다
+    let lo = ivS[c], hi = ivS[c + 1];
+    const end = hi;
+    while (lo < hi) { const m = (lo + hi) >> 1; bot[m] > y0 ? (hi = m) : (lo = m + 1); }
+    return lo >= end || top[lo] > y1;
   };
   // 몸 너비 전체 [y0, y1]에 바위가 없는가
   const airD = (c, y0, y1) => {
     if (c < 0 || c >= NC) return false;
-    for (let k = dvS[c]; k < dvS[c + 1]; k++) if (dtop[k] <= y1 && dbot[k] > y0) return false;
-    return true;
+    let lo = dvS[c], hi = dvS[c + 1];
+    const end = hi;
+    while (lo < hi) { const m = (lo + hi) >> 1; dbot[m] > y0 ? (hi = m) : (lo = m + 1); }
+    return lo >= end || dtop[lo] > y1;
   };
   // 발이 y에 있을 때 몸이 들어갈 자리 (아래 모서리 6px은 비탈에 걸쳐도 된다 — 충돌 모양과 같다)
-  // 몸 자리 검사는 같은 (기둥, 높이)를 수없이 다시 묻는다 → 기억해 둔다 (0 모름, 1 빔, 2 막힘)
-  const HY = Math.ceil(P.HP) + 64, BA = scratch("BA", Uint8Array, NC * HY).fill(0);
+  // 몸 자리 검사는 같은 (기둥, 높이)를 수없이 묻는다 → 모든 자리를 미리 칠해 둔다 (1 빔, 0 막힘)
+  const HY = Math.ceil(P.HP) + 64, BA = scratch("BA", Uint8Array, NC * HY).fill(1);
+  for (let c = 0; c < NC; c++) {
+    const o = c * HY;
+    for (let k = dvS[c]; k < dvS[c + 1]; k++) BA.fill(0, o + Math.max(0, dtop[k] + 9), o + Math.min(HY, dbot[k] + BODY));
+    for (let k = ivS[c]; k < ivS[c + 1]; k++) BA.fill(0, o + Math.max(0, top[k] + 1), o + Math.min(HY, bot[k] + BODY));
+  }
   const bodyAir = (c, y) => {
     if (c < 0 || c >= NC || y < 0 || y >= HY) return airD(c, y - BODY, y - 9) && airC(c, y - BODY, y - 1);
-    const k = c * HY + y, v = BA[k];
-    if (v) return v === 1;
-    const r = airD(c, y - BODY, y - 9) && airC(c, y - BODY, y - 1);
-    BA[k] = r ? 1 : 2;
-    return r;
+    return BA[c * HY + y] === 1;
   };
   const air = airD;
   // 바닥 마디 (16px마다; 장애물은 8px마다·몸 너비로 검사)
@@ -4212,12 +4278,14 @@ export function analyze(P) {
     const t0 = m === 2 ? T1 + T2 : m === 3 ? T1 : 0, hTop = m === 2 ? H1 + H2 : m === 3 ? H1 : 0;
     return Float64Array.from({ length: 19 }, (_, k) => hMode(m, t0 + (k * CW) / VX, t0, hTop));
   });
+  const HR = HTAB.map((T) => Int32Array.from(T, (h) => Math.round(-h))); // 발 높이는 정수라 반올림을 미리 해 둔다
   function hMode(mode, t, t0, hTop) {
     return mode === 0 ? hRun(t, !1) : mode === 1 ? hRun(t, !0) : mode === 4 ? -fallD(t) : hTop - fallD(t - t0);
   }
   const tryMode = (ca, ya, cb, yb, mode) => {
     const dir = cb > ca ? 1 : -1, n = (cb - ca) * dir;
     const HT = mode < 4 ? HTAB[mode] : null;
+    if (HT && ya - HT[n] > yb - 6) return false;
     let t0 = 0, hTop = 0, kOff = 0;
     if (mode === 2 || mode === 3) {
       hTop = mode === 2 ? H1 + H2 : H1;
@@ -4249,10 +4317,12 @@ export function analyze(P) {
     // 도착 기둥 검사를 궤적보다 먼저 (2026-12-15 속도): 층이 겹친 곳은 대부분 여기서 떨어진다 — 모두 참이어야 하는 검사의 순서만 바꿈(결과 같음)
     const ye = Math.round(yEnd);
     if (!(airD(cb, ye - BODY, yb - 9) && airC(cb, ye - BODY, yb - 1))) return false;
-    for (let k = 1; k < n; k++) {
-      const y = mode === 4 && k < kOff ? ya : Math.round(ya - (HT ? HT[k] : hMode(mode, tAt(k), t0, hTop)));
-      if (!bodyAir(ca + k * dir, y)) return false;
+    if (HT) {
+      const T = HR[mode];
+      for (let k = 1; k < n; k++) if (!bodyAir(ca + k * dir, ya + T[k])) return false;
+      return true;
     }
+    for (let k = 1; k < n; k++) if (!bodyAir(ca + k * dir, k < kOff ? ya : Math.round(ya - hMode(mode, tAt(k), t0, hTop)))) return false;
     return true;
   };
   const UP_MODES = [1, 0, 2, 3], DN_MODES = [4, 0, 1];
@@ -4274,8 +4344,33 @@ export function analyze(P) {
     }
     return -1;
   };
-  const chain = new Set();
+  // ── 앞선 검사 다시 쓰기 (12/19) ── 고치기 한 번은 좁은 곳만 바꾼다: 좌우 18기둥이 앞선 검사와 똑같으면 거기서 나가는 길도 같다
+  const OLD = (P._an ?? []).filter((o) => o.NC === NC).map((o) => {
+    const bad = new Int32Array(NC + 1);
+    for (let c = 0; c < NC; c++) {
+      const k0 = ivS[c], n0 = ivS[c + 1] - k0, o0 = o.ivS[c], e0 = dvS[c], m0 = dvS[c + 1] - e0, p0 = o.dvS[c], s0 = colN[c], l0 = colN[c + 1] - s0, r0 = o.colN[c];
+      let same = o.ivS[c + 1] - o0 === n0 && o.dvS[c + 1] - p0 === m0 && o.colN[c + 1] - r0 === l0;
+      for (let k = 0; same && k < n0; k++) same = top[k0 + k] === o.top[o0 + k] && bot[k0 + k] === o.bot[o0 + k];
+      for (let k = 0; same && k < m0; k++) same = dtop[e0 + k] === o.dtop[p0 + k] && dbot[e0 + k] === o.dbot[p0 + k];
+      for (let k = 0; same && k < l0; k++) same = nY[s0 + k] === o.nY[r0 + k];
+      bad[c + 1] = bad[c] + (same ? 0 : 1);
+    }
+    return { o, ok: (c) => bad[Math.min(NC, c + 19)] === bad[Math.max(0, c - 18)] };
+  });
+  const OUT = new Array(NN), AIRM = new Map();
+  (P._an ??= []).push({ NC, ivS, top, bot, dvS, dtop, dbot, colN, nC, nY, OUT, AIRM });
+  P._an.length > 3 && P._an.shift();
   const out = (a) => {
+    if (OUT[a]) return OUT[a].slice();
+    const c = nC[a];
+    for (let i = OLD.length - 1; i >= 0; i--) {
+      const { o, ok } = OLD[i], r = ok(c) && o.OUT[o.colN[c] + a - colN[c]];
+      if (r) return (OUT[a] = r.map((b) => colN[o.nC[b]] + b - o.colN[o.nC[b]])).slice();
+    }
+    return (OUT[a] = out0(a)).slice();
+  };
+  const chain = new Set();
+  const out0 = (a) => {
     const ca = nC[a], ya = nY[a], res = [];
     // 양쪽으로 걸어서 닿는 마디들
     chain.clear();
@@ -4343,17 +4438,36 @@ export function analyze(P) {
     // 공중 점(발 높이 yv)에서 뛰거나 떨어져 닿는 마디
     const fromAir = (cv, yv, set) => {
       if (!bodyAir(cv, yv)) return;
+      // 앞선 검사에서 같은 자리 · 같은 둘레로 물었던 답은 그대로 쓴다 (b → 되나)
+      const ak = cv * 65536 + yv;
+      let M = AIRM.get(ak);
+      if (!M) {
+        M = new Map();
+        for (let i = OLD.length - 1; i >= 0; i--) {
+          const { o, ok } = OLD[i], r = ok(cv) && o.AIRM.get(ak);
+          if (!r) continue;
+          for (const [b, v] of r) M.set(colN[o.nC[b]] + b - o.colN[o.nC[b]], v);
+          break;
+        }
+        AIRM.set(ak, M);
+      }
       for (let cb = Math.max(0, cv - 18); cb <= Math.min(NC - 1, cv + 18); cb++) {
         if (cb === cv) continue;
         for (let b = colN[cb]; b < colN[cb + 1]; b++) {
           if (set.has(b)) continue;
           const rise = yv - nY[b];
           if (rise > H1 + H2 - 20) continue;
-          for (const m of rise > 0 ? UP_MODES : DN_MODES)
-            if (tryMode(cv, yv, cb, nY[b], m)) {
-              set.add(b);
-              break;
-            }
+          let v = M.get(b);
+          if (v === void 0) {
+            v = !1;
+            for (const m of rise > 0 ? UP_MODES : DN_MODES)
+              if (tryMode(cv, yv, cb, nY[b], m)) {
+                v = !0;
+                break;
+              }
+            M.set(b, v);
+          }
+          v && set.add(b);
         }
       }
     };

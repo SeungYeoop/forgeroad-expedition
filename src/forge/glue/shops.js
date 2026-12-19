@@ -208,15 +208,17 @@ export const buildTitle = (sc, o) => T2.buildTitle(sc, { buildHub, hubParallax, 
 
 export const titleUpdate = (sc) => T2.titleUpdate(sc, { hubParallax });
 
-// 옛 몬스터 · 보스 그림 다듬기 (타이틀 뒤로 미룸 — boot.js bootRest, 옛 그림 굽기 뒤에)
-export function bootMobs(scene) {
-  const sizeOf = (k, base) => {
-    const key = `${k}_${base}`;
-    if (!scene.textures.exists(key)) return [0, 0];
-    const f = scene.textures.get(key).get(0);
-    return [f.width, f.height];
-  };
-  makeMobs(scene, R.PixelCanvas, R.addSheet, R.MONSTERS, R.BOSSES, sizeOf, R.frTint);
+// 옛 몬스터 · 보스 (새 그림 SPECS가 없는 것): 나올 때 그 한 마리만 굽고 다듬고 동작을 만든다
+export function oldFoe(scene, id, boss) {
+  const k = boss ? "b" : "e", key = `${k}_${id}`;
+  if (!scene.textures.exists(key)) {
+    const wh = R.bakeOldFoe(scene, boss, id);
+    if (!wh) return;
+    const L = (boss ? R.BOSSES : R.MONSTERS).filter((d) => d.id === id);
+    makeMobs(scene, R.PixelCanvas, R.addSheet, boss ? [] : L, boss ? L : [], () => wh, R.frTint);
+  }
+  const A = scene.anims, mk = (n, f, r) => A.exists(`${key}_${n}`) || A.create({ key: `${key}_${n}`, frames: f.map((v) => ({ key, frame: v })), frameRate: r, repeat: -1 });
+  mk("idle", [0, 1], boss ? 3 : 3), mk("move", boss ? [2, 3] : [2, 3, 4, 5], boss ? 5 : 8);
 }
 export function bootLate(scene) {
   PAPER.installPaper(R.Phaser);

@@ -11,6 +11,13 @@ const MAXV = 32, MAXSAME = 4;
 const ONE_K = Math.pow(10, -9 / 20);
 const dbg = (db) => Math.pow(10, db / 20);
 
+// 한꺼번에 수십 개를 부르면 그 순간 멈칫한다 → 동시에 4개까지 차례로 (12/19)
+const WAIT = [];
+let busy = 0;
+const pump = () => {
+  while (busy < 4 && WAIT.length) (busy++, WAIT.shift()().finally(() => (busy--, pump())));
+};
+const slot = (f) => new Promise((ok) => (WAIT.push(() => f().then(ok, ok)), pump()));
 export class Sampler {
   constructor(E) {
     this.E = E;
@@ -44,11 +51,11 @@ export class Sampler {
       files.map((f) =>
         this.buf.has(f)
           ? null
-          : fetch(BASE + "snd/" + f)
+          : slot(() => fetch(BASE + "snd/" + f)
               .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
               .then((ab) => new Promise((ok, no) => this.E.ctx.decodeAudioData(ab, ok, no)))
               .then((b) => this.buf.set(f, b))
-              .catch(() => {}),
+              .catch(() => {})),
       ),
     );
     this.groups.set(group, p);

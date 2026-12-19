@@ -4,19 +4,29 @@ import { H, sh, mix, lvq } from "./terrpal.js";
 import { art } from "./detailart.js";
 import { KITS, BW, WW } from "./detailkits.js";
 
+const VC = new Float64Array(1024 * 8).fill(NaN);
 const vn = (x, y, s) => {
   const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
-  const a = H(i, j, s), b = H(i + 1, j, s), c = H(i, j + 1, s), e = H(i + 1, j + 1, s);
+  // 같은 격자 칸을 이어서 부르는 일이 대부분 → 씨앗마다 마지막 칸의 네 모서리를 기억
+  const q = (s & 1023) * 8;
+  if (VC[q] !== i || VC[q + 1] !== j || VC[q + 2] !== s) (VC[q] = i), (VC[q + 1] = j), (VC[q + 2] = s), (VC[q + 3] = H(i, j, s)), (VC[q + 4] = H(i + 1, j, s)), (VC[q + 5] = H(i, j + 1, s)), (VC[q + 6] = H(i + 1, j + 1, s));
+  const a = VC[q + 3], b = VC[q + 4], c = VC[q + 5], e = VC[q + 6];
   return a + (b - a) * u + (c - a) * v + (a - b - c + e) * u * v;
 };
 const n1 = (x, s) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return H(i, s, 5) * (1 - u) + H(i + 1, s, 5) * u; };
-const mod = (a, n) => ((a % n) + n) % n;
+const mod = (a, n) => { const r = a % n; return r < 0 ? r + n : r; };
 const lim = (L) => (L < 0 ? 0 : L > 4 ? 4 : L);
 
 // ── 바위 결: (wx, wy) → 명암 0(밝음)~4, 5 = 틈 ──
 // 각진 조각 무늬 (한 번 계산해 두는 반복 타일): 세포마다 면 방향이 다르고 능선에서 꺾인다
 const TL = new Map();
+let LT = null, Lw = 0, Lh = 0, Ls = 0, Lm = null;
 function cellTile(cw, ch, sd, mode) {
+  if (LT && Lw === cw && Lh === ch && Ls === sd && Lm === mode) return LT;
+  (LT = cellTile0(cw, ch, sd, mode)), (Lw = cw), (Lh = ch), (Ls = sd), (Lm = mode);
+  return LT;
+}
+function cellTile0(cw, ch, sd, mode) {
   const key = cw + "x" + ch + ":" + sd + mode;
   let t = TL.get(key);
   if (t) return t;

@@ -6,6 +6,7 @@
 import { H, sh, mix, pack, CAP, ramp, BIOMES, lvq } from "./terrpal.js";
 import { pixFine, fineSlice, cropBand, BANDH } from "./terrfine.js";
 import { finishRGBA } from "./paintfx.js";
+import { hasProp, keepProp, paintProp } from "./natprops.js";
 export { BANDH };
 export { BIOMES };
 const T = 16, COLS = 32, PW = COLS * T;
@@ -71,8 +72,26 @@ export function warmProps(key, list, pal) {
   if (WK) for (const w of WK) w.warmI = 0;
   pump();
 }
+// 화면 스레드가 쓸 소품 그림을 뒤에서 (띠보다 뒤, 미리 그리기보다 앞). 다 되면 ok()
+const PROP_Q = [];
+export function askProps(list, ok) {
+  const L = [...new Map(list.filter((a) => !hasProp(...a)).map((a) => [JSON.stringify(a), a])).values()]; // 같은 그림은 한 번만
+  if (!L.length) return void ok();
+  if (!worker()) return void (L.forEach((a) => paintProp(...a)), ok());
+  // 스레드 여럿에 나눠
+  let left = 0;
+  const n = Math.max(1, Math.ceil(L.length / NWK));
+  for (let i = 0; i < L.length; i += n) left++, PROP_Q.push({ list: L.slice(i, i + n), ok: () => --left || ok() });
+  pump();
+}
 function onResult(w, ev) {
+  const was = w.busy;
   w.busy = null;
+  if (ev.data.props) {
+    ev.data.props.forEach((r, i) => r && keepProp(was.props.list[i], r));
+    was.props.ok();
+    return void pump();
+  }
   if (ev.data.warmDone) return void pump();
   const d = ev.data, j = WK_JOBS.get(d.id);
   j && WK_LAT.push(Math.round(performance.now() - j.t0));
@@ -108,6 +127,12 @@ function pump() {
       bi = -1;
       for (let i = 0; i < WK_Q.length; i++) if (bi < 0 || WK_Q[i].j.pri > WK_Q[bi].j.pri) bi = i;
     }
+    if (bi < 0 && PROP_Q.length) {
+      const q = PROP_Q.shift();
+      w.busy = { props: q };
+      w.postMessage({ props: q.list });
+      continue;
+    }
     if (bi < 0) {
       // 할 일이 없으면 소품 그림 미리 그리기 (하나씩: 급한 띠가 오래 기다리지 않게)
       const i = w.warmI ?? 0;
@@ -138,6 +163,8 @@ function worker() {
         for (const j of WK_JOBS.values()) (j.gen = paintSteps(j.scene, j.S, j.ch, j.base, j.raw, j.region, j.band)), (j.wait = !1);
         WK_JOBS.clear();
         WK_Q.length = 0;
+        // 맡긴 소품은 쓰는 자리에서 그린다
+        for (const q of [...PROP_Q.splice(0), w.busy?.props]) q?.ok();
       };
       WK.push(w);
     }

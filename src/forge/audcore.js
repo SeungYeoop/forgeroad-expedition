@@ -64,10 +64,21 @@ export function makeWaves(ctx) {
 }
 
 // 잡음 버퍼: white / pink / brown
+//   미리 계산해 둔 것(audworker.js → PRE)이 있으면 그대로 쓴다 — 시작 단추를 눌렀을 때 멈칫하지 않게 (12/19)
+export const PRE = new Map();
+const wrap = (chs, sr) => {
+  const b = new AudioBuffer({ numberOfChannels: chs.length, length: chs[0].length, sampleRate: sr });
+  chs.forEach((d, c) => b.copyToChannel(d, c));
+  return b;
+};
 export function makeNoise(ctx, sec, ch = 1, kind = "white") {
-  const n = Math.floor(ctx.sampleRate * sec), b = ctx.createBuffer(ch, n, ctx.sampleRate);
+  const P = PRE.get(`${kind}${sec}`);
+  return P ? wrap(P.chs, P.sr) : wrap(noiseData(ctx.sampleRate, sec, ch, kind), ctx.sampleRate);
+}
+export function noiseData(sr, sec, ch, kind) {
+  const n = Math.floor(sr * sec), out = [];
   for (let c = 0; c < ch; c++) {
-    const d = b.getChannelData(c), r = mulberry(77 + c * 1013 + kind.length * 7);
+    const d = (out[c] = new Float32Array(n)), r = mulberry(77 + c * 1013 + kind.length * 7);
     if (kind === "pink") {
       let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
       for (let i = 0; i < n; i++) {
@@ -89,21 +100,26 @@ export function makeNoise(ctx, sec, ch = 1, kind = "white") {
       }
     } else for (let i = 0; i < n; i++) d[i] = r() * 2 - 1;
     // 이음매 없이 돌게: 끝 20ms를 처음과 섞는다
-    const m = Math.floor(ctx.sampleRate * 0.02);
+    const m = Math.floor(sr * 0.02);
     for (let i = 0; i < m; i++) {
       const u = i / m;
       d[n - m + i] = d[n - m + i] * (1 - u) + d[i] * u;
     }
   }
-  return b;
+  return out;
 }
 
 // 잔향 임펄스: 처음 반사 몇 개 + 시간이 갈수록 어두워지는 꼬리 (좌우가 달라 넓게 들린다)
 export function makeIR(ctx, sec, o = {}) {
-  const sr = ctx.sampleRate, n = Math.floor(sr * sec), nc = o.ch ?? 2, b = ctx.createBuffer(nc, n, sr);
+  const P = PRE.get(`ir${sec}@${ctx.sampleRate}`); // 잔향은 표본율이 똑같아야 한다
+  return wrap(P ? P.chs : irData(ctx.sampleRate, sec, o), ctx.sampleRate);
+}
+export const IR_MAIN = [1.9, { t60: 1.7, pre: 0.02, bright: 0.22, dark: 0.86, ch: 1 }];
+export function irData(sr, sec, o = {}) {
+  const n = Math.floor(sr * sec), nc = o.ch ?? 2, out = [];
   const pre = Math.floor(sr * (o.pre ?? 0.015)), t60 = o.t60 ?? sec * 0.8, a0 = o.bright ?? 0.2, a1 = o.dark ?? 0.86;
   for (let c = 0; c < nc; c++) {
-    const d = b.getChannelData(c), r = mulberry(c ? 9917 : 3313);
+    const d = (out[c] = new Float32Array(n)), r = mulberry(c ? 9917 : 3313);
     let lp = 0;
     for (let i = pre; i < n; i++) {
       const t = (i - pre) / sr, u = (i - pre) / (n - pre);
@@ -118,7 +134,7 @@ export function makeIR(ctx, sec, o = {}) {
       if (i < n) d[i] += (r() < 0.5 ? -1 : 1) * (0.9 - k * 0.08) * (0.5 + 0.5 * r());
     }
   }
-  return b;
+  return out;
 }
 
 export function driveCurve(k = 2.5, n = 2048) {

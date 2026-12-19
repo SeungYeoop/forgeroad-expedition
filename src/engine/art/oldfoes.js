@@ -1033,20 +1033,16 @@ const OLD_ENEMY_ART = {
   },
 };
 
-export function bakeEnemyTex(A) {
-  for (const [S, T] of Object.entries(OLD_ENEMY_ART)) {
-    const C = makeFrames(9, T.w, T.h, (E, R) => T.draw(E, enemyPose(R), T.w, T.h));
-    addSheet(A, `e_${S}`, C, T.w, T.h);
-  }
-  for (const d of MONSTERS) {
-    const T = d.sprite && OLD_ENEMY_ART[d.sprite];
-    if (!T) continue;
-    const C = makeFrames(9, T.w, T.h, (E, R) => T.draw(E, enemyPose(R), T.w, T.h));
-    (frTint(C, d.tint, d.amt), addSheet(A, `e_${d.id}`, C, T.w, T.h));
-  }
+// 옛 몬스터 · 보스 한 마리 (12/19): 부팅 때 전부 굽지 않고, 정말 나올 때 그 한 마리만 굽는다 (glue/shops.js oldFoe)
+//   돌려주는 값 [폭, 높이] — 옛 그림이 없는 이름이면 null
+export function bakeOldFoe(A, boss, id) {
+  const d = (boss ? BOSSES : MONSTERS).find((m) => m.id === id), T = (boss ? OLD_BOSS_ART : OLD_ENEMY_ART)[d?.sprite ?? id];
+  if (!T) return null;
+  const pose = boss ? bossPose : enemyPose, C = makeFrames(boss ? 8 : 9, T.w, T.h, (E, R) => T.draw(E, pose(R), T.w, T.h));
+  d?.sprite && frTint(C, d.tint, d.amt);
+  addSheet(A, `${boss ? "b" : "e"}_${id}`, C, T.w, T.h);
+  return [T.w, T.h];
 }
-
-Object.fromEntries(Object.entries(OLD_ENEMY_ART).map(([A, S]) => [A, { w: S.w, h: S.h }]));
 
 const bossPose = (A) => ({
     f: A,
@@ -1520,19 +1516,6 @@ const bossPose = (A) => ({
       },
     },
   };
-
-export function bakeBossTex(A) {
-  for (const [S, T] of Object.entries(OLD_BOSS_ART)) {
-    const C = makeFrames(8, T.w, T.h, (E, R) => T.draw(E, bossPose(R), T.w, T.h));
-    addSheet(A, `b_${S}`, C, T.w, T.h);
-  }
-  for (const d of BOSSES) {
-    const T = d.sprite && OLD_BOSS_ART[d.sprite];
-    if (!T) continue;
-    const C = makeFrames(8, T.w, T.h, (E, R) => T.draw(E, bossPose(R), T.w, T.h));
-    (frTint(C, d.tint, d.amt), addSheet(A, `b_${d.id}`, C, T.w, T.h));
-  }
-}
 
 export const BOSS_SIZES = Object.fromEntries(Object.entries(OLD_BOSS_ART).map(([A, S]) => [A, { w: S.w, h: S.h }]));
 

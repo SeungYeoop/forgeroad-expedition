@@ -5,6 +5,8 @@ import { paintProp } from "./natprops.js";
 import { finishRGBA } from "./paintfx.js";
 
 self.onmessage = (ev) => {
+  // 화면 스레드가 쓸 소품 그림 (react.js · breaks.js) — 여러 장을 한 번에
+  if (ev.data.props) return void self.postMessage({ props: ev.data.props.map((a) => { try { return paintProp(...a); } catch (e) { return null; } }) });
   // 쉴 때 받은 소품 그림 미리 그리기 (캐시만 채운다)
   if (ev.data.warm) {
     const pal = ev.data.pal;

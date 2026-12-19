@@ -43,19 +43,23 @@ export function buffer(w, h, wrap = !0) {
     toHt(T) {
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; al[i] && T.px(x, y, col[i], al[i]); }
     },
+    // RGBA 바이트 (뒤 스레드에서도 쓴다)
+    toData() {
+      const D = new Uint8ClampedArray(w * h * 4);
+      for (let i = 0; i < w * h; i++) {
+        const v = col[i];
+        D[i * 4] = (v >> 16) & 255;
+        D[i * 4 + 1] = (v >> 8) & 255;
+        D[i * 4 + 2] = v & 255;
+        D[i * 4 + 3] = al[i];
+      }
+      return D;
+    },
     toCanvas() {
       const c = document.createElement("canvas");
       c.width = w;
       c.height = h;
-      const x = c.getContext("2d"), img = x.createImageData(w, h);
-      for (let i = 0; i < w * h; i++) {
-        const v = col[i];
-        img.data[i * 4] = (v >> 16) & 255;
-        img.data[i * 4 + 1] = (v >> 8) & 255;
-        img.data[i * 4 + 2] = v & 255;
-        img.data[i * 4 + 3] = al[i];
-      }
-      x.putImageData(img, 0, 0);
+      c.getContext("2d").putImageData(new ImageData(this.toData(), w, h), 0, 0);
       return c;
     },
   };

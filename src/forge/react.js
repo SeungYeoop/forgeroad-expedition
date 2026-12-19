@@ -6,6 +6,7 @@
 //   설정 "살아 있는 풀 · 흔들림"을 끄면 풀은 없고 매단 것은 멈춰 있다(그림은 그대로).
 import * as SND from "./sndgame.js";
 import { paintProp } from "./natprops.js";
+import { askProps } from "./terrain.js";
 import * as WATER from "./water.js";
 import * as BREAKS from "./breaks.js";
 import * as CRIT from "./critters.js";
@@ -65,11 +66,13 @@ function tuftTex(sc, zid, pal) {
 }
 
 // ── 매단 소품 그림 (terrfine과 같은 팔레트 · 같은 붙는 점) ──
+const propPal = (p, pal) => ({ top: pal?.top ?? 0x7cc04a, rock: pal?.rock ?? 0x9a8a7a, acc: p.acc ?? pal?.accent ?? 0xffe060 });
+const propArgs = (p, pal) => [p.k, p.s, p.v, propPal(p, pal), p.sc ?? 1, p.g ?? 0, p.ext ? { h: p.s, w: p.v } : null];
 function propTex(sc, p, pal) {
-  const PP = { top: pal?.top ?? 0x7cc04a, rock: pal?.rock ?? 0x9a8a7a, acc: p.acc ?? pal?.accent ?? 0xffe060 };
+  const PP = propPal(p, pal);
   const key = `rx_p_${p.k}_${p.s}_${p.v}_${PP.acc}_${PP.top}_${PP.rock}_${p.sc ?? 1}_${p.g ?? 0}`;
   if (sc.textures.exists(key)) return [key, sc.textures.get(key).customData];
-  const D = paintProp(p.k, p.s, p.v, PP, p.sc ?? 1, p.g ?? 0, p.ext ? { h: p.s, w: p.v } : null);
+  const D = paintProp(...propArgs(p, pal));
   const cv = document.createElement("canvas");
   cv.width = D.w, cv.height = D.h;
   const g = cv.getContext("2d"), img = g.createImageData(D.w, D.h);
@@ -121,13 +124,17 @@ function build(S, sc, src) {
   S.crit = CRIT.build(sc, z); // ⑤ 5-4 생물
   S.wx = WEATHER.build(sc, z); // ⑤ 5-5 날씨 · 발자국 · 젖음
   sc._reactSnd = (n, v) => { try { R?.sound?.play?.(n, v); } catch (e) {} };
-  for (const p of src.P.props ?? []) {
-    if (!swingProp(p)) continue;
+  // 그림은 뒤 스레드에서 (구역에 들어설 때 화면이 몇 초 멈추던 것 — 12/19). 다 되면 붙인다
+  const key0 = (S.want = src.key), L = (src.P.props ?? []).filter(swingProp);
+  askProps(L.map((p) => propArgs(p, pal)), () => S.alive && S.want === key0 && L.length && hang(S, sc, src, pal, L));
+}
+function hang(S, sc, src, pal, L) {
+  for (const p of L) {
     const [key, D] = propTex(sc, p, pal);
     const img = sc.add.image(0, 0, key).setOrigin(D.ax / D.w, D.ay / D.h).setDepth(2).setVisible(!1);
     // 추 길이: 매단 점에서 무게 중심까지 (그림 높이의 60%)
-    const L = Math.max(16, D.h * 0.6);
-    S.swings.push({ p, img, D, L, th: 0, w: 0, ph: hash(p.x, p.y) * 6.28, x: src.ox + p.x, y: p.y, k: p.k });
+    const len = Math.max(16, D.h * 0.6);
+    S.swings.push({ p, img, D, L: len, th: 0, w: 0, ph: hash(p.x, p.y) * 6.28, x: src.ox + p.x, y: p.y, k: p.k });
   }
 }
 

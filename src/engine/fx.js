@@ -12,14 +12,17 @@ export class Fx {
     defField(this, "emitters", {});
     defField(this, "hitstop", 0);
     this.scene = S;
-    for (let C = 0; C < 48; C++) {
+    // 숫자 글자: 쓸 때 하나씩 늘린다 (최대 48 — 미리 다 만들면 장면에 들어갈 때 멈칫했다)
+    this.newNum = () => {
       const E = S.add
         .text(0, 0, "", { fontFamily: FONT_BODY, fontSize: "12px", color: "#ffffff", stroke: "#140e18", strokeThickness: 3 })
         .setOrigin(0.5)
         .setDepth(60)
         .setVisible(!1);
-      this.nums.push({ t: E, life: 0, vy: 0, vx: 0, active: !1 });
-    }
+      const N = { t: E, life: 0, vy: 0, vx: 0, active: !1 };
+      return this.nums.push(N), N;
+    };
+    for (let C = 0; C < 4; C++) this.newNum();
     for (let C = 0; C < 64; C++) {
       const E = S.add.sprite(0, 0, "hitspark").setVisible(!1).setDepth(40);
       (E.on("animationcomplete", () => {
@@ -83,7 +86,7 @@ export class Fx {
       if (R) return this.critMark(S, T);
       if (E !== "#7be36a") return;
     }
-    let h = this.nums.find((m) => !m.active);
+    let h = this.nums.find((m) => !m.active) ?? (this.nums.length < 48 ? this.newNum() : void 0);
     (h || (h = this.nums.reduce((m, t) => (m.life < t.life ? m : t))),
       (h.active = !0),
       (h.life = R ? 0.9 : 0.7),
@@ -114,7 +117,7 @@ export class Fx {
     sc.tweens.add({ targets: g, alpha: 0, delay: 120, duration: 220, onComplete: () => g.destroy() });
   }
   text(S, T, C, E = "#ffffff") {
-    let R = this.nums.find((h) => !h.active) ?? this.nums[0];
+    let R = this.nums.find((h) => !h.active) ?? (this.nums.length < 48 ? this.newNum() : this.nums[0]);
     ((R.active = !0),
       (R.life = 1.2),
       (R.vy = -30),

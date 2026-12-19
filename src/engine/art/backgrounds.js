@@ -1,4 +1,5 @@
 // 지역 배경 그리기 (워커 · 칠하기)
+import { hasScape, keepScape, moodOf } from "../../forge/scape.js";
 import * as FG from "../../forge/glue.js";
 import { FRBG } from "../../forge/bg.js";
 import * as PAINT from "../../forge/bgpaint.js";
@@ -498,44 +499,81 @@ export function paintBg(A, S) {
   return T;
 }
 
-// 다음 지역 배경을 별도 스레드에서 미리 그린다 (끝나면 한 장씩 텍스처로 붙인다)
+// 지역 배경을 별도 스레드에서 그린다 (12/19: 세 겹 + 구역 색을 입힌 다섯 겹까지 전부 — 화면이 멈추지 않게)
+//   한 구역 = 한 일. 줄을 이쪽에서 쥐고, 지금 들어가는 구역(급함)이 맨 앞
 let BGW = null;
+const BG_JOBS = new Map(), BG_Q = [];
 
-try {
-  BGW = new Worker(new URL("../../forge/bgworker.js", import.meta.url), { type: "module" });
-} catch {}
-
-const BG_PENDING = new Set();
-
-export function AiAsync(A, S) {
-  const pid = S.zbg ?? S.look ?? S.bgId ?? S.id;
-  if (!BGW || !(PAINT.paintable(pid) || PAINT.paintable(S.src))) return void bakeBg(A, S);
-  const T = `bg_${S.id}`;
-  if (A.textures.exists(T + "_sky") || BG_PENDING.has(T)) return;
-  BG_PENDING.add(T);
-  const id = BGN.THEME[pid] ? pid : BGN.THEME[S.src] ? S.src : pid;
-  const jobs = [0, 1, 2].map((l) => ({ key: `${T}_${l}`, kind: "layer", layer: l, w: BG_W, h: BG_H + BGX })).concat([{ key: T + "_sky", kind: "sky", w: BG_W, h: BG_H }]);
-  const got = {};
-  const onMsg = (ev) => {
-    const d = ev.data;
-    if (!jobs.some((j) => j.key === d.key)) return;
-    got[d.key] = d;
-    if (Object.keys(got).length < jobs.length) return;
-    BGW.removeEventListener("message", onMsg);
-    // 하늘을 마지막에 붙인다 (하늘이 있으면 준비 끝으로 본다)
-    jobs.forEach((j, k) =>
-      setTimeout(() => {
-        if (k === jobs.length - 1) BG_PENDING.delete(T);
-        const g = got[j.key];
-        if (!g || g.error || A.textures.exists(T + "_sky") || !A.sys?.textures) return;
-        const C = new PixelCanvas(g.w, g.h);
-        C.buf.set(g.buf);
-        addTex(A, j.key, C);
-      }, k * 60),
-    );
+const BG_CORES = (typeof navigator !== "undefined" && navigator.hardwareConcurrency) || 2;
+function bgWorkers() {
+  if (BGW !== null) return BGW;
+  try {
+    BGW = Array.from({ length: BG_CORES >= 6 ? 2 : 1 }, bgAdd);
+  } catch {
+    BGW = !1;
+  }
+  return BGW;
+}
+function bgAdd() {
+  const s = { w: new Worker(new URL("../../forge/bgworker.js", import.meta.url), { type: "module" }), job: null };
+  s.w.onmessage = (ev) => {
+    const J = s.job, d = ev.data;
+    if (!J) return;
+    if (d.raw) return void J.raw(d);
+    (s.job = null), J.end(d), bgPump();
   };
-  BGW.addEventListener("message", onMsg);
-  for (const j of jobs) BGW.postMessage({ ...j, pal: S.pal, id, seed: (Math.random() * 1e9) | 0 });
+  s.w.onerror = () => {
+    const J = s.job;
+    (s.job = null), (BGW = !1);
+    J?.end({ error: "worker" });
+    for (const q of BG_Q.splice(0)) q.end({ error: "worker" });
+  };
+  return s;
+}
+function bgPump() {
+  // 지금 들어가는 구역이 미리 그리기에 막혀 있으면 스레드를 하나 더 (한 번만)
+  if (BGW && BG_CORES >= 4 && BGW.length < 3 && BG_Q[0]?.hot && BGW.every((s) => s.job)) try { BGW.push(bgAdd()); } catch (e) {}
+  for (const s of BGW || []) if (!s.job && BG_Q.length) (s.job = BG_Q.shift()), s.w.postMessage(s.job.msg);
+}
+
+// 준비되면 풀리는 약속 (실패해도 풀린다 — 그때는 쓰는 자리에서 그린다)
+export function AiAsync(A, S, urgent) {
+  const pid = S.zbg ?? S.look ?? S.bgId ?? S.id, T = `bg_${S.id}`;
+  if (!(PAINT.paintable(pid) || PAINT.paintable(S.src)) || !bgWorkers()) return urgent || bakeBg(A, S), Promise.resolve();
+  const scape = !S.zone?.arena;
+  if (A.textures.exists(T + "_sky") && (!scape || hasScape(A, S.id))) return Promise.resolve();
+  const old = BG_JOBS.get(T);
+  if (old) {
+    const i = BG_Q.indexOf(old);
+    urgent && i >= 0 && ((old.hot = 1), i > 0 && BG_Q.unshift(BG_Q.splice(i, 1)[0]), bgPump());
+    return old.p;
+  }
+  const J = { msg: { key: T, pal: S.pal, id: BGN.THEME[pid] ? pid : BGN.THEME[S.src] ? S.src : pid, w: BG_W, h: BG_H + BGX, sh: BG_H, seed: (Math.random() * 1e9) | 0, m: scape ? moodOf(S) : null } };
+  let rawDone = Promise.resolve(), ok;
+  J.p = new Promise((r) => (ok = r));
+  const put = (key, buf, w, h) => {
+    if (!A.sys?.textures || A.textures.exists(key)) return;
+    const C = new PixelCanvas(w, h);
+    C.buf.set(buf);
+    addTex(A, key, C);
+  };
+  // 한 장면에 한 장씩, 하늘을 마지막에 (하늘이 있으면 준비 끝으로 본다)
+  J.raw = (d) => {
+    rawDone = new Promise((r) => {
+      const L = [0, 1, 2].map((l) => () => put(`${T}_${l}`, d.raw[l], J.msg.w, J.msg.h)).concat(() => put(T + "_sky", d.sky, J.msg.w, J.msg.sh));
+      const step = () => { const f = L.shift(); f ? (f(), setTimeout(step, 30)) : r(); };
+      step();
+    });
+  };
+  J.end = (d) => {
+    d.error && console.warn("bg worker", d.error);
+    d.scape && keepScape(S.id, d.scape);
+    rawDone.then(() => (BG_JOBS.delete(T), ok()));
+  };
+  BG_JOBS.set(T, J);
+  urgent ? ((J.hot = 1), BG_Q.unshift(J)) : BG_Q.push(J);
+  bgPump();
+  return J.p;
 }
 
 FG.HOOKS.bg = AiAsync;

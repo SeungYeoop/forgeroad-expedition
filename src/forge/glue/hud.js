@@ -53,7 +53,6 @@ export function hudCreate(hud) {
   K.onPress(hud, "destiny", () => toggleDestiny(hud));
   K.onPress(hud, "map", () => toggleMap(hud));
   useBarCreate(hud, K);
-  WM.warmMap();
   hud.events.once("shutdown", () => (hud.frMap = null));
 }
 

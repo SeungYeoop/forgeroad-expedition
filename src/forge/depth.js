@@ -3,8 +3,7 @@
 // 2) 카메라가 지하로 내려가면 배경을 어두운 굴로 덮고, 플레이어 주변만 밝게 남긴다
 import { undergroundState, CAVE_STYLES } from "./underground.js";
 import { LIGHTFIX, HERO_GLOW, VEIL_MAX } from "./lightfix.js";
-import * as G3 from "./bg3d.js";
-import { caveBack } from "./bgzones.js";
+import { coverArt } from "./coverart.js";
 const mixc = (a, b, t) => { const g = (k) => Math.round(((a >> k) & 255) * (1 - t) + ((b >> k) & 255) * t); return (g(16) << 16) | (g(8) << 8) | g(0); };
 let R = null;
 export function bindDepth(r) {
@@ -33,48 +32,39 @@ function lightTex(sc) {
   sc.textures.addCanvas("dp_light", c);
   return "dp_light";
 }
-// 지하 덮개 (거점 화풍): 동굴 구역 배경과 같은 붓 — 입술진 천장·바닥, 돌기둥, 종유석·석순, 겹 사이 안개
-//   세로로도 이어 붙으므로(위·아래 끝은 어둠) 520px 한 장을 반복한다
-function caveTex(sc) {
-  if (sc.textures.exists("dp_cave")) return "dp_cave";
-  const CB = G3.buffer(640, 520, !0);
-  caveBack(CB, 0x3c343a, 777, { warm: 0xd8c4a4, n: 2, ceil: 150, floor: 360 });
-  sc.textures.addCanvas("dp_cave", CB.toCanvas());
-  return "dp_cave";
-}
-function dayTex(sc) {
-  if (sc.textures.exists("dp_day")) return;
-  // 높은 하늘 (거점 화풍): 옅은 하늘색 → 따뜻한 아래, 왼쪽 위 큰 해 번짐, 높이장 뭉게구름
-  const DB = G3.buffer(640, 360, !0);
-  for (let y = 0; y < 360; y++) {
-    const t = y / 359, col = t < 0.55 ? mixc(0x16164e, 0x38408e, t / 0.55) : mixc(0x38408e, 0x8a7cc0, (t - 0.55) / 0.45);
-    for (let x0 = 0; x0 < 640; x0++) DB.put(x0, y, col);
+// 공용 덮개(동굴 · 높은 하늘)는 뒤 스레드에서 그린다 (coverart.js) — 동굴에 들어서는 순간 화면이 몇 초 멈추던 것 (12/19). 다 되면 true
+const ASKED = new Map();
+function cover(sc, kind, key) {
+  if (sc.textures.exists(key)) return !0;
+  if (ASKED.has(kind)) {
+    const d = ASKED.get(kind);
+    if (!d) return !1;
+    for (const q of d) {
+      if (sc.textures.exists(q.key)) continue;
+      const c = document.createElement("canvas");
+      c.width = q.w, c.height = q.h;
+      c.getContext("2d").putImageData(new ImageData(q.data, q.w, q.h), 0, 0);
+      sc.textures.addCanvas(q.key, c);
+    }
+    return !0;
   }
-  for (let y = 0; y < 360; y++) for (let x0 = 0; x0 < 640; x0++) { const d = Math.hypot(x0 - 120, (y - 70) * 1.1) / 300; d < 1 && DB.put(x0, y, 0x8aa0f0, Math.round(120 * (1 - d) ** 2.2)); }
-  for (let i = 0; i < 150; i++) DB.put((i * 397) % 640, (i * i * 13 + i * 71) % 230, i % 4 ? 0xe8ecff : 0xb0f0ff, 90 + ((i * 53) % 160));
-  for (let i = 0; i < 7; i++) {
-    const cx = ((i * 0.618 + 0.2) % 1) * 640, cy = 60 + ((i * 0.41) % 1) * 190, s = 0.9 + ((i * 0.53) % 1) * 1.2;
-    for (const ox of [-640, 0, 640]) G3.cloud(DB, cx + ox, cy, s, 0x7c82cc, 0x34367c, 190, 700 + i);
-  }
-  sc.textures.addCanvas("dp_day", DB.toCanvas());
-  // 뭉게구름 띠 (거점 화풍): 높이장 구름을 겹겹이 — 위는 햇빛 받은 크림색, 아래는 하늘빛 그늘로 풀린다
-  const w = 640, h = 120, CB = G3.buffer(w, h, !0);
-  for (let i = 0; i < 16; i++) {
-    const cx = ((i * 0.618) % 1) * w, cy = 52 + (i % 3) * 14 + ((i * 37) % 11), s = 0.75 + ((i * 53) % 10) / 14;
-    for (const ox of [-w, 0, w]) G3.cloud(CB, cx + ox, cy, s, 0xc4c6f2, 0x5058a4, 255, 300 + i);
-  }
-  for (let y = 84; y < h; y++) for (let x = 0; x < w; x++) CB.put(x, y, y > 100 ? 0x6a72bc : 0x9ea4dc, Math.round(255 * Math.min(1, (y - 84) / 20)));
-  const k = CB.toCanvas();
-  sc.textures.addCanvas("dp_cloud", k);
+  ASKED.set(kind, null);
+  const here = () => ASKED.set(kind, coverArt(kind)); // 스레드를 못 쓰면 그 자리에서
+  try {
+    const w = new Worker(new URL("./bgworker.js", import.meta.url), { type: "module" });
+    w.onmessage = ({ data: d }) => (d.cover ? ASKED.set(kind, d.cover) : here(), w.terminate());
+    w.onerror = () => (here(), w.terminate());
+    w.postMessage({ cover: kind });
+  } catch (e) { here(); }
+  return !1;
 }
 function ensure(sc) {
   if (sc._dp && sc._dp.scene === sc && sc._dp.alive) return sc._dp;
   const W = R.GAME_W, Hh = R.GAME_H;
   const D = { scene: sc, alive: !0, backs: new Map(), walls: new Map() };
-  D.cave = sc.add.tileSprite(W / 2, Hh / 2, W, Hh, caveTex(sc)).setScrollFactor(0).setDepth(-90).setAlpha(0);
-  dayTex(sc);
-  D.day = sc.add.image(W / 2, Hh / 2, "dp_day").setScrollFactor(0).setDepth(-89.6).setDisplaySize(W, Hh).setAlpha(0);
-  D.cloud = sc.add.tileSprite(W / 2, Hh - 60, W, 120, "dp_cloud").setScrollFactor(0).setDepth(-89.5).setAlpha(0);
+  D.cave = sc.add.tileSprite(W / 2, Hh / 2, W, Hh, lightTex(sc)).setScrollFactor(0).setDepth(-90).setAlpha(0);
+  D.day = sc.add.image(W / 2, Hh / 2, lightTex(sc)).setScrollFactor(0).setDepth(-89.6).setDisplaySize(W, Hh).setAlpha(0);
+  D.cloud = sc.add.tileSprite(W / 2, Hh - 60, W, 120, lightTex(sc)).setScrollFactor(0).setDepth(-89.5).setAlpha(0);
   D.light = sc.add.image(W / 2, Hh / 2, lightTex(sc)).setScrollFactor(0).setDepth(40).setScale(4.2, 3.4).setAlpha(0);
   D.light.__noFit = 1; // 아래 가장자리 판과 맞물리므로 view.js가 따로 늘리지 않게
   // 빛 이미지 바깥(가장자리)을 같은 어둠으로 채운다: 시야가 좁아질 때 네모난 경계가 보이지 않게
@@ -106,8 +96,9 @@ export function update(sc) {
   const ws = 1 - WALL_K * (1 + dk);
   D.wp = { vx, vy, s: ws };
   // 조각마다 여러 띠(세로로 나눈 그림판)
-  const rts = [];
-  for (const ch of sc.world.loaded.values()) for (const B of ch.bands?.values() ?? []) rts.push(B.rt);
+  //   화면 밖 띠의 겹(띠마다 여섯 장)은 그리지 않는다
+  const rts = [], z0 = cam.zoom, hx = cam.width / z0 / 2 + 60, hy = cam.height / z0 / 2 + 60;
+  for (const ch of sc.world.loaded.values()) for (const B of ch.bands?.values() ?? []) { const t = B.rt; t && t.x < vx + hx && t.x + t.width > vx - hx && t.y < vy + hy && t.y + t.height > vy - hy && rts.push(t); }
   for (const rt of rts) {
     const key = sc._frTerr?.get(rt)?.keyF;
     if (!rt || !rt.visible || !key) continue;
@@ -137,14 +128,18 @@ export function update(sc) {
   for (const [rt, wall] of D.walls) if (!live.has(rt)) wall.setVisible(false);
   // 2) 지하 어둠: 화면 가운데가 옛 지면보다 얼마나 아래인지
   // 전용 배경(zbg)이 있는 구역은 공용 동굴·낮 하늘 덮개를 쓰지 않는다 (배경 층이 그 역할)
-  const zb = !!sc.bg?.region?.zbg;
-  D.cave.setAlpha(zb ? 0 : deep).setTilePosition(cam.scrollX * 0.3, cam.scrollY * 0.3);
+  const zb = !sc.bg || !!sc.bg.region?.zbg;
+  // 덮개 그림은 정말 보일 때 처음 그린다 (전용 배경 구역에서는 쓰지 않는데 들어갈 때마다 몇 초씩 걸렸다 — 12/19)
+  //   전용 배경이 없는 구역에 들어서면 미리 맡겨 둔다
+  !zb && !D.caveOn && !sc.frLoad && cover(sc, "cave", "dp_cave") && ((D.caveOn = 1), D.cave.setTexture("dp_cave"));
+  D.cave.setAlpha(zb || !D.caveOn ? 0 : deep).setTilePosition(cam.scrollX * 0.3, cam.scrollY * 0.3);
   // 높은 하늘: 밝은 낮 하늘과 구름이 서서히 나타난다
   // 하늘 구역은 높이와 상관없이 밝은 하늘과 구름
   sc._mood && D.mood !== sc._mood && ((D.mood = sc._mood), D.cave.setTint(mixc(sc._mood.haze, 0xffffff, 0.45)));
   const alt = zb || sc.bg?._sp ? 0 : sc._frSkyZone ? 1 : Math.max(0, Math.min(1, (R.OREF - 520 - vy) / 260));
-  D.day.setAlpha(alt);
-  D.cloud.setAlpha(alt).setTilePosition(cam.scrollX * 0.15, 0);
+  alt > 0 && !D.dayOn && cover(sc, "day", "dp_cloud") && ((D.dayOn = 1), D.day.setTexture("dp_day").setDisplaySize(W, Hh), D.cloud.setTexture("dp_cloud"));
+  D.day.setAlpha(D.dayOn ? alt : 0);
+  D.cloud.setAlpha(D.dayOn ? alt : 0).setTilePosition(cam.scrollX * 0.15, 0);
   const p = sc.player;
   // 시야 축소 (안개탄·저주): 플레이어 주변만 남기고 어둡게
   sc._blindT = Math.max(0, (sc._blindT ?? 0) - sc.game.loop.delta / 1000);

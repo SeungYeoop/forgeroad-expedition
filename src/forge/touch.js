@@ -395,9 +395,17 @@ export function initTouch(opts = {}) {
   tgt.className = "tgt";
   tgt.innerHTML = "<i></i><i></i><i></i><i></i>";
   root.appendChild(tgt);
+  // 화면 자리는 0.3초마다만 다시 잰다 (매 프레임 재면 브라우저가 배치를 다시 계산해 느려진다)
+  let cr = null, crT = 0;
+  const crect = () => {
+    const n = performance.now();
+    (!cr || n - crT > 300) && ((cr = canvas()?.getBoundingClientRect() ?? null), (crT = n));
+    return cr;
+  };
+  addEventListener("resize", () => (cr = null));
   // 월드 좌표 → 화면(CSS) 좌표
   const w2c = (sc, x, y) => {
-    const cam = sc?.cameras?.main, r = canvas()?.getBoundingClientRect();
+    const cam = sc?.cameras?.main, r = crect();
     if (!cam || !r?.width) return null;
     const k = r.width / VIEW.w;
     return { x: r.left + (x - cam.worldView.x) * cam.zoom * k, y: r.top + (y - cam.worldView.y) * cam.zoom * k, s: cam.zoom * k };
@@ -1013,7 +1021,7 @@ export function initTouch(opts = {}) {
     return { x: Math.round(right - c.qx1), y: Math.round(L.y - c.qy0) }; // 거점도 탐험과 같은 자리
   });
   function placeMenu() {
-    const c = canvas()?.getBoundingClientRect(), k = c?.width ? c.width / VIEW.w : 0, mb = miniB();
+    const c = crect(), k = c?.width ? c.width / VIEW.w : 0, mb = miniB();
     const U = unitPx() * CFG.size * BASE;
     if (!c || !k) return;
     for (const B of MENU) {

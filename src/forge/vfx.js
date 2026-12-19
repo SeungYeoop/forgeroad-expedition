@@ -1052,8 +1052,12 @@ export const DEL = {
     castFx(K);
     const d = K.p.facing;
     const n = K.evo ? 2 : 1;
+    // 겨눈 곳이 가까우면 낮게 던진다 (늘 같은 각도로 띄우면 코앞의 적을 넘어간다, 12/19)
+    const ax = Math.max(6, (K.aimX - handX(K)) * d), ay = K.aimY - handY(K) + 4;
+    const q = 330 ** 4 - 620 * (620 * ax * ax - 2 * 330 * 330 * ay);
+    const up = Number.isFinite(q) && q > 0 ? Math.max(-0.9, Math.min(0.5, Math.atan((330 * 330 - Math.sqrt(q)) / (620 * ax)))) : 0.5;
     for (let i = 0; i < n; i++)
-      proj(K, { spr: "vp_boulder", x: handX(K), y: handY(K) - 4, ang: d > 0 ? -0.5 - i * 0.2 : Math.PI + 0.5 + i * 0.2, speed: 330, life: 2.4, r: 10, grav: 620, scale: 1.4 * K.size, glow: 0.6, spin: 9 * d, pierce: 2,
+      proj(K, { spr: "vp_boulder", x: handX(K), y: handY(K) - 4, ang: d > 0 ? -up - i * 0.2 : Math.PI + up + i * 0.2, speed: 330, life: 2.4, r: 10, grav: 620, scale: 1.4 * K.size, glow: 0.6, spin: 9 * d, pierce: 2,
         onHit: (t) => K.hit(t, 1.2, { knock: 260, stagger: 0.6 }), onEnd: (x, y) => payAll(K, x, y) });
     K.snd("swingHeavy");
   },

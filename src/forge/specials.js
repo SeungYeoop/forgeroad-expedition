@@ -155,13 +155,19 @@ S.W01 = {
   start(X, c) {
     const b = X.p.body;
     c.ph = b.onGround ? 0 : 1;
-    b.onGround ? ((b.vy = -400), (b.vx = c.dir * 170), X.snd("jump")) : (b.vy = Math.min(b.vy, -120));
+    // 가까운 적을 뛰어넘지 않게, 앞쪽 75px 안에 적이 있으면 그 앞에 떨어진다 (12/19)
+    c.vk = 1;
+    for (const t of X.sc.targets()) {
+      const d = t.dead ? -1 : (t.body.x - X.p.cx) * c.dir;
+      d > 0 && d < 75 && Math.abs(t.body.y - b.y) < 60 && (c.vk = Math.min(c.vk, Math.max(0.1, (d - 14) / 75)));
+    }
+    b.onGround ? ((b.vy = -400), (b.vx = c.dir * 170 * c.vk), X.snd("jump")) : (b.vy = Math.min(b.vy, -120));
     c.hs = new Set();
   },
   move(X, c, dt) {
     const b = X.p.body;
-    if (c.ph === 0) { (b.vy += 1500 * dt), (b.vx = c.dir * 170); b.vy > -60 && ((c.ph = 1), X.snd("swing")); }
-    else if (c.ph === 1) (b.vy = 640), (b.vx = c.dir * 210);
+    if (c.ph === 0) { (b.vy += 1500 * dt), (b.vx = c.dir * 170 * c.vk); b.vy > -60 && ((c.ph = 1), X.snd("swing")); }
+    else if (c.ph === 1) (b.vy = 640), (b.vx = c.dir * 210 * c.vk);
     else (b.vx *= 0.7), (b.vy = Math.min(400, b.vy + 1500 * dt));
     return !0;
   },

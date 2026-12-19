@@ -331,7 +331,7 @@ export function makeK(sc, it, o, isMagic) {
   cm.lifesteal && (ex.frLs = cm.lifesteal);
   cm.chain && (ex.frChain = cm.chain);
   const K = {
-    sc, p, it, el, B, ang: o.ang, size: 1 + (cm.size ?? 0), pays: [], payAt: () => {}, spec: o.spec ?? null,
+    sc, p, it, el, B, ang: o.ang, aimX: o.aimX, aimY: o.aimY, size: 1 + (cm.size ?? 0), pays: [], payAt: () => {}, spec: o.spec ?? null,
     hit: (t, m, extra = {}) => (t.dead ? 0 : sc.hitTarget(t, params(sc, it, B * m, { el, dir: t.body.x < p.cx ? -1 : 1, hfw: isMagic ? "magic" : HF.weightOf(p.weapons?.id), ...ex, ...extra }))), // hfw: 마법 · 융합 명중도 타격 순서로 (옛 흰 줄 대신 재질 섬광)
     tin: (x, y, r, set) => targetsIn(sc, x, y, r, set),
     trect: (x0, x1, y0, y1, set) => targetsRect(sc, x0, x1, y0, y1, set),
@@ -658,6 +658,7 @@ export function runAction(sc, actId, it, o = {}) {
       break;
     case "leap": {
       // S10 도약베기: 흙을 차고 앞으로 높이 뛰어 → 정점에서 머리 위로 → 대각선 아래로 크게 · 칼빛 끝이 땅에 닿으면 땅이 갈라진다
+      const x0 = p.cx;
       p.body.vy = -420;
       p.body.vx = dir * 320;
       p.body.onGround && SKF.dust(sc, p.cx, p.body.y, 6, { dir: -dir, sp: 1.2 });
@@ -668,7 +669,8 @@ export function runAction(sc, actId, it, o = {}) {
         SKF.slash(sc, p.cx + f * 4, p.cy, 40 * size, f > 0 ? -1.7 : Math.PI + 1.7, f > 0 ? 1.15 : Math.PI - 1.15, { el, w: 10, d: 0.3 });
         const gx = p.cx + f * 34, gy = groundY(sc, gx, p.body.y);
         gy - p.body.y < 70 && sc.time.delayedCall(60, () => (SKF.crack(sc, gx, gy, 20, f, { el, d: 1.1 }), SKF.dust(sc, gx, gy, 4)));
-        for (const t of targetsIn(sc, p.cx + f * 20, p.cy + 8, 44 * size)) H(t, a.p, { knock: 200, stagger: 0.5 });
+        // 뛴 자리부터 칼끝까지 · 땅까지 벤다 (공중 둘레만 재면 땅에 선 적이 하나도 안 맞는다, 12/19)
+        for (const t of targetsRect(sc, x0, p.cx + f * (20 + 44 * size), p.cy - 36 * size, Math.min(gy, p.body.y + 80) + 4)) H(t, a.p, { knock: 200, stagger: 0.5 });
         R.sound.play("swingHeavy");
       });
       break;
@@ -1023,7 +1025,7 @@ export function runAction(sc, actId, it, o = {}) {
       R.sound.play("jump");
       break;
     case "boulder":
-      sc.projectiles.spawn(projOpts(a.spr, 300, { gravity: 600, life: 2.4, aoe: 36 * size, pierce: 2 }), p.cx, p.cy - 8, ang0 - dir * 0.45 * (dir > 0 ? 1 : -1), "player", { hit: P(a.p, ex) }, { scale: 1.4 * size, tint: el && el !== "earth" ? col : void 0 });
+      sc.projectiles.spawn(projOpts(a.spr, 300, { gravity: 600, life: 2.4, aoe: 36 * size, pierce: 2 }), p.cx, p.cy - 8, ang0 - dir * 0.45, "player", { hit: P(a.p, ex) }, { scale: 1.4 * size, tint: el && el !== "earth" ? col : void 0 });
       R.sound.play("swingHeavy");
       break;
     case "quake": {

@@ -10,6 +10,8 @@ export const TOUCH = { active: !1, aimDir: null, target: null, free: !1, hold: !
 const CFG_KEY = "forgeroad.touch";
 const CFG = { size: 1, alpha: 1, fixed: !1, aim: !0, pick: !0 };
 try { Object.assign(CFG, JSON.parse(localStorage.getItem(CFG_KEY) ?? "{}") ?? {}); } catch {}
+// 예전 설정 창은 쓸어 넘기다 스치기만 해도 값이 바뀌어, 자동 조준이 꺼진 채 저장된 폰이 있다 → 한 번만 다시 켠다 (12/19, 그 뒤 끈 것은 그대로)
+if (!CFG.aimFix) { CFG.aimFix = 1; CFG.aim = !0; try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch {} }
 let applyCfg = () => {};
 // 기본 배치 (사용자가 배치 도구 public/layout.html 에서 보내 준 값): { 단추 id: { r, b, s } } — 오른쪽 · 아래에서 잰 단위, 크기
 const DEFAULT_LAY = {};
@@ -228,7 +230,7 @@ const BTN = [
 ];
 
 // 터치 자동 조준 (알비온 모바일): 끌어 조준 중이면 그 방향에 가장 맞는 적(없으면 그 방향),
-//   아니면 고른 대상을 놓지 않고(대상 고정) — 죽거나 멀어지거나 조이스틱을 반대로 기울이면 가까운 적(보는 방향 우선)으로 바꾼다
+//   아니면 지금 때리기 가장 좋은 적 (가까운 · 보이는 · 가는 쪽)
 const alive = (e) => e && !e.dead && !e.removed && e.body && Number.isFinite(e.cx) && Number.isFinite(e.cy);
 export function touchAim(sc, p, dir) {
   if (!TOUCH.active || !p) return null;
@@ -249,22 +251,36 @@ export function touchAim(sc, p, dir) {
     return best ? { x: best.cx, y: best.cy } : { x: p.cx + D.x * 160, y: p.cy + D.y * 160 };
   }
   if (!CFG.aim) return (TOUCH.target = null), null;
-  // 조이스틱을 기울인 쪽 적이 먼저지만, 그쪽에 아무도 없으면 등 뒤 적이라도 노린다
-  //   (물러서며 · 지나치며 때리면 대상이 풀려 허공을 치던 것 — 12/19). 닿는 거리 = 화면에 보이는 만큼
-  const away = (e) => dir && Math.sign(e.cx - p.cx) !== dir && Math.abs(e.cx - p.cx) > 14;
-  const T = L.includes(TOUCH.target) && alive(TOUCH.target) ? TOUCH.target : null;
-  const held = T && Math.abs(T.cx - p.cx) < 380 && Math.abs(T.cy - p.cy) < 210;
-  if (held && !away(T)) return { x: T.cx, y: T.cy };
+  // 가장 가까운 적을 늘 다시 고른다 (12/19): 한번 잡은 먼 적을 붙들고 있느라 코앞에 온 적을 두고 허공을 치던 것을 없앴다
+  //   조이스틱을 기울인 쪽 · 보는 쪽이 조금 먼저 · 벽이나 바닥 너머는 맨 뒤 · 잡고 있던 적은 조금 봐준다 (둘 사이에서 왔다 갔다 하지 않게)
+  const T = TOUCH.target;
   let best = null, bd = 1e9;
   for (const e of L) {
-    if (!alive(e)) continue;
-    const dx = e.cx - p.cx, dy = e.cy - p.cy;
-    if (Math.abs(dx) > 340 || Math.abs(dy) > 180) continue;
-    const d = Math.hypot(dx, dy * 1.6) + (away(e) ? 1e4 : 0) + (!dir && Math.sign(dx) !== p.facing ? 50 : 0) - (e === T ? 40 : 0);
+    if (!alive(e) || e.state === "hidden" || e.invulnerable?.()) continue;
+    const dx = e.cx - p.cx, dy = e.cy - p.cy, ax = Math.abs(dx), keep = e === T ? 1.12 : 1;
+    if (ax > 340 * keep || Math.abs(dy) > 180 * keep) continue;
+    const side = dir || p.facing, back = ax > 14 && Math.sign(dx) !== side ? (dir ? 110 : 50) : 0;
+    let d = Math.hypot(ax, dy * 1.6) + back - (e === T ? 24 : 0);
+    if (d >= bd) continue;
+    blocked(sc.world, p, e) && (d += 600);
     d < bd && ((bd = d), (best = e));
   }
   TOUCH.target = best;
   return best ? { x: best.cx, y: best.cy } : null;
+}
+// 주인공과 적 사이가 벽 · 바닥으로 막혔나: 몸 가운데끼리 · 머리끼리 두 줄 중 하나라도 트였으면 보인다 (적마다 0.15초에 한 번만 잰다)
+function blocked(w, p, e) {
+  if (!w?.solidAtPx) return !1;
+  const now = performance.now();
+  if (e._tbT > now) return e._tb;
+  const pt = p.body.y - (p.body.h ?? 22) + 2, et = e.body.y - (e.body.h ?? 20) + 2, dx = e.cx - p.cx;
+  const open = (a, b) => {
+    const n = Math.ceil(Math.hypot(dx, b - a) / 8);
+    for (let i = 1; i < n; i++) if (w.solidAtPx(p.cx + (dx * i) / n, a + ((b - a) * i) / n)) return !1;
+    return !0;
+  };
+  e._tbT = now + 150;
+  return (e._tb = !open(p.cy, e.cy) && !open(pt, et));
 }
 
 const scn = () => window.__game?.scene;

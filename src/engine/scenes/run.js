@@ -1100,9 +1100,9 @@ export class RunScene extends Phaser.Scene {
       const p = this.player, T = TOUCH.target, W = p.weapons?.def;
       if (T && !T.dead && !T.removed && T.body && W) {
         const st = W.combo?.[0] ?? {}, far = W.kind === "ranged" || W.kind === "magic" || st.projectile;
-        // 최대 사거리(연타 중 가장 긴 것) 안이면 더 다가가지 않는다 (12/16)
-        const maxR = Math.max(st.range ?? 30, ...(W.combo ?? []).map((q) => q.range ?? 0));
-        const reach = far ? 220 : maxR * (1 + (p.weapons.mods?.range ?? 0)) + T.body.w / 2 + 2;
+        // 연타 중 가장 짧은 사거리까지 다가간다. 가장 긴 것으로 멈추면 건틀릿 첫 타들이 헛나간다 (12/19)
+        const minR = Math.min(st.range ?? 30, ...(W.combo ?? []).map((q) => q.range ?? 1e3));
+        const reach = far ? 220 : minR * (1 + (p.weapons.mods?.range ?? 0)) + T.body.w / 2 - 2;
         const dx = T.cx - p.cx;
         if (Math.abs(dx) > reach && Math.abs(T.cy - p.cy) < 140) {
           dx < 0 ? (h.left = !0) : (h.right = !0);

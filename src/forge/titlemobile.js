@@ -19,8 +19,8 @@ const CSS = `
 #tm .st i{width:calc(13*var(--u));height:1px;background:linear-gradient(90deg,rgba(200,214,255,0),#dfe8ff)}
 #tm .st i:last-child{transform:scaleX(-1)}
 @keyframes tmP{0%,100%{opacity:.5}50%{opacity:1}}
-#tm.go .st{animation:tmG .13s steps(2,jump-none) infinite}
-@keyframes tmG{from{opacity:1}to{opacity:.25}}
+#tm.go .st{animation:tmG .4s ease-out forwards}
+@keyframes tmG{from{opacity:1}to{opacity:0;transform:scale(1.08)}}
 #tm .mn{position:absolute;top:max(calc(3.4*var(--u)),env(safe-area-inset-top,0px));right:max(calc(4*var(--u)),env(safe-area-inset-right,0px));display:flex;gap:calc(3.6*var(--u));transition:opacity .2s}
 #tm.go .mn{opacity:0}
 #tm .b{position:relative;width:calc(11.4*var(--u));display:flex;flex-direction:column;align-items:center;gap:calc(1.1*var(--u));font-size:11px;white-space:nowrap;line-height:1.2;text-shadow:1px 0 0 #0b0a24,-1px 0 0 #0b0a24,0 1px 0 #0b0a24,0 -1px 0 #0b0a24,0 2px 3px #0b0a24}

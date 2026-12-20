@@ -1,6 +1,7 @@
 // 무기+마법 융합: 마법 34종의 '물체' 부품 (5단계) — 화염구 · 불꽃 고리 · 운석 · 얼음 창 · 빙벽 · 번개 구슬 · 바람 칼날 · 바위 · 독 주머니 · 넋 · 낙인 …
 //   무기와 상관없이 그 마법이 화면에 실제로 나타나는 모습만 만든다. 무기가 그것을 어떻게 다루는지는 조합책(fusion/wm/W*.js)이 정한다
 //   피해 배수 m은 조합책이 balance.js FUSE_FX.wm 에서 골라 넘긴다
+import * as FXL from "../fxline.js";
 import * as U from "./wmkit.js";
 import * as ART from "./wmart.js";
 import * as PFX from "../pfx.js";
@@ -227,7 +228,7 @@ export function rot(A, t, o = {}) {
   A.st(t, { rot: o.p ?? 0.3, poison: o.poison ?? 0 });
   if (t._wzRot > U.now()) return void (t._wzRot = U.now() + (o.dur ?? 4) * 1000);
   t._wzRot = U.now() + (o.dur ?? 4) * 1000;
-  const sc = A.sc, g = sc.add.graphics().setDepth(29);
+  const sc = A.sc, g = FXL.g(sc).setDepth(29);
   A.K.ent({ dur: 30, upd: (e) => {
     if (t.dead || U.now() > t._wzRot) return void (e.t = 0);
     g.clear();

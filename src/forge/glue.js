@@ -1,4 +1,5 @@
 // 엔진↔포지로드 연결 입구: bind(엔진 참조 받기) + glue/의 모든 함수를 다시 내보냄 (엔진은 import * as FG 로 씀) — 본체는 src/forge/glue/
+import { bindFxLine } from "./fxline.js";
 import * as IT from "./items.js";
 import * as VFX from "./vfx.js";
 import * as ATMO from "./atmo.js";
@@ -83,7 +84,7 @@ export function bind(refs) {
   setR(refs);
   UK.bindUikit(R);
   T2.bindTitle(R);
-  VFX.bindVfx(R.Phaser);
+  VFX.bindVfx(R.Phaser), bindFxLine(R.Phaser);
   LOOK.bindLook(R);
   ATMO.bindAtmo(R);
   SFG.bindFg(R);
@@ -132,7 +133,7 @@ export { isFr, cast, windupTick, castBody, magicCast, runAction } from "./glue/c
 
 export { update, hubSkillTick, shift } from "./glue/tick.js";
 
-export { HUMANS, perkCrit, perkDmg, perkLs, perkDash, perkSteady, onHit, dmgTakenMult, applyEl, bigNotice, fameOnKill, onKill } from "./glue/hits.js";
+export { HUMANS, perkCrit, perkDmg, perkLs, perkDash, perkSteady, wpnTier, legendSpecial, onHit, dmgTakenMult, applyEl, bigNotice, fameOnKill, onKill } from "./glue/hits.js";
 
 export { chestObj, randomItem, dropPouches, pickNear, stoneCount, gainStone, gain } from "./glue/loot.js";
 export { nodeObj, skinDrop } from "./glue/gather.js";

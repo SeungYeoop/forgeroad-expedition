@@ -7,6 +7,8 @@ import * as LOOK from "../look.js";
 import * as SKF from "../skillfx.js";
 import * as PFX from "../pfx.js";
 import * as LFX from "../legendfx.js";
+import * as FXT from "../fxtier.js";
+import * as FXP from "../fxp.js";
 import * as LT from "../loot.js";
 import * as PK from "../passives.js";
 import * as HM from "../foes/human.js";
@@ -36,6 +38,18 @@ export const perkDmg = (sc, T, C) => (sc.fr ? PK.dmgMult(sc, T, C) * GF2.dmgMult
 export const perkLs = (sc) => PK.lifesteal(sc);
 
 export const perkDash = (sc) => (PK.onDash(sc), fzDash(sc)); // 방어구+마법 대시 (fusion/am.js)
+
+// 전설 무기의 우클릭 특수: 그 전설의 문양이 머리 위에 뜬다 (4초에 한 번)
+export function legendSpecial(p) {
+  const sc = p.host, fr = sc?.fr, w = fr?.equip?.weapon;
+  w && sc.add && FXT.castFx(sc, FXP.play, p, FXP.colOf(w.el ? VFX.pfxEl(w.el) : "phys"));
+  if (!w?.legend || !sc.enemies || sc.time.now - (fr.lgSpT ?? -1e9) < 4000) return;
+  fr.lgSpT = sc.time.now;
+  LFX.cast(sc, w, { dim: 0.3, burst: !1 });
+}
+
+// 무기에서 나오는 모든 이펙트는 낀 무기의 티어로 (fxtier.js)
+export const wpnTier = (p, f) => FXT.run(FXT.tierOf(p.weapons?.def?.frItem), f);
 
 export const perkSteady = (p) => !!p.host?.run && PK.kbImmune(p);
 

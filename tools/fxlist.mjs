@@ -4,9 +4,15 @@ import { PAL8, ELS } from "./fxart/pal.js";
 import { make as burst } from "./fxart/burst.js";
 import { PROJ, FIELD, orb, meteor, spike, whip, rockSheet, cloud, wall, hand } from "./fxart/proj.js";
 import { swing, stab, spark, slam, dust, ringWave } from "./fxart/hit.js";
+import { strips, star, charge, roar, aura } from "./fxart/strip.js";
+import { fuseArt, eorb, ORBS } from "./fxart/fuse.js";
+import { crown, orbit, cast, rim } from "./fxart/tier.js";
+import { legend } from "./fxart/legend.js";
+import { EMB } from "../src/forge/legendart.js";
+import { TCOL } from "../src/forge/fxtiercol.js";
 import { createFx, resolveOptions } from "./pixelfx/core/index.js";
 import { hex } from "./pixelfx/core/color.js";
-import { MIX } from "../src/forge/pfx.js";
+import { MIX, PAL5 } from "../src/forge/pfx.js";
 
 const PI = Math.PI, H = (el) => PAL8[el].map(hex);
 // pixelfx에 들어 있는 이펙트 (MIT, tools/pixelfx)
@@ -64,5 +70,26 @@ export async function list() {
   // ── 두 속성이 섞인 터짐 28종 ──
   const mix = (a, b, k) => PAL8[a].map((h, i) => { const A = parseInt(h.slice(1), 16), B = parseInt(PAL8[b][i].slice(1), 16), f = (s) => Math.round(((A >> s) & 255) * (1 - k) + ((B >> s) & 255) * k); return "#" + ((f(16) << 16) | (f(8) << 8) | f(0)).toString(16).padStart(6, "0"); });
   for (const [id, [a, b, , k]] of Object.entries(MIX)) [10, 17, 28, 44].forEach((R, s) => add(`mx_${id}`, `burst${s}`, { m: own(() => burst({ el: a, R, pal: mix(a, b, k), el2: b, pal2: PAL8[b] })), fps: s > 2 ? 22 : 26, t0: 0.02 }));
+  const X = ["#12141c", "#262b3a", "#424a5e", "#626c82", "#8a94a8", "#b4bece", "#dce4ee", "#ffffff"].map(hex); // 물들일 때 본색이 살아나게 어두운 쪽이 넓은 회색
+  // ── 선을 따라 씌우는 띠 (forge/fxline.js) · 반짝임 · 기 모으기 · 함성 · 기운 ──
+  for (const [n, q] of Object.entries(strips(X))) c(`s_${n}`, q.f, { n: q.n, fps: 10, loop: 1, D: q.n / 10 });
+  for (const [s, r] of [[0, 6], [1, 10], [2, 16]]) c(`star${s}`, () => star(r, X));
+  for (const [s, r] of [[0, 18], [1, 30]]) c(`charge${s}`, () => charge(r, X), { loop: 1, D: 0.8, fps: 20 });
+  for (const [s, r] of [[0, 44], [1, 72], [2, 110]]) c(`roar${s}`, () => roar(r, X), { fps: 22 });
+  c("aura", () => aura(X), { loop: 1, D: 0.8, fps: 16 });
+  // ── 융합 무기의 마법 물체 ──
+  for (const [n, f] of Object.entries(fuseArt(H))) { const D = f().meta.duration, one = D <= 0.2; add("fuse", n, { m: own(f), loop: 1, D, fps: one ? 5 : 15, n: one ? 1 : Math.min(12, Math.round(D * 15)) }); }
+  for (const el of ELS) if (el !== "phys") ORBS.forEach((r, s) => add("fuse", `wz_orb_${el}_${s}`, { m: own(eorb(el, r, H(el))), loop: 1, D: 0.8, n: 8, fps: 12 }));
+  // ── 티어 빛 (forge/fxtier.js): 단계 넷 × 속성 열. 폰에서 색을 다시 칠하지 않게 속성마다 구워 두고, 낀 장비 것만 받는다 ──
+  const mx = (a, b, k) => { const f = (s) => Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k); return (f(16) << 16) | (f(8) << 8) | f(0); }, hx = (c) => hex("#" + c.toString(16).padStart(6, "0"));
+  for (const [el, P] of Object.entries(TCOL)) for (const b of [1, 2, 3, 4]) {
+    const top = b === 4 ? 0xffe9a0 : P[1], T = [mx(P[4], 0, 0.5), P[4], mx(P[4], P[3], 0.5), P[3], P[2], mx(P[2], top, 0.5), top, P[0]].map(hx), pk = `t${b}_${el}`;
+    for (const [s, r] of [[0, 15], [1, 28], [2, 46]]) add(pk, `crown${s}`, { m: own(() => crown(b, r, T)), fps: 22 });
+    for (const [s, r] of [[0, 9], [1, 15]]) add(pk, `orbit${s}`, { m: own(() => orbit(b, r, T)), loop: 1, D: 0.8, n: 12, fps: 15 });
+    add(pk, "cast", { m: own(() => cast(b, T)), fps: 20 });
+    for (const [s, r] of [[0, 22], [1, 36], [2, 58]]) add(pk, `rim${s}`, { m: own(() => rim(b, r, T)), loop: 1, D: 1.2, n: 12, fps: 10 });
+  }
+  // ── 전설 32종: 전설마다 한 묶음 (낀 것만 받는다) ──
+  Object.entries(EMB).forEach(([id, E], i) => { const el = Object.keys(PAL5).find((k) => PAL5[k] === E[0] && k !== "phys") ?? (["F-LG-09", "F-LG-28"].includes(id) ? "gold" : "steel"); add(`lg_${id.slice(-2)}`, "cast", { m: own(legend(E, el, i + 5)), fps: 20, t0: 0.04 }); });
   return L;
 }

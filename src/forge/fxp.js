@@ -2,6 +2,8 @@
 //   묶음: core(칼빛 · 불꽃 · 먼지 · 고리, 강철색) · 속성 열 · mx_섞인 속성. 처음 쓸 때 받고, 올 때까지는 null → 부르는 쪽이 예전 그림을 쓴다
 //   폰에서는 그림을 계산하지 않는다: 큰 그림 한 장에서 장만 넘긴다. 다른 색이 필요하면 tint로 한 번만 다시 칠해 둔다
 // 쓰는 곳: pfx.js · vfx.js · skillfx.js · glue/fxbridge.js · foeproj.js · hitpunch.js · guardfx.js
+import * as FXT from "./fxtier.js";
+import { TCOL } from "./fxtiercol.js";
 /* global __FXSHEETS__ */
 const MAN = typeof __FXSHEETS__ === "undefined" ? {} : __FXSHEETS__; // { 묶음: 파일 지문 } (vite.config.js)
 
@@ -21,6 +23,7 @@ export function need(sc, pack) {
   get().catch(() => new Promise((r) => setTimeout(r, 1500)).then(get)).then(([im, J]) => {
     const T = g.textures.addImage(`fxp_${pack}`, im);
     for (const [n, s] of Object.entries(J)) reg(g, T, `${pack}.${n}`, s);
+    pack === "core" && gray(im, T.key);
     ST.set(pack, "ok");
   }).catch((e) => (console.warn("[이펙트 그림]", pack, e), setTimeout(() => ST.delete(pack), 20000)));
   return !1;
@@ -38,32 +41,70 @@ function reg(g, T, key, [w, h, ox, oy, fps, loop, ...f]) {
 }
 // 장면을 열 때: 공통 묶음은 바로, 속성 묶음은 하나씩 사이를 두고 (싸움 중에 처음 부르면 예전 그림이 잠깐 보인다)
 export function warm(sc) {
-  need(sc, "core");
+  FXT.hook(sc), need(sc, "core"), need(sc, "fuse");
   const L = ["fire", "ice", "lightning", "poison", "earth", "dark", "arcane", "wind", "light", "phys"].filter((p) => !ST.has(p));
   L.length && sc.time.addEvent({ delay: 450, repeat: L.length - 1, callback: () => need(sc, L.shift()) });
 }
 export const has = (key) => META.has(key);
+export const metaOf = (key) => META.get(key);
 export const texOf = (key) => META.get(key)?.tex;
 export const durOf = (key) => { const m = META.get(key); return m ? m.n / m.fps : 0; };
 
 // 다른 색으로: 밝기를 다섯 색 [밝음 → 어둠] 위에 다시 얹는다. 색은 조금 뭉뚱그려 벌 수를 줄인다
 const q8 = (v) => Math.min(255, Math.round(v / 24) * 24), snap = (c) => (q8((c >> 16) & 255) << 16) | (q8((c >> 8) & 255) << 8) | q8(c & 255);
 const up = (c, k) => { const f = (s) => Math.round(((c >> s) & 255) * (1 - k) + (k > 0 ? 255 : 0) * k); return (f(16) << 16) | (f(8) << 8) | f(0); }, dn = (c, k) => { const f = (s) => Math.round(((c >> s) & 255) * k); return (f(16) << 16) | (f(8) << 8) | f(0); };
+// 덧붙는 티어 빛(fxtier.js)을 어느 속성 것으로 낼까: 속성 이름 · 섞인 속성(mx) · 칠한 색에서 가장 가까운 것 (잿빛이면 phys)
+const gap = (a, b) => Math.abs(((a >> 16) & 255) - ((b >> 16) & 255)) + Math.abs(((a >> 8) & 255) - ((b >> 8) & 255)) + Math.abs((a & 255) - (b & 255)), NEAR = new Map();
+export const colOf = (el) => (TCOL[el] ? el : "phys");
+function nearEl(c) {
+  if (NEAR.has(c)) return NEAR.get(c);
+  const hi = Math.max((c >> 16) & 255, (c >> 8) & 255, c & 255), lo = Math.min((c >> 16) & 255, (c >> 8) & 255, c & 255);
+  const e = hi - lo < hi * 0.2 ? "phys" : Object.keys(TCOL).reduce((b, k) => { const d = Math.min(gap(TCOL[k][1], c), gap(TCOL[k][2], c)); return d < b[1] ? [k, d] : b; }, ["phys", 1e9])[0];
+  return NEAR.size > 300 && NEAR.clear(), NEAR.set(c, e), e;
+}
+const MIXC = {};
+export const mixOf = (M) => { for (const [id, v] of Object.entries(M)) MIXC[id] = v[0]; };
 const USED = []; // 다시 칠한 벌 (오래된 것부터)
-export function tinted(sc, key, tint) {
+// 공통 묶음은 물들여 쓰는 일이 잦다: 밝기 · 투명도만 조금씩(한 번에 96줄) 미리 뽑아 두어, 새 색이 나올 때 큰 그림을 다시 풀지 않는다
+const GRAY = new Map(); // 그림 열쇠 → { W, L 밝기, A 투명도 }
+function gray(im, key) {
+  const W = im.width, H = im.height, G = { W, L: new Uint8Array(W * H), A: new Uint8Array(W * H) }, c = document.createElement("canvas"), STEP = 96;
+  (c.width = W), (c.height = STEP);
+  const g = c.getContext("2d", { willReadFrequently: !0 });
+  let y = 0;
+  const go = () => {
+    g.clearRect(0, 0, W, STEP), g.drawImage(im, 0, -y);
+    const n = Math.min(STEP, H - y), D = g.getImageData(0, 0, W, n).data, o = y * W;
+    for (let i = 0, k = o; i < D.length; i += 4, k++) D[i + 3] && ((G.L[k] = (D[i] * 77 + D[i + 1] * 150 + D[i + 2] * 29) >> 8), (G.A[k] = D[i + 3]));
+    (y += n) < H ? setTimeout(go, 12) : (GRAY.set(key, G), (c.width = c.height = 1));
+  };
+  go();
+}
+export function tinted(sc, key, tint, pal) {
   const m = META.get(key);
   if (!m) return null;
-  const t = snap(tint), k2 = `${key}#${t.toString(16)}`;
+  const t = snap(tint), k2 = `${key}#${t.toString(16)}${pal ? "p" + snap(pal[1]).toString(16) : ""}`; // pal = [밝음 → 어둠] 다섯 색이 있으면 그 색 그대로
   if (META.has(k2)) return k2;
-  const src = sc.textures.get(m.tex).getSourceImage(), n = m.n, MW = 512;
+  const n = m.n, f = m.f.slice(), at = [];
+  let area = 0, big = 1;
+  for (let i = 0; i < n; i++) (area += f[i * 6 + 2] * f[i * 6 + 3]), (big = Math.max(big, f[i * 6 + 2]));
+  const MW = Math.min(512, Math.max(big, Math.ceil(Math.sqrt(area * 1.3))));
   let x = 0, y = 0, rh = 0;
-  const at = [], f = m.f.slice();
   for (let i = 0; i < n; i++) { const w = f[i * 6 + 2], h = f[i * 6 + 3]; x + w > MW && ((x = 0), (y += rh), (rh = 0)), at.push([x, y]), (x += w), (rh = Math.max(rh, h)); }
-  const tex = sc.textures.createCanvas(`fxt_${k2}`, MW, Math.max(1, y + rh)), g = tex.getContext();
-  for (let i = 0; i < n; i++) { const [a, b, w, h] = f.slice(i * 6, i * 6 + 4); w && g.drawImage(src, a, b, w, h, at[i][0], at[i][1], w, h), (f[i * 6] = at[i][0]), (f[i * 6 + 1] = at[i][1]); }
-  const im = g.getImageData(0, 0, MW, Math.max(1, y + rh)), D = im.data, R = [dn(t, 0.22), dn(t, 0.55), t, up(t, 0.45), 0xffffff], L = new Uint8Array(768);
+  const MH = Math.max(1, y + rh), tex = sc.textures.createCanvas(`fxt_${k2}`, MW, MH), g = tex.getContext(), G = GRAY.get(m.tex);
+  const R = pal ? [pal[4] ?? dn(t, 0.22), pal[3] ?? dn(t, 0.55), t, pal[1], pal[0]] : [dn(t, 0.22), dn(t, 0.55), t, up(t, 0.45), 0xffffff], L = new Uint8Array(768);
   for (let v = 0; v < 256; v++) { const u = (v / 255) * 4, i = Math.min(3, Math.floor(u)), k = u - i; for (let c = 0; c < 3; c++) { const s = 16 - c * 8; L[v * 3 + c] = ((R[i] >> s) & 255) * (1 - k) + ((R[i + 1] >> s) & 255) * k; } }
-  for (let i = 0; i < D.length; i += 4) if (D[i + 3]) { const v = ((D[i] * 77 + D[i + 1] * 150 + D[i + 2] * 29) >> 8) * 3; (D[i] = L[v]), (D[i + 1] = L[v + 1]), (D[i + 2] = L[v + 2]); }
+  let im;
+  if (G) {
+    const D = (im = g.createImageData(MW, MH)).data;
+    for (let i = 0; i < n; i++) { const [a, b, w, h] = f.slice(i * 6, i * 6 + 4), [X, Y] = at[i]; for (let q = 0; q < h; q++) for (let p = 0, S = (b + q) * G.W + a, d = ((Y + q) * MW + X) * 4; p < w; p++, S++, d += 4) if (G.A[S]) { const v = G.L[S] * 3; (D[d] = L[v]), (D[d + 1] = L[v + 1]), (D[d + 2] = L[v + 2]), (D[d + 3] = G.A[S]); } }
+  } else {
+    const src = sc.textures.get(m.tex).getSourceImage();
+    for (let i = 0; i < n; i++) { const [a, b, w, h] = f.slice(i * 6, i * 6 + 4); w && g.drawImage(src, a, b, w, h, at[i][0], at[i][1], w, h); }
+    const D = (im = g.getImageData(0, 0, MW, MH)).data;
+    for (let i = 0; i < D.length; i += 4) if (D[i + 3]) { const v = ((D[i] * 77 + D[i + 1] * 150 + D[i + 2] * 29) >> 8) * 3; (D[i] = L[v]), (D[i + 1] = L[v + 1]), (D[i + 2] = L[v + 2]); }
+  }
+  for (let i = 0; i < n; i++) (f[i * 6] = at[i][0]), (f[i * 6 + 1] = at[i][1]);
   g.putImageData(im, 0, 0), tex.refresh();
   reg(sc.game, tex, k2, [m.w, m.h, m.ox, m.oy, m.fps, m.loop, ...f]);
   USED.push([k2, performance.now()]);
@@ -77,17 +118,25 @@ const MAX = 120;
 export function play(sc, pack, name, x, y, o = {}) {
   if (!need(sc, pack) || !sc.add) return null;
   let key = `${pack}.${name}`;
-  o.tint != null && (key = tinted(sc, key, o.tint) ?? key);
+  o.tint != null && (key = tinted(sc, key, o.tint, o.pal) ?? key);
   const m = META.get(key);
   if (!m) return null;
   const sp = sc.add.sprite(Math.round(x), Math.round(y), m.tex, `${key}.0`).setDepth(o.depth ?? 29).setFlipX(!!o.flip);
+  // 티어: 크기(장판은 이어 깔아서 그대로)와 덧붙는 빛 (fxtier.js)
+  if (FXT.CUR.g && !/^t\d_/.test(pack) && !pack.startsWith("lg_")) {
+    const k = m.loop && /^(field|cloud|s_)/.test(name) ? 1 : FXT.size() * (o.scale ?? 1);
+    k !== 1 && (o = { ...o, scale: k });
+    const el = o.tint != null ? nearEl(o.tint) : colOf(MIXC[pack.slice(3)] ?? pack);
+    sc.__fxt && FXT.dress(sc, play, sp, name, x, y, Math.max(m.w, m.h) * 0.3 * k, el, o);
+  }
   o.rot && sp.setRotation(o.rot), o.alpha != null && sp.setAlpha(o.alpha), o.scale && sp.setScale(o.scale);
   sp.play(o.rate ? { key, timeScale: o.rate } : key);
   const L = list(sc);
   for (let i = L.length - 1; i >= 0; i--) L[i].active || L.splice(i, 1);
   if (m.loop) sc.time.delayedCall((o.dur ?? 2) * 1000, () => sp.active && sc.tweens.add({ targets: sp, alpha: 0, duration: 200, onComplete: () => sp.destroy() }));
   else L.push(sp), L.length > MAX && L.shift().destroy(), sp.once("animationcomplete", () => sp.destroy());
-  if (o.follow) { const f = () => { if (!sp.active) return void sc.events.off("postupdate", f); const q = o.follow(); sp.setPosition(Math.round(q.x), Math.round(q.y)); }; sc.events.on("postupdate", f); }
+  if (o.ride) { const k = o.ride; k.once("destroy", () => sp.active && sp.destroy()); }
+  if (o.follow) { const f = () => { if (!sp.active) return void sc.events.off("postupdate", f); const q = o.follow(); q && sp.setPosition(Math.round(q.x), Math.round(q.y)); }; sc.events.on("postupdate", f); }
   return sp;
 }
 // 땅이 밀릴 때(새 구역을 이을 때) 떠 있는 그림도 같이
@@ -100,6 +149,17 @@ function list(sc) {
   const f = () => { const on = sc.fx?.hitstop > 0; on !== held && ((held = on), L.forEach((s) => s.active && (on ? s.anims.pause() : s.anims.resume()))); };
   sc.events.on("update", f), sc.events.once("shutdown", () => (sc.events.off("update", f), (sc.__fxp = null)));
   return L;
+}
+// 장을 펼친 시트를 예전 열쇠 이름으로 만든다 (늘이고 장을 바꿔 끼우는 쪽이 예전 그대로 쓰게). 묶음이 아직이면 null
+export function sheet(sc, pack, name, crop = 0) {
+  const key = name, m = META.get(`${pack}.${name}`);
+  if (sc.textures.exists(key)) return key;
+  if (!m) return need(sc, pack), null;
+  const H = crop || m.h, t = sc.textures.createCanvas(`${key}_src`, m.w * m.n, H), g = t.getContext(), im = sc.textures.get(m.tex).getSourceImage();
+  for (let i = 0; i < m.n; i++) { const [x, y, w, h, dx, dy] = m.f.slice(i * 6, i * 6 + 6); w && g.drawImage(im, x, y, w, h, i * m.w + dx, dy, w, h); }
+  t.refresh(), sc.textures.addSpriteSheet(key, t.getSourceImage(), { frameWidth: m.w, frameHeight: H });
+  m.n > 1 && sc.anims.create({ key: `${key}_anim`, frames: sc.anims.generateFrameNumbers(key, { start: 0, end: m.n - 1 }), frameRate: m.fps, repeat: -1 });
+  return key;
 }
 // 크기 고르기: 목록에서 가장 가까운 것
 export const near = (L, v) => { let b = 0; for (let i = 1; i < L.length; i++) Math.abs(L[i] - v) < Math.abs(L[b] - v) && (b = i); return b; };

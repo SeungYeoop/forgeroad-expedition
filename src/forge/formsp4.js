@@ -1,5 +1,6 @@
 // 무기+무기 융합 형태 특수 4판 (12/13 밤, docs/plan/ww-remake-1213b.md): 대검 줄 — 하일랜드 돌격 · 칠지 번개 · 나선 찌르기 · 청룡 언월 · 단두대 · 쐐기 박기 …
 //   formsp.js formSpecials가 H(도구)를 넘겨 부른다 · 수치 balance.js FORM_SP · 몸 장 heroatk4.js SPF
+import * as FXL from "./fxline.js";
 import * as SKF from "./skillfx.js";
 import { ropeLine } from "./flexwpn.js";
 
@@ -17,7 +18,7 @@ export function formSpecials4(H) {
   const inBox = (X, x, y, w, h) => alive(X).filter((t) => t.body.x + 6 > x && t.body.x - 6 < x + w && t.body.y > y && t.body.y - t.body.h < y + h);
   const boxF = (cx, d, near, far) => (d > 0 ? cx + near : cx - far);
   const stun = (t, dur) => t.statuses?.apply?.({ type: "stun", chance: 1, dur }, 0);
-  const gfx = (X, depth = 20.6, add = 0) => { const g = X.sc.add.graphics().setDepth(depth); add && g.setBlendMode(1); return g; };
+  const gfx = (X, depth = 20.6, add = 0) => { const g = FXL.g(X.sc).setDepth(depth); add && g.setBlendMode(1); return g; };
   const wallAt = (X, x0, y, d, reach) => { for (let s = 8; s < reach; s += 6) if (solid(X, x0 + d * s, y)) return s - 4; return reach; };
   // 잠깐 그려지는 것 (T초 동안 draw(g, k) — k = 0→1)
   const flash = (X, T, draw, depth = 20.7, add = 1) => { const g = gfx(X, depth, add); let t = 0; addItem(X, { tick(dt) { t += dt; g.clear(); draw(g, Math.min(1, t / T)); return t < T; }, kill() { g.destroy(); }, shift() {} }); };
@@ -147,6 +148,7 @@ export function formSpecials4(H) {
         flash(X, 0.42, (g, k) => {
           const f = Math.min(1, k / 0.55), y = top + (gy - 40 - top) * f * f, a = k < 0.55 ? 0.9 : 0.9 * (1 - (k - 0.55) / 0.45);
           g.fillStyle(0xfff0c0, a * 0.3).fillRect(c.x - 14, y - 46, 28, 86);
+          if (FXL.ray(g, c.x, y - 44, c.x, y + 42, "shard", [0xffffff, 0xfff0c0, 0xe0b45c, 0x8a6228, 0x2c1c0c], 24, 24, a)) return void FXL.ray(g, c.x, y - 100, c.x, y - 34, "lens", 0xffd98a, 3, 14, a * 0.8);
           g.fillStyle(0xfaf4e8, a).fillRect(c.x - 8, y - 40, 16, 78), g.fillStyle(0xc4beb2, a).fillRect(c.x + 2, y - 40, 6, 78), g.fillStyle(0xffffff, a).fillRect(c.x - 8, y + 36, 16, 3);
         });
         X.snd("swing", 0.6);

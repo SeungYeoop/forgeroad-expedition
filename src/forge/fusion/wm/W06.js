@@ -364,7 +364,7 @@ function chopWall(A, P, dir) {
   P.kill("chop");
   A.slash(x, y - 24, 18, -1.5, 1.5, "ice", 4, 200), A.snd("ice", 1), A.shake(3);
   for (let i = 0; i < 3; i++) {
-    const s = U.spr(A.sc, "fz_icewall", x, y - 8 - i * 15, { depth: 24 }).setCrop(0, 32 - i * 16, 24, 16);
+    const s = U.spr(A.sc, "fz_icewall", x, y - 8 - i * 15, { depth: 24 }); s.setCrop(0, ((2 - i) * s.height) / 3, s.width, s.height / 3);
     U.fly(A, { s, x, y: y - 8 - i * 15, vx: dir * (120 + i * 70), vy: -60 - i * 60, grav: 900, life: 0.8, r: 10, m: N.md, el: "ice", pierce: 9, cd: 0.5, kb: 200, spinV: dir * (3 + i * 2), trail: 0, end: (px, py) => (A.puff("shard", px, py, 8, "ice"), U.burst(A.sc, "ice", 0, px, py)) });
   }
 }

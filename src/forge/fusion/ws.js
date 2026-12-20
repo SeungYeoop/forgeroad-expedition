@@ -1,6 +1,7 @@
 // 무기+스킬 조합책 (5단계 WS, 432쌍): 바탕 무기가 그 기술을 직접 펼친다 — 장검+회전베기면 장검이 몸 둘레를 한 바퀴 돌고, 망치+반월참이면 망치가 초승달 검기를 내려친다
 //   좌클릭: 마지막 타(쏘는 무기는 두 발에 한 번 맞은 자리)가 그 기술로 이어짐 · 우클릭: 바탕 특수의 그 순간 그 기술이 크게
 //   키 = "무기+스킬" · 바탕 무기 · 특수 자리는 fusion/ww.js와 같은 표(BASE_SP) · 부품 fusion/wwkit.js
+import * as FXL from "../fxline.js";
 import { FUSE_FX } from "../balance.js";
 import * as U from "./wmkit.js";
 import * as G from "./wwkit.js";
@@ -21,7 +22,7 @@ const dash = (K, vx, vy = 0) => ((K.p.body.vx = vx), vy && (K.p.body.vy = vy), (
 function roar(A, x, y, R, m) { A.slash(x, y, R * 0.5, 0, PI * 2, "phys", 3, 300); A.slash(x, y, R, 0, PI * 2, "phys", 2, 420); A.shake(3); A.snd("thud", 0.7); A.K.tin(x, y, R).forEach((t) => (A.hit(t, m, { kb: 120 }), t.statuses?.apply({ type: "stun", chance: 1, dur: 0.6 }, 0))); }
 // 덫: 땅에 박힌 이빨 덫 — 밟은 적 2초 묶임
 function trap(A, x, g, o = {}) {
-  const sp = A.sc.add.graphics().setDepth(9.7);
+  const sp = FXL.g(A.sc).setDepth(9.7);
   sp.fillStyle(0x3a3036, 1).fillRect(x - 6, g - 2, 12, 2).fillStyle(0xb0b0b8, 1);
   for (let i = 0; i < 4; i++) sp.fillRect(x - 5 + i * 3, g - 4, 1, 2);
   let done = !1;

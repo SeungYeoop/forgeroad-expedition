@@ -1,5 +1,6 @@
 // 무기+무기 융합 형태 특수 5판 (12/13 밤, docs/plan/ww-remake-1213b.md): 쌍단검 줄 — 송곳 회전 · 흘려 찌르기 · 투창 세례 · 토마호크 비 · 정 박기 · 휘감아 지나기 …
 //   formsp.js formSpecials가 H(도구)를 넘겨 부른다 · 수치 balance.js FORM_SP · 몸 장 heroatk4.js SPF
+import * as FXL from "./fxline.js";
 import * as SKF from "./skillfx.js";
 import { ropeLine } from "./flexwpn.js";
 
@@ -19,7 +20,7 @@ export function formSpecials5(H) {
   const fronts = (X, d, reach, n) => alive(X).filter((t) => { const dx = (t.body.x - X.p.cx) * d; return dx > -6 && dx < reach && Math.abs(t.body.y - X.p.body.y) < 70; }).sort((a, z) => Math.abs(a.body.x - X.p.cx) - Math.abs(z.body.x - X.p.cx)).slice(0, n);
   const boxF = (cx, d, near, far) => (d > 0 ? cx + near : cx - far);
   const stun = (t, dur) => t.statuses?.apply?.({ type: "stun", chance: 1, dur }, 0);
-  const gfx = (X, depth = 20.6, add = 0) => { const g = X.sc.add.graphics().setDepth(depth); add && g.setBlendMode(1); return g; };
+  const gfx = (X, depth = 20.6, add = 0) => { const g = FXL.g(X.sc).setDepth(depth); add && g.setBlendMode(1); return g; };
   const flash = (X, T, draw, depth = 20.7, add = 1) => { const g = gfx(X, depth, add); let t = 0; addItem(X, { tick(dt) { t += dt; g.clear(); draw(g, Math.min(1, t / T)); return t < T; }, kill() { g.destroy(); }, shift() {} }); };
   // 던진 물건: 중력 · 맞으면 (pierce 없으면) 멈춤 · 땅에 닿으면 꽂히거나 튐 — draw(g, x, y, rot, stuck)
   const toss = (X, o) => {

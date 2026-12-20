@@ -409,7 +409,7 @@ function splitWall(A, P, dir) {
   P.kill("split");
   A.slash(x, y, 20, -1.5, 1.5, "ice", 4, 200), A.snd("ice", 0.9), A.shake(2);
   for (const k of [0, 1]) {
-    const s = U.spr(A.sc, "fz_icewall", x + (k ? 6 : -6), y, { depth: 24 }).setCrop(k ? 12 : 0, 0, 12, 48);
+    const s = U.spr(A.sc, "fz_icewall", x + (k ? 6 : -6), y, { depth: 24 }); s.setCrop((k * s.width) / 2, 0, s.width / 2, s.height);
     U.fly(A, { s, x: x + (k ? 6 : -6), y, vx: dir * (220 + k * 60), vy: k ? -120 : 0, grav: k ? 500 : 0, life: 0.7, r: 14, m: N.md, el: "ice", pierce: 9, kb: 320, spinV: k ? dir * 4 : 0, trail: "ice",
       end: (px, py) => (A.puff("shard", px, py, 10, "ice"), U.burst(A.sc, "ice", 1, px, py)) });
   }

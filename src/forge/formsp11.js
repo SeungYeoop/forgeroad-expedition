@@ -1,5 +1,6 @@
 // 무기+무기 융합 형태 특수 11판 (12/13 밤, docs/plan/ww-remake-1213b.md): 주먹 줄 — 공중 연타 · 코앞 사격 · 갈고리 주먹 · 톱니 돌진 · 장심 폭발 · 부적 터뜨리기 · 거인 돌리기 · 분화권 · 돌풍 질주
 //   formsp.js formSpecials가 H(도구)를 넘겨 부른다 · 수치 balance.js FORM_SP · 몸 장 heroatk4.js SPF
+import * as FXL from "./fxline.js";
 import * as SKF from "./skillfx.js";
 
 const TAU = Math.PI * 2;
@@ -15,7 +16,7 @@ export function formSpecials11(H) {
   const inBox = (X, x, y, w, h) => alive(X).filter((t) => t.body.x + 6 > x && t.body.x - 6 < x + w && t.body.y > y && t.body.y - t.body.h < y + h);
   const boxF = (cx, d, near, far) => (d > 0 ? cx + near : cx - far);
   const stun = (t, dur) => t.statuses?.apply?.({ type: "stun", chance: 1, dur }, 0);
-  const gfx = (X, depth = 20.6, add = 0) => { const g = X.sc.add.graphics().setDepth(depth); add && g.setBlendMode(1); return g; };
+  const gfx = (X, depth = 20.6, add = 0) => { const g = FXL.g(X.sc).setDepth(depth); add && g.setBlendMode(1); return g; };
   const flash = (X, T, draw, depth = 20.7, add = 1) => { const g = gfx(X, depth, add); let t = 0; addItem(X, { tick(dt) { t += dt; g.clear(); draw(g, Math.min(1, t / T)); return t < T; }, kill() { g.destroy(); }, shift() {} }); };
   const wallAt = (X, x0, y, d, reach) => { for (let s = 8; s < reach; s += 6) if (solid(X, x0 + d * s, y)) return s - 4; return reach; };
   const punchFx = (X, x, y, big) => { sparks(X.sc, x, y, big ? 8 : 3), flash(X, 0.12, (g, k) => g.fillStyle(0xfaf4e8, 0.8 * (1 - k)).fillCircle(x, y, (big ? 10 : 5) * (0.5 + k))); };

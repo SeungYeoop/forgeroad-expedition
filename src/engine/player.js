@@ -392,9 +392,9 @@ export class Player {
       FG.devMove && FG.devMove(this, C, T, S, a, h);
     }
     if (!E && this.hurtT <= 0) {
-      (T.swap >= 0 && this.weapons.swap(T.swap), this.weapons.update(S, T));
+      (T.swap >= 0 && this.weapons.swap(T.swap), FG.wpnTier(this, () => this.weapons.update(S, T)));
       for (let a = 0; a < 4; a++) T.skills[a] && this.skills.cast(a, T);
-    } else this.weapons.update(S, { ...T, attack: !1, attackHeld: !1, special: !1 });
+    } else FG.wpnTier(this, () => this.weapons.update(S, { ...T, attack: !1, attackHeld: !1, special: !1 }));
     (this.skills.update(S),
       this.host.collider.move(C, S),
       SPX.afterMove(this, C, S), // 특수가 남긴 물건(차크람 · 볼트 발판 · 룬 원 …)과 발판 딛기

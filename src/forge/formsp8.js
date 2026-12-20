@@ -1,5 +1,6 @@
 // 무기+무기 융합 형태 특수 8판 (12/13 밤, docs/plan/ww-remake-1213b.md): 전투도끼 줄 — 나비 회전 · 세 얼굴 · 어깨 넘기기 · 곰의 난타 · 튀는 도끼 · 쪼개는 화살 · 바퀴 굴리기 · 룬 쪼개기 · 판결 · 도끼 감기 · 용암 쪼개기 · 돌풍 낙하
 //   formsp.js formSpecials가 H(도구)를 넘겨 부른다 · 수치 balance.js FORM_SP · 몸 장 heroatk4.js SPF
+import * as FXL from "./fxline.js";
 import * as SKF from "./skillfx.js";
 
 const TAU = Math.PI * 2;
@@ -17,7 +18,7 @@ export function formSpecials8(H) {
   const inBox = (X, x, y, w, h) => alive(X).filter((t) => t.body.x + 6 > x && t.body.x - 6 < x + w && t.body.y > y && t.body.y - t.body.h < y + h);
   const boxF = (cx, d, near, far) => (d > 0 ? cx + near : cx - far);
   const stun = (t, dur) => t.statuses?.apply?.({ type: "stun", chance: 1, dur }, 0);
-  const gfx = (X, depth = 20.6, add = 0) => { const g = X.sc.add.graphics().setDepth(depth); add && g.setBlendMode(1); return g; };
+  const gfx = (X, depth = 20.6, add = 0) => { const g = FXL.g(X.sc).setDepth(depth); add && g.setBlendMode(1); return g; };
   const flash = (X, T, draw, depth = 20.7, add = 1) => { const g = gfx(X, depth, add); let t = 0; addItem(X, { tick(dt) { t += dt; g.clear(); draw(g, Math.min(1, t / T)); return t < T; }, kill() { g.destroy(); }, shift() {} }); };
   const wallAt = (X, x0, y, d, reach) => { for (let s = 8; s < reach; s += 6) if (solid(X, x0 + d * s, y)) return s - 4; return reach; };
   // 손의 무기 그림을 띄워 그리는 것 (던진 도끼 · 바퀴날) — 손의 무기는 숨긴다 (p.wThrown)

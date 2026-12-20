@@ -1,10 +1,11 @@
 // 스킬+스킬 조합책 3 (5단계 SS): 발도 · 받아치기 · 도약베기 · 갈고리 사슬 · 전투 함성 줄 75쌍 — 형식은 ss1.js와 같다
+import * as FXL from "../fxline.js";
 const PI = Math.PI;
 const D = (S) => S.p.facing;
 const lowOf = (S, r = 260) => S.K.near(S.p.cx, S.p.cy, r, 8).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
 const nearT = (S, r = 240) => S.K.near(S.p.cx, S.p.cy, r, 1)[0];
 const cutAt = (S, X, x, y, d, m) => X.swing(S, x, y, d > 0 ? -1.3 : PI + 1.3, d > 0 ? 1.1 : PI - 1.1, { r: 30, ms: 120, m, scale: 1.5 });
-const chainLine = (S, X, getA, getB, dur) => { const g = S.sc.add.graphics().setDepth(27.4); S.K.ent({ dur, upd: () => { const a = getA(), b = getB(); g.clear().lineStyle(2, 0x9a9aa6, 1).lineBetween(a.x, a.y, b.x, b.y); for (let i = 1; i < 8; i++) g.fillStyle(0xc8c8d0, 1).fillRect(a.x + ((b.x - a.x) * i) / 8 - 1, a.y + ((b.y - a.y) * i) / 8 - 1, 2, 2); g.fillStyle(0xd8d8e0, 1).fillRect(b.x - 2, b.y - 2, 4, 4); }, end: () => g.destroy() }); };
+const chainLine = (S, X, getA, getB, dur) => { const g = FXL.g(S.sc).setDepth(27.4); S.K.ent({ dur, upd: () => { const a = getA(), b = getB(); g.clear().lineStyle(2, 0x9a9aa6, 1).lineBetween(a.x, a.y, b.x, b.y); for (let i = 1; i < 8; i++) g.fillStyle(0xc8c8d0, 1).fillRect(a.x + ((b.x - a.x) * i) / 8 - 1, a.y + ((b.y - a.y) * i) / 8 - 1, 2, 2); g.fillStyle(0xd8d8e0, 1).fillRect(b.x - 2, b.y - 2, 4, 4); }, end: () => g.destroy() }); };
 // 발도 자세 (멈추고 빛이 모임) → ms 뒤 fn
 const stance = (S, ms, fn) => { S.p.body.vx = 0; S.p.iframes = Math.max(S.p.iframes, ms / 1000 + 0.1); S.puff("glowp", S.p.cx, S.p.cy, 8, "light"); S.K.ent({ dur: ms / 1000, upd: () => (S.p.body.vx = 0) }); S.later(ms, fn); };
 const flashCam = (S) => S.sc.cameras.main.flash(70, 255, 255, 255);
@@ -14,7 +15,7 @@ const guard = (S, X, dur, ok, miss, o = {}) => { let got = 0; S.parry({ dur, n: 
 const trapUnder = (S, X, t) => X.trapAt(S, t.body.x, { gy: t.body.y });
 // 사슬 갈고리를 (x, y) 쪽으로 던져 처음 걸린 적 (그림은 날아가는 사슬)
 const hookTo = (S, X, ang, len, cb) => {
-  const g = S.sc.add.graphics().setDepth(27.4);
+  const g = FXL.g(S.sc).setDepth(27.4);
   let u = 0, t = null;
   S.K.ent({ dur: 0.2, upd: (e, dt) => {
     u = Math.min(1, u + dt / 0.14);
@@ -136,7 +137,7 @@ export const SS3 = {
   "S11+S13": { n: "급소 낚기", d: "사슬 갈고리가 적의 급소에 금빛 별로 박혀, 끌려온 적을 치명타로 벤다",
     f: (S, X) => hookTo(S, X, X.fwd(S), 240, (t) => { if (!t) return; X.star(S, X.tx(t), X.ty(t), 1.2, 400); chainLine(S, X, () => X.me(S), () => ({ x: X.tx(t), y: X.ty(t) }), 0.3); X.canMove(t) && (t.body.x = S.p.cx + D(S) * 24); S.later(220, () => { cutAt(S, X, S.p.cx, S.p.cy, D(S), 0); X.gleam(S, t, X.N.huge, { ms: 100 }); }); }) },
   "S11+S14": { n: "사슬 땅 가르기", d: "사슬을 앞으로 높이 휘둘러 땅에 내리쳐, 사슬이 떨어진 줄을 따라 땅이 갈라지며 가시가 솟는다",
-    f: (S, X) => { const d = D(S), c = X.me(S), L = 170; let u = 0; const g = S.sc.add.graphics().setDepth(27.4); S.K.ent({ dur: 0.22, upd: (e, dt) => { u = Math.min(1, u + dt / 0.2); const a = -PI / 2 + d * (PI / 2) * u, ex = c.x + Math.cos(a) * L * (0.4 + 0.6 * u), ey = c.y + Math.sin(a) * L * (0.4 + 0.6 * u); g.clear().lineStyle(2, 0x9a9aa6, 1).lineBetween(c.x, c.y, ex, Math.min(ey, X.gnd(S, ex))).fillStyle(0xd8d8e0, 1).fillRect(ex - 2, Math.min(ey, X.gnd(S, ex)) - 2, 4, 4); }, end: () => { g.destroy(); S.shake(4); S.spikes(c.x + d * 20, d, 7, { gap: 22, step: 25, m: X.N.md, st: { stun: 0.6 } }); } }); } },
+    f: (S, X) => { const d = D(S), c = X.me(S), L = 170; let u = 0; const g = FXL.g(S.sc).setDepth(27.4); S.K.ent({ dur: 0.22, upd: (e, dt) => { u = Math.min(1, u + dt / 0.2); const a = -PI / 2 + d * (PI / 2) * u, ex = c.x + Math.cos(a) * L * (0.4 + 0.6 * u), ey = c.y + Math.sin(a) * L * (0.4 + 0.6 * u); g.clear().lineStyle(2, 0x9a9aa6, 1).lineBetween(c.x, c.y, ex, Math.min(ey, X.gnd(S, ex))).fillStyle(0xd8d8e0, 1).fillRect(ex - 2, Math.min(ey, X.gnd(S, ex)) - 2, 4, 4); }, end: () => { g.destroy(); S.shake(4); S.spikes(c.x + d * 20, d, 7, { gap: 22, step: 25, m: X.N.md, st: { stun: 0.6 } }); } }); } },
   "S11+S15": { n: "사슬 비수", d: "사슬 끝에 단검 셋을 매달아 던졌다가 감아 들여, 오가는 길에 적을 두 번씩 벤다",
     f: (S, X) => [-0.15, 0, 0.15].forEach((s) => { const P = S.boomer({ ang: X.fwd(S) + s, dist: 170, speed: 480, scale: 1.3, m: X.N.md }); P && chainLine(S, X, () => X.me(S), () => ({ x: P.x, y: P.y }), 0.85); }) },
   "S11+S16": { n: "사슬 차올리기", d: "사슬로 적을 끌어와 공중으로 걷어차 올리고, 사슬을 당겨 다시 끌어내려 한 번 더 찬다",
@@ -156,7 +157,7 @@ export const SS3 = {
   "S11+S23": { n: "사슬 건너기", d: "사슬 갈고리를 적에서 적으로 걸며 몸을 당겨 건너다니고, 닿을 때마다 벤다",
     f: (S, X) => S.K.near(S.p.cx, S.p.cy, 300, 5).forEach((t, i) => S.later(i * 260, () => { if (!X.alive(t)) return; const a = { x: S.p.cx, y: S.p.cy }; chainLine(S, X, () => X.me(S), () => ({ x: X.tx(t), y: X.ty(t) }), 0.18); S.K.ent({ dur: 0.16, upd: () => (S.p.body.x += (t.body.x - Math.sign(t.body.x - a.x) * 18 - S.p.body.x) * 0.35), end: () => { S.p.facing = Math.sign(t.body.x - S.p.cx) || D(S); cutAt(S, X, S.p.cx, S.p.cy, D(S), X.N.hv); } }); })) },
   "S11+S24": { n: "사슬 낫", d: "무기를 사슬에 매달아 앞으로 크게 휘돌려, 긴 사슬 끝 무기가 반원을 그리며 적을 벤다",
-    f: (S, X) => { const d = D(S); X.whirl(S, { turns: 0.5, per: 0.6, r: 90, a0: -PI / 2, dir: d, m: X.N.hv, hr: 18, scale: 1.7, cd: 1, tip: (x, y) => { const c = X.me(S), g = S.sc.add.graphics().setDepth(27.3); g.lineStyle(2, 0x9a9aa6, 1).lineBetween(c.x, c.y, x, y); S.later(30, () => g.destroy()); }, iframes: 0 }); } },
+    f: (S, X) => { const d = D(S); X.whirl(S, { turns: 0.5, per: 0.6, r: 90, a0: -PI / 2, dir: d, m: X.N.hv, hr: 18, scale: 1.7, cd: 1, tip: (x, y) => { const c = X.me(S), g = FXL.g(S.sc).setDepth(27.3); g.lineStyle(2, 0x9a9aa6, 1).lineBetween(c.x, c.y, x, y); S.later(30, () => g.destroy()); }, iframes: 0 }); } },
 
   // ══ 전투 함성 줄 ══
   "S12+S12": { n: "우레 함성", d: "두 번 크게 외쳐 소리 물결이 두 겹으로 멀리까지 퍼지고, 닿은 적이 오래 겁에 질린다 — 힘은 12초 동안 오른다",

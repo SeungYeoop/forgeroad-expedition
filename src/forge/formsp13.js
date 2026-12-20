@@ -1,4 +1,5 @@
 // 무기+무기 융합 형태 특수 13판 (12/13 밤, docs/plan/ww-remake-1213b.md): 쇠뇌 줄 — 벽 박기 · 구르는 톱날 · 중력 구슬 · 주문 포탑 · 덫줄 · 달라붙는 단지 · 반동 돌풍
+import * as FXL from "./fxline.js";
 //   formsp.js formSpecials가 H(도구)를 넘겨 부른다 · 수치 balance.js FORM_SP · 몸 장 heroatk4.js SPF
 const TAU = Math.PI * 2;
 const BURN = (p = 0.3, d = 3) => ({ type: "burn", chance: 1, dur: d, power: p });
@@ -9,7 +10,7 @@ export function formSpecials13(H) {
   const lock = (k = 0.8) => (X, c, dt) => { const b = X.p.body; (b.vx *= k), (b.vy = Math.min(400, b.vy + 1500 * dt)); return !0; };
   const cen = (t) => [t.body.x, t.body.y - t.body.h / 2];
   const stun = (t, dur) => t.statuses?.apply?.({ type: "stun", chance: 1, dur }, 0);
-  const gfx = (X, depth = 20.8, add = 0) => { const g = X.sc.add.graphics().setDepth(depth); add && g.setBlendMode(1); return g; };
+  const gfx = (X, depth = 20.8, add = 0) => { const g = FXL.g(X.sc).setDepth(depth); add && g.setBlendMode(1); return g; };
   const flash = (X, T, draw, depth = 20.7, add = 1) => { const g = gfx(X, depth, add); let t = 0; addItem(X, { tick(dt) { t += dt; g.clear(); draw(g, Math.min(1, t / T)); return t < T; }, kill() { g.destroy(); }, shift() {} }); };
   const near = (X, x, y, r, skip) => { let best = null, bd = r; for (const t of alive(X)) { if (skip?.has(t)) continue; const [tx, ty] = cen(t), L = Math.hypot(tx - x, ty - y); L < bd && ((bd = L), (best = t)); } return best; };
   const boltAt = (g, x, y, a, L = 12, col = 0x8a6a42) => { const ca = Math.cos(a), sa = Math.sin(a); g.lineStyle(2, col, 1).lineBetween(x - ca * L, y - sa * L, x, y).fillStyle(0xe0dcd4, 1).fillTriangle(x + ca * 4, y + sa * 4, x - sa * 3, y + ca * 3, x + sa * 3, y - ca * 3); };

@@ -2,6 +2,10 @@
 //   무기: 엔진 weaponset가 부르는 고리 fzSwing(휘두름 시작) · fzStrike(판정 시작) · fzHit(맞힘) · fzTick(매 장면)
 //   스킬: fzSkill(시전) — 스킬 도구(S, skills.js) 위에서 · 방어구: fzHurt(맞을 때, runstate hurtMod)
 //   상태는 무기 묶음(ws._fz)에 융합 키별로 — 무기를 바꾸면 남은 연출을 치운다
+import * as FXT from "../fxtier.js";
+import * as FXP from "../fxp.js";
+import * as VFX from "../vfx.js";
+import * as FXL from "../fxline.js";
 import { FUSE_DEFS, fuseDefOf } from "./defs.js";
 import * as FX from "./fxart.js";
 import * as PFX from "../pfx.js";
@@ -22,7 +26,7 @@ const foes = (sc) => (sc.enemies ?? []).filter(alive);
 
 // 번개 한 줄기: 들쭉날쭉 두 겹(굵은 보라 + 가는 흰 노랑) · 0.15초에 사라짐
 function zap(sc, x0, y0, x1, y1, w = 1) {
-  const g = sc.add.graphics().setDepth(27).setBlendMode(1), n = Math.max(3, Math.round(Math.hypot(x1 - x0, y1 - y0) / 9)), pts = [];
+  const g = FXL.g(sc).setDepth(27).setBlendMode(1), n = Math.max(3, Math.round(Math.hypot(x1 - x0, y1 - y0) / 9)), pts = [];
   for (let i = 0; i <= n; i++) { const u = i / n, j = i && i < n ? rnd(-6, 6) : 0; pts.push([x0 + (x1 - x0) * u + j * 0.4, y0 + (y1 - y0) * u + j]); }
   for (const [c, lw] of [[0x8a5cff, 2 + w], [0xfffbb0, 1]]) { g.lineStyle(lw, c, 1).beginPath(); g.moveTo(...pts[0]); for (const p of pts) g.lineTo(...p); g.strokePath(); }
   sc.tweens.add({ targets: g, alpha: 0, duration: 150, onComplete: () => g.destroy() });
@@ -230,7 +234,7 @@ export function elSoft(A) {
   // 회오리: 달밤 배경에 묻히지 않게 흰 바람 고리를 덧그린다 (융합 도구에서만)
   const tor = A.tornado;
   A.tornado = (x, o = {}) => {
-    const e = tor(x, o), sc = A.sc, g = sc.add.graphics().setDepth(27.5), sz = o.scale ?? 1;
+    const e = tor(x, o), sc = A.sc, g = FXL.g(sc).setDepth(27.5), sz = o.scale ?? 1;
     A.K.ent({ dur: (o.dur ?? 2.8) + 0.2, upd: (q) => {
       if (!(e.t > 0) || e.gy === void 0) return void g.clear();
       g.clear();
@@ -354,9 +358,10 @@ export function fzSkill(it) {
 
 // ══ 방어구 ══
 // 방어구+마법: 대시 (engine run.js → FG.perkDash → hits.js)
+const armorCast = (sc) => { const el = sc.fr.equip.armor.el; FXT.castFx(sc, FXP.play, sc.player, FXP.colOf(el ? VFX.pfxEl(el) : "phys")); }; // 방어구 효과가 터질 때 발밑 원진 (티어)
 export function fzDash(sc) {
   const D = fuseDefOf(sc.fr?.equip?.armor);
-  D && AMBOOK[D.key] && armorDash(armorTool(sc), armorK(sc), D.key);
+  D && AMBOOK[D.key] && FXT.run(FXT.tierOf(sc.fr.equip.armor), () => (armorCast(sc), armorDash(armorTool(sc), armorK(sc), D.key)));
   // 방어구+방어구: 대시 시작 · 끝 (fusion/aa*.js)
   if (D && AABOOK[D.key] && sc.player) { const x0 = sc.player.cx; fzArmor(sc, "dashS", { x0 }); sc.time.delayedCall(AX.N.dashE * 1000, () => fzArmor(sc, "dashE", { x0 })); }
 }
@@ -369,7 +374,7 @@ export function fzArmor(sc, ev, c0 = {}) {
   K.st._aaT = now + (AX.N.cd[ev] ?? AX.N.cd.hurt) * 1000;
   const c = { x: p.cx, y: p.cy, dir: p.facing, x0: p.cx };
   for (const k in c0) c0[k] !== void 0 && (c[k] = c0[k]);
-  try { E.f(armorTool(sc), K, AX, c); } catch (e) { console.warn("[방어구 융합]", D.key, e); }
+  try { FXT.run(FXT.tierOf(sc.fr.equip.armor), () => (armorCast(sc), E.f(armorTool(sc), K, AX, c))); } catch (e) { console.warn("[방어구 융합]", D.key, e); }
 }
 // 매 프레임: 착지(높은 데서) · 공중 점프 알아채기 (tick.js)
 export function fzArmorTick(sc) {

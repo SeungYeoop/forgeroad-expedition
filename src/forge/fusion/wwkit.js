@@ -1,6 +1,7 @@
 // 무기+무기 융합 부품 (5단계 WW): 혼 무기가 실제 모습으로 나타나 제 동작을 한다 — 찌르기 · 휘두르기 · 내려찍기 · 던지기 · 채찍질 · 사슬 걸기 · 주먹 · 화살비 · 볼트 · 원반 · 룬 · 책장 · 달군 날 · 폭풍
 //   바탕 무기의 동작(언제 · 어디서)에 혼 무기의 동작(무엇을 · 어떻게)을 얹는 것이 아니라, 바탕이 휘두른 그 자리에서 혼 무기가 이어받아 움직인다
 //   A = 주문 도구(spells.js mkA) · K = run.js 무기 문맥 · 수치는 balance.js FUSE_FX.wm
+import * as FXL from "../fxline.js";
 import * as U from "./wmkit.js";
 import * as ICON from "../icons.js";
 
@@ -66,7 +67,7 @@ export function toss(A, K, id, x, y, ang, o = {}) {
 }
 // ── 채찍질: (x, y)에서 ang으로 길게 뻗는 가죽 줄 + 끝 '딱' ──
 export function lash(A, x, y, ang, o = {}) {
-  const L = o.len ?? 120, sc = A.sc, g = sc.add.graphics().setDepth(27.4), ex = x + Math.cos(ang) * L, ey = y + Math.sin(ang) * L, seen = new Set();
+  const L = o.len ?? 120, sc = A.sc, g = FXL.g(sc).setDepth(27.4), ex = x + Math.cos(ang) * L, ey = y + Math.sin(ang) * L, seen = new Set();
   let u = 0;
   A.K.ent({ dur: 0.5, upd: (e, dt) => {
     u = Math.min(1.6, u + dt / 0.1);
@@ -80,7 +81,7 @@ export function lash(A, x, y, ang, o = {}) {
 }
 // ── 사슬 걸기: 갈고리가 날아가 처음 걸린 적을 (끌 수 있으면) 내 앞으로 끌어옴 ──
 export function chain(A, K, x, y, ang, o = {}) {
-  const L = o.len ?? 150, sc = A.sc, g = sc.add.graphics().setDepth(27.4);
+  const L = o.len ?? 150, sc = A.sc, g = FXL.g(sc).setDepth(27.4);
   let u = 0, t = null, k2 = 0;
   A.K.ent({ dur: 1, upd: (e, dt) => {
     const h = { x: K.p.cx + U.fd(K) * 6, y: K.p.body.y - 22 };
@@ -121,7 +122,7 @@ export function disc(A, K, x, y, ang, o = {}) {
 }
 // ── 룬 원: 땅에 보라 룬 원이 새겨져 맥박마다 원 안을 친다 ──
 export function rune(A, x, gy, o = {}) {
-  const R = o.R ?? 40, g = A.sc.add.graphics().setDepth(9.6);
+  const R = o.R ?? 40, g = FXL.g(A.sc).setDepth(9.6);
   let t = 0, k = 0;
   const dur = o.dur ?? 1.6, n = o.n ?? 3;
   A.K.ent({ dur: dur + 0.1, upd: (e, dt) => {

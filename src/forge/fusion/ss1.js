@@ -1,4 +1,5 @@
 // 스킬+스킬 조합책 1 (5단계 SS): 회전베기 · 돌진찌르기 · 내려찍기 줄 69쌍 — 한 기술의 동작이 다른 기술이 내놓는 것을 직접 다룬다
+import * as FXL from "../fxline.js";
 //   항목 = { n 이름, d 설명(화면에 보이는 것만), f(S, X) 동작 } · S = 스킬 도구(skills.js) · X = 부품(fusion/sskit.js) · 노드에서도 열린다(이름 · 설명용)
 const PI = Math.PI;
 const D = (S) => S.p.facing;
@@ -83,7 +84,7 @@ export const SS1 = {
   "S02+S10": { n: "비행 돌격", d: "높이 뛰어올랐다가 공중에서 아래 적을 향해 사선으로 내리꽂히듯 돌진한다",
     f: (S, X) => { S.p.body.vy = -440; S.snd("jump"); S.later(260, () => { X.hold(S, 0.3, { ang: () => (D(S) > 0 ? 0.7 : PI - 0.7) }); S.dash({ spd: 520, vy: 460, dur: 0.3, m: X.N.hv, end: (x, y) => quake(S, X, x, X.gnd(S, x), 46, X.N.md) }); }); } },
   "S02+S11": { n: "사슬 돌격", d: "사슬 갈고리를 앞의 적에게 박고, 사슬을 감으며 그 적에게 몸째 날아가 무기로 꿰뚫는다",
-    f: (S, X) => { const t = X.front(S, 260)[0]; if (!t) return S.dash({ spd: 560, dur: 0.24, m: X.N.md }); const g = S.sc.add.graphics().setDepth(27.4), d = Math.sign(t.body.x - S.p.cx) || D(S); S.p.facing = d; S.hit(t, X.N.lt, { kb: 0, st: { stun: 0.5 } }); const dur = Math.min(0.4, Math.abs(t.body.x - S.p.cx) / 700 + 0.06); X.hold(S, dur + 0.05); S.K.ent({ dur: dur + 0.05, upd: () => g.clear().lineStyle(2, 0x9a9aa6, 1).lineBetween(S.p.cx, S.p.cy, X.tx(t), X.ty(t)).fillStyle(0xd8d8e0, 1).fillRect(X.tx(t) - 2, X.ty(t) - 2, 4, 4), end: () => g.destroy() }); S.dash({ dir: d, spd: 700, dur, m: X.N.big, kb: 260 }); } },
+    f: (S, X) => { const t = X.front(S, 260)[0]; if (!t) return S.dash({ spd: 560, dur: 0.24, m: X.N.md }); const g = FXL.g(S.sc).setDepth(27.4), d = Math.sign(t.body.x - S.p.cx) || D(S); S.p.facing = d; S.hit(t, X.N.lt, { kb: 0, st: { stun: 0.5 } }); const dur = Math.min(0.4, Math.abs(t.body.x - S.p.cx) / 700 + 0.06); X.hold(S, dur + 0.05); S.K.ent({ dur: dur + 0.05, upd: () => g.clear().lineStyle(2, 0x9a9aa6, 1).lineBetween(S.p.cx, S.p.cy, X.tx(t), X.ty(t)).fillStyle(0xd8d8e0, 1).fillRect(X.tx(t) - 2, X.ty(t) - 2, 4, 4), end: () => g.destroy() }); S.dash({ dir: d, spd: 700, dur, m: X.N.big, kb: 260 }); } },
   "S02+S12": { n: "돌격 나팔", d: "함성을 내지르며 돌진해, 소리 물결이 내 앞을 밀고 나가며 길 위의 적이 겁에 질려 굳는다",
     f: (S, X) => { X.roar(S, S.p.cx, S.p.cy, 50, { m: 0 }); S.p.buff("atk", 8, 0.3, "berserk", "전투 함성"); X.hold(S, 0.4); S.dash({ spd: 480, dur: 0.4, m: X.N.md, path: [0.1, (x, y) => X.roar(S, x + D(S) * 40, y - 20, 40, { m: X.N.tick })] }); } },
   "S02+S13": { n: "일점 돌파", d: "칼끝에 금빛이 맺힐 때까지 겨눴다가 돌진해, 처음 닿은 적의 급소에 금빛 별을 박아 치명타로 꿰뚫는다",
@@ -129,7 +130,7 @@ export const SS1 = {
   "S03+S10": { n: "활공 낙하", d: "앞으로 멀리 뛰어 날아가다 꼭대기에서 사선으로 내리꽂혀, 떨어진 자리가 패인다",
     f: (S, X) => { S.p.body.vx = D(S) * 340; X.hold(S, 0.9, { ang: () => (D(S) > 0 ? 1.0 : PI - 1.0) }); S.slam({ vy: -460, delay: 0.35, r: 66, m: X.N.hv, falling: () => (S.p.body.vx = D(S) * 300) }); } },
   "S03+S11": { n: "사슬 낙하", d: "사슬 갈고리를 앞의 적에게 걸고 사슬을 당겨 그 적 위로 날아올라, 그대로 내리꽂힌다",
-    f: (S, X) => { const t = X.front(S, 280)[0]; if (!t) return S.slam({ vy: -460, r: 60, m: X.N.hv }); const g = S.sc.add.graphics().setDepth(27.4); S.K.ent({ dur: 0.35, upd: () => g.clear().lineStyle(2, 0x9a9aa6, 1).lineBetween(S.p.cx, S.p.cy, X.tx(t), X.ty(t)).fillStyle(0xd8d8e0, 1).fillRect(X.tx(t) - 2, X.ty(t) - 2, 4, 4), end: () => g.destroy() }); S.hit(t, X.N.lt, { kb: 0, st: { stun: 0.6 } }); S.p.body.vx = (t.body.x - S.p.cx) * 2.6; S.slam({ force: 1, vy: -480, delay: 0.32, r: 64, m: X.N.big, apex: () => X.alive(t) && X.moveTo(S, t.body.x) }); } },
+    f: (S, X) => { const t = X.front(S, 280)[0]; if (!t) return S.slam({ vy: -460, r: 60, m: X.N.hv }); const g = FXL.g(S.sc).setDepth(27.4); S.K.ent({ dur: 0.35, upd: () => g.clear().lineStyle(2, 0x9a9aa6, 1).lineBetween(S.p.cx, S.p.cy, X.tx(t), X.ty(t)).fillStyle(0xd8d8e0, 1).fillRect(X.tx(t) - 2, X.ty(t) - 2, 4, 4), end: () => g.destroy() }); S.hit(t, X.N.lt, { kb: 0, st: { stun: 0.6 } }); S.p.body.vx = (t.body.x - S.p.cx) * 2.6; S.slam({ force: 1, vy: -480, delay: 0.32, r: 64, m: X.N.big, apex: () => X.alive(t) && X.moveTo(S, t.body.x) }); } },
   "S03+S12": { n: "지진 함성", d: "뛰어올라 내리꽂히며 땅을 울리는 함성을 터뜨려, 충격과 함께 소리 물결이 퍼져 둘레 적이 겁에 질리고 8초간 힘이 오른다",
     f: (S, X) => S.slam({ vy: -460, r: 64, m: X.N.hv, land: (x, gy) => S.shout({ x, y: gy - 20, r: 130 }) }) },
   "S03+S13": { n: "일점 낙하", d: "뛰어오른 꼭대기에서 아래 적 몸에 금빛 별이 맺히고, 그 별을 향해 떨어져 치명타로 내리꽂는다",

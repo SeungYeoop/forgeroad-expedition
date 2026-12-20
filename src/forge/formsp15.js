@@ -1,5 +1,6 @@
 // 무기+무기 융합 형태 특수 15판 (12/13 밤, docs/plan/ww-remake-1213b.md): 마도서 · 사슬낫 · 용암검 · 폭풍 깃털 줄 — 유령 기사 · 책장 회오리 · 불 글씨 고리 · 바람 정령 · 사슬 그물 · 불의 원 · 그네 도약 · 용암 강 · 불 회오리 · 천둥새 비상
 //   formsp.js formSpecials가 H(도구)를 넘겨 부른다 · 수치 balance.js FORM_SP · 몸 장 heroatk4.js SPF
+import * as FXL from "./fxline.js";
 import * as SKF from "./skillfx.js";
 
 const TAU = Math.PI * 2;
@@ -13,7 +14,7 @@ export function formSpecials15(H) {
   const cen = (t) => [t.body.x, t.body.y - t.body.h / 2];
   const inBox = (X, x, y, w, h) => alive(X).filter((t) => t.body.x + 6 > x && t.body.x - 6 < x + w && t.body.y > y && t.body.y - t.body.h < y + h);
   const stun = (t, dur) => t.statuses?.apply?.({ type: "stun", chance: 1, dur }, 0);
-  const gfx = (X, depth = 20.8, add = 0) => { const g = X.sc.add.graphics().setDepth(depth); add && g.setBlendMode(1); return g; };
+  const gfx = (X, depth = 20.8, add = 0) => { const g = FXL.g(X.sc).setDepth(depth); add && g.setBlendMode(1); return g; };
   const flash = (X, T, draw, depth = 20.7, add = 1) => { const g = gfx(X, depth, add); let t = 0; addItem(X, { tick(dt) { t += dt; g.clear(); draw(g, Math.min(1, t / T)); return t < T; }, kill() { g.destroy(); }, shift() {} }); };
   const near = (X, x, y, r) => { let best = null, bd = r; for (const t of alive(X)) { const [tx, ty] = cen(t), L = Math.hypot(tx - x, ty - y); L < bd && ((bd = L), (best = t)); } return best; };
   const timed = (X, life, tick, shift, add = 0) => { const g = gfx(X, 20.9, add); let T = 0; addItem(X, { tick(dt) { T += dt; g.clear(); return tick(g, T, dt) !== !1 && T < life; }, kill() { g.destroy(); }, shift: shift ?? (() => {}) }); };

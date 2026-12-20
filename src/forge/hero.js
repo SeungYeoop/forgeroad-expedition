@@ -6,6 +6,7 @@
 //     무기 그림은 몸과 앞팔 사이에 낀다 → 손가락이 손잡이를 감싼다
 //   · 텍스처: hero_<갑옷>_cape · _body · _arm · _full(세 겹 합침: 잔상·분신용) — 장비한 갑옷만 굽는다
 //            player_<갑옷> = 창(UI)용 합친 그림 (대기 장면만, 모든 갑옷)
+import * as FXL from "./fxline.js";
 import { PARTS as C } from "./char.js";
 import { SET } from "./settle.js";
 import { MOVES, STEPS } from "./heropose.js";
@@ -963,10 +964,11 @@ export function drawBowString(W, p, wp, hx, hy) {
   }
 }
 // 휘두름 잔상: 휘두름 두 장 동안, 앞 장 각도 → 지금 각도 사이를 칼끝 쪽 초승달로 메운다 (화면에 0.07초 남음)
+const dkc = (c, k) => (Math.round(((c >> 16) & 255) * k) << 16) | (Math.round(((c >> 8) & 255) * k) << 8) | Math.round((c & 255) * k);
 export function drawSmear(W, p, wp, hx, hy) {
   const sc = W.ws?.scene;
   if (!sc) return;
-  const g = (W.smearG ??= sc.add.graphics().setDepth(20.6)); // 보통 섞기: 날 재질 색이 하얗게 날아가지 않게
+  const g = (W.smearG ??= FXL.g(sc).setDepth(20.6)); // 보통 섞기: 날 재질 색이 하얗게 날아가지 않게
   g.clear();
   TFX.tick(W); // 이 무기 티어의 칼빛 그림을 조금씩 구워 둔다
   if (!wp?.swing || p.stow) return;
@@ -989,8 +991,8 @@ export function drawSmear(W, p, wp, hx, hy) {
     for (let k = N; k >= 0; k--) { const [ox, oy, ix, iy] = pts[k]; g.lineTo(ox + (ix - ox) * inner, oy + (iy - oy) * inner); }
     g.closePath().fillPath();
   };
-  band(rim, staff ? 0.5 : 0.36, 1);
-  band(core, 0.62, 0.3);
+  const rim5 = [0xffffff, core, rim, dkc(rim, 0.5), dkc(rim, 0.22)], mid = pts.map(([ox, oy, ix, iy]) => { const dx = ox - ix, dy = oy - iy, d = Math.hypot(dx, dy) || 1; return { x: (ox + ix) / 2, y: (oy + iy) / 2, nx: dx / d, ny: dy / d, w: d }; });
+  if (!FXL.ribbon(g, mid, "blade", rim5, (1 - fade) * 0.95, 0.9)) band(rim, staff ? 0.5 : 0.36, 1), band(core, 0.62, 0.3);
   // 속성 잔광: 속성이 있는 무기가 강화 5단계 이상(또는 2차 융합 이상)이면 칼끝에서 속성 알갱이가 떨어진다
   const el = String(W.def?.element ?? "").split(/[+_]/)[0];
   if (PFX_PAL[el] && el !== "phys" && ((W.level ?? 0) >= 5 || (W.def?.tier ?? 0) >= 2) && Math.random() < 0.7) {

@@ -1,10 +1,13 @@
 // 무기+마법 융합 부품 그림 (5단계): 원소 구 8종 × 크기 4단계 · 불꽃 심장 · 역병 주머니 · 얼음 창 · 운석 · 빛 창 · 독침 · 바람 낫 · 그림자 손
 //   크기는 늘리지 않고 단계마다 다시 그린다 (칼끝에 맺혀 커지는 구는 단계가 바뀔 때 장을 바꾼다)
 import { Buf, PAL5 } from "../pfx.js";
+import * as FXP from "../fxp.js";
 
 const hs = (a, b, c = 0) => { let x = (a * 374761393 + b * 668265263 + c * 1274126177) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 const TAU = Math.PI * 2;
 function bake(sc, key, W, H, n, draw, fps = 14) {
+  const fine = FXP.sheet(sc, "fuse", key, key === "fz_icewall" ? 57 : 0); // 구운 pixelfx 그림 (tools/fxart/fuse.js) — 아래는 아직 못 받았을 때만
+  if (fine) return fine;
   if (sc.textures.exists(key)) return key;
   const c = document.createElement("canvas");
   c.width = W * n, c.height = H;

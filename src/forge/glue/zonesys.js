@@ -30,6 +30,7 @@ import { R, rnd, sd } from "./base.js";
 import { resumeRun, saveSnap } from "./runstate.js";
 import { mapExtra } from "./guild.js";
 import { BOSS_OF, bossDone } from "../bossroom.js";
+import { gearArt } from "./fields.js";
 
 export const zoneStage = (A) => ZN.stageAt(A);
 
@@ -293,6 +294,7 @@ function pfxWarm(sc, L) {
     add(fr?.equip?.weapon?.el ?? fr?.equip?.weapon?.element);
     for (const it of Object.values(fr?.slotItems ?? {})) add(it?.el);
     L.pfxQ = [];
+    gearArt(sc);
     for (const m of mixes) for (const sz of [1, 0, 2]) L.pfxQ.push([m, "mix", sz]);
     // 구운 이펙트 파일은 미리 받아 둔다 (없으면 아래 예전 그림을 굽는다)
     for (const p of ["core", ...els, ...[...mixes].map((m) => `mx_${m}`)]) FXP.need(sc, p);

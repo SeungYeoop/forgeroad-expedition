@@ -1,5 +1,6 @@
 // 방어구+방어구 융합 부품 (5단계 AA): 방어구마다 화면에 내놓는 것 — 사슬 그물 · 강철 판 · 마나 방울 · 룬 원 · 나무 판벽 · 가시 · 탑 방패 · 거울 섬광 · 비늘 조각 · 뼈 가시 · 장풍 · 등불 · 서리 입김 · 빛 기둥 · 약병 · 깃털 · 돌 주먹 · 광석 결정 · 얼음 껍질 · 그림자 분신
 //   A = 방어구로 만든 주문 도구(spells.js mkA) · K = { p, sc, st } · 수치 balance.js FUSE_FX.aa
+import * as FXL from "../fxline.js";
 import * as U from "./wmkit.js";
 import * as G from "./wwkit.js";
 import * as HERO from "../hero.js";
@@ -8,7 +9,7 @@ import { FUSE_FX } from "../balance.js";
 export const N = FUSE_FX.aa;
 export const { PI, rnd, tx, ty, alive, isBoss, light } = U;
 export const canMove = (t) => alive(t) && !isBoss(t) && light(t);
-const gfx = (A, d = 27.6) => A.sc.add.graphics().setDepth(d);
+const gfx = (A, d = 27.6) => FXL.g(A.sc).setDepth(d);
 const fade = (A, o, ms, delay = 0) => A.sc.tweens.add({ targets: o, alpha: 0, delay, duration: ms, onComplete: () => o.destroy() });
 const hitIn = (A, x, y, r, m, o = {}) => A.K.tin(x, y, r).map((t) => (A.hit(t, m, o), o.each?.(t), t));
 export const gnd = (A, x, y) => A.gy(x, y ?? A.p.body.y - 8);
@@ -178,7 +179,7 @@ export function holy(A, K, x, o = {}) {
 }
 // ── 연금술사 앞치마: 약병이 포물선으로 날아가 깨지며 독 웅덩이 ──
 export function flask(A, K, x0, y0, x, o = {}) {
-  const gy = gnd(A, x), s = A.sc.add.graphics().setDepth(28);
+  const gy = gnd(A, x), s = FXL.g(A.sc).setDepth(28);
   s.fillStyle(0x6ae070, 1).fillRect(-2, -2, 5, 5).fillStyle(0xd8f0f0, 1).fillRect(-1, -5, 3, 3).fillStyle(0x8a5a30, 1).fillRect(-1, -6, 3, 1);
   let u = 0;
   A.K.ent({ dur: 0.36, upd: (e, dt) => { u = Math.min(1, u + dt / 0.32); s.setPosition(x0 + (x - x0) * u, y0 + (gy - 6 - y0) * u - Math.sin(u * PI) * (o.h ?? 34)).setRotation(u * 9); }, end: () => {

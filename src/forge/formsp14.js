@@ -1,4 +1,5 @@
 // 무기+무기 융합 형태 특수 14판 (12/13 밤, docs/plan/ww-remake-1213b.md): 차크람 줄 + 마력 지팡이 줄 — 교차 쌍륜 · 행성 고리 · 봉인 고리 · 타고 오르는 륜 · 불바퀴 굴대 · 돌풍 부메랑 / 마력 광선 · 멈춘 시간 · 구슬 씨앗 · 용암 분수 · 폭풍의 눈
+import * as FXL from "./fxline.js";
 //   formsp.js formSpecials가 H(도구)를 넘겨 부른다 · 수치 balance.js FORM_SP · 몸 장 heroatk4.js SPF
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -11,7 +12,7 @@ export function formSpecials14(H) {
   const front = (X, d, reach, up = 60) => { const p = X.p, b = p.body; let best = null, bd = reach; for (const t of alive(X)) { const dx = (t.body.x - p.cx) * d; dx > -6 && dx < bd && t.body.y > b.y - up && t.body.y - t.body.h < b.y + 6 && ((bd = dx), (best = t)); } return best; };
   const inBox = (X, x, y, w, h) => alive(X).filter((t) => t.body.x + 6 > x && t.body.x - 6 < x + w && t.body.y > y && t.body.y - t.body.h < y + h);
   const stun = (t, dur) => t.statuses?.apply?.({ type: "stun", chance: 1, dur }, 0);
-  const gfx = (X, depth = 20.8, add = 0) => { const g = X.sc.add.graphics().setDepth(depth); add && g.setBlendMode(1); return g; };
+  const gfx = (X, depth = 20.8, add = 0) => { const g = FXL.g(X.sc).setDepth(depth); add && g.setBlendMode(1); return g; };
   const flash = (X, T, draw, depth = 20.7, add = 1) => { const g = gfx(X, depth, add); let t = 0; addItem(X, { tick(dt) { t += dt; g.clear(); draw(g, Math.min(1, t / T)); return t < T; }, kill() { g.destroy(); }, shift() {} }); };
   const near = (X, x, y, r) => { let best = null, bd = r; for (const t of alive(X)) { const [tx, ty] = cen(t), L = Math.hypot(tx - x, ty - y); L < bd && ((bd = L), (best = t)); } return best; };
   const ring = (g, x, y, r, rot, col = 0xe0dcd4, edge = 0xfaf4e8) => { g.lineStyle(2.5, col, 1).strokeCircle(x, y, r); for (let i = 0; i < 6; i++) { const q = rot + (i / 6) * TAU; g.fillStyle(edge, 1).fillTriangle(x + Math.cos(q) * r, y + Math.sin(q) * r, x + Math.cos(q + 0.35) * (r + 3), y + Math.sin(q + 0.35) * (r + 3), x + Math.cos(q + 0.5) * r, y + Math.sin(q + 0.5) * r); } };

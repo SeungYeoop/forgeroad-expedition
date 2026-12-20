@@ -1,4 +1,5 @@
 // 스킬+스킬 조합책 2 (5단계 SS): 올려베기 · 반월참 · 연속찌르기 · 그림자 걸음 줄 78쌍 — 형식은 ss1.js와 같다
+import * as FXL from "../fxline.js";
 const PI = Math.PI;
 const D = (S) => S.p.facing;
 const lowOf = (S, r = 260) => S.K.near(S.p.cx, S.p.cy, r, 8).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
@@ -12,7 +13,7 @@ const rise = (S, X, x, o = {}) => {
 };
 // 그 자리에서 앞(바라보는 쪽)으로 한 번 베기
 const cutAt = (S, X, x, y, d, m) => X.swing(S, x, y, d > 0 ? -1.3 : PI + 1.3, d > 0 ? 1.1 : PI - 1.1, { r: 30, ms: 120, m, scale: 1.5 });
-const chainLine = (S, X, getA, getB, dur) => { const g = S.sc.add.graphics().setDepth(27.4); S.K.ent({ dur, upd: () => { const a = getA(), b = getB(); g.clear().lineStyle(2, 0x9a9aa6, 1).lineBetween(a.x, a.y, b.x, b.y).fillStyle(0xd8d8e0, 1).fillRect(b.x - 2, b.y - 2, 4, 4); }, end: () => g.destroy() }); };
+const chainLine = (S, X, getA, getB, dur) => { const g = FXL.g(S.sc).setDepth(27.4); S.K.ent({ dur, upd: () => { const a = getA(), b = getB(); g.clear().lineStyle(2, 0x9a9aa6, 1).lineBetween(a.x, a.y, b.x, b.y).fillStyle(0xd8d8e0, 1).fillRect(b.x - 2, b.y - 2, 4, 4); }, end: () => g.destroy() }); };
 
 export const SS2 = {
   // ══ 올려베기 줄 ══

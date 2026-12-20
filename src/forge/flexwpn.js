@@ -2,6 +2,7 @@
 //   줄 = "따라가기" 사슬: 마디 i는 손잡이 각도의 i×lag초 전 값을 따른다 → 손목을 휘두르면 줄이 늦게 따라와 고리를 그리며 풀리고 끝이 튄다
 //   처짐(slack)이 크면 마디가 아래로 늘어지고, 땅 아래로는 내려가지 않는다. 쉴 때 채찍은 허리춤에 감긴 고리, 사슬은 낫 자루 끝에서 뒷손까지 늘어진다
 //   모든 선은 1칸 단위 사각형으로 찍는다 (게임 그림처럼 또렷하게) — 바깥 짙은 선 + 안 색
+import * as FXL from "./fxline.js";
 import * as VFX from "./vfx.js";
 import { famOf, hitIndex, primOf } from "./hero.js";
 import { bladeColors, GRID_PAL } from "./weaponart.js";
@@ -143,7 +144,7 @@ function whip(W, p, g, S, now, dt) {
 }
 // 채찍 끝 터짐: 짧은 흰 빛 + 불티
 function crackFx(sc, x, y, col) {
-  const g = sc.add.graphics().setDepth(22).setBlendMode(1);
+  const g = FXL.g(sc).setDepth(22).setBlendMode(1);
   g.fillStyle(0xffffff, 1).fillRect(R(x) - 3, R(y), 7, 1).fillRect(R(x), R(y) - 3, 1, 7);
   g.fillStyle(col, 0.7).fillRect(R(x) - 1, R(y) - 1, 3, 3);
   sc.tweens.add({ targets: g, alpha: 0, scale: { from: 1, to: 1 }, duration: 110, onComplete: () => g.destroy() });
@@ -513,7 +514,7 @@ export function formShots(W, C, shot, from) {
     // 2판 채찍 줄 (fusion/ww09.js)
     // 올무 활: 끈 달린 화살 — 맞은 적은 끈에 걸려 멈칫한다 (끈이 날아가는 동안 손에서 이어짐)
     case "tether": {
-      const g = sc.add.graphics().setDepth(20.5);
+      const g = FXL.g(sc).setDepth(20.5);
       const pj = go({ sprite: "p_arrow", speed: 560, life: 0.5, radius: 5 }, A + 0.04, {}, 1, { knockback: 0, stagger: 0.7 });
       let T = 0;
       const ev = sc.events, tick = (t, dt) => { T += dt / 1000; g.clear(); if (!pj?.active || T > 0.55) return ev.off("update", tick), g.destroy(); g.lineStyle(1, 0x9a6c44, 0.9).lineBetween(W.ws.x, W.ws.y, pj.x, pj.y); };
@@ -546,7 +547,7 @@ const BOW_BASE = new Set(["W11", "W12", "B10"]);
 // 작살 쇠뇌: 덧붙여 쏘지 않고 쏜 볼트 자체가 작살 — 손에서 밧줄이 따라가고, 둘을 꿰뚫고 크게 밀어낸다
 function harpoonize(W, pr) {
   if (!pr?.active) return;
-  const sc = W.p.host, g = sc.add.graphics().setDepth(20.5);
+  const sc = W.p.host, g = FXL.g(sc).setDepth(20.5);
   (pr.pierce += 1), (pr.hit = { ...pr.hit, knockback: Math.max(pr.hit?.knockback ?? 0, 280), stagger: Math.max(pr.hit?.stagger ?? 0, 0.6) });
   let T = 0;
   const ev = sc.events, tick = (t, dt) => {
@@ -581,7 +582,7 @@ const FLEX = { whip, kusari, snake, meteor };
 // ── 융합 형태 마무리 타의 타격 순간 (fin.*): 땅 찍기 · 띄우기 · 회전 먼지 · 덧붙은 활 · 마력 · 책장 ──
 const EL_PUFF = { fire: ["flame", "fire"], wind: ["leaf", "wind"], arcane: ["star", "none"] };
 function crackLine(sc, x, y, d, n) {
-  const g = sc.add.graphics().setDepth(9.5);
+  const g = FXL.g(sc).setDepth(9.5);
   g.lineStyle(2, 0x120c08, 0.9).beginPath().moveTo(x - d * 6, y);
   for (let q = 0; q < n; q++) g.lineTo(x + d * (q * 6), y + (q % 2 ? -1 : 1) * 0.8);
   g.strokePath();
@@ -647,7 +648,7 @@ export function famStrike(W, C) {
       VFX.puff(sc, "rock", "earth", x, y, k === 2 ? 6 : 3), VFX.puff(sc, "smoke", "earth", x, y, k === 2 ? 8 : 4);
       fx?.shake(k === 2 ? 4 : 1.5), k === 2 && (fx?.stop(0.07), play("thud", 1.1));
       if (k === 2) {
-        const g = sc.add.graphics().setDepth(9.5);
+        const g = FXL.g(sc).setDepth(9.5);
         g.lineStyle(2, 0x120c08, 0.9).beginPath().moveTo(x - d * 6, y);
         for (let q = 0; q < 5; q++) g.lineTo(x + d * (q * 6), y + (q % 2 ? -1 : 1) * 0.8);
         g.strokePath();
@@ -656,7 +657,7 @@ export function famStrike(W, C) {
     });
   } else if (fam === "reap" && k === 1) {
     // 풀베기: 발목 높이로 몸 앞(보는 쪽 아래 반)을 지나가는 납작한 낫 궤적 — 뒤에서 앞으로 갈수록 두껍고 밝게
-    const g = sc.add.graphics().setDepth(21.4), cx = p.cx, cy = b.y - 7, [rim, core] = bladeColors(W.def), N = 22;
+    const g = FXL.g(sc).setDepth(21.4), cx = p.cx, cy = b.y - 7, [rim, core] = bladeColors(W.def), N = 22;
     const at = (u, rr) => { const q = Math.PI * (1 - u); return [cx + d * Math.cos(q) * 46 * rr, cy + Math.sin(q) * 9 * rr]; };
     for (const [col, al, w0] of [[rim, 0.5, 3], [core, 0.9, 1.4]]) {
       g.fillStyle(col, al).beginPath();
@@ -683,7 +684,7 @@ export function famStrike(W, C) {
       sc.time.delayedCall(30, () => {
         VFX.puff(sc, "rock", "earth", x, y, 5), VFX.puff(sc, "smoke", "earth", x, y, 7);
         fx?.shake(3), fx?.stop(0.06), play("thud", 1.0);
-        const gr = sc.add.graphics().setDepth(9.5);
+        const gr = FXL.g(sc).setDepth(9.5);
         gr.lineStyle(2, 0x120c08, 0.9).beginPath().moveTo(x - d * 10, y);
         for (let q = 0; q < 6; q++) gr.lineTo(x + d * (q * 6 - 4), y + (q % 2 ? -1 : 1) * 0.8);
         gr.strokePath();

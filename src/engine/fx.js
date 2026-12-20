@@ -1,4 +1,5 @@
 // 효과(숫자·파편·흔들림) · 투사체
+import * as FXT from "../forge/fxtier.js";
 import Phaser from "phaser";
 import * as FG from "../forge/glue.js";
 import * as FXP from "../forge/fxp.js";
@@ -257,7 +258,8 @@ export class Projectiles {
       (t.trailT = 0),
       (t.onDone = m.onDone),
       (t.rotate = !t.ground && !S.spin),
-      (t.bounceExplode = !1));
+      (t.bounceExplode = !1),
+      (t.g9 = R === "player" ? FXT.CUR.g : 0));
     // 그림이 아직 없는 투사체(점액 덩이 등)는 만들어 두고, 끝내 없으면 기본 구슬로 (없는 그림 = 초록 상자로 보이던 문제)
     S.sprite = FG.projTex(this.host, S.sprite);
     const v = this.host.ph.textures.get(S.sprite);
@@ -279,10 +281,14 @@ export class Projectiles {
       t.ground
         ? (t.sprite.setRotation(0), t.sprite.setFlipX(t.vx < 0), t.sprite.setOrigin(0.5, 1))
         : t.sprite.setOrigin(0.5, 0.5),
+      t.g9 && (t.sprite.setScale((m.scale ?? 1) * FXT.wide(t.g9)), FXT.shotFx(this.host.ph, FXP.play, t, FXP.colOf(h.hit?.element))),
       t
     );
   }
   kill(S) {
+    return FXT.run(S.g9 ?? 0, () => this.kill0(S));
+  }
+  kill0(S) {
     var T;
     S.active &&
       ((S.active = !1),
@@ -382,7 +388,7 @@ export class Projectiles {
                 this.kill(E);
                 break;
               }
-              if ((E.hitSet.add(h), T.hitTarget(h, { ...E.hit, dir: E.vx >= 0 ? 1 : -1 }), (E.hit.source === "weapon" || E.hit.source === "special") && FG.fzProjHit(T, h, E.hit), E.pierce <= 0)) {
+              if ((E.hitSet.add(h), FXT.run(E.g9 ?? 0, () => T.hitTarget(h, { ...E.hit, dir: E.vx >= 0 ? 1 : -1 })), (E.hit.source === "weapon" || E.hit.source === "special") && FG.fzProjHit(T, h, E.hit), E.pierce <= 0)) {
                 this.kill(E);
                 break;
               }

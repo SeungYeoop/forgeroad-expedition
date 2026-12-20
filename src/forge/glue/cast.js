@@ -1,4 +1,5 @@
 // 시전 준비 동작 · 무기·스킬·마법 동작
+import * as FXL from "../fxline.js";
 import * as IT from "../items.js";
 import * as VFX from "../vfx.js";
 import { interp } from "../interp.js";
@@ -9,6 +10,8 @@ import * as SKF from "../skillfx.js";
 import * as PFX from "../pfx.js";
 import * as HF from "../hitfeel.js";
 import * as LFX from "../legendfx.js";
+import * as FXT from "../fxtier.js";
+import * as FXP from "../fxp.js";
 import { landAhead, landBy, placeAt, seen } from "../blink.js";
 import { R, dispEl, dist2, elColor, elCss, elTxtOn, pick, rnd } from "./base.js";
 import { castMods, itemMana } from "./items.js";
@@ -52,7 +55,7 @@ function castGo(sk, S, T) {
   const mana = itemMana(it);
   if (mana > 0 && !castMods(it).bloodCast && fr.mana < mana) return castNow(sk, S, T);
   const p = sk.p, col = it.el ? elColor(it.el) : rarityColor(it), rar = IT.RARITY_OF(it);
-  fr.windup = { t: 0, w, S, T: { ...T }, sk, col, big: RAR_I[rar] >= 3, g: sc.add.graphics().setDepth(12), fxT: 0 };
+  fr.windup = { t: 0, w, S, T: { ...T }, sk, col, big: RAR_I[rar] >= 3, g: FXL.g(sc).setDepth(12), fxT: 0 };
   p.castT = w + 0.05;
   p.castSlow = 0.5;
   R.sound.play("magic", 0.5);
@@ -141,7 +144,13 @@ function castNow(sk, S, T) {
 }
 
 // 시전 본체 (castNow에서 마나 · 쿨타임 · 방향을 정한 뒤). 사진 도구도 이것으로 융합 · 전설을 바로 시전한다
-export function castBody(sc, it, opts, prim = it.tier === 0 ? it.id : it.primary, dir = sc.player.facing) {
+export function castBody(sc, it, opts, prim, dir) {
+  FXT.run(FXT.tierOf(it), () => {
+    FXT.castFx(sc, FXP.play, sc.player, FXP.colOf(it.el ? VFX.pfxEl(it.el) : "phys"));
+    castRun(sc, it, opts, prim, dir);
+  });
+}
+function castRun(sc, it, opts, prim = it.tier === 0 ? it.id : it.primary, dir = sc.player.facing) {
   const p = sc.player, fr = sc.fr, cm = castMods(it);
   cm.lowHpDmg && p.hp < p.maxHp * 0.5 && (opts.mult *= 1 + cm.lowHpDmg);
   cm.bloodCast && (opts.mult *= 1.6);
@@ -343,7 +352,7 @@ export function makeK(sc, it, o, isMagic) {
       return zz;
     },
     ent: (e) => {
-      Object.assign(e, { kind: "fx", t: e.dur });
+      Object.assign(e, { kind: "fx", t: e.dur, __g: FXT.CUR.g });
       sc.fr.ents.push(e);
     },
     clearProj: (a, b, c, d) => clearEnemyProj(sc, a, b, c, d),

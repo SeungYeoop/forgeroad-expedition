@@ -1,4 +1,5 @@
 // 무기+무기 융합 형태 특수 12판 (12/13 밤, docs/plan/ww-remake-1213b.md): 활 줄 — 만궁 관통 · 도르래 속사 · 튕김 화살 · 별 사냥꾼 · 예언의 비 · 볼라 사격 · 불새 화살 · 회오리 화살
+import * as FXL from "./fxline.js";
 //   formsp.js formSpecials가 H(도구)를 넘겨 부른다 · 수치 balance.js FORM_SP · 몸 장 heroatk4.js SPF
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -9,7 +10,7 @@ export function formSpecials12(H) {
   const lock = (k = 0.8) => (X, c, dt) => { const b = X.p.body; (b.vx *= k), (b.vy = Math.min(400, b.vy + 1500 * dt)); return !0; };
   const cen = (t) => [t.body.x, t.body.y - t.body.h / 2];
   const stun = (t, dur) => t.statuses?.apply?.({ type: "stun", chance: 1, dur }, 0);
-  const gfx = (X, depth = 20.8, add = 0) => { const g = X.sc.add.graphics().setDepth(depth); add && g.setBlendMode(1); return g; };
+  const gfx = (X, depth = 20.8, add = 0) => { const g = FXL.g(X.sc).setDepth(depth); add && g.setBlendMode(1); return g; };
   const flash = (X, T, draw, depth = 20.7, add = 1) => { const g = gfx(X, depth, add); let t = 0; addItem(X, { tick(dt) { t += dt; g.clear(); draw(g, Math.min(1, t / T)); return t < T; }, kill() { g.destroy(); }, shift() {} }); };
   const touching = (t, x, y, r) => { const [tx, ty] = cen(t); return Math.abs(tx - x) < r + 6 && Math.abs(ty - y) < r + t.body.h / 2; };
   // 화살 하나 (그림 · 움직임 · 맞힘을 직접): o = { x, y, a, spd, grav, life, pierce, r, col, len, w, onHit(t, n, A), onEnd(A), step(A, dt), draw(g, A) }

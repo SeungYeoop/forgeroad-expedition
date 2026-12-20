@@ -1,16 +1,19 @@
 // 지대(바닥 장판·구름 등)
+import * as FXL from "../fxline.js";
 import * as VFX from "../vfx.js";
 import * as SKF from "../skillfx.js";
 import * as PFX from "../pfx.js";
 import * as FXP from "../fxp.js";
+import * as FXT from "../fxtier.js";
 import * as HF from "../hitfeel.js";
 import { R, elColor } from "./base.js";
 import { clearEnemyProj, elBurst, groundY, params, targetsIn } from "./cast.js";
 
 // ── 지대 ─────────────────────────────────────────────
 export function addZone(sc, z) {
+  z.__g = FXT.CUR.g;
   // ② 2-6: 장판은 보통 섞기 도트로 — 빛 더하기 그래픽이 적 위에 겹쳐 적이 하얗게 뜨던 것을 없앰
-  z.g = sc.add.graphics().setDepth(z.kind === "cloud" || z.kind === "vortex" ? 26 : 9);
+  z.g = FXL.g(sc).setDepth(z.kind === "cloud" || z.kind === "vortex" ? 26 : 9);
   z.seed = Math.random() * 99;
   // 웅덩이 · 불 장판: 속성 도트 장판(pfx.js field, 8장 반복)을 너비만큼 이어 깐다
   if ((z.kind === "pool" || z.kind === "fire") && z.el) {
@@ -26,7 +29,7 @@ export function addZone(sc, z) {
     z.y0 = groundY(sc, z.x, z.y) - R0 * 0.5; // 밑동이 땅에 닿게
     keep([...Array(n)].map((_, i) => { const sp = FXP.play(sc, pe, `cloud${s}`, z.x, z.y, { depth: 26, dur: 999, flip: i % 2 === 1 }); return sp && ((sp.__dx = (i - (n - 1) / 2) * R0 * 1.2), sp); }));
   }
-  if (z.kind === "vortex" && z.r > 34) keep([FXP.play(sc, "dark", "hole", z.x, z.y + 62, { depth: 26, dur: 999, tint: !pe || pe === "dark" ? null : PFX.PAL5[pe][2] })]);
+  if (z.kind === "vortex" && z.r > 34) keep([FXP.play(sc, "dark", "hole", z.x, z.y + 62 * FXT.size(), { depth: 26, dur: 999, tint: !pe || pe === "dark" ? null : PFX.PAL5[pe][2] })]);
   z.life = z.t;
   z.tk = 0;
   z.hits = new Set();
@@ -65,7 +68,7 @@ function drawZone(sc, z, T) {
       break;
     }
     case "vortex": {
-      if (z.fx) { z.fx[0].setPosition(RR(z.x), RR(z.y + 62)).setAlpha(fade); break; }
+      if (z.fx) { z.fx[0].setPosition(RR(z.x), RR(z.y + 62 * z.fx[0].scaleY)).setAlpha(fade); break; }
       // 점선 고리 셋이 안으로 조여듦 + 검은 심
       for (let k = 0; k < 3; k++) {
         const r = z.r * (1 - ((T * 1.4 + k / 3) % 1)), n = Math.max(8, Math.round(r * 0.7));
@@ -88,11 +91,26 @@ function drawZone(sc, z, T) {
 
 const p0 = (sc) => sc.player;
 
-export function updateZones(sc, dt) {
+// 낀 장비의 이펙트 묶음 받기: 전설 문양 · 섞인 속성 · 티어 빛. 구역을 부를 때 + 탐험 중에 장비를 바꾼 순간 (안 그러면 첫 시전에 빛이 빠진다)
+export function gearArt(sc) {
+  const fr = sc.fr, L = [fr?.equip?.weapon, fr?.equip?.armor, ...Object.values(fr?.slotItems ?? {})], O = sc.__gear;
+  if (O && O.length === L.length && L.every((it, i) => it === O[i])) return;
+  sc.__gear = L;
+  L.forEach((it, i) => {
+    if (!it) return;
+    it.id?.startsWith?.("F-LG-") && FXP.need(sc, `lg_${it.id.slice(-2)}`), PFX.MIX[it.el] && FXP.need(sc, `mx_${it.el}`);
+    const b = FXT.bandOf(FXT.tierOf(it));
+    b && FXP.need(sc, `t${b}_${FXP.colOf(it.el ? VFX.pfxEl(it.el) : "phys")}`), b && i === 0 && FXP.need(sc, `t${b}_phys`);
+  });
+}
+export const updateZones = (sc, dt) => (gearArt(sc), FXT.run(0, () => tickZones(sc, dt)));
+export const updateEnts = (sc, dt) => FXT.run(0, () => tickEnts(sc, dt));
+function tickZones(sc, dt) {
   const fr = sc.fr;
   const T = sc.time.now / 1000;
   for (let i = fr.zones.length - 1; i >= 0; i--) {
     const z = fr.zones[i];
+    FXT.CUR.g = FXT.tierOf(z.it) || (z.__g ?? 0);
     z.t -= dt;
     z.tk -= dt;
     drawZone(sc, z, T);
@@ -135,11 +153,12 @@ export function updateZones(sc, dt) {
   }
 }
 
-export function updateEnts(sc, dt) {
+function tickEnts(sc, dt) {
   const fr = sc.fr;
   const p = sc.player;
   for (let i = fr.ents.length - 1; i >= 0; i--) {
     const e = (fr._ent = fr.ents[i]);
+    FXT.CUR.g = FXT.tierOf(e.it) || (e.__g ?? 0);
     if (e.kind === "gfx") {
       e.life -= dt;
       (e.life <= 0 || !e.gfx.active) && fr.ents.splice(i, 1);

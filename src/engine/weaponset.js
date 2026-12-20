@@ -440,6 +440,7 @@ export class WeaponSet {
       C = this.aimAngle(S),
       E = Math.cos(C) >= 0 ? 1 : -1;
     ((T.facing = E), (this.cur = null), (this.specialCd[this.id] = this.specialCooldownMax()));
+    FG.legendSpecial(T);
     const R = {
         kind: "",
         t: 0,

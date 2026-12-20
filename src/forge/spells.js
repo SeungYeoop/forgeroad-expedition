@@ -1,5 +1,7 @@
 // 융합 마법 528종 전용 주문 — 설명에 적힌 그대로 움직이도록 하나하나 짠 연출.
 // 각 주문은 (A) => {...}. A는 아래 mk()가 만드는 주문 도구 묶음.
+import * as FXL from "./fxline.js";
+import * as FXT from "./fxtier.js";
 import * as V from "./vfx.js";
 import * as SKF from "./skillfx.js";
 import * as PFX from "./pfx.js";
@@ -140,7 +142,7 @@ export function mkA(K) {
       const fe = V.pfxEl(A.E(o.el));
       if (FXP.need(sc, fe)) {
         const s0 = o.scale ?? 1, i = s0 >= 2.8 ? 3 : s0 >= 1.7 ? 2 : s0 >= 1 ? 1 : 0, sp = V.track(sc, FXP.play(sc, fe, k === "vp_orb" ? `orb${Math.min(2, i)}` : `proj${i}`, x, y, { depth: o.depth ?? 28, dur: o.life ?? 12 }), o.life ?? 12);
-        sp.setScale(V.bigMul(s0, 4)), (sp.setScale = function () { return this; }), o.alpha !== void 0 && sp.setAlpha(o.alpha);
+        sp.setScale(V.bigMul(s0, 4) * FXT.size()), (sp.setScale = function () { return this; }), o.alpha !== void 0 && sp.setAlpha(o.alpha);
         return sp;
       }
       const sz = (o.scale ?? 1) >= 2.4 ? 2 : (o.scale ?? 1) >= 1.3 ? 1 : 0;
@@ -156,7 +158,7 @@ export function mkA(K) {
     if (k === "vx_ring") {
       // 빛 고리 그림 → 같은 자리 · 크기 · 투명도를 따라가는 점선 고리 (그림은 숨김)
       s.setVisible(!1);
-      const cc = A.c(o.el), c1 = o.tint ?? cc[1], g = sc.add.graphics().setDepth(s.depth);
+      const cc = A.c(o.el), c1 = o.tint ?? cc[1], g = FXL.g(sc).setDepth(s.depth);
       const up = () => {
         if (!s.active) return void (sc.events.off("postupdate", up), g.destroy());
         const rx = 28 * Math.abs(s.scaleX), ry = 28 * Math.abs(s.scaleY);
@@ -555,7 +557,7 @@ export function mkA(K) {
       orbs.push(A.img(spr, p.cx, p.cy, { scale: (o.scale ?? 1.1) * K.size, el, life: 30 }));
       glows.push(A.glow(p.cx, p.cy, 0.6 * (o.scale ?? 1.1), el, 0.4));
     }
-    const ringG = o.ring ? V.track(sc, sc.add.graphics().setDepth(27).setBlendMode(ADD), 30) : null;
+    const ringG = o.ring ? V.track(sc, FXL.g(sc).setDepth(27).setBlendMode(ADD), 30) : null;
     const cd = new Map();
     const e = { dur: o.dur ?? 4, a: 0, tk: o.every ?? 1, k: 0, pos: [], gone: [], upd: (e, dt) => {
       e.a += dt * (o.spd ?? 4.5);
@@ -626,7 +628,7 @@ export function mkA(K) {
   A.aura = (o = {}) => {
     const el = A.E(o.el);
     const c = A.c(el);
-    const g = V.track(sc, sc.add.graphics().setDepth(27).setBlendMode(ADD), 30);
+    const g = V.track(sc, FXL.g(sc).setDepth(27).setBlendMode(ADD), 30);
     const e = { dur: o.dur ?? 4, a: 0, tk: 0, x: o.x, y: o.y, upd: (e, dt) => {
       e.a += dt * 4;
       const C = o.at ? { x: e.x, y: e.y } : { x: p.cx, y: p.cy };
@@ -744,7 +746,7 @@ export function mkA(K) {
     const R0 = (o.r ?? 100) * K.size;
     const core = V.track(sc, sc.add.circle(x, y, (o.core ?? 9) * K.size, o.coreCol ?? 0x000000).setDepth(29), 30);
     const halo = A.img("vx_ring", x, y, { tint: c[2], scale: 0.6 * K.size, life: 30 }).setVisible(!1);
-    const hg = V.track(sc, sc.add.graphics().setDepth(28), 30);
+    const hg = V.track(sc, FXL.g(sc).setDepth(28), 30);
     const e = { dur: o.dur ?? 3, x, y, tk: 0, upd: (e, dt) => {
       o.move?.(e, dt);
       core.setPosition(e.x, e.y);
@@ -779,7 +781,7 @@ export function mkA(K) {
   A.tornado = (x, o = {}) => {
     const el = A.E(o.el);
     const c = A.c(el);
-    const g = V.track(sc, sc.add.graphics().setDepth(27).setBlendMode(ADD), 30);
+    const g = V.track(sc, FXL.g(sc).setDepth(27).setBlendMode(ADD), 30);
     const vx = (o.vx ?? 110) * (o.dir ?? d);
     const sz = (o.scale ?? 1) * K.size;
     const e = { dur: o.dur ?? 2.8, x, t2: 0, tk: 0, upd: (e, dt) => {
@@ -848,7 +850,7 @@ export function mkA(K) {
     const c = A.c(el);
     sc.fx.shake(o.shake ?? 9, 500);
     SKF.shock(sc, p.cx, p.body.y, 90, { d: 0.5 });
-    const g = V.track(sc, sc.add.graphics().setDepth(25));
+    const g = V.track(sc, FXL.g(sc).setDepth(25));
     const gy = p.body.y;
     for (const dir of [-1, 1]) {
       let x = p.cx, y = gy;
@@ -939,7 +941,7 @@ export function mkA(K) {
     const col = A.c(el)[1];
     fr.absorb = { v: p.maxHp * f + Math.max(0, fr.absorb?.until > now() ? fr.absorb.v : 0), until: now() + dur * 1000, col };
     p.buff("dmgReduce", Math.min(dur, 3), 0.1, "shield", "보호막");
-    const bub = V.track(sc, sc.add.graphics().setDepth(27), dur + 1);
+    const bub = V.track(sc, FXL.g(sc).setDepth(27), dur + 1);
     K.ent({ dur, upd: () => (bub.clear(), fr.absorb?.v > 0 && dots(bub, p.cx, p.cy - 2, 26, col, A.c(el)[3] ?? A.c(el)[2], sc.time.now / 900, 0.8)), end: () => bub.destroy() });
     A.text(p.cx, p.body.y - 36, "보호막", "#c0f0ff");
   };
@@ -1047,7 +1049,7 @@ export function mkA(K) {
     for (const s2 of dir ? [dir] : [-1, 1]) SKF.crack(sc, x, gy, len, s2, { d: 1.1 });
     return;
     const c = A.c(el);
-    const g = V.track(sc, sc.add.graphics().setDepth(25).setBlendMode(ADD));
+    const g = V.track(sc, FXL.g(sc).setDepth(25).setBlendMode(ADD));
     for (const s of dir ? [dir] : [-1, 1]) {
       const pts = [[x, gy]];
       let cx = x;

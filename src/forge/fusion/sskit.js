@@ -1,5 +1,6 @@
 // 스킬+스킬 융합 부품 (5단계 SS): 두 기술이 화면에 내놓는 것(돌아가는 칼날 · 초승달 검기 · 사슬 · 덫 · 단검 · 잔상 · 균열 · 섬광 …)을 실제로 그리고 다루는 도구
 //   S = 스킬 도구(skills.js mkS: mkA + 회전 · 돌진 · 내려찍기 …) · 무기 그림은 지금 든 무기 · 수치는 balance.js FUSE_FX.ss
+import * as FXL from "../fxline.js";
 import * as V from "../vfx.js";
 import * as SKF from "../skillfx.js";
 import * as U from "./wmkit.js";
@@ -128,7 +129,7 @@ export function whirl(S, o = {}) {
 
 // ── 이빨 덫: 땅에 벌어진 쇠 이빨 — 밟은 적을 물어 묶는다 ──
 export function trapAt(S, x, o = {}) {
-  const sc = S.sc, g0 = o.gy ?? gnd(S, x), g = sc.add.graphics().setDepth(9.7);
+  const sc = S.sc, g0 = o.gy ?? gnd(S, x), g = FXL.g(sc).setDepth(9.7);
   const draw = (k) => {
     g.clear().fillStyle(0x2a2428, 1).fillRect(x - 8, g0 - 2, 16, 2).fillStyle(0x6a6470, 1).fillRect(x - 1, g0 - 3, 2, 1);
     for (let s = -1; s <= 1; s += 2) for (let i = 0; i < 4; i++) {
@@ -159,7 +160,7 @@ export function trapAt(S, x, o = {}) {
 
 // ── 급소 별빛: 적 몸에 금빛 네 갈래 별이 맺혔다가 그 자리를 치명타로 ──
 export function star(S, x, y, s = 1, ms = 260) {
-  const g = S.sc.add.graphics().setDepth(31).setBlendMode(1);
+  const g = FXL.g(S.sc).setDepth(31).setBlendMode(1);
   let u = 0;
   S.K.ent({ dur: ms / 1000, upd: (e, dt) => {
     u += (dt * 1000) / ms;
@@ -198,7 +199,7 @@ export function chop(S, t, o = {}) {
 
 // ── 사슬 갈고리 돌리기: 갈고리가 걸린 적(또는 빈 갈고리)을 사슬째 내 둘레로 돌려 부딪히는 적을 치고, 끝에 던진다 ──
 export function flail(S, o = {}) {
-  const sc = S.sc, p = S.p, R = o.R ?? 64, turns = o.turns ?? 2, dur = o.dur ?? 0.9, g = sc.add.graphics().setDepth(27.4);
+  const sc = S.sc, p = S.p, R = o.R ?? 64, turns = o.turns ?? 2, dur = o.dur ?? 0.9, g = FXL.g(sc).setDepth(27.4);
   const t = o.t && canMove(o.t) ? o.t : null, seen = new Map();
   let a = o.a0 ?? (p.facing > 0 ? 0 : PI), u = 0;
   const d = p.facing;
@@ -233,7 +234,7 @@ export function flail(S, o = {}) {
 
 // ── 함성 고리: 소리 물결 세 겹이 퍼지며 닿은 적이 겁에 질려 굳는다 ──
 export function roar(S, x, y, R = 90, o = {}) {
-  const g = S.sc.add.graphics().setDepth(27);
+  const g = FXL.g(S.sc).setDepth(27);
   let u = 0;
   S.K.ent({ dur: 0.5, upd: (e, dt) => {
     u = Math.min(1, u + dt / 0.45);
@@ -299,7 +300,7 @@ export const blink = (S, x, y) => (S.puff("wisp", S.p.cx, S.p.cy, 8, "dark"), S.
 export const behind = (S, t) => { const s = t.body.x > S.p.cx ? 1 : -1; return { x: t.body.x + s * (t.body.w / 2 + 10), s }; };
 // ── 둥근 섬광: 몸 둘레에 흰 원이 그어지고 그 안 적을 한꺼번에 벰 ──
 export function flashRing(S, x, y, r, m = N.big, o = {}) {
-  const g = S.sc.add.graphics().setDepth(30).setBlendMode(1);
+  const g = FXL.g(S.sc).setDepth(30).setBlendMode(1);
   g.lineStyle(o.w ?? 4, 0xffffff, 1).strokeEllipse(x, y, r * 2, r * 1.6).lineStyle(1, 0xfff0c0, 0.8).strokeEllipse(x, y, r * 2 + 6, r * 1.6 + 5);
   S.sc.tweens.add({ targets: g, alpha: 0, duration: o.ms ?? 320, onComplete: () => g.destroy() });
   S.sc.cameras.main.flash(70, 255, 255, 255);
@@ -311,7 +312,7 @@ export function flashRing(S, x, y, r, m = N.big, o = {}) {
 }
 // ── 덫 던지기: 이빨 덫이 포물선으로 날아가 (x) 땅에 박힘 ──
 export function trapToss(S, x0, y0, x, o = {}) {
-  const gy = gnd(S, x), g = S.sc.add.graphics().setDepth(27);
+  const gy = gnd(S, x), g = FXL.g(S.sc).setDepth(27);
   g.fillStyle(0x6a6470, 1).fillRect(-5, -1, 10, 2).fillStyle(0xd8d8e0, 1).fillRect(-4, -3, 1, 2).fillRect(-1, -3, 1, 2).fillRect(2, -3, 1, 2);
   g.setPosition(x0, y0);
   let u = 0;

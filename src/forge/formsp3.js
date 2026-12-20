@@ -1,5 +1,6 @@
 // 무기+무기 융합 형태 특수 3판 (12/13 밤, docs/plan/ww-remake-1213b.md): 장검 줄 — 십자 결단 · 파도 가르기 · 칼날 꺾기 · 갑옷 꿰기 · 원월 베기 · 도살 연참 …
 //   formsp.js formSpecials가 H(도구)를 넘겨 부른다 · 수치 balance.js FORM_SP · 몸 장 heroatk4.js SPF
+import * as FXL from "./fxline.js";
 import * as SKF from "./skillfx.js";
 
 const TAU = Math.PI * 2;
@@ -18,7 +19,7 @@ export function formSpecials3(H) {
   const inBox = (X, x, y, w, h) => alive(X).filter((t) => t.body.x + 6 > x && t.body.x - 6 < x + w && t.body.y > y && t.body.y - t.body.h < y + h);
   const boxF = (cx, d, near, far) => (d > 0 ? cx + near : cx - far);
   const stun = (t, dur) => t.statuses?.apply?.({ type: "stun", chance: 1, dur }, 0);
-  const gfx = (X, depth = 20.6, add = 0) => { const g = X.sc.add.graphics().setDepth(depth); add && g.setBlendMode(1); return g; };
+  const gfx = (X, depth = 20.6, add = 0) => { const g = FXL.g(X.sc).setDepth(depth); add && g.setBlendMode(1); return g; };
 
   // ── 바스타드 소드 · 십자 결단: 빛을 모았다가 세로 · 가로로 베어 십자를 새기고, 잠시 뒤 십자가 터짐 ──
   const crossVerdict = (F, B) => ({

@@ -1,4 +1,5 @@
 // 방어구+방어구 조합책 1 (5단계 AA): 가죽 갑옷 · 사슬 갑옷 · 판금 갑옷 · 견습 로브 · 현자의 로브 · 여행자 망토 줄 123쌍
+import * as FXL from "../fxline.js";
 //   항목 = { n 이름, d 설명(보이는 것만), on 순간, f(A, K, X, c) } — 한 방어구의 순간(맞음 hurt · 막음 guard · 투사체에 맞음 shot · 대시 시작 dashS / 끝 dashE · 처치 kill · 주문 cast · 착지 land · 공중 점프 jump)에
 //   다른 방어구가 내놓는 것이 나온다. c = { x, y 내 몸 · dir 위협 쪽(대시면 앞) · x0 대시 떠난 자리 · at 때린 적 · t 쓰러진 적 } · X = fusion/aakit.js · 노드에서도 열린다
 const PI = Math.PI;
@@ -72,7 +73,7 @@ export const AA1 = {
   "A02+A09": { n: "가시 사슬", d: "투사체에 맞는 순간 사슬 고리마다 가시가 돋아, 그 쪽으로 가시가 부채꼴로 솟아 찌른다", on: "shot",
     f: (A, K, X, c) => (X.bristle(A, K, c.x + c.dir * 6, c.y, c.dir, { n: 6, L: 20 }), X.eat(A, c.x, c.y, 50)) },
   "A02+A10": { n: "사슬 성벽", d: "막는 순간 탑 방패가 앞에 박히고, 사슬이 방패와 몸을 이어 방패가 3초 동안 버틴다", on: "guard",
-    f: (A, K, X, c) => { const x = c.x + c.dir * 24; X.tower(A, K, x, { dir: c.dir }); const g = A.sc.add.graphics().setDepth(27.3); A.K.ent({ dur: 3, upd: () => g.clear().lineStyle(1, 0x9a9aa6, 1).lineBetween(K.p.cx, K.p.cy, x, K.p.cy), end: () => g.destroy() }); } },
+    f: (A, K, X, c) => { const x = c.x + c.dir * 24; X.tower(A, K, x, { dir: c.dir }); const g = FXL.g(A.sc).setDepth(27.3); A.K.ent({ dur: 3, upd: () => g.clear().lineStyle(1, 0x9a9aa6, 1).lineBetween(K.p.cx, K.p.cy, x, K.p.cy), end: () => g.destroy() }); } },
   "A02+A11": { n: "거울 사슬", d: "투사체에 맞는 순간 사슬 고리가 거울처럼 번쩍여, 둘레 투사체를 되비춰 온 쪽으로 돌려보낸다", on: "shot",
     f: (A, K, X, c) => X.mirror(A, K, c.x, c.y, 80) },
   "A02+A12": { n: "비늘 사슬", d: "투사체에 맞는 순간 사슬에 엮인 비늘 조각이 때린 쪽으로 흩날려 벤다", on: "shot",

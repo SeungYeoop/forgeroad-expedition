@@ -1,5 +1,5 @@
 // 이펙트 성능 (품질 계획 ② 합격 기준: 이펙트 20개 동시 55fps 이상 · 동시 입자 400 상한)
-//   node tools/fxperf.mjs [초 = 4]
+//   node tools/fxperf.mjs [초 = 4]   · 환경 GRADE=9(티어) · SLOW=4(CPU를 그만큼 느리게)
 //   고블린 여섯 앞에서 (1) 이펙트 없이 (2) 마법 · 융합 · 스킬을 계속 시전해 늘 20개쯤 살아 있게 하고
 //   프레임마다 게임 일 시간(갱신 = prestep→prerender, 그리기 = prerender→postrender)을 잰다.
 //   헤드리스는 그리기가 소프트웨어라 절대값보다 (2) − (1) 차이를 본다. 동시 입자 = 도트 연출 목록 + 터짐 그림 + 입자 방출기 살아 있는 수
@@ -62,6 +62,7 @@ try {
     return JSON.parse(r);
   };
   // (1) 이펙트 없이
+  +process.env.SLOW > 1 && (await send("Emulation.setCPUThrottlingRate", { rate: +process.env.SLOW }));
   await ev("window.__perf.on = true, 1");
   await sleep(secs * 1000);
   const A = await stat("이펙트 없음");
@@ -73,7 +74,7 @@ try {
     window.__castT = setInterval(() => {
       if ((sc.__skf?.list.length ?? 0) + sc.children.list.filter((o) => o.active && o.texture?.key?.startsWith?.("pfx_")).length >= 20) return;
       const sid = ids[k++ % ids.length];
-      let it; if (sid.includes("+")) { const [a, b] = sid.split("+"); it = IT.fuse1(IT.makeBase(a, 1), IT.makeBase(b, 1)).item; } else it = IT.makeBase(sid, 1);
+      let it; if (sid.includes("+")) { const [a, b] = sid.split("+"); it = IT.fuse1(IT.makeBase(a, 1), IT.makeBase(b, 1)).item; } else it = IT.makeBase(sid, 1); it.grade = ${+(process.env.GRADE ?? 1)};
       sc.fr.mana = 1e6; p.iframes = 9;
       try { it.tier > 0 ? window.__FG.castBody(sc, it, { mult: 1, el: it.el, ang: 0, aimX: p.cx + 160, aimY: p.cy }) : window.__FG.runAction(sc, sid, it, { ang: 0, el: it.el }); } catch (e) { console.warn("fxperf", e); }
     }, 60);

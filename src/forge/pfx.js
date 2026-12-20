@@ -5,6 +5,7 @@
 //   절대 안 쓰는 것: 둥근 빛 번짐만(불) · 파란 원(얼음) · 곧은 선(번개) · 초록 안개만(독) · 보라 빛(어둠) · 화면 전체 하양(빛) · 갈색 원(땅) · 반투명 원(바람)
 //   쓰는 법: play(sc, el, part, size, x, y, o) — part = "burst" | "field" | "proj", size = 0 작은 · 1 보통 · 2 큰
 import * as FXP from "./fxp.js";
+import * as FXT from "./fxtier.js";
 export const PAL5 = {
   fire: [0xfff6d8, 0xffd25a, 0xff8a24, 0xc8401a, 0x5a1a10],
   ice: [0xf4fdff, 0xc8f0ff, 0x78c8f0, 0x3a80c8, 0x1c3a78],
@@ -488,6 +489,7 @@ export function play(sc, el, part, size, x, y, o = {}) {
   const sp = sprite(sc, key, x, y).setDepth(o.depth ?? (part === "field" ? 9.8 : 29)).setFlipX(!!o.flip).setRotation(o.rot ?? 0).setAlpha(o.alpha ?? 1);
   part === "field" && sp.setOrigin(0.5, 1);
   sp.play(key);
+  FXT.CUR.g && sc.__fxt && part !== "burst" && FXP.has(key) && FXT.dress(sc, FXP.play, sp, part, x, y, sp.width * (part === "field" ? 0.45 : 0.3), FXP.colOf(el), o);
   if (part === "burst") sp.once("animationcomplete", () => sp.destroy());
   else sc.time.delayedCall((o.dur ?? 2) * 1000, () => sp.active && sc.tweens.add({ targets: sp, alpha: 0, duration: 250, onComplete: () => sp.destroy() }));
   return sp;
@@ -585,6 +587,7 @@ export const MIX = {
   divinewind: ["wind", "light", "rays", 0.5], wraithwind: ["wind", "dark", "tendrils", 0.55], bog: ["poison", "earth", "blobs", 0.5], crystalE: ["earth", "light", "sparkle", 0.45],
   grave: ["earth", "dark", "tendrils", 0.5], transmute: ["poison", "light", "sparkle", 0.55], curse: ["dark", "poison", "tendrils", 0.4], void: ["dark", "light", "rays", 0.35],
 };
+FXP.mixOf(MIX);
 const mixPal = (a, b, k) => a.map((c, i) => {
   const f = (s) => Math.round(((c >> s) & 255) * (1 - k) + ((b[i] >> s) & 255) * k);
   return (f(16) << 16) | (f(8) << 8) | f(0);

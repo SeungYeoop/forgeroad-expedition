@@ -3,6 +3,7 @@
 //   멈춤 끝 → 파편이 벤 방향 부채꼴로 튀고, 카메라가 그 방향으로 밀렸다가 150ms에 돌아옴
 //   멈춤 끝 + 60ms → 피해 숫자
 //   수치는 balance.js HITFEEL. 화면 흔들림 설정을 끄면 카메라 밀림도 0
+import * as FXL from "./fxline.js";
 import { HITFEEL as H } from "./balance.js";
 import { matOf } from "./materials.js";
 import * as HP from "./hitpunch.js";
@@ -164,7 +165,7 @@ export function spawnBits(sc, x, y, ang, fan, D, n, extra = {}) {
 }
 // 땅 흔적 하나 (얼룩 · 웅덩이)
 export function groundMark(sc, x, gy, K) {
-  const S = st(sc), g = sc.add.graphics().setDepth(9.6), X = Math.round(x - K.w / 2), Y = Math.round(gy);
+  const S = st(sc), g = FXL.g(sc).setDepth(9.6), X = Math.round(x - K.w / 2), Y = Math.round(gy);
   if (K.line) g.fillStyle(K.col, K.a).fillRect(X, Y - 1, K.w, 1);
   else {
     g.fillStyle(K.col, K.a).fillRect(X, Y - 1, K.w, 1);
@@ -193,7 +194,7 @@ export function debris(sc, x, y, ang, mat, crit, ground) {
 }
 // 섬광: 맞은 순간 맞은 자리에 (재질마다 모양) — 90~130ms
 export function flash(sc, x, y, dir, mat, crit, hold = 0) {
-  const g = sc.add.graphics().setDepth(21.7), s = crit ? 2 : 1.5, d = dir || 1;
+  const g = FXL.g(sc).setDepth(21.7), s = crit ? 2 : 1.5, d = dir || 1;
   const line = (x0, y0, x1, y1, w, col, al) => g.lineStyle(w, col, al).lineBetween(x0, y0, x1, y1);
   switch (mat) {
     case "armor": // 노란 불꽃: 십자 + 사선

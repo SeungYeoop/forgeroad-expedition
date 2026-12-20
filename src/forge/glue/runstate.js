@@ -5,6 +5,7 @@ import * as VFX from "../vfx.js";
 import * as SP from "../spells.js";
 import * as ZN from "../zones.js";
 import * as LFX from "../legendfx.js";
+import * as FXT from "../fxtier.js";
 import * as LT from "../loot.js";
 import * as GU from "../guild.js";
 import * as PK from "../passives.js";
@@ -180,7 +181,7 @@ export function hurtMod(player, S, C) {
     fr.auraCd = 4;
     a.legend && LFX.cast(sc, a, { impact: (x, y) => VFX.impact(sc, a.el, x, y, 1.6) });
     const mid = [a.primary, a.secondary, a.third].find((x) => IT.BASE[x]?.kind === "magic");
-    mid && payAt(sc, a, a.el, [VFX.payloadOf(mid)], player.cx, player.cy, 1.2, 0.9);
+    mid && FXT.run(FXT.tierOf(a), () => payAt(sc, a, a.el, [VFX.payloadOf(mid)], player.cx, player.cy, 1.2, 0.9));
   }
   C = PK.hurt(sc, player, C, S);
   C = GF2.duelHurt(sc, player, C);

@@ -2,6 +2,8 @@
 //   모두 도트 결 — 꼭짓점을 정수 칸에 맞추고 보통 섞기(빛 더하기 없음). 색은 손에 든 무기 날의 재질, 속성이 있으면 속성 5단계 (pfx.js PAL5)
 //   칼빛은 띠 네 겹: 어두운 테두리 · 본색 · 밝은 날 · 가장 밝은 심(앞 날 1~2칸). 끝으로 갈수록 얇아지며 사라진다 (투명해지는 게 아니라)
 //   층 둘: 뒤(몸 20 아래) · 앞. 타격 멈춤(hitstop) 동안 연출도 그 장에서 멈춘다. 땅이 밀리면(rebase) 같이 밀린다
+import * as FXL from "./fxline.js";
+import * as FXT from "./fxtier.js";
 import { PAL5, play as pfxPlay } from "./pfx.js";
 import * as FXP from "./fxp.js";
 import * as HF from "./hitfeel.js";
@@ -39,7 +41,7 @@ export function elBurst(sc, el, x, y, size = 1) {
 // ── 장면마다 그리기 판 둘 + 연출 목록 ──
 function st(sc) {
   if (sc.__skf && sc.__skf.sc === sc && sc.__skf.back.active) return sc.__skf;
-  const S = (sc.__skf = { sc, list: [], ox: 0, back: sc.add.graphics().setDepth(18.8), front: sc.add.graphics().setDepth(29.2), glow: sc.add.graphics().setDepth(29.1).setBlendMode(1) });
+  const S = (sc.__skf = { sc, list: [], ox: 0, back: FXL.g(sc).setDepth(18.8), front: FXL.g(sc).setDepth(29.2), glow: FXL.g(sc).setDepth(29.1).setBlendMode(1) });
   sc.events.on("postupdate", () => tick(S));
   sc.events.once("shutdown", () => { S.list = []; sc.__skf === S && (sc.__skf = null); });
   return S;
@@ -73,7 +75,7 @@ function tick(S) {
 export function add(sc, d, f, o = {}) {
   const S = st(sc);
   S.list.length > 160 && S.list.shift();
-  const e = { t: -(o.delay ?? 0), d, f, ox: S.ox, live: !!o.live, end: o.end };
+  const e = { t: -(o.delay ?? 0), d, f: FXT.cap(f), ox: S.ox, live: !!o.live, end: FXT.cap(o.end) };
   S.list.push(e);
   return e;
 }
@@ -97,7 +99,8 @@ function ribbon(g, P, h0, h1, col, a = 1) {
   g.closePath().fillPath();
 }
 // 칼빛 네 겹 (lvl: 1 = 다 · 0.6 아래 = 심 없음 · 0.3 아래 = 테두리와 본색만)
-function bands(g, P, pal, lvl = 1, a = 1, gl) {
+function bands(g, P, pal, lvl = 1, a = 1, gl, art = "blade", seg) {
+  if (FXL.ribbon(g, P, art, pal, (1 - lvl) * 0.95, a, art === "blade" ? 1.2 : 1.35, seg)) return gl && ribbon(gl, P, -0.9, 1.1, pal[2], 0.12 * lvl);
   gl && ribbon(gl, P, -0.9, 1.1, pal[2], 0.16 * lvl);
   ribbon(g, P, -0.5, 0.5, pal[3], a * 0.75);
   ribbon(g, P, -0.3, 0.5, pal[2], a);
@@ -139,11 +142,11 @@ export function slash(sc, x, y, r, a0, a1, o = {}) {
     const P = arcPts(c.x, c.y, r, ry, aT, aH, w, Math.max(6, Math.min(40, R(span / 3))));
     if (!o.split) return bands(o.back ? S.back : S.front, P, pal, lvl, 1, S.glow);
     // 돌기: 위쪽 반(sin < 0)은 몸 뒤, 아래쪽 반은 몸 앞
-    let run = [P[0]], back = Math.sin(P[0].a) < 0;
+    let run = [P[0]], i0 = 0, back = Math.sin(P[0].a) < 0;
     for (let i = 1; i < P.length; i++) {
       const b = Math.sin(P[i].a) < 0;
       run.push(P[i]);
-      if (b !== back || i === P.length - 1) (bands(back ? S.back : S.front, run, pal, lvl, 1, S.glow), (run = [P[i]]), (back = b));
+      if (b !== back || i === P.length - 1) (bands(back ? S.back : S.front, run, pal, lvl, 1, S.glow, "blade", [i0 / (P.length - 1), i / (P.length - 1)]), (run = [P[i]]), (i0 = i), (back = b));
     }
   }, { live: !!o.follow });
 }
@@ -161,7 +164,7 @@ export function cut(sc, x0, y0, x1, y1, o = {}) {
         const s = (i / n) * rev, k = Math.sin(PI * Math.min(1, s / Math.max(0.01, rev))) ** 0.5;
         P.push({ x: x0 + ux * L * s - uy * off * sg, y: y0 + uy * L * s + ux * off * sg, nx: -uy, ny: ux, w: Math.max(0.6, w * k * (sg ? 0.6 : 1)) });
       }
-      bands(o.back ? S.back : S.front, P, pal, 1 - u * 0.8, 1, S.glow);
+      bands(o.back ? S.back : S.front, P, pal, 1 - u * 0.8, 1, S.glow, "lens");
     }
   });
 }
@@ -176,7 +179,7 @@ export function thrust(sc, x, y, ang, len, o = {}) {
       const f = i / 8, ww = w * (1 - f) ** 0.8 * Math.min(1, f * 6 + 0.25);
       P.push({ x: x + c * L * f, y: y + s * L * f, nx: -s, ny: c, w: ww });
     }
-    bands(S.front, P, pal, 1 - u, 1, S.glow);
+    bands(S.front, P, pal, 1 - u * 0.8, 1, S.glow, "lens");
   });
 }
 
@@ -226,6 +229,7 @@ export function crack(sc, x, gy, len, dir, o = {}) {
   return add(sc, o.d ?? 1.4, (S, u, t) => {
     const k = c01(t / (o.reveal ?? 0.25)), m = Math.max(2, R(pts.length * k)), fade = u > 0.7 ? 1 - (u - 0.7) / 0.3 : 1;
     const g = S.back;
+    if (FXL.along(g, pts.slice(0, m), "crack", glow ?? [0xd8c0a0, 0x9a8468, 0x6a5844, 0x3a2e24, 0x14100c], 13, fade)) return;
     g.lineStyle(2, 0x1c140e, fade);
     g.beginPath().moveTo(pts[0][0], pts[0][1]);
     for (let i = 1; i < m; i++) g.lineTo(pts[i][0], pts[i][1]);
@@ -290,7 +294,8 @@ export function chain(sc, from, to, o = {}) {
 
 // ── 함성 물결 ── 앞뒤로 퍼지는 괄호 모양 획 3겹 + 땅 먼지
 export function roar(sc, x, y, r, o = {}) {
-  const pal = o.pal ?? (hasEl(o.el) ? palOf(sc, o.el) : ROAR);
+  const pal = o.pal ?? (hasEl(o.el) ? palOf(sc, o.el) : ROAR), wave = FXP.play(sc, "core", `roar${FXP.near([44, 72, 110], r)}`, x, y, { tint: pal[2], pal, depth: 29.2, scale: r > 130 ? r / 110 : 1 });
+  if (wave) return wave;
   for (let k = 0; k < 3; k++)
     add(sc, 0.4, (S, u) => {
       const rr = 10 + (r - 10) * eo(u), th = Math.max(1, R(3 * (1 - u)));
@@ -304,7 +309,8 @@ export function roar(sc, x, y, r, o = {}) {
 
 // ── 모여드는 줄 ── 바깥에서 안으로 빨려드는 짧은 획 (집중 · 조준)
 export function converge(sc, at, o = {}) {
-  const pal = o.pal ?? palOf(sc, o.el), n = o.n ?? 10, L = [];
+  const pal = o.pal ?? palOf(sc, o.el), n = o.n ?? 10, L = [], c0 = at(), fine = FXP.play(sc, "core", `charge${(o.r ?? 1) > 1.2 ? 1 : 0}`, c0.x, c0.y, { tint: pal[2], pal, depth: 29.2, dur: o.d ?? 0.5, follow: at });
+  if (fine) return fine;
   for (let i = 0; i < n; i++) L.push({ a: (i / n) * TAU + rnd(-0.2, 0.2), r0: rnd(26, 40) * (o.r ?? 1), dl: rnd(0, 0.35) });
   return add(sc, o.d ?? 0.5, (S, u) => {
     const c = at();
@@ -319,7 +325,8 @@ export function converge(sc, at, o = {}) {
 
 // ── 반짝 ── 네 갈래 별 (날 끝 · 눈)
 export function glint(sc, at, o = {}) {
-  const pal = o.pal ?? palOf(sc, o.el), s = o.s ?? 5;
+  const pal = o.pal ?? palOf(sc, o.el), s = o.s ?? 5, c0 = typeof at === "function" ? at() : at, fine = FXP.play(sc, "core", `star${FXP.near([5, 8, 13], s)}`, c0.x, c0.y, { tint: pal[2], pal, depth: 29.4, rate: 0.3 / (o.d ?? 0.22), follow: typeof at === "function" ? at : void 0 });
+  if (fine) return fine;
   return add(sc, o.d ?? 0.22, (S, u) => {
     const c = typeof at === "function" ? at() : at, k = u < 0.3 ? u / 0.3 : 1 - (u - 0.3) / 0.7, L = R(s * k), g = S.front, x = R(c.x), y = R(c.y);
     if (L < 1) return;
@@ -348,7 +355,8 @@ export function beam(sc, x0, y, x1, o = {}) {
   const pal = o.pal ?? palOf(sc, o.el), H = o.h ?? 12, dir = Math.sign(x1 - x0) || 1, L = Math.abs(x1 - x0);
   return add(sc, o.d ?? 0.4, (S, u) => {
     const k = u < 0.12 ? 1 + (1 - u / 0.12) * 0.4 : 1 - eo((u - 0.12) / 0.88), g = S.front;
-    for (const [col, f] of [[pal[3], 1], [pal[2], 0.7], [pal[1], 0.42], [pal[0], 0.18]]) {
+    const fine = FXL.along(g, [[x0, y], [x0 + dir * 8, y], [x1, y]], "beam", pal, Math.max(3, H * 1.5 * k));
+    if (!fine) for (const [col, f] of [[pal[3], 1], [pal[2], 0.7], [pal[1], 0.42], [pal[0], 0.18]]) {
       const h = H * f * k;
       if (h < 0.6) continue;
       for (let s = 0; s < L; s += 4) {
@@ -367,7 +375,8 @@ export function beam(sc, x0, y, x1, o = {}) {
 
 // ── 모으는 빛 알갱이 ── 날 끝으로 빨려듦 (빛줄기 · 발도 준비)
 export function gather(sc, at, d, o = {}) {
-  const pal = o.pal ?? palOf(sc, o.el), Q = [];
+  const pal = o.pal ?? palOf(sc, o.el), Q = [], c0 = at(), fine = FXP.play(sc, "core", "charge0", c0.x, c0.y, { tint: pal[2], pal, depth: 29.2, dur: d, follow: at });
+  if (fine) return fine;
   return add(sc, d, (S, u, t, dt) => {
     const c = at();
     if (Q.length < 18 && Math.random() < dt * 40) { const a = rnd(0, TAU), r = rnd(14, 26); Q.push({ a, r, v: rnd(40, 80) }); }
@@ -405,7 +414,8 @@ export function twister(sc, at, h, d, o = {}) {
 
 // ── 몸에 두르는 기운 ── 함성: 발밑에서 혀처럼 솟는 짧은 획 (버프 동안, 0.18초마다 하나) · 톱니: 몸 뒤에서 도는 놋쇠 톱니 둘
 export function aura(sc, p, dur, kind, o = {}) {
-  const pal = o.pal ?? (kind === "gear" ? BRASS : hasEl(o.el) ? palOf(sc, o.el) : ROAR), L = [];
+  const pal = o.pal ?? (kind === "gear" ? BRASS : hasEl(o.el) ? palOf(sc, o.el) : ROAR), L = [], fine = kind !== "gear" && FXP.play(sc, "core", "aura", p.cx, p.body.y, { tint: pal[2], pal, depth: 19.5, dur, follow: () => ({ x: p.cx, y: p.body.y }) });
+  if (fine) return fine;
   let acc = 0;
   return add(sc, dur, (S, u, t, dt) => {
     const x = p.cx, fy = p.body.y, fade = u > 0.85 ? (1 - u) / 0.15 : 1;
@@ -439,7 +449,7 @@ export function speed(sc, p, d, o = {}) {
     if (t < d && Math.random() < dt * 70) L.push({ x: p.cx - p.facing * rnd(0, 6), y: p.body.y - rnd(4, 34), l: rnd(8, 22), t: 0, dir: p.facing });
     for (const q of L) q.t += dt;
     for (let i = L.length - 1; i >= 0; i--) L[i].t > 0.18 && L.splice(i, 1);
-    for (const q of L) { const k = 1 - q.t / 0.18, l = R(q.l * k); l > 0 && S.back.fillStyle(k > 0.5 ? pal[1] : pal[2], 1).fillRect(q.dir > 0 ? R(q.x - l) : R(q.x), R(q.y), l, 1); }
+    for (const q of L) { const k = 1 - q.t / 0.18, l = R(q.l * k); l > 0 && !FXL.ray(S.back, q.x - q.dir * (l + 4), q.y, q.x, q.y, "dash", pal, 4, 4, Math.min(1, k * 1.6)) && S.back.fillStyle(k > 0.5 ? pal[1] : pal[2], 1).fillRect(q.dir > 0 ? R(q.x - l) : R(q.x), R(q.y), l, 1); }
   });
 }
 

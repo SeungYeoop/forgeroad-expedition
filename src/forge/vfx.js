@@ -1,5 +1,7 @@
 // 포지로드 마법 이펙트·마법 동작·융합 합성
 // 각 마법 = 전달 방식(del) + 착탄 효과(pay). 융합 마법은 A의 전달 방식에 B의 착탄 효과를 실어 하나로 나간다.
+import * as FXL from "./fxline.js";
+import * as FXT from "./fxtier.js";
 import * as IT from "./items.js";
 import { PROJ as EPROJ } from "./interp.js";
 import * as PFX from "./pfx.js";
@@ -322,12 +324,12 @@ export function impact(sc, el, x, y, s = 1) {
   // ② 2-7: 두 속성이 섞인 속성(증기 · 용암 · 공허 …)은 전용 터짐 28종 (pfx.js MIX) — 두 터짐을 겹치지 않고 섞인 색 + 그 조합만의 덧그림
   const burst = (bx, by, sz) => (PFX.MIX[el] ? PFX.playMix(sc, el, sz, bx, by) : PFX.play(sc, pfxEl(el), "burst", sz, bx, by));
   const pk = PFX.MIX[el] ? `mx_${el}` : pfxEl(el);
-  const fine = FXP.ready(pk), top = PFX.MIX[el] ? 44 : 66, want = 24 * s;
+  const fine = FXP.ready(pk), top = PFX.MIX[el] ? 44 : 66, want = 24 * s * FXT.size(); // 티어만큼 큰 그림
   if (fine) {
     const i = FXP.near(FXP.BURSTS.slice(0, PFX.MIX[el] ? 4 : 5), want), k = bigMul(want, top * 1.15);
     burst(x, y, i)?.setScale(k);
     // 큰 터짐: 둘레에 잔폭발이 잇달아
-    if (want > 40) for (let j = 0; j < 4; j++) { const a = rnd(0, 6.28), d = rnd(0.5, 0.95) * want; sc.time.delayedCall(60 + j * 55, () => burst(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.6, want > 90 ? 2 : 1)); }
+    if (want > 40) for (let j = 0; j < 4; j++) { const a = rnd(0, 6.28), d = rnd(0.5, 0.95) * want; sc.time.delayedCall(60 + j * 55, () => FXT.run(0, () => burst(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.6, want > 90 ? 2 : 1))); } // 잔폭발에는 빛을 얹지 않는다
   }
   const f = fine ? 1 : bigMul(34 * s, 28), b0 = fine ? null : burst(x, y, sizeOf(s));
   if (f > 1) {
@@ -417,6 +419,12 @@ export function pillar(sc, x, y, c, w = 14, dur = 420, h = 320) {
   SKF.add(sc, dur / 1000, (S, u) => {
     // 가늘어짐: 처음 0.15에 다 서고 그 뒤 빨리 가늘어진다 (0.35초 뒤엔 덮는 넓이 절반 아래 — ② 합격 기준)
     const k = u < 0.15 ? u / 0.15 : 1 - ((u - 0.15) / 0.85) ** 0.6, g = S.front, fr = Math.floor(u * 24);
+    const fade = u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4;
+    if (FXL.ray(g, x, y, x, y - h, "beam", [...P5, dk(P5[3], 0.4)], Math.max(2, w * 1.7 * k), Math.max(1, w * 0.6 * k), fade)) {
+      FXL.ray(S.glow, x, y, x, y - h * 0.8, "haze", P5[2], w * 3.4 * k, w * 1.4 * k, 0.5 * fade);
+      for (let i = 0; i < 6; i++) { const q = (u * 1.6 + i * 0.167) % 1, sx = Math.sin(i * 7.3 + seed) * w * (0.5 + q * 0.5), yy = y - q * h * 0.6; FXL.ray(g, x + sx, yy, x + sx, yy - 9 * (1 - q) - 3, "dash", P5[1], 3, 3, fade); }
+      return;
+    }
     // 둘레 빛 두 겹 · 기둥을 감아 오르는 빛줄기 둘 · 오르는 알갱이
     for (const [m, a] of [[2.9, 0.07], [1.9, 0.12]]) for (let i = 0; i < 4; i++) S.glow.fillStyle(P5[2], a * (1 - i * 0.22)).fillRect(Math.round(x - (w * m * k) / 2), Math.round(y - ((i + 1) * h) / 4), Math.max(1, Math.round(w * m * k)), Math.ceil(h / 4));
     for (const ph of [0, Math.PI]) for (let yy = 0; yy < h * 0.8; yy += 2) { const a = yy * 0.09 - u * 14 + ph; Math.cos(a) > 0 && g.fillStyle(P5[yy % 4 ? 1 : 2], 1).fillRect(Math.round(x + Math.sin(a) * w * 0.85 * k), Math.round(y - yy), 2, 2); }
@@ -471,7 +479,7 @@ function projSpr(sc, el, o, sz) {
     const i = sc2 >= 2.8 ? 3 : sc2 >= 1.7 ? 2 : sc2 >= 1 ? 1 : 0, k = bigMul(sc2, 4);
     // 구르는 바위 · 떠가는 알은 제 그림, 나머지는 꼬리 달린 발사체
     const sp = ROLL.has(o.spr) && el === "earth" ? (FXP.need(sc, "core"), FXP.play(sc, "core", `rock${Math.min(2, i)}`, o.x, o.y, { depth: 28, dur: 99 })) : BALL.has(o.spr) ? FXP.play(sc, el, `orb${Math.min(2, i)}`, o.x, o.y, { depth: 28, dur: 99 }) : FXP.play(sc, el, `proj${i}`, o.x, o.y, { depth: 28, dur: 99 });
-    if (sp) return sp.setScale(k);
+    if (sp) return sp.setScale(k * FXT.size());
   }
   return PFX.play(sc, el, "proj", sz, o.x, o.y, { depth: 28, dur: 99 }).setScale(bigMul(sc2, 2.4));
 }
@@ -488,7 +496,7 @@ export function proj(K, o) {
     K, s, core, glow, x: o.x, y: o.y,
     vx: Math.cos(o.ang) * o.speed, vy: Math.sin(o.ang) * o.speed,
     life: (o.life ?? 1.4) * (K.spec?.m?.long ? 1.6 : 1), r: o.r ?? 7, pierce: K.spec?.m?.pierce ? 99 : o.pierce ?? 0, homing: o.homing || (K.spec?.m?.homing ? 3 : 0), grav: o.grav ?? 0, spin: o.spin ?? 0,
-    el: o.el ?? K.el, onHit: o.onHit, onEnd: o.onEnd, tick: o.tick, hits: new Set(), noTerrain: o.noTerrain, tt: 0, trail: o.trail ?? 1, speed: o.speed, dead: !1,
+    el: o.el ?? K.el, onHit: o.onHit, onEnd: o.onEnd, tick: o.tick, hits: new Set(), noTerrain: o.noTerrain, tt: 0, trail: o.trail ?? 1, speed: o.speed, dead: !1, g: FXT.CUR.g || FXT.tierOf(K.it),
   };
   (sc.frv ?? (sc.frv = { ems: new Map(), ps: [], items: [] })).ps.push(P);
   K.focus || (K.focus = () => (P.dead ? null : { x: P.x, y: P.y }));
@@ -503,12 +511,17 @@ export function endProj(P) {
 export function updateVfx(sc, dt) {
   const V = sc.frv;
   if (!V) return;
+  const g0 = FXT.CUR.g;
+  try { tickVfx(sc, V, dt); } finally { FXT.CUR.g = g0; }
+}
+function tickVfx(sc, V, dt) {
   for (let i = V.ps.length - 1; i >= 0; i--) {
     const P = V.ps[i];
     if (P.dead) {
       V.ps.splice(i, 1);
       continue;
     }
+    FXT.CUR.g = P.g;
     P.life -= dt;
     if (P.homing) {
       const t = P.K.near(P.x, P.y, 260, 1)[0];
@@ -740,7 +753,7 @@ export function sigil(K, t, s = 1) {
 }
 export function tether(K, t, dur) {
   const sc = K.sc, c = palOf(K.el);
-  const g = track(sc, sc.add.graphics().setDepth(31));
+  const g = track(sc, FXL.g(sc).setDepth(31));
   const o = { k: 0 };
   sc.tweens.add({
     targets: o, k: 1, duration: dur,
@@ -834,7 +847,7 @@ export const DEL = {
     const orbs = [];
     // 도는 불덩이 = 속성 발사체 그림 · 고리 = 끊긴 점선 타원 (위 반은 몸 뒤)
     for (let i = 0; i < n; i++) orbs.push(PFX.play(K.sc, pfxEl(K.el), "proj", 0, K.p.cx, K.p.cy, { depth: 28, dur: 99 }));
-    const ringG = K.sc.add.graphics().setDepth(27);
+    const ringG = FXL.g(K.sc).setDepth(27);
     K.ent({ dur: 4, upd: (e, dt) => {
       e.a = (e.a ?? 0) + dt * 4.5;
       ringG.clear();
@@ -1050,7 +1063,7 @@ export const DEL = {
   tornado(K) {
     const sc = K.sc, c = palOf(K.el);
     const x0 = K.p.cx + K.p.facing * 24;
-    const g = sc.add.graphics().setDepth(27);
+    const g = FXL.g(sc).setDepth(27);
     const vx = K.p.facing * 110, tw = pfxEl(K.el) !== "phys" && FXP.play(sc, pfxEl(K.el), K.size > 0.85 ? "tornado1" : "tornado0", x0, K.gy(x0, K.p.body.y - 20), { depth: 27, dur: 99 });
     K.ent({ dur: K.evo ? 3.6 : 2.6, x: x0, upd: (e, dt) => {
       e.x += vx * dt;
@@ -1278,7 +1291,7 @@ export const DEL = {
     const x = t0 ? t0.body.x : K.p.cx + K.p.facing * 110, y = t0 ? t0.body.y - t0.body.h / 2 : K.p.cy - 10;
     const core = track(sc, sc.add.circle(x, y, 9 * K.size, 0x000000).setDepth(29), 6);
     const halo = track(sc, sc.add.image(x, y, "vx_ring").setTint(c[3]).setDepth(28).setScale(0.6 * K.size), 6);
-    const R0 = 100 * K.size, he = pfxEl(K.el), hole = FXP.play(sc, "dark", "hole", x, y + 62, { depth: 28, dur: 99, tint: he === "dark" ? null : PFX.PAL5[he][2] });
+    const R0 = 100 * K.size, he = pfxEl(K.el), hole = FXP.play(sc, "dark", "hole", x, y + 62 * FXT.size(), { depth: 28, dur: 99, tint: he === "dark" ? null : PFX.PAL5[he][2] });
     hole && (track(sc, hole, 6), core.setVisible(!1), halo.setVisible(!1));
     K.ent({ dur: K.evo ? 4 : 3, upd: (e, dt) => {
       halo.setRotation(halo.rotation + dt * 4).setScale((0.6 + Math.sin(sc.time.now / 90) * 0.06) * K.size);
@@ -1467,7 +1480,7 @@ export function slash(sc, x, y, r, a0, a1, el, w = 7, dur = 200) {
   // ② 2-6: 융합 스킬 칼빛도 새 칼빛(skillfx.js)으로 — 날 재질 색 · 속성 5단계 · 띠 네 겹
   return SKF.slash(sc, x, y, r, a0, a1, { pal: el ? pal5(el) : void 0, w: Math.max(4, w), d: dur / 1000 });
   const c = el ? palOf(el) : [0xffffff, 0xf4f0ff, 0xc8c8f0, 0x5a5878];
-  const g = track(sc, sc.add.graphics().setDepth(30).setPosition(x, y));
+  const g = track(sc, FXL.g(sc).setDepth(30).setPosition(x, y));
   const n = 22;
   const W = w * 1.6;
   const band = (rr, ww, col, alpha, taper = 1) => {

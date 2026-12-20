@@ -1,5 +1,6 @@
 // 무기+무기 융합 형태 특수 2판 (12/13 저녁, docs/plan/ww-remake-1213b.md): 채찍 줄 — 무기마다 제 특수 (우르미 강철 꽃 · 작살 · 도리깨 타작 · 포획봉 올가미 …)
 //   formsp.js formSpecials가 H(도구)를 넘겨 부른다 · 수치 balance.js FORM_SP · 몸 장 heroatk4.js SPF
+import * as FXL from "./fxline.js";
 import * as SKF from "./skillfx.js";
 import { ropeLine } from "./flexwpn.js";
 
@@ -138,7 +139,7 @@ export function formSpecials2(H) {
   // ── 작살 · 작살 던지기: 겨눈 쪽으로 던져 첫 적을 꿰고, 밧줄로 끌어와 내 앞 땅에 내리꽂음 (벽이면 그리로 날아감) ──
   const harpoon = (F, B) => ({
     dur: 2.0,
-    start(X, c, I) { (c.ph = 0), (c.ang = X.W.aimAngle(I)), (c.g = X.sc.add.graphics().setDepth(20.6)), X.snd("swing", 0.8); },
+    start(X, c, I) { (c.ph = 0), (c.ang = X.W.aimAngle(I)), (c.g = FXL.g(X.sc).setDepth(20.6)), X.snd("swing", 0.8); },
     move(X, c, dt) {
       const b = X.p.body;
       if (c.zip) { const dx = c.ex - X.p.cx, dy = c.ey + 20 - b.y, L = Math.hypot(dx, dy) || 1; (b.vx = (dx / L) * 520), (b.vy = (dy / L) * 520); return !0; }
@@ -192,7 +193,7 @@ export function formSpecials2(H) {
   // ── 갈고리 도끼 · 도끼 줄타기: 도끼를 던져 박고, 손목 끈을 당겨 그리로 날아가 두 발로 차고 뽑아 듦 ──
   const axeTether = (F, B) => ({
     dur: 2.0,
-    start(X, c, I) { (c.ph = 0), (c.ang = X.W.aimAngle(I)), (c.g = X.sc.add.graphics().setDepth(20.6)), X.snd("swing", 0.7); },
+    start(X, c, I) { (c.ph = 0), (c.ang = X.W.aimAngle(I)), (c.g = FXL.g(X.sc).setDepth(20.6)), X.snd("swing", 0.7); },
     move(X, c, dt) {
       const b = X.p.body;
       if (c.ph === 2) { const dx = c.x - c.dir * 14 - X.p.cx, dy = c.y + 16 - b.y, L = Math.hypot(dx, dy) || 1; (b.vx = (dx / L) * B.zip), (b.vy = (dy / L) * B.zip * 0.8 - 30); return !0; }
@@ -264,7 +265,7 @@ export function formSpecials2(H) {
     dur: 2.2,
     start(X, c) {
       const p = X.p;
-      (c.ph = 0), (c.g = X.sc.add.graphics().setDepth(20.6));
+      (c.ph = 0), (c.g = FXL.g(X.sc).setDepth(20.6));
       let best = null, bd = B.reach;
       for (const t of alive(X)) { const dx = (t.body.x - p.cx) * c.dir; dx > 0 && dx < bd && Math.abs(t.body.y - p.body.y) < 40 && ((bd = dx), (best = t)); }
       c.tgt = best && isLight(X, best) ? best : null;
@@ -350,7 +351,7 @@ export function formSpecials2(H) {
     dur: 1.8,
     start(X, c, I) {
       const [hx, hy] = hand(X), ang = (c.ang = X.W.aimAngle(I));
-      (c.ph = 0), (c.g = X.sc.add.graphics().setDepth(20.6)), (c.x = hx), (c.y = hy);
+      (c.ph = 0), (c.g = FXL.g(X.sc).setDepth(20.6)), (c.x = hx), (c.y = hy);
       c.tgt = firstOn(X, hx, hy, ang, B.reach);
       X.snd("shoot", 1.2);
     },
@@ -392,7 +393,7 @@ export function formSpecials2(H) {
   // ── 올무 활 · 포박 사격: 끈 화살 셋이 적을 꿰고, 끈이 한 점으로 당겨져 적들을 묶어 모음 ──
   const tetherVolley = (F, B) => ({
     dur: 1.9,
-    start(X, c, I) { (c.ph = 0), (c.ang = X.W.aimAngle(I)), (c.g = X.sc.add.graphics().setDepth(20.6)), (c.ar = []); },
+    start(X, c, I) { (c.ph = 0), (c.ang = X.W.aimAngle(I)), (c.g = FXL.g(X.sc).setDepth(20.6)), (c.ar = []); },
     move: lock(0.8),
     tick(X, c, dt) {
       const sc = X.sc, [hx, hy] = hand(X);
@@ -443,7 +444,7 @@ export function formSpecials2(H) {
   // ── 작살 쇠뇌 · 꿰어 박기: 작살 볼트가 첫 적을 꿰어 뒤로 끌고 날아가 벽 · 땅에 박아 묶음 ──
   const pinShot = (F, B) => ({
     dur: 1.6,
-    start(X, c, I) { (c.ph = 0), (c.ang = X.W.aimAngle(I)), (c.g = X.sc.add.graphics().setDepth(20.6)); },
+    start(X, c, I) { (c.ph = 0), (c.ang = X.W.aimAngle(I)), (c.g = FXL.g(X.sc).setDepth(20.6)); },
     move: lock(0.75),
     tick(X, c, dt) {
       const p = X.p, sc = X.sc, [hx, hy] = hand(X);
@@ -479,7 +480,7 @@ export function formSpecials2(H) {
   // ── 볼라 · 볼라 던지기: 머리 위로 돌리다 던짐 — 첫 적 다리를 감아 넘어뜨려 묶고, 둘레를 쇠공이 침 ──
   const bolaBind = (F, B) => ({
     dur: 1.9,
-    start(X, c, I) { (c.ph = 0), (c.ang = X.W.aimAngle(I)), (c.cf = { a: -Math.PI / 2, len: 20, lag: 0.008, slack: 0 }), (c.g = X.sc.add.graphics().setDepth(20.6)), X.snd("swing", 0.9); },
+    start(X, c, I) { (c.ph = 0), (c.ang = X.W.aimAngle(I)), (c.cf = { a: -Math.PI / 2, len: 20, lag: 0.008, slack: 0 }), (c.g = FXL.g(X.sc).setDepth(20.6)), X.snd("swing", 0.9); },
     move: lock(0.8),
     tick(X, c, dt) {
       const p = X.p, sc = X.sc, d = c.dir, [hx, hy] = hand(X);
@@ -520,7 +521,7 @@ export function formSpecials2(H) {
   // ── 투석 지팡이 · 운석 투석: 지팡이를 크게 두 바퀴 돌려 빛나는 큰 돌을 높이 던짐 — 떨어진 자리가 터지고 돌조각이 튄다 ──
   const slingMeteor = (F, B) => ({
     dur: 1.7,
-    start(X, c, I) { (c.ph = 0), (c.ang = X.W.aimAngle(I)), (c.g = X.sc.add.graphics().setDepth(21)), X.snd("swing", 0.8); },
+    start(X, c, I) { (c.ph = 0), (c.ang = X.W.aimAngle(I)), (c.g = FXL.g(X.sc).setDepth(21)), X.snd("swing", 0.8); },
     move: lock(0.8),
     tick(X, c, dt) {
       const p = X.p, b = p.body, sc = X.sc, d = c.dir, [hx, hy] = hand(X);
@@ -558,7 +559,7 @@ export function formSpecials2(H) {
   // ── 주문끈 마도서 · 결박 주문: 책갈피 끈 셋이 가까운 적 셋에게 날아가 감아 묶고, 묶인 적마다 책장이 베어 지나감 ──
   const ribbonBind = (F, B) => ({
     dur: 1.8,
-    start(X, c) { (c.ph = 0), (c.g = X.sc.add.graphics().setDepth(20.6)), X.snd("magic", 1.1); },
+    start(X, c) { (c.ph = 0), (c.g = FXL.g(X.sc).setDepth(20.6)), X.snd("magic", 1.1); },
     move: lock(0.8),
     tick(X, c) {
       const p = X.p, b = p.body, sc = X.sc, [hx, hy] = hand(X);
@@ -628,7 +629,7 @@ export function formSpecials2(H) {
   // ── 불채찍 · 불 올가미: 앞으로 던진 불 고리가 둘레 적들을 감싸고 조여들며 태우다 한데 묶어 터짐 ──
   const fireLasso = (F, B) => ({
     dur: 1.9,
-    start(X, c) { (c.ph = 0), (c.g = X.sc.add.graphics().setDepth(20.7).setBlendMode(1)), X.snd("swing", 0.8); },
+    start(X, c) { (c.ph = 0), (c.g = FXL.g(X.sc).setDepth(20.7).setBlendMode(1)), X.snd("swing", 0.8); },
     move: lock(0.8),
     tick(X, c, dt) {
       const p = X.p, b = p.body, sc = X.sc, d = c.dir;
@@ -671,7 +672,7 @@ export function formSpecials2(H) {
         if (c.t > 0.45) {
           c.ph = 1, (c.t1 = c.t), X.snd("swingHeavy", 1.2);
           let x = p.cx + d * 20, T = 0, k = 0;
-          const g = sc.add.graphics().setDepth(21).setBlendMode(1), y0 = b.y;
+          const g = FXL.g(sc).setDepth(21).setBlendMode(1), y0 = b.y;
           addItem(X, {
             tick(dt) {
               T += dt;

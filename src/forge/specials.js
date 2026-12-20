@@ -5,6 +5,9 @@
 //   효과는 몸으로 느껴지게: 쇠 궤적 · 먼지 · 돌 조각 · 쇳불꽃 · 땅 갈라짐. 빛은 지팡이 · 마도서 · 보스 무기에만
 //   수치는 balance.js SPECIAL (기본 피해 배수) — 아이템 위력 · 강화는 (그 무기 특수 위력 ÷ 원형 특수 위력)으로 곱한다
 //   빨간 범위 표시 · 글 띄우기 없음
+import * as FXP from "./fxp.js";
+import * as FXL from "./fxline.js";
+import * as FXT from "./fxtier.js";
 import * as VFX from "./vfx.js";
 import * as SKF from "./skillfx.js";
 import * as TFX from "./tierfx.js";
@@ -73,12 +76,13 @@ const dust = (sc, x, y, n = 6) => (VFX.puff(sc, "smoke", "earth", x, y, n), VFX.
 const sparks = (sc, x, y, n = 6) => VFX.puff(sc, "spark", "fire", x, y, n);
 // 땅 갈라짐: 들쭉날쭉한 검은 틈 + 갈래, 천천히 사라짐
 function crackFx(sc, x, y, len, dir, glow = 0) {
-  const g = sc.add.graphics().setDepth(9.5);
+  const g = FXL.g(sc).setDepth(9.5);
   let px = x, py = y;
   const pts = [[px, py]];
   for (let d = 6; d <= len; d += 6) pts.push([x + dir * d, y + rnd(-1.5, 1.5)]);
-  g.lineStyle(3, 0x120c08, 0.9).strokePoints(pts.map(([a, b]) => ({ x: a, y: b })));
-  glow && g.lineStyle(1, glow, 0.9).strokePoints(pts.map(([a, b]) => ({ x: a, y: b - 0.5 })));
+  const fine = FXL.along(g, pts, "crack", glow || [0xd8c0a0, 0x9a8468, 0x6a5844, 0x3a2e24, 0x14100c], 13);
+  if (!fine) g.lineStyle(3, 0x120c08, 0.9).strokePoints(pts.map(([a, b]) => ({ x: a, y: b })));
+  !fine && glow && g.lineStyle(1, glow, 0.9).strokePoints(pts.map(([a, b]) => ({ x: a, y: b - 0.5 })));
   for (let i = 2; i < pts.length; i += 3) {
     const [bx, by] = pts[i];
     g.lineStyle(1, 0x1a120c, 0.8).lineBetween(bx, by, bx + dir * rnd(4, 9), by + rnd(-4, 2));
@@ -87,14 +91,16 @@ function crackFx(sc, x, y, len, dir, glow = 0) {
 }
 // 빠른 움직임 줄 (돌진 · 던짐)
 function streak(sc, x0, y0, x1, y1, col = 0xe8e0d0, w = 2, dur = 160) {
-  const g = sc.add.graphics().setDepth(21);
+  const g = FXL.g(sc).setDepth(21);
+  g.mat = "dash";
   g.lineStyle(w * 2.5, col, 0.18).lineBetween(x0, y0, x1, y1);
   g.lineStyle(w, col, 0.7).lineBetween(x0, y0, x1, y1);
   sc.tweens.add({ targets: g, alpha: 0, duration: dur, onComplete: () => g.destroy() });
 }
 // 칼끝 반짝임 (박자 · 충전)
 function glint(sc, x, y, s = 1, col = 0xfff4dc) {
-  const g = sc.add.graphics().setDepth(22).setBlendMode(1);
+  if (FXP.play(sc, "core", `star${s > 1.6 ? 2 : s > 0.9 ? 1 : 0}`, x, y, { tint: col, depth: 22 })) return;
+  const g = FXL.g(sc).setDepth(22).setBlendMode(1);
   g.fillStyle(col, 1).fillRect(x - 0.5, y - 5 * s, 1, 10 * s).fillRect(x - 5 * s, y - 0.5, 10 * s, 1);
   g.fillStyle(col, 0.5).fillRect(x - 1.5, y - 1.5, 3, 3);
   sc.tweens.add({ targets: g, alpha: 0, duration: 200, onComplete: () => g.destroy() });
@@ -119,15 +125,15 @@ function pageTex(sc) {
 // ── 장면 위 물건 (던진 차크람 · 종이 · 볼트 발판 · 룬 원 · 회오리 · 잔불) ──
 //   주인공이 땅에 닿은 뒤(afterMove)마다 돈다. 한 장면에 하나의 목록
 let ITEMS = [], PLATS = [], ISC = null;
-const addItem = (X, it) => (ISC !== X.sc && ((ITEMS = []), (PLATS = []), (ISC = X.sc)), ITEMS.push(it), it);
+const addItem = (X, it) => (ISC !== X.sc && ((ITEMS = []), (PLATS = []), (ISC = X.sc)), (it.__g = FXT.CUR.g), ITEMS.push(it), it);
 export function afterMove(player, body, dt) {
   const sc = player.host?.ph;
   if (sc !== ISC) return;
   for (let i = ITEMS.length - 1; i >= 0; i--) {
     const it = ITEMS[i];
     let keep = !1;
-    try { keep = it.tick(dt); } catch (e) { keep = !1; }
-    keep || (it.kill?.(), ITEMS.splice(i, 1));
+    try { keep = FXT.run(it.__g ?? 0, () => it.tick(dt)); } catch (e) { keep = !1; }
+    keep || (FXT.run(it.__g ?? 0, () => it.kill?.()), ITEMS.splice(i, 1));
   }
   // 볼트 발판: 떨어지며 발판 높이를 지나면 올라선다
   if (body.vy >= 0 && !body.dropThrough)
@@ -557,7 +563,7 @@ S.W09 = {
   dur: 1.6,
   start(X, c, I) {
     const p = X.p, B = SB.W09, ang = X.W.aimAngle(I), sx = p.cx, sy = p.body.y - 24;
-    c.ang = ang, c.ph = 0, c.g = X.sc.add.graphics().setDepth(20.6);
+    c.ang = ang, c.ph = 0, c.g = FXL.g(X.sc).setDepth(20.6);
     // 먼저 걸리는 적 → 지형
     let tgt = null, td = B.reach;
     for (const t of alive(X)) {
@@ -808,7 +814,7 @@ function backShot(key, gust) {
 // 폭풍 회오리: 1.4초 동안 둘레의 적을 끌어당기며 여러 번 벤다
 function whirl(X, x, y, B) {
   let t = 0, k = 0;
-  const g = X.sc.add.graphics().setDepth(21).setBlendMode(1);
+  const g = FXL.g(X.sc).setDepth(21).setBlendMode(1);
   return {
     tick(dt) {
       t += dt;
@@ -852,7 +858,7 @@ S.W12 = {
       sparks(X.sc, ex, ey, 6), dust(X.sc, ex, ey, 4), X.snd("thud", 1.8);
       // 발판: 볼트가 박힌 자리에서 주인공 쪽으로 튀어나온 자루 (벽에 박힐 때만 — 바닥이면 그냥 박힌 볼트)
       const wallish = Math.abs(Math.cos(ang)) > 0.35;
-      const g = X.sc.add.graphics().setDepth(9.8);
+      const g = FXL.g(X.sc).setDepth(9.8);
       const bx = ex, by = ey, back = -c.dir;
       g.fillStyle(0x1a1410, 1).fillRect(Math.min(bx, bx + back * 24) - 1, by - 2, 26, 4);
       g.fillStyle(0x8a6a42, 1).fillRect(Math.min(bx, bx + back * 22), by - 1, 22, 2);
@@ -882,7 +888,7 @@ S.W13 = {
     const key = sc.textures.exists("w_bow") ? "w_bow" : "p_orb", img = sc.add.image(p.cx, p.body.y - 18, key).setDepth(21);
     let x = p.cx, y = p.body.y - 18, vx = Math.cos(ang) * 430, vy = Math.sin(ang) * 430, n = 0, back = !1, life = 2.4, hs = new Set();
     const ck = (c.ck = { x, y, n: 0, back: !1, alive: !0 }); // 융합 조합책이 따라감 (튕김 수 · 돌아옴)
-    const trail = [], tg = sc.add.graphics().setDepth(20.9).setBlendMode(1);
+    const trail = [], tg = FXL.g(sc).setDepth(20.9).setBlendMode(1);
     X.snd("swing", 1.5);
     c.done = !0;
     addItem(X, {
@@ -945,7 +951,7 @@ S.W14 = {
   tick(X, c) {
     if (c.ph === 0 && c.t > 0.25) {
       c.ph = 1;
-      const p = X.p, B = SB.W14, x = p.cx + c.dir * 10, y = p.body.y, R = 62, g = X.sc.add.graphics().setDepth(9.6).setBlendMode(1);
+      const p = X.p, B = SB.W14, x = p.cx + c.dir * 10, y = p.body.y, R = 62, g = FXL.g(X.sc).setDepth(9.6).setBlendMode(1);
       dust(X.sc, x, y, 6), X.fx.shake(2), X.snd("thud", 1.6);
       let t = 0, k = 0, gx = x;
       const rc = (c.circle = { x, y, R, alive: !0, k: 0 }); // 융합 조합책이 읽음 (맥박 수 k)
@@ -1046,7 +1052,7 @@ S.W16 = {
   dur: 1.4,
   start(X, c, I) {
     const p = X.p, B = SB.W16, ang = X.W.aimAngle(I), sx = p.cx, sy = p.body.y - 22;
-    c.dir = Math.cos(ang) >= 0 ? 1 : -1, p.facing = c.dir, c.ph = 0, c.g = X.sc.add.graphics().setDepth(20.6);
+    c.dir = Math.cos(ang) >= 0 ? 1 : -1, p.facing = c.dir, c.ph = 0, c.g = FXL.g(X.sc).setDepth(20.6);
     let tgt = null, td = B.reach;
     for (const t of alive(X)) {
       const tx = t.body.x - sx, ty = t.body.y - t.body.h / 2 - sy, along = tx * Math.cos(ang) + ty * Math.sin(ang), off = Math.abs(-tx * Math.sin(ang) + ty * Math.cos(ang));

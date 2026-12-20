@@ -1,6 +1,7 @@
 // 무기+마법 조합책: 레이피어(W04) 줄 — 4연 찌르기 · 특수 「박자 찌르기」(겨누는 동안 박자마다 칼끝이 반짝, 떼면 길게 찌름)
 //   레이피어 = 가늘고 곧은 한 점. 마법은 칼끝 한 점에 맺히고, 찌르기로 꿰고 · 날리고 · 새긴다 (설계표 docs/plan/wm-design.md)
 //   특수 단계: ph 0 겨눔(c.k = 박자 수) → 1 찌르며 나감(c.perfect = 박자 맞춤) → 2 멈춤
+import * as FXL from "../../fxline.js";
 import { FUSE_FX } from "../../balance.js";
 import * as U from "../wmkit.js";
 import * as M from "../wmmagic.js";
@@ -267,7 +268,7 @@ export const W04 = {
       L.push({ t, at: U.now() });
       while (L.length > 3) L.shift();
       if (K.st.stG) return;
-      const g = (K.st.stG = A.sc.add.graphics().setDepth(28));
+      const g = (K.st.stG = FXL.g(A.sc).setDepth(28));
       A.K.ent({ dur: 30, tk: 0, upd: (e, dt) => {
         const ts = (K.st.stitch = (K.st.stitch ?? []).filter((q) => U.alive(q.t) && U.now() - q.at < 2500));
         g.clear();

@@ -4,4 +4,5 @@ dist
 tools/*
 !tools/json-hook.mjs
 !tools/foethumbs.mjs
+!tools/arthash.mjs
 docs

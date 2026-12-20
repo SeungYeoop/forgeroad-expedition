@@ -64,7 +64,8 @@ function nearEl(c) {
 }
 const MIXC = {};
 export const mixOf = (M) => { for (const [id, v] of Object.entries(M)) MIXC[id] = v[0]; };
-const USED = []; // 다시 칠한 벌 (오래된 것부터)
+const USED = []; // 다시 칠한 벌 [열쇠, 그림 이름] (오래된 것부터)
+let TSEQ = 0;
 // 공통 묶음은 물들여 쓰는 일이 잦다: 밝기 · 투명도만 조금씩(한 번에 96줄) 미리 뽑아 두어, 새 색이 나올 때 큰 그림을 다시 풀지 않는다
 const GRAY = new Map(); // 그림 열쇠 → { W, L 밝기, A 투명도 }
 function gray(im, key) {
@@ -91,7 +92,7 @@ export function tinted(sc, key, tint, pal) {
   const MW = Math.min(512, Math.max(big, Math.ceil(Math.sqrt(area * 1.3))));
   let x = 0, y = 0, rh = 0;
   for (let i = 0; i < n; i++) { const w = f[i * 6 + 2], h = f[i * 6 + 3]; x + w > MW && ((x = 0), (y += rh), (rh = 0)), at.push([x, y]), (x += w), (rh = Math.max(rh, h)); }
-  const MH = Math.max(1, y + rh), tex = sc.textures.createCanvas(`fxt_${k2}`, MW, MH), g = tex.getContext(), G = GRAY.get(m.tex);
+  const MH = Math.max(1, y + rh), tex = sc.textures.createCanvas(`fxt_${k2}~${++TSEQ}`, MW, MH), g = tex.getContext(), G = GRAY.get(m.tex);
   const R = pal ? [pal[4] ?? dn(t, 0.22), pal[3] ?? dn(t, 0.55), t, pal[1], pal[0]] : [dn(t, 0.22), dn(t, 0.55), t, up(t, 0.45), 0xffffff], L = new Uint8Array(768);
   for (let v = 0; v < 256; v++) { const u = (v / 255) * 4, i = Math.min(3, Math.floor(u)), k = u - i; for (let c = 0; c < 3; c++) { const s = 16 - c * 8; L[v * 3 + c] = ((R[i] >> s) & 255) * (1 - k) + ((R[i + 1] >> s) & 255) * k; } }
   let im;
@@ -107,8 +108,9 @@ export function tinted(sc, key, tint, pal) {
   for (let i = 0; i < n; i++) (f[i * 6] = at[i][0]), (f[i * 6 + 1] = at[i][1]);
   g.putImageData(im, 0, 0), tex.refresh();
   reg(sc.game, tex, k2, [m.w, m.h, m.ox, m.oy, m.fps, m.loop, ...f]);
-  USED.push([k2, performance.now()]);
-  if (USED.length > 90) { const [old] = USED.shift(); sc.anims.remove(old), META.delete(old), sc.time.delayedCall(4000, () => sc.textures.exists(`fxt_${old}`) && !META.has(old) && sc.textures.remove(`fxt_${old}`)); }
+  USED.push([k2, tex.key]);
+  // 오래된 벌은 지운다. 그림은 4초 뒤에(아직 도는 것이 끝나게) · 그 사이 같은 색을 다시 칠하면 새 이름으로 만든다
+  if (USED.length > 160) { const [old, tk] = USED.shift(); sc.anims.remove(old), META.delete(old), sc.time.delayedCall(4000, () => sc.textures.exists(tk) && sc.textures.remove(tk)); }
   return k2;
 }
 

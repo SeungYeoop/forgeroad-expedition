@@ -225,8 +225,9 @@ function pureBurst(sc, T, E, dmg) {
   boom(sc, x, y, 48, dmg * 1.5, E.id, null, 2);
 }
 
-// 복합 속성 반응 (기획서 0-2)
-function reaction(sc, T, E, dmg) {
+// 복합 속성 반응 (기획서 0-2). 반응 터짐은 무기 · 마법 본래 이펙트가 아니라서 티어 크기를 반쯤만 (겹치면 흰 덩어리가 적을 가린다)
+const reaction = (sc, T, E, dmg) => FXT.run(FXT.CUR.g && Math.min(FXT.CUR.g, 2 + Math.ceil(FXT.CUR.g / 3)), () => reaction0(sc, T, E, dmg));
+function reaction0(sc, T, E, dmg) {
   const [x, y] = tc(T);
   const p = sc.player;
   const D = Math.max(dmg, p.stats.atk * p.atkMult()) * (1 + (p.host.fr.wmods?.reactDmg ?? 0));

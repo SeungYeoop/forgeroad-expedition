@@ -13,8 +13,8 @@ let seq = 0;
 
 const itemOf = (W) => (W && MELEE(W.id) ? W.def?.frItem ?? null : null);
 export const tierOf = (W) => (itemOf(W) ? gradeOf(itemOf(W)) : 1);
-// 특수의 칼빛(skillfx · specials)과 휴대폰 타격 그림에 곱하는 크기: T1 0.9 · T3 1 · T9 1.3
-export const tierMul = (W) => (itemOf(W) ? 0.9 + 0.05 * (tierOf(W) - 1) : 1);
+// 특수의 칼빛(skillfx · specials)과 휴대폰 타격 그림에 곱하는 크기: T1 0.8 · T3 1 · T9 1.6
+export const tierMul = (W) => (itemOf(W) ? 0.8 + 0.1 * (tierOf(W) - 1) : 1);
 
 function setOf(W) {
   const it = itemOf(W);

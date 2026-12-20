@@ -80,10 +80,10 @@ export async function list() {
   // ── 융합 무기의 마법 물체 ──
   for (const [n, f] of Object.entries(fuseArt(H))) { const D = f().meta.duration, one = D <= 0.2; add("fuse", n, { m: own(f), loop: 1, D, fps: one ? 5 : 15, n: one ? 1 : Math.min(12, Math.round(D * 15)) }); }
   for (const el of ELS) if (el !== "phys") ORBS.forEach((r, s) => add("fuse", `wz_orb_${el}_${s}`, { m: own(eorb(el, r, H(el))), loop: 1, D: 0.8, n: 8, fps: 12 }));
-  // ── 티어 빛 (forge/fxtier.js): 단계 넷 × 속성 열. 폰에서 색을 다시 칠하지 않게 속성마다 구워 두고, 낀 장비 것만 받는다 ──
+  // ── 티어 빛 (forge/fxtier.js): 티어 여덟(2~9) × 속성 열. 폰에서 색을 다시 칠하지 않게 속성마다 구워 두고, 낀 장비 것만 받는다 ──
   const mx = (a, b, k) => { const f = (s) => Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k); return (f(16) << 16) | (f(8) << 8) | f(0); }, hx = (c) => hex("#" + c.toString(16).padStart(6, "0"));
-  for (const [el, P] of Object.entries(TCOL)) for (const b of [1, 2, 3, 4]) {
-    const top = b === 4 ? 0xffe9a0 : P[1], T = [mx(P[4], 0, 0.5), P[4], mx(P[4], P[3], 0.5), P[3], P[2], mx(P[2], top, 0.5), top, P[0]].map(hx), pk = `t${b}_${el}`;
+  for (const [el, P] of Object.entries(TCOL)) for (const b of [2, 3, 4, 5, 6, 7, 8, 9]) {
+    const top = b === 9 ? 0xffe9a0 : b >= 7 ? mx(P[1], P[0], 0.5) : P[1], T = [mx(P[4], 0, 0.5), P[4], mx(P[4], P[3], 0.5), P[3], P[2], mx(P[2], top, 0.5), top, P[0]].map(hx), pk = `t${b}_${el}`;
     for (const [s, r] of [[0, 15], [1, 28], [2, 46]]) add(pk, `crown${s}`, { m: own(() => crown(b, r, T)), fps: 22 });
     for (const [s, r] of [[0, 9], [1, 15]]) add(pk, `orbit${s}`, { m: own(() => orbit(b, r, T)), loop: 1, D: 0.8, n: 12, fps: 15 });
     add(pk, "cast", { m: own(() => cast(b, T)), fps: 20 });

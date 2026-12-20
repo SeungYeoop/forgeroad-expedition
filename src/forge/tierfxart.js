@@ -85,8 +85,8 @@ const CUTS = {
   land: { cx: 0, cy: -21, R: 43, sy: 0.86, rot: 0, a0: -2.0, a1: 0.55 },
 };
 const CREST = (kind) => (o) => {
-  const { C, g } = o, k = (g - 1) / 8, K = (0.8 + 0.72 * k) * o.len, big = kind === "fin" || kind === "land", c0 = CUTS[kind], R = new Rng(g * 31 + kind.length);
-  const A = { ...c0, R: c0.R * K, cy: c0.cy - (K > 1 && kind !== "fin" ? (K - 1) * 10 : 0), W: (big ? 7.5 : 5.5) + (big ? 12 : 8) * k, t0: 0, sweep: big ? 0.065 : 0.055, hold: 0.02 + 0.03 * k, trail: (big ? 0.17 : 0.13) + 0.1 * k, seed: 15 + g, lit: g >= 6 ? 0.5 + (g - 6) * 0.17 : g >= 3 ? 0.3 : 0 };
+  const { C, g } = o, k = (g - 1) / 8, K = (0.72 + 1.05 * k) * o.len, big = kind === "fin" || kind === "land", c0 = CUTS[kind], R = new Rng(g * 31 + kind.length);
+  const A = { ...c0, R: c0.R * K, cy: c0.cy - (K > 1 && kind !== "fin" ? (K - 1) * 10 : 0), W: (big ? 6.5 : 4.5) + (big ? 16 : 11) * k, t0: 0, sweep: big ? 0.065 : 0.055, hold: 0.02 + 0.03 * k, trail: (big ? 0.17 : 0.13) + 0.1 * k, seed: 15 + g, lit: g >= 6 ? 0.5 + (g - 6) * 0.17 : g >= 3 ? 0.3 : 0 };
   const L = [A];
   g >= 4 && L.unshift({ ...A, R: A.R * 0.76, W: A.W * 0.38, t0: 0.02, rot: A.rot + 0.1, trail: A.trail * 0.8, seed: A.seed + 9, lit: 0 });
   g >= 6 && L.push({ ...A, R: A.R * 1.12, W: A.W * 0.2, t0: 0.03, rot: A.rot - 0.07, a0: A.a0 + Math.sign(A.a1 - A.a0) * 0.6, trail: A.trail * 0.9, seed: A.seed + 17, lit: 0 });
@@ -121,7 +121,7 @@ const CREST = (kind) => (o) => {
 };
 // 찌르기 · 주먹: 앞으로 곧게 뻗는 빛. T4부터 위아래 곁줄, T7부터 끝에 고리
 const THRUST = (big) => (o) => {
-  const { C, g } = o, k = (g - 1) / 8, L = (big ? 40 : 31) * (0.8 + 0.72 * k) * o.len, W = (big ? 2.6 : 1.9) + (big ? 4 : 2.8) * k, R = new Rng(g * 17 + (big ? 5 : 0)), ps = new Particles({ rng: R, sparks: GILT }), x0 = 8, y0 = -21, lit = g >= 6 ? 0.5 + (g - 6) * 0.17 : 0, dur = 0.13 + 0.07 * k;
+  const { C, g } = o, k = (g - 1) / 8, L = (big ? 40 : 31) * (0.72 + 1.05 * k) * o.len, W = (big ? 2.2 : 1.6) + (big ? 5.5 : 4) * k, R = new Rng(g * 17 + (big ? 5 : 0)), ps = new Particles({ rng: R, sparks: GILT }), x0 = 8, y0 = -21, lit = g >= 6 ? 0.5 + (g - 6) * 0.17 : 0, dur = 0.13 + 0.07 * k;
   let t = 0, done = !1;
   return {
     dur: dur + 0.14, w: L * 1.35 + 40, up: 70,
@@ -142,7 +142,7 @@ const THRUST = (big) => (o) => {
 };
 // 맞은 자리: 벤 자국 + 불티. 크게 맞힌 타는 T6 십자 · T7 끊어진 고리 · T8 별 터짐
 const HIT = (big) => (o) => {
-  const { C, g } = o, k = (g - 1) / 8, R = new Rng(g * 13 + (big ? 3 : 0)), L = big ? 23 + 25 * k : 15 + 9 * k, W = big ? 2.3 + 2.4 * k : 1.6 + 1.4 * k, cut = big ? -0.15 : 0.6, lit = g >= 6 ? 0.5 + (g - 6) * 0.15 : 0, dur = (big ? 0.17 : 0.13) + 0.07 * k, ps = new Particles({ rng: R, sparks: GILT });
+  const { C, g } = o, k = (g - 1) / 8, R = new Rng(g * 13 + (big ? 3 : 0)), L = big ? 20 + 36 * k : 13 + 15 * k, W = big ? 2 + 3.4 * k : 1.4 + 2.2 * k, cut = big ? -0.15 : 0.6, lit = g >= 6 ? 0.5 + (g - 6) * 0.15 : 0, dur = (big ? 0.17 : 0.13) + 0.07 * k, ps = new Particles({ rng: R, sparks: GILT });
   for (let i = 0; i < Math.round(big ? 5 + g * 2.6 : 2 + g * 1.2); i++) { const a = R.range(-0.7, 0.45) - 0.15, sp = R.range(70, (big ? 200 : 150) + 160 * k); ps.spawn(P.SPARK, 0, 0, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.1, (big ? 0.26 : 0.2) + 0.16 * k)); }
   if (g >= 5) for (let i = 0; i < Math.round((g - 3) * (big ? 1.4 : 0.7)); i++) { const a = R.range(-1.4, 0.9), sp = R.range(30, 110); ps.spawn(P.STAR, 0, 0, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.2, 0.45), R.pick([WHITE, C[5], C[4]]), R.range(0.7, 1 + k)); }
   const spikes = Array.from({ length: 8 }, (_, i) => [(i / 8) * TAU + R.range(-0.2, 0.2), R.range(0.55, 1)]);

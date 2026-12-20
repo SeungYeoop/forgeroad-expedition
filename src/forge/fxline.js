@@ -66,17 +66,18 @@ function draw(g, pipe, cm, o, al) {
     }
   }
 }
-// 티어마다 다른 빛줄기: 낮으면 가늘고, 3~ 둘레 빛 · 7~ 겹친 잔광 · 9 금빛 날 (fxtier.js)
+// 티어마다 다른 빛줄기: 한 티어마다 굵어지고 · 3~ 둘레 빛(티어마다 넓고 짙게) · 6~ 겹친 잔광 · 8~ 반대쪽 잔광 · 9 금빛 날 (fxtier.js)
 const GLOWS = new Set(["blade", "lens", "beam", "thin", "dash"]), GOLD5 = [0xffffff, 0xfff0b4, 0xffd060, 0xb8822c, 0x4a3210];
 const wider = (P, k, off = 0) => P.map((q) => ({ x: q.x + q.nx * q.w * off, y: q.y + q.ny * q.w * off, nx: q.nx, ny: q.ny, w: q.w * k }));
 function tiered(g, pipe, cm, o, al) {
-  const t = o.g, b = FXT.bandOf(t);
+  const t = o.g;
   if (!t || !GLOWS.has(o.name)) return draw(g, pipe, cm, o, al);
-  const P = wider(o.P, FXT.wide(t)), col = Array.isArray(o.pal) ? o.pal[2] : o.pal ?? 0xb4c2d8;
-  b >= 1 && (o.name !== "beam" || pale(col) === col) && draw(g, pipe, cm, { ...o, P: wider(P, o.name === "beam" ? 1.2 + b * 0.1 : 1.5 + b * 0.22), name: "haze", pal: col, f: null, one: !1, a: o.a * (pale(col) === col ? 0.2 + b * 0.09 : 0.1 + b * 0.05) }, al);
-  b >= 3 && (o.name === "blade" || o.name === "lens") && draw(g, pipe, cm, { ...o, P: wider(P, 0.6, -0.62), a: o.a * 0.6 }, al);
-  draw(g, pipe, cm, b >= 4 && Array.isArray(o.pal) ? { ...o, P, pal: FXT.palT(o.pal, t) } : { ...o, P }, al);
-  b >= 4 && o.name !== "thin" && draw(g, pipe, cm, { P: wider(P, 0.4, 0.5), name: "lens", pal: GOLD5, f: o.f == null ? null : Math.min(5, o.f), one: !0, a: o.a * 0.9 }, al);
+  const P = wider(o.P, FXT.wide(t)), col = Array.isArray(o.pal) ? o.pal[2] : o.pal ?? 0xb4c2d8, pl = pale(col) === col, edge = o.name === "blade" || o.name === "lens";
+  t >= 3 && (o.name !== "beam" || pl) && draw(g, pipe, cm, { ...o, P: wider(P, o.name === "beam" ? 1.05 + t * 0.06 : 1.15 + t * 0.14), name: "haze", pal: col, f: null, one: !1, a: o.a * (pl ? 0.06 + t * 0.055 : 0.03 + t * 0.03) }, al);
+  t >= 6 && edge && draw(g, pipe, cm, { ...o, P: wider(P, 0.6, -0.62), a: o.a * (0.3 + (t - 6) * 0.12) }, al);
+  t >= 8 && edge && draw(g, pipe, cm, { ...o, P: wider(P, 0.45, 0.7), a: o.a * 0.4 }, al);
+  draw(g, pipe, cm, t >= 9 && Array.isArray(o.pal) ? { ...o, P, pal: FXT.palT(o.pal, t) } : { ...o, P }, al);
+  t >= 9 && o.name !== "thin" && draw(g, pipe, cm, { P: wider(P, 0.4, 0.5), name: "lens", pal: GOLD5, f: o.f == null ? null : Math.min(5, o.f), one: !0, a: o.a * 0.9 }, al);
 }
 // 점 목록 → 가운데 줄 (모서리는 두 변의 가운데 쪽으로)
 function line(pts, w, closed) {

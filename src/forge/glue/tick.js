@@ -1,4 +1,5 @@
 // 매 프레임 갱신 · 거점에서 기술 쓰기
+import * as FXT from "../fxtier.js";
 import * as TEN from "../tension.js";
 import * as VFX from "../vfx.js";
 import * as FXP from "../fxp.js";
@@ -117,7 +118,7 @@ function skillTick(sc, dt) {
     fr.gearT -= dt;
     for (let i = 0; i < 3; i++) p.skills.cds[i] = Math.max(0, p.skills.cds[i] - dt * 2);
   }
-  if (fr.parry) {
+  if (fr.parry) FXT.run(FXT.tierOf(fr.parry.it), () => {
     fr.parry.t -= dt;
     if (p.hp < fr.parry.hpAt || p._frParried) {
       p._frParried = !1;
@@ -133,9 +134,9 @@ function skillTick(sc, dt) {
       SKF.elBurst(sc, pr.el, p.cx + f * 22, p.cy - 6, 1);
       R.sound.play("crit");
     }
-  }
+  });
   // 대시 스킬
-  if (fr.dash) {
+  if (fr.dash) FXT.run(FXT.tierOf(fr.dash.it), () => {
     const d = fr.dash;
     d.t -= dt;
     p.body.vx = d.dir * 720;
@@ -165,8 +166,8 @@ function skillTick(sc, dt) {
       p.body.vx = d.dir * 140;
       p.body.onGround && SKF.dust(sc, p.cx + d.dir * 4, p.body.y, 4, { dir: d.dir });
     }
-  }
-  if (fr.slam) {
+  });
+  if (fr.slam) FXT.run(FXT.tierOf(fr.slam.it), () => {
     const s = fr.slam;
     s.t -= dt;
     s.delay -= dt;
@@ -187,7 +188,7 @@ function skillTick(sc, dt) {
       sc.fx.shake(5);
       R.sound.play("thud");
     }
-  }
+  });
   const we = fr.equip.weapon?.el;
   if (we && p.weapons?.ws?.visible && Math.random() < dt * 24) VFX.trail(sc, we, p.weapons.ws.x + (Math.random() - 0.5) * 10, p.weapons.ws.y + (Math.random() - 0.5) * 6);
 }

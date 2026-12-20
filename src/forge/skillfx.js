@@ -129,8 +129,11 @@ function arcPts(cx, cy, rx, ry, aT, aH, W, n) {
 // ── 칼빛 (초승달) ── 머리가 a0→a1로 쓸고, 꼬리가 따라오며 얇아진다
 //   o: { pal, w 두께, d 초, ry 납작(타원), split 앞뒤 나눔(돌기), sweep 머리가 다 쓰는 비율, follow() 주인공 따라감 }
 export const TIER = { k: 1 }; // 무기 특수를 쓰는 동안만 그 무기 티어만큼 크게 (engine/weaponset.js updateSpecial)
+// 칼빛 · 베기 줄 · 찌르기 크기: 무기 특수는 그 무기 티어, 스킬 · 마법은 그것을 낸 아이템 티어 (fxtier.js)
+const tk = () => (TIER.k !== 1 ? TIER.k : FXT.size());
 export function slash(sc, x, y, r, a0, a1, o = {}) {
-  if (TIER.k !== 1) (o = { ...o, w: (o.w ?? 8) * TIER.k ** 1.6, ry: (o.ry ?? r) * TIER.k }), (r *= TIER.k);
+  const K = tk();
+  if (K !== 1) (o = { ...o, w: (o.w ?? 8) * K ** 1.2, ry: (o.ry ?? r) * K }), (r *= K);
   const pal = o.pal ?? palOf(sc, o.el), W = o.w ?? 8, ry = o.ry ?? r, sw = o.sweep ?? 0.38;
   return add(sc, o.d ?? 0.26, (S, u) => {
     const c = o.follow ? o.follow() : { x, y };
@@ -153,7 +156,7 @@ export function slash(sc, x, y, r, a0, a1, o = {}) {
 
 // ── 곧은 베기 줄 ── 순간 그어지고 가늘어지며 사라짐. o.split: 둘로 갈라짐(발도) · o.w 두께
 export function cut(sc, x0, y0, x1, y1, o = {}) {
-  const pal = o.pal ?? palOf(sc, o.el), W = (o.w ?? 5) * TIER.k ** 1.6, L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+  const pal = o.pal ?? palOf(sc, o.el), W = (o.w ?? 5) * tk() ** 1.2, L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L;
   const n = Math.max(6, Math.min(36, R(L / 6)));
   return add(sc, o.d ?? 0.3, (S, u) => {
     const rev = c01(u / (o.reveal ?? 0.12)), w = W * (1 - eo(c01((u - 0.1) / 0.9))) + 1;
@@ -171,7 +174,9 @@ export function cut(sc, x0, y0, x1, y1, o = {}) {
 
 // ── 찌르기 가시 ── 뾰족한 세모가 튀어나왔다 들어감 (dir 방향, 길이 len)
 export function thrust(sc, x, y, ang, len, o = {}) {
-  const pal = o.pal ?? palOf(sc, o.el), W = o.w ?? 5, c = Math.cos(ang), s = Math.sin(ang);
+  const K = tk();
+  len *= K;
+  const pal = o.pal ?? palOf(sc, o.el), W = (o.w ?? 5) * K ** 1.2, c = Math.cos(ang), s = Math.sin(ang);
   return add(sc, o.d ?? 0.14, (S, u) => {
     const k = u < 0.35 ? eo(u / 0.35) : 1 - (u - 0.35) / 0.65 * 0.6, L = len * k, w = W * (1 - u * 0.7);
     const P = [];
@@ -504,7 +509,7 @@ export const SHADE = [0x8a8494, 0x5a5464, 0x3a3444, 0x221e2a, 0x0e0c12];
 
 // ── 반월 검기 꼬리 ── 날아가는 검기 뒤로 옅어지는 초승달 둘 + 땅에 가까우면 지나간 자리에 긁힌 자국
 export function moonTrail(sc, q, el, groundAt) {
-  const pal = palOf(sc, el), H = [], tok = q.hit;
+  const pal = palOf(sc, el), H = [], tok = q.hit, K = tk();
   let lastMark = null;
   return add(sc, 1.3, (S, u, t, dt) => {
     if (!q.active || q.hit !== tok) return; // 끝난 투사체 (통은 다시 쓰인다)
@@ -514,7 +519,7 @@ export function moonTrail(sc, q, el, groundAt) {
     for (const [i, f] of [[0, 0.45], [2, 0.7]]) {
       const h = H[i];
       if (!h) continue;
-      const P = arcPts(h.x - dir * 12, h.y, 14, 14, dir > 0 ? -0.95 : PI + 0.95, dir > 0 ? 0.95 : PI - 0.95, 3 * (1 - f * 0.6), 10);
+      const P = arcPts(h.x - dir * 12 * K, h.y, 14 * K, 14 * K, dir > 0 ? -0.95 : PI + 0.95, dir > 0 ? 0.95 : PI - 0.95, 3 * K * (1 - f * 0.6), 10);
       bands(S.back, dir > 0 ? P : P.reverse().map((o) => ({ ...o })), [pal[2], pal[2], pal[3], pal[3], pal[4]], 0.2);
     }
     const gy = groundAt(q.x, q.y);

@@ -99,8 +99,8 @@ export function gearArt(sc) {
   L.forEach((it, i) => {
     if (!it) return;
     it.id?.startsWith?.("F-LG-") && FXP.need(sc, `lg_${it.id.slice(-2)}`), PFX.MIX[it.el] && FXP.need(sc, `mx_${it.el}`);
-    const b = FXT.bandOf(FXT.tierOf(it));
-    b && FXP.need(sc, `t${b}_${FXP.colOf(it.el ? VFX.pfxEl(it.el) : "phys")}`), b && i === 0 && FXP.need(sc, `t${b}_phys`);
+    const g = FXT.tierOf(it), T = FXT.packOf(g, FXP.colOf(it.el ? VFX.pfxEl(it.el) : "phys"));
+    T && FXP.need(sc, T), T && i === 0 && FXP.need(sc, FXT.packOf(g, "phys"));
   });
 }
 export const updateZones = (sc, dt) => (gearArt(sc), FXT.run(0, () => tickZones(sc, dt)));

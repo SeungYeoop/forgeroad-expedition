@@ -55,7 +55,7 @@ function castGo(sk, S, T) {
   const mana = itemMana(it);
   if (mana > 0 && !castMods(it).bloodCast && fr.mana < mana) return castNow(sk, S, T);
   const p = sk.p, col = it.el ? elColor(it.el) : rarityColor(it), rar = IT.RARITY_OF(it);
-  fr.windup = { t: 0, w, S, T: { ...T }, sk, col, big: RAR_I[rar] >= 3, g: FXL.g(sc).setDepth(12), fxT: 0 };
+  fr.windup = { t: 0, w, S, T: { ...T }, sk, col, it, big: RAR_I[rar] >= 3, g: FXT.run(FXT.tierOf(it), () => FXL.g(sc)).setDepth(12), fxT: 0 };
   p.castT = w + 0.05;
   p.castSlow = 0.5;
   R.sound.play("magic", 0.5);
@@ -64,6 +64,9 @@ function castGo(sk, S, T) {
 export function windupTick(sc, dt) {
   const W = sc.fr?.windup;
   if (!W) return;
+  return FXT.run(FXT.tierOf(W.it), () => windupGo(sc, dt, W));
+}
+function windupGo(sc, dt, W) {
   const p = sc.player;
   if (!p || p.dead || sc.dying || sc.frLoad) return endWindup(sc);
   W.t += dt;

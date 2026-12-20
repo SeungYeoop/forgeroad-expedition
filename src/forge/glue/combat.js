@@ -153,7 +153,6 @@ function guardImpact(sc, x, y) {
 
 function guardPerfect(sc, at) {
   const p = sc.player;
-  sc.fx.text(p.cx, p.body.y - 40, "완벽한 막기!", "#fff4a0");
   sc.fx.burst("spark", p.cx + p.facing * 12, p.cy, 18, 0xfff4a0);
   sc.cameras.main.flash(80, 255, 250, 210);
   sc.fx.stop?.(0.08);

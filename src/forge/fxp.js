@@ -1,0 +1,106 @@
+// 하는 일: 미리 구운 이펙트(public/baked/fx — tools/fxbake.mjs, 그림 엔진 pixelfx MIT)를 받아서 튼다
+//   묶음: core(칼빛 · 불꽃 · 먼지 · 고리, 강철색) · 속성 열 · mx_섞인 속성. 처음 쓸 때 받고, 올 때까지는 null → 부르는 쪽이 예전 그림을 쓴다
+//   폰에서는 그림을 계산하지 않는다: 큰 그림 한 장에서 장만 넘긴다. 다른 색이 필요하면 tint로 한 번만 다시 칠해 둔다
+// 쓰는 곳: pfx.js · vfx.js · skillfx.js · glue/fxbridge.js · foeproj.js · hitpunch.js · guardfx.js
+/* global __FXSHEETS__ */
+const MAN = typeof __FXSHEETS__ === "undefined" ? {} : __FXSHEETS__; // { 묶음: 파일 지문 } (vite.config.js)
+
+const ST = new Map(); // 묶음 → "load" | "ok" | "no"
+const META = new Map(); // "묶음.이름" → { n, w, h }
+// 받는 중이거나 다 받음 (예전 그림을 미리 구울 필요가 없다)
+export const loading = (pack) => ST.get(pack) === "load" || ST.get(pack) === "ok";
+export const ready = (pack) => ST.get(pack) === "ok";
+
+export function need(sc, pack) {
+  if (ST.has(pack)) return ready(pack);
+  if (!MAN[pack] || typeof Image === "undefined" || !sc?.game) return ST.set(pack, "no"), !1;
+  ST.set(pack, "load");
+  const url = `baked/fx/${pack}-${MAN[pack]}`, g = sc.game;
+  const pic = () => new Promise((ok, bad) => { const im = new Image(); (im.onload = () => (im.decode ? im.decode().then(() => ok(im), () => ok(im)) : ok(im))), (im.onerror = bad), (im.src = url + ".webp"); });
+  const get = () => Promise.all([pic(), fetch(url + ".json").then((r) => (r.ok ? r.json() : Promise.reject(r.status)))]);
+  get().catch(() => new Promise((r) => setTimeout(r, 1500)).then(get)).then(([im, J]) => {
+    const T = g.textures.addImage(`fxp_${pack}`, im);
+    for (const [n, s] of Object.entries(J)) reg(g, T, `${pack}.${n}`, s);
+    ST.set(pack, "ok");
+  }).catch((e) => (console.warn("[이펙트 그림]", pack, e), setTimeout(() => ST.delete(pack), 20000)));
+  return !1;
+}
+// 장 등록: 잘라 낸 자리(trim)와 원점(pivot)까지. 원점은 장이 바뀔 때마다 Phaser가 맞춘다
+function reg(g, T, key, [w, h, ox, oy, fps, loop, ...f]) {
+  const frames = [];
+  for (let i = 0; i * 6 < f.length; i++) {
+    const [x, y, cw, ch, dx, dy] = f.slice(i * 6, i * 6 + 6), n = `${key}.${i}`, F = T.add(n, 0, x, y, Math.max(1, cw), Math.max(1, ch));
+    F.setTrim(w, h, dx, dy, Math.max(1, cw), Math.max(1, ch)), (F.customPivot = !0), (F.pivotX = ox / w), (F.pivotY = oy / h);
+    frames.push({ key: T.key, frame: n });
+  }
+  META.set(key, { n: frames.length, w, h, ox, oy, fps, loop, f, tex: T.key });
+  g.anims.create({ key, frames, frameRate: fps, repeat: loop ? -1 : 0 });
+}
+// 장면을 열 때: 공통 묶음은 바로, 속성 묶음은 하나씩 사이를 두고 (싸움 중에 처음 부르면 예전 그림이 잠깐 보인다)
+export function warm(sc) {
+  need(sc, "core");
+  const L = ["fire", "ice", "lightning", "poison", "earth", "dark", "arcane", "wind", "light", "phys"].filter((p) => !ST.has(p));
+  L.length && sc.time.addEvent({ delay: 450, repeat: L.length - 1, callback: () => need(sc, L.shift()) });
+}
+export const has = (key) => META.has(key);
+export const texOf = (key) => META.get(key)?.tex;
+export const durOf = (key) => { const m = META.get(key); return m ? m.n / m.fps : 0; };
+
+// 다른 색으로: 밝기를 다섯 색 [밝음 → 어둠] 위에 다시 얹는다. 색은 조금 뭉뚱그려 벌 수를 줄인다
+const q8 = (v) => Math.min(255, Math.round(v / 24) * 24), snap = (c) => (q8((c >> 16) & 255) << 16) | (q8((c >> 8) & 255) << 8) | q8(c & 255);
+const up = (c, k) => { const f = (s) => Math.round(((c >> s) & 255) * (1 - k) + (k > 0 ? 255 : 0) * k); return (f(16) << 16) | (f(8) << 8) | f(0); }, dn = (c, k) => { const f = (s) => Math.round(((c >> s) & 255) * k); return (f(16) << 16) | (f(8) << 8) | f(0); };
+const USED = []; // 다시 칠한 벌 (오래된 것부터)
+export function tinted(sc, key, tint) {
+  const m = META.get(key);
+  if (!m) return null;
+  const t = snap(tint), k2 = `${key}#${t.toString(16)}`;
+  if (META.has(k2)) return k2;
+  const src = sc.textures.get(m.tex).getSourceImage(), n = m.n, MW = 512;
+  let x = 0, y = 0, rh = 0;
+  const at = [], f = m.f.slice();
+  for (let i = 0; i < n; i++) { const w = f[i * 6 + 2], h = f[i * 6 + 3]; x + w > MW && ((x = 0), (y += rh), (rh = 0)), at.push([x, y]), (x += w), (rh = Math.max(rh, h)); }
+  const tex = sc.textures.createCanvas(`fxt_${k2}`, MW, Math.max(1, y + rh)), g = tex.getContext();
+  for (let i = 0; i < n; i++) { const [a, b, w, h] = f.slice(i * 6, i * 6 + 4); w && g.drawImage(src, a, b, w, h, at[i][0], at[i][1], w, h), (f[i * 6] = at[i][0]), (f[i * 6 + 1] = at[i][1]); }
+  const im = g.getImageData(0, 0, MW, Math.max(1, y + rh)), D = im.data, R = [dn(t, 0.22), dn(t, 0.55), t, up(t, 0.45), 0xffffff], L = new Uint8Array(768);
+  for (let v = 0; v < 256; v++) { const u = (v / 255) * 4, i = Math.min(3, Math.floor(u)), k = u - i; for (let c = 0; c < 3; c++) { const s = 16 - c * 8; L[v * 3 + c] = ((R[i] >> s) & 255) * (1 - k) + ((R[i + 1] >> s) & 255) * k; } }
+  for (let i = 0; i < D.length; i += 4) if (D[i + 3]) { const v = ((D[i] * 77 + D[i + 1] * 150 + D[i + 2] * 29) >> 8) * 3; (D[i] = L[v]), (D[i + 1] = L[v + 1]), (D[i + 2] = L[v + 2]); }
+  g.putImageData(im, 0, 0), tex.refresh();
+  reg(sc.game, tex, k2, [m.w, m.h, m.ox, m.oy, m.fps, m.loop, ...f]);
+  USED.push([k2, performance.now()]);
+  if (USED.length > 90) { const [old] = USED.shift(); sc.anims.remove(old), META.delete(old), sc.time.delayedCall(4000, () => sc.textures.exists(`fxt_${old}`) && !META.has(old) && sc.textures.remove(`fxt_${old}`)); }
+  return k2;
+}
+
+// 한 장면에 떠 있는 수를 막는다: 넘치면 가장 오래된 한 번짜리부터 지운다
+const MAX = 120;
+// 튼다. o = { depth, flip, rot, alpha, scale, tint(다시 칠할 색), dur(되풀이하는 것: 초), follow() → {x, y}, rate }
+export function play(sc, pack, name, x, y, o = {}) {
+  if (!need(sc, pack) || !sc.add) return null;
+  let key = `${pack}.${name}`;
+  o.tint != null && (key = tinted(sc, key, o.tint) ?? key);
+  const m = META.get(key);
+  if (!m) return null;
+  const sp = sc.add.sprite(Math.round(x), Math.round(y), m.tex, `${key}.0`).setDepth(o.depth ?? 29).setFlipX(!!o.flip);
+  o.rot && sp.setRotation(o.rot), o.alpha != null && sp.setAlpha(o.alpha), o.scale && sp.setScale(o.scale);
+  sp.play(o.rate ? { key, timeScale: o.rate } : key);
+  const L = list(sc);
+  for (let i = L.length - 1; i >= 0; i--) L[i].active || L.splice(i, 1);
+  if (m.loop) sc.time.delayedCall((o.dur ?? 2) * 1000, () => sp.active && sc.tweens.add({ targets: sp, alpha: 0, duration: 200, onComplete: () => sp.destroy() }));
+  else L.push(sp), L.length > MAX && L.shift().destroy(), sp.once("animationcomplete", () => sp.destroy());
+  if (o.follow) { const f = () => { if (!sp.active) return void sc.events.off("postupdate", f); const q = o.follow(); sp.setPosition(Math.round(q.x), Math.round(q.y)); }; sc.events.on("postupdate", f); }
+  return sp;
+}
+// 땅이 밀릴 때(새 구역을 이을 때) 떠 있는 그림도 같이
+export const shift = (sc, T) => sc.__fxp?.forEach((s) => s.active && (s.x -= T));
+// 장면마다 목록 하나. 타격 멈춤 동안은 그림도 멈춘다
+function list(sc) {
+  if (sc.__fxp) return sc.__fxp;
+  const L = (sc.__fxp = []);
+  let held = !1;
+  const f = () => { const on = sc.fx?.hitstop > 0; on !== held && ((held = on), L.forEach((s) => s.active && (on ? s.anims.pause() : s.anims.resume()))); };
+  sc.events.on("update", f), sc.events.once("shutdown", () => (sc.events.off("update", f), (sc.__fxp = null)));
+  return L;
+}
+// 크기 고르기: 목록에서 가장 가까운 것
+export const near = (L, v) => { let b = 0; for (let i = 1; i < L.length; i++) Math.abs(L[i] - v) < Math.abs(L[b] - v) && (b = i); return b; };
+export const RINGS = [14, 19, 26, 35, 47, 63, 84, 112], SLAMS = [18, 30, 46, 70], BURSTS = [10, 17, 28, 44, 66], SPIKES = [15, 25, 40];

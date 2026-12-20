@@ -1,6 +1,7 @@
 // 효과(숫자·파편·흔들림) · 투사체
 import Phaser from "phaser";
 import * as FG from "../forge/glue.js";
+import * as FXP from "../forge/fxp.js";
 import { FONT_BODY, FONT_SMALL, defField } from "./consts.js";
 import { save } from "./save.js";
 import { rectsOverlap } from "./ui.js";
@@ -12,6 +13,7 @@ export class Fx {
     defField(this, "emitters", {});
     defField(this, "hitstop", 0);
     this.scene = S;
+    FXP.warm(S);
     // 숫자 글자: 쓸 때 하나씩 늘린다 (최대 48 — 미리 다 만들면 장면에 들어갈 때 멈칫했다)
     this.newNum = () => {
       const E = S.add
@@ -104,7 +106,9 @@ export class Fx {
   }
   // 치명타 표시(숫자 끔일 때): 네 갈래 금빛 별이 번쩍 커지며 사라짐 + 작은 고리
   critMark(x, y) {
-    const sc = this.scene, g = sc.add.graphics().setDepth(60).setPosition(x, y - 4).setBlendMode(Phaser.BlendModes.ADD);
+    const sc = this.scene;
+    if (FXP.play(sc, "core", "crit", x, y - 4, { depth: 60 })) return;
+    const g = sc.add.graphics().setDepth(60).setPosition(x, y - 4).setBlendMode(Phaser.BlendModes.ADD);
     const star = (r, w, c, a) => {
       g.fillStyle(c, a);
       g.fillTriangle(-w, 0, w, 0, 0, -r); g.fillTriangle(-w, 0, w, 0, 0, r);
@@ -153,8 +157,8 @@ export class Fx {
         .setBlendMode(E.blend ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL),
       E.tint !== void 0 ? h.setTint(E.tint) : h.clearTint(),
       h.play(S, !0),
-      // ② 2-9: 옛 고리 · 터짐은 도트판으로 그리고 이 그림은 숨긴 채 끝까지 돌린다 (풀 자리 반납은 그대로)
-      (S === "ring" || S === "explode") && FG.pxAnim(this.scene, S, T, C, E) && h.setVisible(!1),
+      // 옛 애니는 모두 구운 pixelfx 그림으로 그리고 이 그림은 숨긴 채 끝까지 돌린다 (풀 자리 반납은 그대로)
+      FG.pxAnim(this.scene, S, T, C, E) && h.setVisible(!1),
       h
     );
   }
@@ -269,7 +273,7 @@ export class Projectiles {
       m.tint !== void 0 ? t.sprite.setTint(m.tint) : t.sprite.clearTint(),
       v.frameTotal > 2 ? t.sprite.play(S.sprite + "_anim", !0) : t.sprite.stop(),
       // ② 2-9: 몬스터 빛 구슬 → 속성 도트 발사체 (속성 없으면 구역 색). 늘리지 않고 크기 3단계 그림 · 물들이지 않음
-      (t.pfx = R === "enemy" ? FG.foeProj(this.host, S.sprite, h.ehit, S.radius * (m.scale ?? 1)) : null) && t.sprite.setTexture(t.pfx, 0).setScale(1).clearTint().play(t.pfx, !0),
+      (t.pfx = R === "enemy" ? FG.foeProj(this.host, S.sprite, h.ehit, S.radius * (m.scale ?? 1)) : null) && t.sprite.setScale(1).clearTint().play(t.pfx, !0),
       // 12/11: 몬스터 투사체는 더 크고 여러 모양 + 빛무리 · 꼬리 · 섬광 (foeproj.js)
       R === "enemy" ? FG.foeProjDress(this.host, t, S.sprite, h.ehit, S.radius * (m.scale ?? 1)) : (t.fp = null),
       t.ground

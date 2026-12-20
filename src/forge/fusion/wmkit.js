@@ -32,7 +32,7 @@ export const groundY = (A, x, y) => A.K.gy(x, y);
 
 // 그림 하나 (애니가 있으면 돌림)
 export function spr(sc, key, x, y, o = {}) {
-  const s = sc.add.sprite(x, y, key, 0).setDepth(o.depth ?? 26);
+  const s = PFX.sprite(sc, key, x, y).setDepth(o.depth ?? 26);
   sc.anims.exists(`${key}_anim`) ? s.play(`${key}_anim`) : sc.anims.exists(key) && s.play(key);
   o.origin && s.setOrigin(...o.origin);
   o.scale && s.setScale(o.scale);

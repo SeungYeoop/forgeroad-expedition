@@ -2,6 +2,7 @@
 //   막기: 금빛 방패 호가 앞으로 튀어 나가고 네 갈래 섬광 · 충격 고리 · 앞으로 튀는 파편
 //   회피: 지나온 자리에 달빛 잔상 셋 · 몸을 감아 도는 초승달 바람 · 흩어지는 빛줄기
 // 쓰는 곳: glue/combat.js(guardPerfect) · glue/foes.js(dodgeHit)
+import * as FXP from "./fxp.js";
 const ADD = 1;
 
 function tex(sc, key, w, h, f) {
@@ -49,7 +50,11 @@ export function perfectGuard(sc, p) {
   // 방패 호 둘: 하나는 제자리에서 번쩍, 하나는 앞으로 밀려 나간다
   go(sc, put(sc, "pg_arc", x + f * 2, y, { flip: f < 0, s: 0.7 }), 260, { scaleX: 1.1, scaleY: 1.1, alpha: 0 }, "Quad.easeOut");
   go(sc, put(sc, "pg_arc", x + f * 4, y, { flip: f < 0, s: 0.8, add: 1, a: 0.9 }), 340, { x: x + f * 34, scaleX: 1.25, scaleY: 1.6, alpha: 0 });
-  // 섬광과 고리
+  // 구운 pixelfx 섬광 · 고리 · 불티. 아직 안 왔으면 아래의 예전 그림
+  if (FXP.play(sc, "core", "guard", x + f * 3, y + 24, { depth: 43, flip: f < 0 })) {
+    p.body.onGround && sc.fx.burst("dust", p.cx - f * 6, p.body.y - 1, 6, 0xd8c8a0);
+    return void sc.cameras.main.shake(90, 0.0035);
+  }
   const fl = put(sc, "pg_flare", x + f * 3, y, { d: 43, s: 0.4, ang: 8 });
   sc.tweens.add({ targets: fl, scale: 1.35, angle: 0, duration: 70, ease: "Quad.easeOut", onComplete: () => go(sc, fl, 190, { scaleX: 1.9, scaleY: 0.05, alpha: 0.2 }, "Quad.easeIn") });
   go(sc, put(sc, "vx_ring", x, y, { add: 1, tint: 0xffe6a0, s: 0.2, d: 40 }), 300, { scale: 1.35, alpha: 0 });

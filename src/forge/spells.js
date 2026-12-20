@@ -3,6 +3,7 @@
 import * as V from "./vfx.js";
 import * as SKF from "./skillfx.js";
 import * as PFX from "./pfx.js";
+import * as FXP from "./fxp.js";
 import * as IT from "./items.js";
 import { elTxtOn } from "./glue/base.js";
 import { BOOK1 } from "./book1.js";
@@ -136,6 +137,12 @@ export function mkA(K) {
     const k = sprOf(key);
     // ② 2-7: 둥근 구 · 불덩이 · 공 몸 그림은 속성 도트 발사체(6장 반복)로 — 물들이지 않고 제 색
     if (PFX_BODY.has(k)) {
+      const fe = V.pfxEl(A.E(o.el));
+      if (FXP.need(sc, fe)) {
+        const s0 = o.scale ?? 1, i = s0 >= 2.8 ? 3 : s0 >= 1.7 ? 2 : s0 >= 1 ? 1 : 0, sp = V.track(sc, FXP.play(sc, fe, k === "vp_orb" ? `orb${Math.min(2, i)}` : `proj${i}`, x, y, { depth: o.depth ?? 28, dur: o.life ?? 12 }), o.life ?? 12);
+        sp.setScale(V.bigMul(s0, 4)), (sp.setScale = function () { return this; }), o.alpha !== void 0 && sp.setAlpha(o.alpha);
+        return sp;
+      }
       const sz = (o.scale ?? 1) >= 2.4 ? 2 : (o.scale ?? 1) >= 1.3 ? 1 : 0;
       const sp = V.track(sc, PFX.play(sc, V.pfxEl(A.E(o.el)), "proj", sz, x, y, { depth: o.depth ?? 28, dur: o.life ?? 12 }), o.life ?? 12);
       sp.setScale(V.bigMul(o.scale ?? 1, 2.4)); // 큰 단계보다 크면 정수 배로
@@ -310,8 +317,8 @@ export function mkA(K) {
     const c = A.c(el), dur = o.dur ?? 380;
     const R = r * K.size;
     V.ring(sc, x, y, R, c[1], dur);
-    V.ring(sc, x, y, R * 0.75, c[2], dur + 140);
-    V.flash(sc, x, y, R * 0.55, c[1]);
+    const gy0 = A.gy(x, y), nv = Math.abs(gy0 - y) < 46 && V.novaAt(sc, V.pfxEl(el), x, gy0, R);
+    nv || (V.ring(sc, x, y, R * 0.75, c[2], dur + 140), PFX.play(sc, V.pfxEl(el), "burst", 2, x, y));
     for (let i = 0; i < 18; i++) {
       const a = (i / 18) * PI * 2;
       A.later((dur * 0.8) | 0, () => A.trail(x + Math.cos(a) * R * 0.9, y + Math.sin(a) * R * 0.55, el));

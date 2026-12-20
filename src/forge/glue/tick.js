@@ -1,6 +1,7 @@
 // 매 프레임 갱신 · 거점에서 기술 쓰기
 import * as TEN from "../tension.js";
 import * as VFX from "../vfx.js";
+import * as FXP from "../fxp.js";
 import * as ATMO from "../atmo.js";
 import * as SCAPE from "../scape.js";
 import * as NATANIM from "../natanim.js";
@@ -237,5 +238,5 @@ export function shift(sc, T) {
     e.kind === "gfx" && e.gfx.x !== void 0 && (e.gfx.x -= T);
   }
   for (const k of fr.pickups) ((k.x -= T), k.s.setX(k.x), k.b?.setX(k.x), k.g?.setX(k.x));
-  VFX.shiftVfx(sc, T);
+  VFX.shiftVfx(sc, T), FXP.shift(sc, T);
 }

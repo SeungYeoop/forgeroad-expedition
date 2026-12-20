@@ -1,9 +1,10 @@
 // 속성 이펙트 묶음 (품질 계획 ② 2-4): 도트로 한 장씩 그려 굽는 발사체 · 터짐 · 장판
-//   도구 결정: pixelfx(MIT)는 읽기만 했다 — 남의 코드를 게임에 들이지 않고, 방식(색 단계 · 120Hz 대신 장마다 다시 그림 ·
-//   빛은 덧칠)을 따라 이 파일에서 직접 그린다. 같은 결과물: 발사체 6장 · 터짐 12장 · 장판 8장, 크기 3단계는 늘리지 않고 다시 그림
+//   2026-12-20: 그림은 pixelfx로 미리 구운 것(fxp.js)을 쓰고, 이 파일의 그리기는 그 파일이 아직 안 왔을 때만 쓴다
+//   (같은 결과물: 발사체 · 터짐 · 장판, 크기 3단계는 늘리지 않고 다시 그림. 터짐은 구운 쪽에 3 · 4단계도 있다)
 //   속성마다 5단계 색 [가장 밝음, 밝음, 본색, 어둠, 가장 어두움]. 밝은 중심은 넓이의 15% 이하
 //   절대 안 쓰는 것: 둥근 빛 번짐만(불) · 파란 원(얼음) · 곧은 선(번개) · 초록 안개만(독) · 보라 빛(어둠) · 화면 전체 하양(빛) · 갈색 원(땅) · 반투명 원(바람)
 //   쓰는 법: play(sc, el, part, size, x, y, o) — part = "burst" | "field" | "proj", size = 0 작은 · 1 보통 · 2 큰
+import * as FXP from "./fxp.js";
 export const PAL5 = {
   fire: [0xfff6d8, 0xffd25a, 0xff8a24, 0xc8401a, 0x5a1a10],
   ice: [0xf4fdff, 0xc8f0ff, 0x78c8f0, 0x3a80c8, 0x1c3a78],
@@ -463,6 +464,8 @@ export function frames(el, part, size, pal) {
 // pal · tag: 다른 색 5단계로 같은 그림을 굽는다 (② 2-9 몬스터 구슬 = 구역 색). 키에 tag가 붙는다
 export function ensure(sc, el, part, size = 1, pal, tag) {
   el = PAL5[el] ? el : "phys";
+  // 구운 pixelfx 그림이 왔으면 그것을 (키 = "묶음.이름", 색이 다르면 다시 칠한 벌). 아직이면 아래의 예전 그림
+  if (FXP.need(sc, el)) return pal ? FXP.tinted(sc, `${el}.${part}${size}`, pal[2]) : `${el}.${part}${size}`;
   const key = keyOf(el, part, size) + (tag ? `_${tag}` : "");
   if (sc.textures.exists(key)) return key;
   const { S, out } = frames(el, part, size, pal);
@@ -476,9 +479,13 @@ export function ensure(sc, el, part, size = 1, pal, tag) {
   return key;
 }
 // 재생: 터짐은 한 번, 장판 · 발사체는 o.dur 초 동안 반복 후 옅어짐. o = { depth, flip, rot, dur, alpha, follow }
+// 그림 키로 스프라이트 만들기 (구운 그림은 큰 그림 한 장 속의 장이라 texture 이름이 다르다)
+export const sprite = (sc, key, x, y) => (FXP.has(key) ? sc.add.sprite(x, y, FXP.texOf(key), `${key}.0`) : sc.add.sprite(x, y, key, 0));
 export function play(sc, el, part, size, x, y, o = {}) {
+  if (part === "burst" && FXP.need(sc, PAL5[el] ? el : "phys")) return FXP.play(sc, PAL5[el] ? el : "phys", `burst${size}`, x, y, o);
+  size = Math.min(2, size);
   const key = ensure(sc, el, part, size);
-  const sp = sc.add.sprite(x, y, key, 0).setDepth(o.depth ?? (part === "field" ? 9.8 : 29)).setFlipX(!!o.flip).setRotation(o.rot ?? 0).setAlpha(o.alpha ?? 1);
+  const sp = sprite(sc, key, x, y).setDepth(o.depth ?? (part === "field" ? 9.8 : 29)).setFlipX(!!o.flip).setRotation(o.rot ?? 0).setAlpha(o.alpha ?? 1);
   part === "field" && sp.setOrigin(0.5, 1);
   sp.play(key);
   if (part === "burst") sp.once("animationcomplete", () => sp.destroy());
@@ -594,6 +601,7 @@ export function mixFrames(id, size) {
   return { S, out };
 }
 export function ensureMix(sc, id, size = 1) {
+  if (FXP.need(sc, `mx_${id}`)) return `mx_${id}.burst${size}`;
   const key = `pfx_mix_${id}_${size}`;
   if (sc.textures.exists(key)) return key;
   const { S, out } = mixFrames(id, size);
@@ -608,6 +616,8 @@ export function ensureMix(sc, id, size = 1) {
 }
 export function playMix(sc, id, size, x, y, o = {}) {
   if (!MIX[id]) return null;
+  if (FXP.need(sc, `mx_${id}`)) return FXP.play(sc, `mx_${id}`, `burst${Math.min(3, size)}`, x, y, o);
+  size = Math.min(2, size);
   const key = ensureMix(sc, id, size);
   const sp = sc.add.sprite(x, y, key, 0).setDepth(o.depth ?? 29);
   sp.play(key);

@@ -3,6 +3,7 @@
 //   칼빛은 띠 네 겹: 어두운 테두리 · 본색 · 밝은 날 · 가장 밝은 심(앞 날 1~2칸). 끝으로 갈수록 얇아지며 사라진다 (투명해지는 게 아니라)
 //   층 둘: 뒤(몸 20 아래) · 앞. 타격 멈춤(hitstop) 동안 연출도 그 장에서 멈춘다. 땅이 밀리면(rebase) 같이 밀린다
 import { PAL5, play as pfxPlay } from "./pfx.js";
+import * as FXP from "./fxp.js";
 import * as HF from "./hitfeel.js";
 import { ghostTex } from "./hero.js";
 import { bladeColors } from "./weaponart.js";
@@ -38,7 +39,7 @@ export function elBurst(sc, el, x, y, size = 1) {
 // ── 장면마다 그리기 판 둘 + 연출 목록 ──
 function st(sc) {
   if (sc.__skf && sc.__skf.sc === sc && sc.__skf.back.active) return sc.__skf;
-  const S = (sc.__skf = { sc, list: [], ox: 0, back: sc.add.graphics().setDepth(18.8), front: sc.add.graphics().setDepth(29.2) });
+  const S = (sc.__skf = { sc, list: [], ox: 0, back: sc.add.graphics().setDepth(18.8), front: sc.add.graphics().setDepth(29.2), glow: sc.add.graphics().setDepth(29.1).setBlendMode(1) });
   sc.events.on("postupdate", () => tick(S));
   sc.events.once("shutdown", () => { S.list = []; sc.__skf === S && (sc.__skf = null); });
   return S;
@@ -50,20 +51,21 @@ function tick(S) {
   const dt = frozen ? 0 : Math.min(0.05, sc.game.loop.delta / 1000) * (sc.timeScale ?? 1);
   S.back.clear();
   S.front.clear();
+  S.glow.clear();
   if (!S.list.length) return;
   S.list = S.list.filter((e) => {
     e.t += dt;
     if (e.t >= e.d) return e.end?.(), !1;
     if (e.t < 0) return !0;
     const dx = e.live ? 0 : S.ox - e.ox;
-    dx && (S.back.save(), S.front.save(), S.back.translateCanvas(-dx, 0), S.front.translateCanvas(-dx, 0));
+    dx && [S.back, S.front, S.glow].forEach((g) => (g.save(), g.translateCanvas(-dx, 0)));
     try {
       e.f(S, e.t / e.d, e.t, dt);
     } catch (err) {
       console.warn("skillfx", err);
       e.t = e.d;
     }
-    dx && (S.back.restore(), S.front.restore());
+    dx && [S.back, S.front, S.glow].forEach((g) => g.restore());
     return !0;
   });
 }
@@ -95,9 +97,13 @@ function ribbon(g, P, h0, h1, col, a = 1) {
   g.closePath().fillPath();
 }
 // 칼빛 네 겹 (lvl: 1 = 다 · 0.6 아래 = 심 없음 · 0.3 아래 = 테두리와 본색만)
-function bands(g, P, pal, lvl = 1, a = 1) {
-  ribbon(g, P, -0.5, 0.5, pal[3], a);
+function bands(g, P, pal, lvl = 1, a = 1, gl) {
+  gl && ribbon(gl, P, -0.9, 1.1, pal[2], 0.16 * lvl);
+  ribbon(g, P, -0.5, 0.5, pal[3], a * 0.75);
   ribbon(g, P, -0.3, 0.5, pal[2], a);
+  // 안쪽 결: 얇은 올 셋이 저마다 다른 길이로 풀린다
+  const n = P.length - 1;
+  if (n > 6 && P[n >> 1].w > 5) for (const [h0, f0, f1] of [[-0.42, 0.22, 0.9], [-0.24, 0.4, 0.98], [-0.05, 0.12, 0.8]]) ribbon(g, P.slice(Math.floor(n * (f0 + (1 - lvl) * 0.4)), Math.ceil(n * f1)), h0, h0 + 0.07, pal[1], a * 0.8);
   lvl > 0.3 && ribbon(g, P, 0.12, 0.5, pal[1], a);
   lvl > 0.6 && ribbon(g, P, 0.34, 0.5, pal[0], a);
 }
@@ -131,13 +137,13 @@ export function slash(sc, x, y, r, a0, a1, o = {}) {
     if (span < 3) return;
     const lvl = 1 - u, w = W * (1 - u * u * 0.85);
     const P = arcPts(c.x, c.y, r, ry, aT, aH, w, Math.max(6, Math.min(40, R(span / 3))));
-    if (!o.split) return bands(o.back ? S.back : S.front, P, pal, lvl);
+    if (!o.split) return bands(o.back ? S.back : S.front, P, pal, lvl, 1, S.glow);
     // 돌기: 위쪽 반(sin < 0)은 몸 뒤, 아래쪽 반은 몸 앞
     let run = [P[0]], back = Math.sin(P[0].a) < 0;
     for (let i = 1; i < P.length; i++) {
       const b = Math.sin(P[i].a) < 0;
       run.push(P[i]);
-      if (b !== back || i === P.length - 1) (bands(back ? S.back : S.front, run, pal, lvl), (run = [P[i]]), (back = b));
+      if (b !== back || i === P.length - 1) (bands(back ? S.back : S.front, run, pal, lvl, 1, S.glow), (run = [P[i]]), (back = b));
     }
   }, { live: !!o.follow });
 }
@@ -155,7 +161,7 @@ export function cut(sc, x0, y0, x1, y1, o = {}) {
         const s = (i / n) * rev, k = Math.sin(PI * Math.min(1, s / Math.max(0.01, rev))) ** 0.5;
         P.push({ x: x0 + ux * L * s - uy * off * sg, y: y0 + uy * L * s + ux * off * sg, nx: -uy, ny: ux, w: Math.max(0.6, w * k * (sg ? 0.6 : 1)) });
       }
-      bands(o.back ? S.back : S.front, P, pal, 1 - u * 0.8);
+      bands(o.back ? S.back : S.front, P, pal, 1 - u * 0.8, 1, S.glow);
     }
   });
 }
@@ -170,12 +176,16 @@ export function thrust(sc, x, y, ang, len, o = {}) {
       const f = i / 8, ww = w * (1 - f) ** 0.8 * Math.min(1, f * 6 + 0.25);
       P.push({ x: x + c * L * f, y: y + s * L * f, nx: -s, ny: c, w: ww });
     }
-    bands(S.front, P, pal, 1 - u);
+    bands(S.front, P, pal, 1 - u, 1, S.glow);
   });
 }
 
 // ── 땅 충격파 ── 납작한 타원 고리가 끊긴 짧은 획으로 퍼진다 (뒤 반은 몸 뒤)
 export function shock(sc, x, gy, r, o = {}) {
+  if (r < 100 && (o.flat ?? 0.24) < 0.5) {
+    const sp = FXP.play(sc, "core", `slam${FXP.near(FXP.SLAMS, r)}`, x, gy, { tint: o.pal?.[2] ?? (hasEl(o.el) ? palOf(sc, o.el)[2] : 0xb8ae9c), depth: 29 });
+    if (sp) return sp;
+  }
   const pal = o.pal ?? (o.el && hasEl(o.el) ? palOf(sc, o.el) : STONE);
   return add(sc, o.d ?? 0.42, (S, u) => {
     const rr = r * (0.15 + 0.85 * eo3(u)), ry = rr * (o.flat ?? 0.24), n = 18, th = Math.max(1, R((o.w ?? 3) * (1 - u)));
@@ -189,6 +199,8 @@ export function shock(sc, x, gy, r, o = {}) {
 
 // ── 흙먼지 ── 땅에서 뭉게뭉게 일었다가 가라앉음 (떠다니지 않고 0.5초 안에 끝)
 export function dust(sc, x, gy, n = 6, o = {}) {
+  const sp = FXP.play(sc, "core", `dust${FXP.near([5, 9, 14, 22], n * (o.sp ?? 1) * (o.size ?? 1))}`, x + (o.dir ?? 0) * 6, gy, { depth: 28.5 });
+  if (sp) return sp;
   const P = [];
   for (let i = 0; i < n; i++) {
     const side = o.dir ? o.dir : i % 2 ? 1 : -1, sp = rnd(30, 90) * (o.sp ?? 1);
@@ -228,6 +240,8 @@ export function crack(sc, x, gy, len, dir, o = {}) {
 
 // ── 바위 가시 ── 땅에서 솟았다가(0.08초) 버티고 부서져 내려앉음. o.ice = 얼음 결정
 export function spike(sc, x, gy, h, o = {}) {
+  const se = o.ice ? "ice" : hasEl(o.el) ? o.el : "earth", sp = FXP.play(sc, se, `spike${FXP.near(FXP.SPIKES, h)}`, x, gy, { depth: 28, flip: Math.random() < 0.5 });
+  if (sp) return sp;
   const pal = o.ice ? ICE : hasEl(o.el) && o.el !== "earth" ? [mix(STONE[0], palOf(sc, o.el)[1], 0.5), ...STONE.slice(1)] : STONE;
   const w = h * rnd(0.38, 0.5), lean = rnd(-0.18, 0.18) * h, tipx = x + lean;
   // 옆 꺾임 둘 (바위 결)
@@ -368,6 +382,8 @@ export function gather(sc, at, d, o = {}) {
 
 // ── 바람 회오리 ── 위로 쌓인 납작한 타원 획들이 돌며 솟음 (발차기)
 export function twister(sc, at, h, d, o = {}) {
+  const te = hasEl(o.el) && o.el !== "phys" ? o.el : "wind", tw = FXP.play(sc, te, `tornado${h > 66 ? 1 : 0}`, at().x, at().y + 6, { dur: d, depth: 28, follow: () => { const q = at(); return { x: q.x, y: q.y + 6 }; } });
+  if (tw) return tw;
   const pal = o.pal ?? (hasEl(o.el) ? palOf(sc, o.el) : PAL5.wind);
   return add(sc, d, (S, u, t) => {
     const c = at(), n = 5;

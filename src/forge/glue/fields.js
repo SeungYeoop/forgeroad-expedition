@@ -2,6 +2,7 @@
 import * as VFX from "../vfx.js";
 import * as SKF from "../skillfx.js";
 import * as PFX from "../pfx.js";
+import * as FXP from "../fxp.js";
 import * as HF from "../hitfeel.js";
 import { R, elColor } from "./base.js";
 import { clearEnemyProj, elBurst, groundY, params, targetsIn } from "./cast.js";
@@ -18,6 +19,14 @@ export function addZone(sc, z) {
     z.fx.forEach((sp, i) => (sp.__dx = (i - (n - 1) / 2) * W * 0.82));
     z.g.once("destroy", () => z.fx.forEach((sp) => sp.destroy()));
   }
+  // 떠 있는 구름 · 소용돌이도 구운 그림 (받기 전이면 drawZone의 점 구름)
+  const pe = z.el && VFX.pfxEl(z.el), keep = (L) => ((z.fx = L.filter(Boolean)), z.fx.length ? z.g.once("destroy", () => z.fx.forEach((sp) => sp.destroy())) : (z.fx = null));
+  if (z.kind === "cloud" && pe && pe !== "phys") {
+    const s = z.r > 54 ? 1 : 0, R0 = [44, 66][s], n = Math.max(1, Math.round(z.r / R0));
+    z.y0 = groundY(sc, z.x, z.y) - R0 * 0.5; // 밑동이 땅에 닿게
+    keep([...Array(n)].map((_, i) => { const sp = FXP.play(sc, pe, `cloud${s}`, z.x, z.y, { depth: 26, dur: 999, flip: i % 2 === 1 }); return sp && ((sp.__dx = (i - (n - 1) / 2) * R0 * 1.2), sp); }));
+  }
+  if (z.kind === "vortex" && z.r > 34) keep([FXP.play(sc, "dark", "hole", z.x, z.y + 62, { depth: 26, dur: 999, tint: !pe || pe === "dark" ? null : PFX.PAL5[pe][2] })]);
   z.life = z.t;
   z.tk = 0;
   z.hits = new Set();
@@ -38,6 +47,7 @@ function drawZone(sc, z, T) {
       z.fx || g.fillStyle(P[3], 0.7 * fade).fillRect(RR(z.x - z.r), RR(z.y - 2), RR(z.r * 2), 2);
       break;
     case "cloud": {
+      if (z.fx) { z.fx.forEach((sp) => sp.setPosition(RR(z.x + sp.__dx), RR(Math.min(z.y, z.y0))).setAlpha(fade * 0.85)); break; }
       // 도트 구름: 2칸 덩이를 성기게(밀도 35%) — 적 몸동작이 비쳐 보이게. 위는 밝은 색 · 아래는 짙은 색, 천천히 흐름
       const rx = z.r, ry = z.r * 0.55, dx = T * 6, step = 2;
       for (let y = -ry; y <= ry; y += step) for (let x = -rx; x <= rx; x += step) {
@@ -55,6 +65,7 @@ function drawZone(sc, z, T) {
       break;
     }
     case "vortex": {
+      if (z.fx) { z.fx[0].setPosition(RR(z.x), RR(z.y + 62)).setAlpha(fade); break; }
       // 점선 고리 셋이 안으로 조여듦 + 검은 심
       for (let k = 0; k < 3; k++) {
         const r = z.r * (1 - ((T * 1.4 + k / 3) % 1)), n = Math.max(8, Math.round(r * 0.7));

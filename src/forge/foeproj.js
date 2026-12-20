@@ -4,7 +4,10 @@
 //   크기는 늘리지 않고 크기 3단계로 다시 그린다. 맞는 판정 크기 배율은 balance.js FOE_PROJ
 import { Buf, PAL5, pal5Of } from "./pfx.js";
 import * as PFX from "./pfx.js";
+import * as FXP from "./fxp.js";
 import { FOE_PROJ } from "./balance.js";
+// 빛 구슬 모양 → 구운 pixelfx 발사체 (모양은 그대로 여섯 가지, 색은 제 속성 · 구역 색)
+const FXSHAPE = { comet: "arcane", lance: "ice", bolt: "lightning", swirl: "dark", cluster: "poison", crescent: "wind" };
 
 const hs = (a, b = 0, c = 0) => { let x = (a * 374761393 + b * 668265263 + c * 1274126177) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 const strHash = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
@@ -176,6 +179,11 @@ export function look(sc, key, ehit, radius) {
   if (key !== "p_orb" && !EL_OF[key]) return null; // 모르는 그림은 그대로
   const id = String(ehit?.attacker?.def?.id ?? key), shape = SHAPE_OF[key] ?? SHAPES[strHash(id) % SHAPES.length];
   const el = elRaw ?? "zone", P = el === "zone" ? pal5Of(zc) : PAL5[el];
+  const fs = FXSHAPE[shape], own = el !== "zone", src = own && (shape === "comet" || shape === "swirl" || fs === el) ? el : fs;
+  if (FXP.need(sc, src)) {
+    const base = `${src}.proj${Math.min(2, sz + 1)}`, key2 = src === el ? base : FXP.tinted(sc, base, P[2]);
+    return { key: key2, shape, el: own ? el : "arcane", P, spin: 0, glow: 0 };
+  }
   const k = `fp_${shape}_${sz}_${el === "zone" ? zc.toString(16) : el}`;
   return { key: bake(sc, k, shape, sz, P), shape, el: el === "zone" ? "arcane" : el, P, spin: shape === "crescent" ? 1 : 0, glow: 1 };
 }
@@ -187,7 +195,8 @@ export function dress(sc, E, key, ehit, radius) {
   if (!L) return;
   E.fp = L;
   if (L.key) {
-    E.sprite.setTexture(L.key, 0).setScale(1).clearTint();
+    FXP.has(L.key) || E.sprite.setTexture(L.key, 0);
+    E.sprite.setScale(1).clearTint();
     sc.anims.exists(L.key) ? E.sprite.play(L.key, !0) : E.sprite.stop();
     E.pfx = null;
   }
@@ -248,6 +257,6 @@ export function end(sc, E) {
     return;
   }
   const k = PFX.ensure(sc, ELS[L.el] ? L.el : "arcane", "burst", 0, L.P, `fp${L.P[2].toString(16)}`);
-  const sp = sc.add.sprite(x, y, k, 0).setDepth(29);
+  const sp = PFX.sprite(sc, k, x, y).setDepth(29);
   sp.play(k), sp.once("animationcomplete", () => sp.destroy());
 }

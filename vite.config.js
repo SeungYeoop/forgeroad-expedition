@@ -67,7 +67,7 @@ const bakedDev = {
 export default {
   base: "./",
   // 브라우저에 기억해 둔 그림(테스트 모드 몬스터 썸네일)을 새 코드에서 다시 굽게
-  define: { __BUILD_ID__: JSON.stringify(BUILD_ID), __SNDPACK__: JSON.stringify(PACK), __BAKED__: JSON.stringify(BAKED) },
+  define: { __BUILD_ID__: JSON.stringify(BUILD_ID), __SNDPACK__: JSON.stringify(PACK), __BAKED__: JSON.stringify(BAKED), __FXSHEETS__: readFileSync("src/forge/fxsheets.json", "utf8") },
   server: { port: 5173 },
   plugins: [dropDevGallery, versionFile, sndPack, bakedDev],
   // 게임 + 지형 실험실(여러 시드 비교 디버그 페이지) + 사운드 실험실(음악·효과음 듣기)

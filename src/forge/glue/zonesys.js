@@ -20,6 +20,7 @@ import { biomeOf } from "../terrprof.js";
 import { HOOKS } from "../codex.js";
 import * as HUB4 from "../hub4.js";
 import * as PFX from "../pfx.js";
+import * as FXP from "../fxp.js";
 import { paintDeco } from "../natdeco.js";
 import * as GU from "../guild.js";
 import * as BAL from "../balance.js";
@@ -293,10 +294,13 @@ function pfxWarm(sc, L) {
     for (const it of Object.values(fr?.slotItems ?? {})) add(it?.el);
     L.pfxQ = [];
     for (const m of mixes) for (const sz of [1, 0, 2]) L.pfxQ.push([m, "mix", sz]);
+    // 구운 이펙트 파일은 미리 받아 둔다 (없으면 아래 예전 그림을 굽는다)
+    for (const p of ["core", ...els, ...[...mixes].map((m) => `mx_${m}`)]) FXP.need(sc, p);
     for (const e of els) for (const [part, sz] of [["burst", 1], ["proj", 1], ["burst", 0], ["burst", 2], ["proj", 0], ["proj", 2], ["field", 1]]) L.pfxQ.push([e, part, sz]);
   }
   for (let i = 0; i < 2 && L.pfxQ.length; i++) {
     const [e, part, sz] = L.pfxQ.shift();
+    if (FXP.loading(part === "mix" ? `mx_${e}` : e)) continue;
     try { part === "mix" ? PFX.ensureMix(sc, e, sz) : PFX.ensure(sc, e, part, sz); } catch (err) { console.warn("pfx warm", err); }
   }
 }

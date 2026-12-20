@@ -24,6 +24,7 @@ const FAMILIES = { ...FAM1, ...FAMILIES2, ...FAMILIES3, ...FAMILIES4 };
 export const famOf = (W) => (typeof W === "string" ? FAM_OF[W] : (W?.def && (ART_FAM3[artKey(W.def)] ?? ART_FAM4[artKey(W.def)] ?? ART_FAM[baseArtOf(W.def)])) ?? FAM_OF[W?.id]);
 // 쉴 때 쥐는 법 (아이템 고유) — 없으면 null (엔진 WEAPON_HOLD)
 export { flexDraw, famStrike } from "./flexwpn.js";
+import * as TFX from "./tierfx.js";
 export const hitIndex = (W, C) => hitK(W, C);
 export const holdOf = (W) => {
   if (!W?.def) return null;
@@ -967,10 +968,12 @@ export function drawSmear(W, p, wp, hx, hy) {
   if (!sc) return;
   const g = (W.smearG ??= sc.add.graphics().setDepth(20.6)); // 보통 섞기: 날 재질 색이 하얗게 날아가지 않게
   g.clear();
-  if (!wp?.swing || Math.abs((wp.sx ?? 1) - 1) > 0.1 || p.stow) return;
+  TFX.tick(W); // 이 무기 티어의 칼빛 그림을 조금씩 구워 둔다
+  if (!wp?.swing || p.stow) return;
   // 채찍 · 사슬 분동은 줄 자체가 궤적 (flexwpn.js)
   const wpr = FORM_PRIMS[wp.fam]?.[wp.k];
   if (wp.fam === "whip" || wp.fam === "meteor" || wp.fam === "kusari" || (wp.fam === "snake" && wp.k === 2) || /^(kusari|meteor|whip)\.|snake\.2|fin\.throw/.test(wpr ?? "")) return; // 줄 · 사슬 무기는 줄 끝이 궤적을 그린다
+  if (TFX.swing(W, p, wp) || Math.abs((wp.sx ?? 1) - 1) > 0.1) return; // 티어 칼빛 (tierfx.js)이 준비됐으면 그것만
   const T = p.facing, f = (c) => (T > 0 ? c : Math.PI - c);
   const len = W.ws.width * (1 - W.ws.originX), r1 = len + 1, r0 = len * 0.45;
   const a0 = f(wp.aFrom), a1 = f(wp.a);

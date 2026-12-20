@@ -119,7 +119,9 @@ function arcPts(cx, cy, rx, ry, aT, aH, W, n) {
 
 // ── 칼빛 (초승달) ── 머리가 a0→a1로 쓸고, 꼬리가 따라오며 얇아진다
 //   o: { pal, w 두께, d 초, ry 납작(타원), split 앞뒤 나눔(돌기), sweep 머리가 다 쓰는 비율, follow() 주인공 따라감 }
+export const TIER = { k: 1 }; // 무기 특수를 쓰는 동안만 그 무기 티어만큼 크게 (engine/weaponset.js updateSpecial)
 export function slash(sc, x, y, r, a0, a1, o = {}) {
+  if (TIER.k !== 1) (o = { ...o, w: (o.w ?? 8) * TIER.k ** 1.6, ry: (o.ry ?? r) * TIER.k }), (r *= TIER.k);
   const pal = o.pal ?? palOf(sc, o.el), W = o.w ?? 8, ry = o.ry ?? r, sw = o.sweep ?? 0.38;
   return add(sc, o.d ?? 0.26, (S, u) => {
     const c = o.follow ? o.follow() : { x, y };
@@ -142,7 +144,7 @@ export function slash(sc, x, y, r, a0, a1, o = {}) {
 
 // ── 곧은 베기 줄 ── 순간 그어지고 가늘어지며 사라짐. o.split: 둘로 갈라짐(발도) · o.w 두께
 export function cut(sc, x0, y0, x1, y1, o = {}) {
-  const pal = o.pal ?? palOf(sc, o.el), W = o.w ?? 5, L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+  const pal = o.pal ?? palOf(sc, o.el), W = (o.w ?? 5) * TIER.k ** 1.6, L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L;
   const n = Math.max(6, Math.min(36, R(L / 6)));
   return add(sc, o.d ?? 0.3, (S, u) => {
     const rev = c01(u / (o.reveal ?? 0.12)), w = W * (1 - eo(c01((u - 0.1) / 0.9))) + 1;

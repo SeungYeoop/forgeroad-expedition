@@ -10,6 +10,7 @@ import { globrak } from "../foes/m3.js";
 import { grauk } from "../foes/m2.js";
 import { elkharn } from "../foes/m1.js";
 import * as SP from "../spells.js";
+import * as TFX from "../tierfx.js";
 import { R, elColor, sd } from "./base.js";
 import { applyLoadout } from "./runstate.js";
 import { makeK } from "./cast.js";
@@ -262,17 +263,20 @@ function chargeRelease(sc, C) {
   } else if (/던져|던지/.test(t) && /충전/.test(t)) {
     const P = A.shot({ spr: "p_blade", speed: 460, life: 1.6, pierce: 99, noTerrain: 1, spin: 18, scale: 2.4, m: mult * 0.7, tick: (P, dt) => { P.tb = (P.tb ?? 0) + dt; if (P.tb > 0.45) { const a = Math.atan2(p.cy - P.y, p.cx - P.x); P.vx = Math.cos(a) * 520; P.vy = Math.sin(a) * 520; P.tb > 0.5 && P.hits.clear(); Math.hypot(p.cx - P.x, p.cy - P.y) < 14 && A.end(P); } } });
   } else if (/찌르기|꿰뚫/.test(t)) {
-    A.beam(p.cx + d * 10, p.cy - 4, d > 0 ? 0 : Math.PI, 90 + k * 60, { m: mult, w: 8 + k * 6, fade: 260, el, ...hitO() });
+    A.beam(p.cx + d * 10, p.cy - 4, d > 0 ? 0 : Math.PI, 90 + k * 60, { m: mult, w: (6 + k * 5) * TFX.tierMul(p.weapons) ** 1.6, fade: 260, el, ...hitO() });
     p.body.vx = d * 260;
     sc.fx.anim("fx_thrust", p.cx + d * 30, p.cy - 4, { flip: d < 0, scale: 1.6, tint: el ? elColor(el) : void 0 });
   } else {
     const reach = (/사거리가 창만큼|길게 쓸어/.test(t) ? 110 : 64) * (1 + k * 0.35);
-    sc.fx.anim("fx_heavy", p.cx + d * 22, p.cy - 6, { flip: d < 0, tint: el ? elColor(el) : 0xfff0d0, scale: 1.6 + k });
-    A.slash(p.cx, p.cy - 4, reach * 0.8, d > 0 ? -2.2 : Math.PI + 2.2, d > 0 ? 1 : Math.PI - 1, el, 12 + k * 8, 320);
+    // 칼빛은 무기 티어만큼 (tierfx.js). 아직 덜 구워졌으면 예전 그림
+    if (!TFX.land(p.weapons, p.cx, p.body.y, d)) {
+      sc.fx.anim("fx_heavy", p.cx + d * 22, p.cy - 6, { flip: d < 0, tint: el ? elColor(el) : 0xfff0d0, scale: 1.6 + k });
+      A.slash(p.cx, p.cy - 4, reach * 0.8, d > 0 ? -2.2 : Math.PI + 2.2, d > 0 ? 1 : Math.PI - 1, el, 12 + k * 8, 320);
+    }
     const gy = A.gy(p.cx + d * reach * 0.6);
     for (const u of K.trect(p.cx, p.cx + d * reach, p.body.y - 60, p.body.y + 8)) A.hit(u, mult, hitO({ up: 140 + k * 120 }));
-    sc.fx.anim("fx_smash", p.cx + d * reach * 0.6, gy - 12, { scale: 1 + k, tint: el ? elColor(el) : void 0 });
-    k >= 1 && (A.ring(p.cx + d * reach * 0.6, gy - 8, reach, el ?? "none", 420), A.cam(90, 255, 240, 200));
+    sc.fx.anim("fx_smash", p.cx + d * reach * 0.6, gy - 12, { scale: (0.8 + k * 0.6) * TFX.tierMul(p.weapons), tint: el ? elColor(el) : void 0 });
+    k >= 1 && ((TFX.tierOf(p.weapons) >= 7) && A.ring(p.cx + d * reach * 0.6, gy - 8, reach, el ?? "none", 420), A.cam(90, 255, 240, 200));
     /마나를 모두 써서 마력 폭발/.test(t) && k >= 1 && (A.boom(p.cx + d * 60, p.cy, 80, mult * 0.6 * (1 + sc.fr.mana / 100), { el: el ?? "dark", cam: 1 }), (sc.fr.mana = 0));
     /주문 탄막/.test(t) && A.fan(1 + C.lv * 2, 0.15, { spr: "orb", speed: 380, m: mult * 0.25, scale: 1.1, homing: 2 });
     A.snd("swingHeavy");

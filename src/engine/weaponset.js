@@ -591,7 +591,7 @@ export class WeaponSet {
     C.t += S;
     if (C.spec) {
       // 특수 하나의 오류로 게임이 멈추지 않게 — 오류면 그 특수만 끝낸다 (noflop.js)
-      safely("특수 " + this.def?.id, () => C.spec.tick(this._spx, C, S, T), () => ((C.done = !0), (E.body.vx = 0)));
+      (FG.specialTier(this, 1), safely("특수 " + this.def?.id, () => C.spec.tick(this._spx, C, S, T), () => ((C.done = !0), (E.body.vx = 0))), FG.specialTier(this, 0));
       (C.done || C.t >= C.dur) && ((this.sp = null), safely("특수 끝 " + this.def?.id, () => C.spec.end?.(this._spx, C)));
       return;
     }

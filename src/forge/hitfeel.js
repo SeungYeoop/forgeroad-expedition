@@ -6,6 +6,7 @@
 import { HITFEEL as H } from "./balance.js";
 import { matOf } from "./materials.js";
 import * as HP from "./hitpunch.js";
+import * as TFX from "./tierfx.js";
 
 const WEIGHT = { dual: "quick", gauntlet: "quick", greatsword: "two", hammer: "two", scythe: "two" };
 export const weightOf = (weaponId) => WEIGHT[weaponId] ?? "one";
@@ -44,6 +45,7 @@ export function onHit(sc, T, C, crit, shakeOn, numArgs, blocked) {
   // 멈춤이 끝나면 할 일 (여럿을 같이 때리면 가장 센 카메라 밀림 하나)
   const mat = matOf(T), ev = { x: T.body.x - (C.dir || 1) * 2, y: T.body.y - T.body.h / 2, ang, mat, crit, ground: T.body.onGround ? T.body.y : null };
   flash(sc, T.body.x - (C.dir || 1) * 3, T.body.y - T.body.h / 2, C.dir || 1, mat, crit, dur);
+  blocked || kind === "magic" || TFX.hit(sc, T, C, big);
   if (P) {
     const strong = (big || T.dead) && !blocked; // 마지막 한 방도 크게
     blocked || HP.impact(sc, T, C, mat, strong, dur, kind === "magic");

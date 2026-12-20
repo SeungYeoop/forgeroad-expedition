@@ -3,6 +3,7 @@
 //   지킬 것: 맞은 몸을 하얗게 번쩍이지 않고, 처치 전용 이펙트도 없다 (사용자 결정 12/11)
 // 쓰는 곳: hitfeel.js(onHit) · engine/player.js(맞음) · glue/combat.js(막기)
 import { TOUCH, vibOn } from "./touch.js";
+import { tierMul } from "./tierfx.js";
 
 // 화면이 작고 초당 장수가 적어 balance.js HITFEEL 수치로는 한 장 만에 지나간다 → 멈춤 · 밀림 · 떨림을 키운다
 export const PUNCH = {
@@ -60,7 +61,7 @@ export function impact(sc, T, C, mat, big, hold, magic) {
   if (n >= 4) return; // 한 장에 넷까지 (여럿을 같이 때릴 때)
   make(sc);
   const d = C.dir < 0 ? -1 : 1, b = T.body, col = COL[mat] ?? COL.flesh, blunt = BLUNT.has(C.weaponId) || magic;
-  const x = b.x - d * Math.min(6, b.w * 0.2), y = b.y - Math.min(b.h * 0.55, 30) + (Math.random() - 0.5) * 6, s = magic ? 0.42 : big ? 1.05 : 0.7;
+  const x = b.x - d * Math.min(6, b.w * 0.2), y = b.y - Math.min(b.h * 0.55, 30) + (Math.random() - 0.5) * 6, s = (magic ? 0.42 : big ? 1.05 : 0.7) * (magic ? 1 : tierMul(sc.player?.weapons));
   const tilt = (Math.random() * 0.5 + 0.2) * (Math.random() < 0.5 ? -1 : 1), a = (d < 0 ? Math.PI : 0) + tilt * d;
   if (blunt) stamp(sc, "bst", x, y, Math.random() * 6.3, s * 0.85, col, hold, !1);
   else {

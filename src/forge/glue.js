@@ -180,3 +180,6 @@ import { wwmShots, wwmSpecial } from "./fusion/wwm.js";
 // 2차 융합 마법(fusion/wwm.js): 형태가 덧붙여 쏘지 않은 바탕 발에 싣는다
 export const fzShot = (ws, C, pr) => (fzShot0(ws, C, pr), formShotHook(ws, C, pr), pr?.active && !C?._wwm && wwmShots(ws, C, [pr]));
 export { wwmSpecial };
+// 무기 특수를 쓰는 동안 칼빛을 그 무기 티어만큼 크게 (tierfx.js)
+import { tierMul } from "./tierfx.js";
+export const specialTier = (W, on) => (SKF.TIER.k = on ? tierMul(W) : 1);

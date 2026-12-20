@@ -7,6 +7,7 @@
 //   빨간 범위 표시 · 글 띄우기 없음
 import * as VFX from "./vfx.js";
 import * as SKF from "./skillfx.js";
+import * as TFX from "./tierfx.js";
 import { SPECIAL as SB } from "./balance.js";
 import { artOf, artKey, baseArtOf } from "./weaponart.js";
 import { fzHit, fzSpecial } from "./fusion/run.js";
@@ -181,7 +182,7 @@ S.W01 = {
         c.ph = 2, c.t0 = c.t;
         const x = p.cx + c.dir * 22, gy = b.y;
         X.W.hitRect(c.dir > 0 ? p.cx - 6 : p.cx - 70, gy - 44, 76, 46, new Set(), { ...P(X, SB.W01.land, { knock: 260, stagger: 0.8, arc: "heavy" }), knockUp: 160 });
-        arcFx(sc, p.cx, gy - 18, 42, -1.9, 0.9, c.dir, { w: 11, dur: 220 });
+        TFX.land(X.W, p.cx, gy, c.dir) || arcFx(sc, p.cx, gy - 18, 42, -1.9, 0.9, c.dir, { w: 11, dur: 220 });
         crackFx(sc, x - c.dir * 6, gy, 46, c.dir);
         dust(sc, x, gy - 2, 10), sparks(sc, x, gy - 2, 5);
         X.fx.shake(4), X.fx.stop(0.06), X.snd("thud", 1.2), X.snd("swingHeavy");
@@ -213,7 +214,7 @@ function chargeSlam(key, ember) {
         c.ph = 2, c.t2 = c.t;
         const u = c.ch / B.maxT, k = B.min + (B.max - B.min) * u, gy = b.y, x0 = p.cx + c.dir * 26;
         X.W.hitRect(c.dir > 0 ? p.cx - 8 : p.cx - 86, gy - 52, 94, 54, new Set(), { ...P(X, k, { knock: 200 + 200 * u, stagger: 0.6 + 0.6 * u, arc: "smash" }), knockUp: 120 + 160 * u });
-        arcFx(sc, p.cx, gy - 22, 50, -2.2, 0.8, c.dir, { w: 13, dur: 240, core: ember ? 0xffd890 : 0xfaf4e8, mid: ember ? 0xff8a30 : 0xc8c4bc, edge: ember ? 0x8a2a10 : 0x8a929c });
+        TFX.land(X.W, p.cx, gy, c.dir) || arcFx(sc, p.cx, gy - 22, 50, -2.2, 0.8, c.dir, { w: 13, dur: 240, core: ember ? 0xffd890 : 0xfaf4e8, mid: ember ? 0xff8a30 : 0xc8c4bc, edge: ember ? 0x8a2a10 : 0x8a929c });
         dust(sc, x0, gy - 2, 14), sparks(sc, x0, gy - 3, 8);
         X.fx.shake(3 + 5 * u), X.fx.stop(0.05 + 0.07 * u), X.snd("thud", 1.4 - 0.3 * u);
         // 땅 가르기: 모은 만큼 길게, 금을 따라 흙먼지가 차례로 인다 (12/20: 돌가시 그림 없음)

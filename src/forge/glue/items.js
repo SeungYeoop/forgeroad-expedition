@@ -146,6 +146,7 @@ function overlay(equip, scene) {
     o.special = { ...o.special, power: o.special.power * 0.6 };
     Object.assign(R.WEAPON_BY_ID.gauntlet, o);
     R.WEAPON_BY_ID.gauntlet.fuse = null;
+    R.WEAPON_BY_ID.gauntlet.frItem = null; // 맨주먹은 티어 이펙트 없음
     R.WEAPON_BY_ID.gauntlet.wwm = null;
     try {
       scene?.textures && redrawTex(scene, "w_gauntlet", fistBuf());

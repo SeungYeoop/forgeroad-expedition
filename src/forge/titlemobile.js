@@ -3,21 +3,20 @@ import { VIEW } from "./view.js";
 
 const IC = {
   gear: `<circle cx="16" cy="16" r="4.2"/><path d="M16 4.5 V8 M16 24 V27.5 M4.5 16 H8 M24 16 H27.5 M7.9 7.9 L10.3 10.3 M21.7 21.7 L24.1 24.1 M7.9 24.1 L10.3 21.7 M21.7 10.3 L24.1 7.9"/><circle cx="16" cy="16" r="8.2"/>`,
-  book: `<path d="M16 9 C13 6.5 9 6 5 6.5 V24 C9 23.5 13 24 16 26.5 C19 24 23 23.5 27 24 V6.5 C23 6 19 6.5 16 9 Z"/><path d="M16 9 V26 M8.5 11.5 H12 M8.5 16 H12 M20 11.5 H23.5 M20 16 H23.5"/>`,
   flask: `<path d="M12 5 H20 M13.5 5 V13 L6.5 24 C5.6 25.6 6.6 27 8.2 27 H23.8 C25.4 27 26.4 25.6 25.5 24 L18.5 13 V5"/><path d="M10 20 H22"/>`,
   reset: `<path d="M25.5 12 A10.5 10.5 0 1 0 26.5 17.5"/><path d="M26.5 5.5 V12.5 H19.5"/>`,
   map: `<path d="M4.5 8 L12 5 L20 8 L27.5 5 V24 L20 27 L12 24 L4.5 27 Z M12 5 V24 M20 8 V27"/>`,
 };
-const ICON_OF = { "기록 게시판": ["book", "기록"], 설정: ["gear", "설정"], "테스트 모드": ["flask", "테스트"], 초기화: ["reset", "초기화"], 되살리기: ["reset", "되살리기"], "맵 갤러리": ["map", "지도"] };
+const ICON_OF = { 설정: ["gear", "설정"], "테스트 모드": ["flask", "테스트"], 초기화: ["reset", "초기화"], 되살리기: ["reset", "되살리기"], "맵 갤러리": ["map", "지도"] };
 
 const CSS = `
 #tm{--u:min(1vmin,5.6px);position:fixed;inset:0;z-index:15;touch-action:none;user-select:none;-webkit-user-select:none;font-family:Galmuri11,monospace;color:#eef2ff;opacity:0;transition:opacity .45s}
 #tm.on{opacity:1}
 #tm.hide{display:none}
 #tm.go{pointer-events:none}
-#tm .st{position:absolute;left:0;right:0;bottom:max(9.5vmin,calc(env(safe-area-inset-bottom,0px) + 4*var(--u)));display:flex;align-items:center;justify-content:center;gap:calc(3.4*var(--u));
+#tm .st{position:absolute;left:0;right:0;bottom:max(9.5vmin,calc(env(safe-area-inset-bottom,0px) + 4*var(--u)));display:flex;align-items:center;justify-content:center;gap:calc(2.6*var(--u));
   line-height:1;letter-spacing:.08em;text-shadow:0 0 .7em rgba(128,168,255,.95),0 2px 0 #120f34,0 -2px 0 #120f34,2px 0 0 #120f34,-2px 0 0 #120f34;animation:tmP 2.2s ease-in-out infinite}
-#tm .st i{width:calc(19*var(--u));height:2px;background:linear-gradient(90deg,rgba(200,214,255,0),#dfe8ff)}
+#tm .st i{width:calc(13*var(--u));height:1px;background:linear-gradient(90deg,rgba(200,214,255,0),#dfe8ff)}
 #tm .st i:last-child{transform:scaleX(-1)}
 @keyframes tmP{0%,100%{opacity:.5}50%{opacity:1}}
 #tm.go .st{animation:tmG .13s steps(2,jump-none) infinite}
@@ -106,10 +105,10 @@ export function mobileTitle(sc, items, ctl) {
   document.getElementById("tm")?.remove();
   const root = document.createElement("div");
   root.id = "tm";
-  const u = Math.max(22, Math.round((Math.min(innerWidth, innerHeight) * 0.046) / 11) * 11); // 도트 글꼴은 정수배로만
-  const side = items.map((m, i) => [m, i]).filter(([m]) => !m.primary).sort(([a], [b]) => (a.small ? 0 : 1) - (b.small ? 0 : 1)); // 자주 쓰는 기록 · 설정이 맨 오른쪽
+  const dpr = window.devicePixelRatio || 1, u = (Math.max(1, Math.round((Math.max(15.5, Math.min(innerWidth, innerHeight) * 0.034) * dpr) / 11)) * 11) / dpr; // 도트 글꼴: 기기 픽셀의 정수배로
+  const side = items.map((m, i) => [m, i]).filter(([m]) => ICON_OF[m.label]).sort(([a], [b]) => (a.small ? 0 : 1) - (b.small ? 0 : 1)); // 자주 쓰는 설정이 맨 오른쪽
   root.innerHTML = `<style>${CSS}</style><div class="st" style="font-size:${u}px"><i></i><span>${items[0].label === "이어 하기" ? "터치하여 이어 하기" : "터치하여 시작"}</span><i></i></div>
-    <div class="mn">${side.map(([m, i]) => { const [ic, name] = ICON_OF[m.label] ?? ["gear", m.label]; return `<div class="b" data-i="${i}"><s><svg viewBox="0 0 32 32" fill="none" stroke="#f2f5ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${IC[ic]}</svg></s>${name}</div>`; }).join("")}</div>`;
+    <div class="mn">${side.map(([m, i]) => { const [ic, name] = ICON_OF[m.label]; return `<div class="b" data-i="${i}"><s><svg viewBox="0 0 32 32" fill="none" stroke="#f2f5ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${IC[ic]}</svg></s>${name}</div>`; }).join("")}</div>`;
   document.body.appendChild(root);
 
   let ask = null;

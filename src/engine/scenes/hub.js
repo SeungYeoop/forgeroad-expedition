@@ -145,7 +145,6 @@ export class HubScene extends Phaser.Scene {
         fuse: () => (FG.openFuseHub(this), null),
         // 판매소: 파는 곳은 여기뿐 (2026-11-29)
         market: () => (FG.openSellHub(this), null),
-        board: () => new (P().Board)(this, cl),
         // 모험가 길드 (2026-11-30)
         guild: () => (this.goHall({ hall: 1 }), null),
         hallExit: () => (this.goHall({ from: "G" }), null),
@@ -167,7 +166,8 @@ export class HubScene extends Phaser.Scene {
         exitU: () => (FG.setHubDest("U"), this.startRun(), null),
         exitD: () => (FG.setHubDest("D"), this.startRun(), null),
       };
-    this.facilities = H2.facilities.map((f) => ({ ...f, open: OPEN[f.id] }));
+    // 기록 게시판은 풍경으로만 (12/20: 상호작용 없음 — 이름표 · 작은 지도 표시도 없다)
+    this.facilities = H2.facilities.filter((f) => f.id !== "board").map((f) => ({ ...f, open: OPEN[f.id] }));
     // 귀환으로 왔으면 빛기둥 도착 연출
     HALL || this.time.delayedCall(80, () => FG.hubArrivalFx(this));
     K.onPress(this, "destiny", () => this.panelOpen || FG.toggleDestiny(this));

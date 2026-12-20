@@ -1,4 +1,4 @@
-// 게임에 들어가는 연출 (12/20): 검게 꺼지는 대신 — 로고가 녹고, 달빛 안개와 흩날리는 잎이 화면을 감싼 뒤 갈라지며 게임이 드러난다
+// 게임에 들어가는 연출 (12/20): 검게 꺼지는 대신 — 로고가 녹고, 달빛 안개와 빛 알갱이가 화면을 감싼 뒤 갈라지며 게임이 드러난다
 //   거점을 짓는 동안 화면 스레드가 멈춰도 계속 움직이게, 옮기기 · 크기 · 투명도만 쓰는 브라우저 애니메이션으로 만든다
 import { VIEW } from "./view.js";
 
@@ -11,8 +11,8 @@ const CSS = `
 #dream .veil{inset:0;background:radial-gradient(ellipse 85vmax 70vmax at 50% 44%,#b4c2ff 0%,#94a4f4 24%,#6d7bdc 48%,#4c57b6 74%,#363f94 100%)}
 #dream .bloom{left:50%;top:44%;width:60vmin;height:60vmin;margin:-30vmin;border-radius:50%;background:radial-gradient(circle,rgba(236,242,255,.7) 0%,rgba(206,218,255,.5) 24%,rgba(160,180,255,.24) 48%,rgba(140,160,255,0) 70%)}
 #dream .mist{top:-12%;width:100%;height:124%}
-#dream .leaves{inset:0}
-#dream .leaves canvas{position:absolute;left:50%;top:44%;will-change:transform,opacity}
+#dream .motes{inset:0}
+#dream .motes canvas{position:absolute;left:50%;top:44%;will-change:transform,opacity}
 #loading{display:none!important}`;
 
 const mk = (w, h, paint) => {
@@ -47,14 +47,10 @@ function mist(w, h, side, seed) {
     g.putImageData(im, 0, 0);
   });
 }
-const LEAF = [
-  ["..AB.", ".ABB.", "ABBC.", "BCC..", "C...."], [".AA..", "ABBB.", ".BCCC"], ["A..", "ABA", "BB.", "C.."],
-  [".A.", "AWA", ".A."], ["A"],
-];
-const LCOL = [{ A: "#e6fff4", B: "#7fe0c4", C: "#2f8f94" }, { A: "#ffffff", B: "#b9c8ff", C: "#6f7fd8" }];
-const leaf = (i) => {
-  const R = LEAF[i % 7 < 4 ? i % 3 : 3 + (i % 2)], C = LCOL[i % 4 === 3 ? 1 : 0];
-  return mk(R[0].length, R.length, (g) => R.forEach((row, y) => [...row].forEach((c, x) => c !== "." && ((g.fillStyle = c === "W" || R.length === 1 || R === LEAF[3] ? "#ffffff" : C[c]), g.fillRect(x, y, 1, 1)))));
+// 빛 알갱이: 작은 십자 별 · 점 (흰빛 · 연보라)
+const mote = (i) => {
+  const R = i % 3 ? ["A"] : [".A.", "AWA", ".A."], c = i % 2 ? "#b9c8ff" : "#e6ecff";
+  return mk(R[0].length, R.length, (g) => R.forEach((row, y) => [...row].forEach((q, x) => q !== "." && ((g.fillStyle = q === "W" || R.length === 1 ? "#ffffff" : c), g.fillRect(x, y, 1, 1)))));
 };
 
 let kit = null; // 그림은 한 번만 굽는다 (타이틀이 한가할 때 미리)
@@ -74,21 +70,21 @@ export function dreamGate(sc) {
   const st = document.createElement("style");
   st.textContent = CSS;
   const div = (c) => { const d = document.createElement("div"); d.className = c; return d; };
-  const veil = div("veil"), bloom = div("bloom"), leaves = div("leaves");
+  const veil = div("veil"), bloom = div("bloom"), motes = div("motes");
   (K.l.className = "mist"), (K.r.className = "mist");
   const anim = (el, frames, o) => el.animate(frames, { fill: "both", easing: "ease-in-out", ...o });
   const r = game.canvas.getBoundingClientRect(), s = r.width / VIEW.w, th = 86 * s;
-  root.append(st, veil, bloom, K.l, K.r, leaves);
-  // 잎과 빛 알갱이: 달 둘레를 돌며 바깥으로 퍼진다
+  root.append(st, veil, bloom, K.l, K.r, motes);
+  // 빛 알갱이: 달빛 둘레를 돌며 바깥으로 퍼진다
   const px = Math.max(2, Math.round(s * 1.5)), far = Math.hypot(innerWidth, innerHeight) * 0.5;
-  for (let i = 0; i < 40; i++) {
-    const c = leaf(i), a0 = (i / 40) * PI2 * 5.3, r0 = th * (0.2 + (i % 5) * 0.06), r1 = far * (0.5 + ((i * 7) % 11) / 18), turn = 1.5 + (i % 4) * 0.35, N = 14, f = [];
+  for (let i = 0; i < 26; i++) {
+    const c = mote(i), a0 = (i / 26) * PI2 * 5.3, r0 = th * (0.2 + (i % 5) * 0.06), r1 = far * (0.5 + ((i * 7) % 11) / 18), turn = 1.5 + (i % 4) * 0.35, N = 14, f = [];
     (c.style.width = `${c.width * px}px`), (c.style.height = `${c.height * px}px`);
     for (let k = 0; k <= N; k++) {
       const u = k / N, a = a0 + turn * u * (2 - u), q = r0 + (r1 - r0) * u ** 1.25;
       f.push({ transform: `translate(${(Math.cos(a) * q * 1.15).toFixed(1)}px,${(Math.sin(a) * q * 0.62 - u * th * 0.25).toFixed(1)}px)`, opacity: u < 0.12 ? u / 0.12 : u > 0.75 ? (1 - u) / 0.25 : 1 });
     }
-    leaves.append(c);
+    motes.append(c);
     c.animate(f, { duration: 3000 + (i % 6) * 420, delay: (i % 13) * 130, iterations: 1 / 0, easing: "linear", fill: "backwards" });
   }
   document.body.append(root);
@@ -108,7 +104,7 @@ export function dreamGate(sc) {
     anim(veil, [{ opacity: 1 }, { opacity: 0.4, offset: 0.5 }, { opacity: 0 }], { duration: 1000 });
     anim(K.l, [{ opacity: 0.95, transform: now(K.l) }, { opacity: 0.8, offset: 0.55 }, { opacity: 0, transform: "translateX(-95%) scale(1.15)" }], { duration: D, easing: "cubic-bezier(.5,0,.6,1)" });
     anim(K.r, [{ opacity: 0.95, transform: now(K.r) }, { opacity: 0.8, offset: 0.55 }, { opacity: 0, transform: "translateX(95%) scale(1.15)" }], { duration: D, easing: "cubic-bezier(.5,0,.6,1)" });
-    anim(leaves, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(1.25)" }], { duration: D + 500 }).onfinish = () => root.remove();
+    anim(motes, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(1.25)" }], { duration: D + 500 }).onfinish = () => root.remove();
   };
   // 새 장면이 몇 장 그려지면 걷는다. 이어 하기는 로딩이 금방 끝나면 바로 게임을, 길어지면 로딩 화면을 보여 준다
   let n = 0, t0 = 0;

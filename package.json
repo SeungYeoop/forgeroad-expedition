@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "(npm run foethumbs || echo foethumbs skipped) && vite build",
     "foethumbs": "node --import ./tools/json-hook.mjs tools/foethumbs.mjs",
+    "bake": "node --import ./tools/json-hook.mjs tools/bake.mjs",
     "preview": "vite preview",
     "lint": "eslint src",
     "guard:save": "node --import ./tools/json-hook.mjs tools/guard/guard.mjs save",

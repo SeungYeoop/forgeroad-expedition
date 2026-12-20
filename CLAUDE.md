@@ -18,6 +18,7 @@ Phaser 3.80 · Vite 5 · 순수 JS(ES 모듈). 화면 640×360 도트. 게임 �
 - 배포 뒤 확인: `node tools/guard/live.mjs` — 라이브 사이트에서 새 저장 → 타이틀 → 거점 → 탐험, 오류 0인지
 - `npm run fonts` — 화면 글자를 새로 넣었는데 guard가 "글꼴에 없는 글자"라고 하면 글꼴 다시 자르기 (python + fonttools · brotli)
 - `node tools/guard/memwalk.mjs` — 구역을 오가며 메모리 재기
+- `npm run bake` — 몬스터 시트 · 배경 · 덮개 · 세계 지도 그림이나 지형 설계(natgen · zones와 딸린 파일)를 고친 뒤 **커밋 전에 꼭**: 바뀐 묶음만 다시 구워 `public/baked`와 `src/forge/baked.json`에 넣는다 (같이 커밋). 몬스터 일부만: `npm run bake -- foe gm_goblin`. 안 돌리면 빌드가 `[baked]` 경고를 내고 그 묶음은 폰이 직접 구워 초반에 심하게 끊긴다
 - `npm run codemap` — 파일을 만들거나 나눈 뒤 코드 지도 다시 만들기
 - `npm run build`
 

@@ -1,4 +1,5 @@
 // 새 적 시스템 연결 · 몬스터 영역 · 벽 끼임 · 갇힘 방지
+import { perfectDodge } from "../guardfx.js";
 import * as TEN from "../tension.js";
 import * as FOES from "../foes/core.js";
 import * as SLIME from "../foes/slimefx.js";
@@ -167,8 +168,7 @@ export function dodgeHit(p, S) {
   p.buff("critNext", 1.6, 1, "crit");
   sc.timeScale = 0.3;
   sc.time.delayedCall(260, () => !sc.dying && (sc.timeScale = 1));
-  sc.fx.anim("ring", p.cx, p.cy, { scale: 1.1, tint: 0xcfe8ff });
-  sc.fx.burst("glow", p.cx, p.cy, 10, 0xcfe8ff);
+  perfectDodge(sc, p);
   R.sound.play("perfectDodge", 1);
   PK.onPerfect(sc);
 }

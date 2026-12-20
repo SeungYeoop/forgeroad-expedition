@@ -228,8 +228,9 @@ function pump() {
     }
     if (bi < 0) {
       // 할 일이 없으면 소품 그림 미리 그리기 (하나씩: 급한 띠가 오래 기다리지 않게)
+      //   첫 스레드만 (12/20): 넷이 저마다 같은 그림 460장씩을 그리느라 들어간 뒤 10초 넘게 코어가 꽉 찼다. 띠도 첫 스레드부터 맡긴다
       const i = w.warmI ?? 0;
-      if (!RUSH.on && WARM.list.length && i < WARM.list.length) {
+      if (!RUSH.on && w === WK[0] && WARM.list.length && i < WARM.list.length) {
         w.warmI = i + 1;
         w.busy = { warm: 1 };
         w.postMessage({ warm: WARM.list.slice(i, i + 1), pal: WARM.pal });

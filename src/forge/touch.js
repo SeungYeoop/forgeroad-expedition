@@ -222,7 +222,7 @@ const BTN = [
   { id: "s1", ic: "lock", act: "skill1", sk: 0, r: 65.46, b: 7.87, s: 13, cls: "play sk" },
   { id: "s2", ic: "lock", act: "skill2", sk: 1, r: 64.15, b: 24.21, s: 13, cls: "play sk" },
   { id: "s3", ic: "lock", act: "skill3", sk: 2, r: 53.92, b: 36.77, s: 13, cls: "play sk" },
-  { id: "grd", ic: "grd", act: "guard", r: 4.58, b: 10.47, s: 12.1, cls: "play runonly m" },
+  { id: "grd", ic: "grd", act: "guard", r: 4.58, b: 10.47, s: 12.1, cls: "play m" },
   { id: "rcl", ic: "rcl", act: "recall", r: 15.76, b: 68.55, s: 11.55, cls: "play m" }, // 거점에서는 흐리게 (못 누름)
   { id: "bag", ic: "bag", act: "bag", r: 2.53, b: 68.55, s: 11.55, cls: "play m" }, // 귀환과 같은 크기 · 높이
   // 위: 운명 보드 = 체력판 옆 · 설정 = 작은 지도 밑 오른쪽 (placeMenu)
@@ -845,7 +845,7 @@ export function initTouch(opts = {}) {
     if (!sm) return "off";
     if (sm.isActive("Run") || sm.isPaused("Run")) {
       const hud = sm.getScene("Hud"), run = sm.getScene("Run");
-      if (run?.dying || run?.player?.dead || run?.frLoad || !run?.player) return "off"; // 로딩 중에는 단추를 숨긴다
+      if (run?.dying || run?.player?.dead || (run?.frLoad && !run.frLoad.closing) || !run?.player) return "off"; // 로딩 중에는 단추를 숨긴다
       if (hud?.modalOpen || hud?.frBag || hud?.frMap || hud?.frDestiny || sm.isPaused("Run")) return "modal";
       return "run";
     }

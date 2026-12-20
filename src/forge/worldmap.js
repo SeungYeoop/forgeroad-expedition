@@ -1,16 +1,12 @@
 // 세계 지도 (2026-11-29 · 알비온식 4판): 어두운 허공에 떠 있는 땅덩어리들 (worldmap_gen.js가 그린다)
 //   휠로 확대(맞춤~3배) · 끌어서 이동 · 가 본 구역만 밝게, 안 가 본 구역은 검은 실루엣 · 이름은 양피지 띠
-import { ZONES, cell, HUB_ID, dangerOf, isLocked, isSealed, LAYER_NAME, zoneOfPocket, zoneBoss } from "./zones.js";
+import { ZONES, HUB_ID, dangerOf, isLocked, isSealed, LAYER_NAME, zoneOfPocket, zoneBoss } from "./zones.js";
 import * as ALB from "./albkit.js";
-import { MW, MH, mix, HUBPAL, buildStatic } from "./worldmap_gen.js";
+import { MW, MH, mix, buildStatic } from "./worldmap_gen.js";
+import { mapPals, zoneOf } from "./mappals.js";
+import { bakedInfo, bakedUrl, keyOf } from "./baked.js";
 import { stakePinKey, burnKey } from "./guildart2.js";
 
-const zoneOf = (gx, gy) => (gx === 3 && gy === 3 ? HUB_ID : cell(gx - 3, gy - 3));
-const palOf = (z) => (z === HUB_ID || !z ? HUBPAL : z.reg?.pal ?? HUBPAL);
-const PALS = () => Array.from({ length: 49 }, (_, k) => {
-  const p = palOf(zoneOf(k % 7, (k / 7) | 0));
-  return { sky: p.sky, top: p.top, topHi: p.topHi, soil: p.soil, soilDark: p.soilDark, rock: p.rock, accent: p.accent };
-});
 let ST = null, WK = null;
 const WAIT = [];
 // 바탕이 준비되면 f() — 아직이면 일꾼을 기다린다 (그 자리에서 만들면 화면이 몇 초 멈춘다)
@@ -28,7 +24,9 @@ export function warmMap() {
       mapDone();
     };
     WK.onerror = () => ((WK = 1), mapDone());
-    WK.postMessage({ pals: PALS() });
+    // 미리 구운 파일이 있으면 일꾼은 받아서 풀기만 한다 (12/20: 폰에서 8초 넘게 굽던 것)
+    const pals = mapPals(), url = bakedUrl("map", keyOf(pals));
+    WK.postMessage({ pals, url: url && new URL(url, document.baseURI).href, info: url && bakedInfo("map") });
   } catch (e) {
     WK = 1;
     mapDone();
@@ -38,7 +36,7 @@ function paintBase(scene, seen, hereK) {
   const sig = ZONES.filter((z) => z.kind === "zone").map((z) => (seen[z.id] ? 1 : 0)).join("") + "_" + hereK;
   const key = `wm4_${sig}`;
   const t0 = performance.now();
-  ST ??= buildStatic(PALS());
+  ST ??= buildStatic(mapPals());
   const { buf, L, edges } = ST, N = MW * MH;
   scene._wmLab = L, scene._wmBox = ST.box, scene._wmAnchor = ST.anchor;
   if (scene.textures.exists(key)) return key;

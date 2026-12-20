@@ -10,6 +10,7 @@ import { RUSH, rush, calm, onCalm } from "../rush.js";
 import { SET, settler } from "../settle.js";
 import { bakeLeft } from "../hero.js";
 import { prep, aheadDone, exitAhead } from "./ahead.js";
+import { bakedUrl } from "../baked.js";
 import { WORLD_SEED } from "./foes.js";
 import * as FOES from "../foes/core.js";
 import * as ZN from "../zones.js";
@@ -760,11 +761,11 @@ export function ensurePlan(sc, z, pri = 1) {
     return NW_PEND.get(key);
   }
   if (!natWorker()) return Promise.resolve();
-  const zz = { id: z.id, kind: z.kind, c0: z.c0, c1: z.c1, x: z.x, y: z.y, boss: z.boss };
+  const zz = { id: z.id, kind: z.kind, c0: z.c0, c1: z.c1, x: z.x, y: z.y, boss: z.boss }, file = bakedUrl("plan", z.id), url = file && new URL(file, document.baseURI).href;
   const p = new Promise((res, rej) => {
     const id = ++NW_N;
     NW_JOBS.set(id, { resolve: res, reject: rej });
-    NW_Q.push({ id, key, pri, msg: { id, z: zz, o } });
+    NW_Q.push({ id, key, pri, msg: { id, z: zz, o, url } });
     nwPump();
   })
     .then((data) => void ZG.adoptPlan(z, o.seed, data))

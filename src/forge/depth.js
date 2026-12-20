@@ -4,6 +4,7 @@
 import { undergroundState, CAVE_STYLES } from "./underground.js";
 import { LIGHTFIX, HERO_GLOW, VEIL_MAX } from "./lightfix.js";
 import { coverArt } from "./coverart.js";
+import { bakedImage, slice } from "./baked.js";
 const mixc = (a, b, t) => { const g = (k) => Math.round(((a >> k) & 255) * (1 - t) + ((b >> k) & 255) * t); return (g(16) << 16) | (g(8) << 8) | g(0); };
 let R = null;
 export function bindDepth(r) {
@@ -41,6 +42,7 @@ function cover(sc, kind, key) {
     if (!d) return !1;
     for (const q of d) {
       if (sc.textures.exists(q.key)) continue;
+      if (q.cv) { sc.textures.addCanvas(q.key, slice(q.cv, 0, q.w, q.h)); continue; } // 장면이 지운 뒤에도 다시 쓰게 베껴 올린다
       const c = document.createElement("canvas");
       c.width = q.w, c.height = q.h;
       c.getContext("2d").putImageData(new ImageData(q.data, q.w, q.h), 0, 0);
@@ -50,13 +52,23 @@ function cover(sc, kind, key) {
   }
   ASKED.set(kind, null);
   const here = () => ASKED.set(kind, coverArt(kind)); // 스레드를 못 쓰면 그 자리에서
+  // 미리 구운 파일 (12/20) → 없으면 뒤 스레드
+  bakedImage("cover", kind, !1).then((im) => {
+    let y = 0;
+    const L = im && COVERS[kind].map(([k, h]) => { const cv = slice(im, y, im.width, h); return (y += h), { key: k, w: im.width, h, cv }; });
+    im?.close?.();
+    L ? ASKED.set(kind, L) : byWorker(kind, here);
+  });
+  return !1;
+}
+const COVERS = { cave: [["dp_cave", 520]], day: [["dp_day", 360], ["dp_cloud", 120]] };
+function byWorker(kind, here) {
   try {
     const w = new Worker(new URL("./bgworker.js", import.meta.url), { type: "module" });
     w.onmessage = ({ data: d }) => (d.cover ? ASKED.set(kind, d.cover) : here(), w.terminate());
     w.onerror = () => (here(), w.terminate());
     w.postMessage({ cover: kind });
   } catch (e) { here(); }
-  return !1;
 }
 function ensure(sc) {
   if (sc._dp && sc._dp.scene === sc && sc._dp.alive) return sc._dp;

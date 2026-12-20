@@ -1,4 +1,5 @@
 // 속성 스탯 · 막기 · 충전 공격
+import { perfectGuard } from "../guardfx.js";
 import * as IT from "../items.js";
 import * as FOES from "../foes/core.js";
 import { sahar } from "../foes/m6.js";
@@ -95,23 +96,19 @@ function shieldTex(sc) {
   sc.textures.addCanvas("fr_guard_shield", c);
 }
 
-export function guard(sc, held, pressed) {
+export function guard(sc, held) {
   const fr = sc.fr, p = sc.player;
   if (!fr || !p) return !1;
-  // 막기 방어구가 없으면 든 무기로 막는다 (12/20)
-  const arm = !!fr.afx?.block, can = arm || !!(fr.equip?.weapon && p.weapons?.ws?.visible) || !!fr.guard;
-  if (pressed && !arm && !fr.equip?.weapon && !p.dead && (fr.guardWarn ?? 0) < Date.now()) {
-    fr.guardWarn = Date.now() + 1500;
-    sc.fx.text(p.cx, p.body.y - 36, "막을 무기가 없습니다", "#a0a0b0");
-  }
-  held = held && can && !p.dead && !sc.dying && !sc.hud?.()?.modalOpen;
+  // 막기 방어구가 없으면 든 무기로, 무기도 없으면 맨손으로 막는다 (12/20)
+  const arm = !!fr.afx?.block, wpn = !arm && !!(fr.equip?.weapon && p.weapons?.ws?.visible);
+  held = held && !p.dead && !sc.dying && !sc.hud?.()?.modalOpen;
   if (held && !fr.guard) {
     const ws = p.weapons?.ws;
     arm && shieldTex(sc);
-    const s = arm ? sc.add.image(p.cx, p.cy, "fr_guard_shield").setOrigin(0.5, 0.55) : sc.add.image(p.cx, p.cy, ws.texture.key, ws.frame.name).setOrigin(0.5, 0.5);
+    const s = arm ? sc.add.image(p.cx, p.cy, "fr_guard_shield").setOrigin(0.5, 0.55) : wpn ? sc.add.image(p.cx, p.cy, ws.texture.key, ws.frame.name).setOrigin(0.5, 0.5) : sc.add.image(p.cx, p.cy, "vx_glow").setVisible(!1);
     s.setDepth(32);
     const gl = sc.add.image(p.cx, p.cy, "vx_glow").setTint(0xfff0b0).setBlendMode(R.Phaser.BlendModes.ADD).setDepth(31).setScale(0.45, 0.7).setAlpha(0);
-    fr.guard = { t0: Date.now(), s, gl, raise: 0, kick: 0, wp: !arm };
+    fr.guard = { t0: Date.now(), s, gl, raise: 0, kick: 0, wp: wpn, fist: !arm && !wpn };
     sc.fx.burst("spark", p.cx + p.facing * 10, p.cy, 5, 0xffe0a0);
     R.sound.play("block", 0.5);
   } else if (!held && fr.guard) {
@@ -134,7 +131,7 @@ export function guard(sc, held, pressed) {
     } else G.s.setPosition(x, y).setFlipX(p.facing < 0).setAngle(p.facing * (1 - G.raise) * 40 - p.facing * G.kick * 12).setScale(1 + G.kick * 0.15);
     G.gl.setPosition(x, y).setAlpha(perfect ? 0.6 : G.kick * 0.6);
     p.body.vx *= (fr.afx?.block ?? 0) >= 0.9 ? 0 : 0.8;
-    p.weapons?.ws && (p.weapons.ws.alpha = G.wp ? 0 : 0.25), G.wp && (p.weapons.ws2 && (p.weapons.ws2.alpha = 0), p.weapons.bowG?.setAlpha(0), p.weapons.flexG?.setAlpha(0));
+    p.weapons?.ws && (p.weapons.ws.alpha = G.wp || G.fist ? 0 : 0.25), G.wp && (p.weapons.ws2 && (p.weapons.ws2.alpha = 0), p.weapons.bowG?.setAlpha(0), p.weapons.flexG?.setAlpha(0));
     for (const q of sc.projectiles.list)
       q.active && q.owner === "enemy" && Math.abs(q.x - x) < 14 && Math.abs(q.y - y) < 22 && Math.sign(q.x - p.cx) === p.facing &&
         (sc.projectiles.kill(q), guardImpact(sc, x, y), perfect && guardPerfect(sc, null));
@@ -153,8 +150,8 @@ function guardImpact(sc, x, y) {
 
 function guardPerfect(sc, at) {
   const p = sc.player;
-  sc.fx.burst("spark", p.cx + p.facing * 12, p.cy, 18, 0xfff4a0);
-  sc.cameras.main.flash(80, 255, 250, 210);
+  perfectGuard(sc, p);
+  sc.cameras.main.flash(60, 120, 108, 70);
   sc.fx.stop?.(0.08);
   if (at && !at.dead) {
     at.statuses.apply({ type: "stun", chance: 1, dur: 1.2 }, 0);
@@ -178,6 +175,7 @@ export function guardHurt(sc, player, S, C) {
   }
   const fx = sc.fr.afx ?? {};
   fx.blockStun && at && !at.dead && at.statuses.apply({ type: "stun", chance: 1, dur: 0.8 }, 0);
+  if (G.fist) return C * 0.75; // 맨손은 25%만 막는다
   if (G.wp) return C * 0.6; // 무기로 막으면 방패보다 덜 막는다 (40%)
   return C * (1 - Math.min(0.9, Math.max(0.6, fx.block ?? 0.6)));
 }

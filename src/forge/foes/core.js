@@ -6,6 +6,7 @@
 import { RUSH, onCalm } from "../rush.js";
 import { prims, ramp5 } from "../props3d.js";
 import { renderSheet, sheetLayout, putFrame } from "./sheet.js";
+import { bakedUrl, bakedImage, slice } from "../baked.js";
 
 let R = null;
 export const bindFoes = (r) => (R = r);
@@ -170,12 +171,15 @@ function build3d(scene, key, spec) {
 // 렌더 결과를 텍스처·애니메이션으로 붙인다
 function install(scene, key, spec, sh) {
   spec._fi = sh.fi;
-  const c = document.createElement("canvas");
-  c.width = sh.W;
-  c.height = sh.H ?? sh.fh;
-  const ctx = c.getContext("2d"), img = ctx.createImageData(sh.W, c.height);
-  new Uint32Array(img.data.buffer).set(sh.buf);
-  ctx.putImageData(img, 0, 0);
+  const c = sh.im ? slice(sh.im, 0, sh.W, sh.H) : document.createElement("canvas");
+  sh.im?.close?.();
+  if (!sh.im) {
+    c.width = sh.W;
+    c.height = sh.H ?? sh.fh;
+    const ctx = c.getContext("2d"), img = ctx.createImageData(sh.W, c.height);
+    new Uint32Array(img.data.buffer).set(sh.buf);
+    ctx.putImageData(img, 0, 0);
+  }
   // 이미 같은 이름의 텍스처를 쓰는 물체가 있으면, 바꾼 뒤 새 텍스처로 다시 붙인다 (안 하면 렌더에서 멈춤)
   const users = [];
   if (scene.textures.exists(key)) {
@@ -239,13 +243,37 @@ function done(d) {
   d.idx.forEach((f, i) => putFrame(J.L, J.buf, f, d.buf.subarray(i * n, i * n + n)));
   if (--J.left > 0) return;
   JOB.delete(d.id);
-  PENDING.delete(d.id);
-  if (BUILT.has(d.id)) return;
-  spec._id = d.id;
-  const sc = J.scene;
+  attach(J.scene, d.id, { ...J.L, buf: J.buf });
+}
+function attach(sc, id, sh) {
+  const spec = SPECS[id];
+  PENDING.delete(id);
+  if (BUILT.has(id)) return;
+  spec._id = id;
   // 부팅에서 미룬 옛 그림 굽기(boot.js bootRest)가 아직이면 그 뒤에 붙인다 (옛 그림이 같은 이름을 덮어쓰지 않게)
-  const go = () => sc?.sys?.textures && install(sc, keyOf(d.id), spec, { ...J.L, buf: J.buf });
+  const go = () => sc?.sys?.textures && install(sc, keyOf(id), spec, sh);
   globalThis.__frRestDone ? go() : (globalThis.__frRestQ ??= []).push(go);
+}
+// 미리 구운 시트 (12/20): 폰에서 한 구역 몬스터를 구우면 들어가자마자 코어가 수십 초 꽉 찼다 → 파일로 받는다
+//   한 번에 여섯 장까지, 급한 것부터. 못 받으면 예전처럼 일꾼이 굽는다
+const FQ = [];
+let FN = 0;
+function filePump() {
+  while (FN < 6 && FQ.length) {
+    let b = 0;
+    for (let i = 1; i < FQ.length; i++) FQ[i].pri > FQ[b].pri && (b = i);
+    if (FQ[b].pri < 1 && (RUSH.on || FN >= 2)) return;
+    const { id, scene, pri } = FQ.splice(b, 1)[0];
+    FN++;
+    const L = sheetLayout(SPECS[id]);
+    bakedImage("foe", id, pri >= 0.5).then((im) => {
+      FN--;
+      if (im && im.width === L.W && im.height === L.H) attach(scene, id, { ...L, im });
+      else PENDING.delete(id), BUILT.has(id) || bakeHere(scene, id, pri);
+      // 급하지 않은 것은 텍스처 올리기를 띄엄띄엄
+      pri >= 1 ? filePump() : setTimeout(filePump, 120);
+    });
+  }
 }
 // 몬스터가 생기기 직전: 아직 없으면 지금 바로 만든다
 export function ensure(scene, id) {
@@ -262,22 +290,27 @@ export function preloadRegion(scene, ri, list = null, pri = 0) {
   list || ASKED.add(ri);
   // 옛 지역 번호(ri)로 부르면 그 지역 보스만 (일반 몬스터는 지웠다)
   const ids = (list ?? [`frb${ri}`]).filter((id) => SPECS[id]?.model || SPECS[id]?.px);
-  const w = worker(scene);
   for (const id of ids) {
     if (BUILT.has(id)) continue;
     if (PENDING.has(id)) {
       for (const q of BQ) q.msg.id === id && q.pri < pri && (q.pri = pri);
+      for (const q of FQ) q.id === id && q.pri < pri && (q.pri = pri);
       continue;
     }
-    if (!w) {
-      ensure(scene, id);
-      continue;
-    }
-    const L = sheetLayout(SPECS[id]), parts = Math.min(w.length, L.total);
-    JOB.set(id, { L, buf: new Uint32Array(L.W * L.H), left: parts, scene });
-    PENDING.add(id);
-    for (let p = 0; p < parts; p++) BQ.push({ pri, msg: { id, part: p, parts } });
+    if (bakedUrl("foe", id)) PENDING.add(id), FQ.push({ id, scene, pri });
+    else bakeHere(scene, id, pri);
   }
+  filePump();
+  bakePump();
+}
+// 파일이 없을 때: 뒤 스레드에 맡긴다
+function bakeHere(scene, id, pri) {
+  const w = worker(scene);
+  if (!w) return void ensure(scene, id);
+  const L = sheetLayout(SPECS[id]), parts = Math.min(w.length, L.total);
+  JOB.set(id, { L, buf: new Uint32Array(L.W * L.H), left: parts, scene });
+  PENDING.add(id);
+  for (let p = 0; p < parts; p++) BQ.push({ pri, msg: { id, part: p, parts } });
   bakePump();
 }
 // 뒤 스레드에서 굽는 중인지 (보스 방: 다 구워질 때까지 기다렸다가 나온다 — 그 자리에서 다시 구우면 몇 초씩 멈춤)

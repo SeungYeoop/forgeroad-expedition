@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
+import { ENTRIES, hashOf } from "./tools/arthash.mjs";
 
 // 맵 갤러리(public/maps 91MB · map-gallery.html)는 개발용(dev 서버 타이틀 메뉴에서만 열림) → 배포판에서 뺀다
 const dropDevGallery = {
@@ -45,12 +46,30 @@ const sndPack = {
   },
 };
 
+// 미리 구운 그림 (tools/bake.mjs · forge/baked.js): 그림 코드가 구울 때와 달라진 묶음은 뺀다 → 그 묶음은 예전처럼 폰에서 굽는다
+const BAKED = {}, BMAN = existsSync("src/forge/baked.json") ? JSON.parse(readFileSync("src/forge/baked.json", "utf8")) : {};
+const bakedOk = (k) => BMAN[k]?.art === hashOf(k);
+for (const k in ENTRIES) {
+  if (bakedOk(k)) (BAKED[k] = BMAN[k].map), BMAN[k].info && (BAKED[k + "Info"] = BMAN[k].info);
+  else console.warn(`\n[baked] ${k} 만드는 코드가 바뀌었습니다 → npm run bake 를 돌리고 같이 커밋하세요 (지금은 폰에서 직접 굽습니다 = 느림)\n`);
+}
+const bakedDev = {
+  name: "baked-dev",
+  configureServer(s) {
+    // 서버가 켜진 채 그림을 고치면 옛 파일을 주지 않는다 (404 → 일꾼이 새로 굽는다)
+    s.middlewares.use((q, r, next) => {
+      const k = /\/baked\/(\w+)\//.exec(q.url)?.[1];
+      k && ENTRIES[k] && !bakedOk(k) ? ((r.statusCode = 404), r.end()) : next();
+    });
+  },
+};
+
 export default {
   base: "./",
   // 브라우저에 기억해 둔 그림(테스트 모드 몬스터 썸네일)을 새 코드에서 다시 굽게
-  define: { __BUILD_ID__: JSON.stringify(BUILD_ID), __SNDPACK__: JSON.stringify(PACK) },
+  define: { __BUILD_ID__: JSON.stringify(BUILD_ID), __SNDPACK__: JSON.stringify(PACK), __BAKED__: JSON.stringify(BAKED) },
   server: { port: 5173 },
-  plugins: [dropDevGallery, versionFile, sndPack],
+  plugins: [dropDevGallery, versionFile, sndPack, bakedDev],
   // 게임 + 지형 실험실(여러 시드 비교 디버그 페이지) + 사운드 실험실(음악·효과음 듣기)
   // phaser는 따로 한 덩이: 게임 코드만 바뀐 배포에서는 브라우저가 기억해 둔 것을 그대로 쓴다 (vercel.json: /assets 오래 기억)
   build: {

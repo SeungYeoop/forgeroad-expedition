@@ -1117,7 +1117,7 @@ export class RunScene extends Phaser.Scene {
       (h.specialHeld = a), // 누르고 있는 동안 (대검 충전 · 레이피어 박자)
       (this._rmbHeld = a),
       (h.swap = K.justDown("weapon1") ? 0 : K.justDown("weapon2") ? 1 : -1));
-    const G = FG.guard(this, K.isDown("guard") && !(K.isDown("jump") && K.isDown("down")), K.justDown("guard"));
+    const G = FG.guard(this, K.isDown("guard") && !(K.isDown("jump") && K.isDown("down")));
     G && ((h.attackHeld = !1), (h.special = !1), (h.dash = !1));
     // 상호작용 키 F (2026-11-29): 건물 · 포탈 · 상자 · 줍기. E는 늘 기술
     let v = K.justDown("interact");

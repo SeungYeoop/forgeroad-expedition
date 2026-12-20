@@ -75,6 +75,7 @@ export function keepScape(id, P) {
   while (READY.size > 5) READY.delete(READY.keys().next().value);
 }
 const addData = (sc, key, D, w, h) => {
+  if (D.getContext) return sc.textures.addCanvas(key, D), key; // 미리 구운 그림 (baked.js)은 캔버스로 온다
   const c = document.createElement("canvas");
   (c.width = w), (c.height = h);
   c.getContext("2d").putImageData(new ImageData(D, w, h), 0, 0);
@@ -90,7 +91,7 @@ function gradTex(sc, key, m, i, id) {
   const k2 = `${key}__${id}`;
   if (sc.textures.exists(k2)) return k2;
   const im = sc.textures.get(key).getSourceImage(), w = im.width, h = im.height, P = READY.get(id)?.g[i];
-  if (P && P.length === w * h * 4) return addData(sc, k2, P, w, h);
+  if (P && (P.getContext || P.length === w * h * 4)) return addData(sc, k2, P, w, h);
   const c = document.createElement("canvas");
   (c.width = w), (c.height = h);
   const g = c.getContext("2d", { willReadFrequently: !0 });

@@ -420,6 +420,7 @@ export class HubScene extends Phaser.Scene {
         this.near &&
         (sound.play("click"), (this.player.body.vx = 0), (this.panelOpen = this.near.open())),
       FG.hubSkillTick(this, E),
+      this.fr && FG.guard(this, !a && !bg && K.isDown("guard") && !(K.isDown("jump") && K.isDown("down"))) && ((t.attackHeld = !1), (t.special = !1), (t.dash = !1)),
       this.player.update(E, t),
       this.projectiles.update(E),
       this.fx.update(E),

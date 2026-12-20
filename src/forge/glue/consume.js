@@ -240,7 +240,7 @@ export function useBarCreate(hud, K) {
 export function useBarUpdate(hud) {
   const sc = hud.run;
   if (!hud.frUse || !sc?.fr) return;
-  const L = useSlots(sc), hide = !!(sc.frLoad || sc.dying);
+  const L = useSlots(sc), hide = !!((sc.frLoad && !sc.frLoad.closing) || sc.dying);
   hud.frUse.forEach((o, i) => {
     const s = L[i];
     for (const k of ["bg", "key"]) o[k].setVisible(!hide && !(k === "key" && TOUCH.active)).setAlpha(s?.n > 0 ? 1 : 0.45); // 터치면 키 글자 없이 칸을 누른다

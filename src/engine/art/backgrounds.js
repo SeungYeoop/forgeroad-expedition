@@ -1,6 +1,8 @@
 // 지역 배경 그리기 (워커 · 칠하기)
 import { RUSH, onCalm } from "../../forge/rush.js";
-import { hasScape, keepScape, moodOf } from "../../forge/scape.js";
+import { hasScape, keepScape } from "../../forge/scape.js";
+import { bgKey, bgMsg, bgPaintable } from "../../forge/bgmsg.js";
+import { bakedImage, bakedUrl, slice } from "../../forge/baked.js";
 import * as FG from "../../forge/glue.js";
 import { FRBG } from "../../forge/bg.js";
 import * as PAINT from "../../forge/bgpaint.js";
@@ -540,17 +542,18 @@ function bgPump() {
 
 // 준비되면 풀리는 약속 (실패해도 풀린다 — 그때는 쓰는 자리에서 그린다)
 export function AiAsync(A, S, urgent) {
-  const pid = S.zbg ?? S.look ?? S.bgId ?? S.id, T = `bg_${S.id}`;
-  if (!(PAINT.paintable(pid) || PAINT.paintable(S.src)) || !bgWorkers()) return urgent || bakeBg(A, S), Promise.resolve();
+  const T = `bg_${S.id}`, able = bgPaintable(S), msg = able && bgMsg(S), file = able && bakedUrl("bg", bgKey(msg));
+  if (!able || (!file && !bgWorkers())) return urgent || bakeBg(A, S), Promise.resolve();
   const scape = !S.zone?.arena;
   if (A.textures.exists(T + "_sky") && (!scape || hasScape(A, S.id))) return Promise.resolve();
   const old = BG_JOBS.get(T);
   if (old) {
     const i = BG_Q.indexOf(old);
+    urgent && (old.hot = 1);
     urgent && i >= 0 && ((old.hot = 1), i > 0 && BG_Q.unshift(BG_Q.splice(i, 1)[0]), bgPump());
     return old.p;
   }
-  const J = { msg: { key: T, pal: S.pal, id: BGN.THEME[pid] ? pid : BGN.THEME[S.src] ? S.src : pid, w: BG_W, h: BG_H + BGX, sh: BG_H, seed: (Math.random() * 1e9) | 0, m: scape ? moodOf(S) : null } };
+  const J = { msg: { ...msg, key: T } };
   let rawDone = Promise.resolve(), ok;
   J.p = new Promise((r) => (ok = r));
   const put = (key, buf, w, h) => {
@@ -574,10 +577,33 @@ export function AiAsync(A, S, urgent) {
     rawDone.then(() => (BG_JOBS.delete(T), ok()));
   };
   BG_JOBS.set(T, J);
-  urgent ? ((J.hot = 1), BG_Q.unshift(J)) : BG_Q.push(J);
-  bgPump();
+  urgent && (J.hot = 1);
+  const bake = () => {
+    if (!bgWorkers()) return bakeBg(A, S), J.end({});
+    J.hot ? BG_Q.unshift(J) : BG_Q.push(J);
+    bgPump();
+  };
+  file ? bgFile(A, T, S.id, msg, J).then((y) => (y ? (BG_JOBS.delete(T), ok()) : bake())) : bake();
   return J.p;
 }
+
+// 미리 구운 배경 (12/20 · tools/bake.mjs): 위에서부터 하늘 · 세 겹 · 색 입힌 세 겹 · 먼 겹 · 가까운 겹을 잘라 한 장면에 한 장씩
+async function bgFile(A, T, id, { w, h, sh, m }, J) {
+  if (!J.hot) await calm();
+  const im = await bakedImage("bg", bgKey(J.msg), !!J.hot), n = m ? 8 : 3;
+  if (!im || im.width !== w || im.height !== sh + h * n) return !1;
+  const tex = (key, y, hh) => A.sys?.textures && !A.textures.exists(key) && A.textures.addCanvas(key, slice(im, y, w, hh)), gap = () => new Promise((r) => setTimeout(r, J.hot ? 16 : 160));
+  if (m) {
+    const L = [];
+    for (let k = 3; k < 8; k++) L.push(slice(im, sh + h * k, w, h)), await gap();
+    keepScape(id, { g: L.slice(0, 3), far: L[3], near: L[4] });
+  }
+  for (let k = 0; k < 3; k++) tex(`${T}_${k}`, sh + h * k, h), await gap();
+  tex(T + "_sky", 0, sh);
+  im.close?.();
+  return !0;
+}
+const calm = () => new Promise((r) => { const see = () => (RUSH.on ? setTimeout(see, 200) : r()); see(); });
 
 FG.HOOKS.bg = AiAsync;
 

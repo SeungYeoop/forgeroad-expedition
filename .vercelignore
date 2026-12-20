@@ -1,8 +1,4 @@
 node_modules
 dist
 .vercel
-tools/*
-!tools/json-hook.mjs
-!tools/foethumbs.mjs
-!tools/arthash.mjs
 docs

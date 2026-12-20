@@ -3,6 +3,8 @@
 import * as UK from "./uikit.js";
 import * as ALB from "./albkit.js";
 import { LW, LH, logoData, shimmerData } from "./titlelogo.js";
+import { PHONE } from "./rush.js";
+import { mobileTitle, softTop } from "./titlemobile.js";
 let R = null;
 export const bindTitle = (r) => (R = r);
 
@@ -85,15 +87,15 @@ export function buildTitle(sc, FG, o) {
   const BY = Hh - 54; // 명령 띠 위쪽
   // ── 레터박스 (위) + 띠 위 그늘 ──
   const lb = sc.add.graphics().setScrollFactor(0).setDepth(70);
-  lb.fillStyle(0x050406, 0.92).fillRect(0, 0, W, 14).fillStyle(0x7a86c8, 0.5).fillRect(0, 14, W, 1);
-  for (let i = 0; i < 20; i++) lb.fillStyle(0x050406, 0.5 * (i / 20)).fillRect(0, BY - 40 + i * 2, W, 2);
+  if (!PHONE) lb.fillStyle(0x050406, 0.92).fillRect(0, 0, W, 14).fillStyle(0x7a86c8, 0.5).fillRect(0, 14, W, 1);
+  if (!PHONE) for (let i = 0; i < 20; i++) lb.fillStyle(0x050406, 0.5 * (i / 20)).fillRect(0, BY - 40 + i * 2, W, 2);
   const verT = R.mkText(sc, W - 8, 3, o.version ?? "", "tiny", "#8a90c0").setOrigin(1, 0).setDepth(73).setScrollFactor(0);
   // ── 로고 ──
   const L = sc.add.container(0, 0).setDepth(72).setScrollFactor(0);
   const X0 = Math.round(W / 2 - LW / 2), Y0 = 14, SY = Y0 + LH - 6;
   const halo = sc.add.image(W / 2, Y0 + 45, "vx_glow").setTint(0x9ab0ff).setBlendMode(ADD).setScale(9).setAlpha(0.34).setScrollFactor(0);
   const glow = sc.add.image(W / 2, Y0 + 118, "vx_glow").setTint(0x7ac8f0).setBlendMode(ADD).setScale(14, 4).setAlpha(0.2).setScrollFactor(0);
-  const em = sc.add.image(X0, Y0, putTex(sc, "t2_logo", logoData().data, LW, LH)).setOrigin(0).setScrollFactor(0);
+  const em = sc.add.image(X0, Y0, putTex(sc, "t2_logo", PHONE ? softTop(logoData().data, LW) : logoData().data, LW, LH)).setOrigin(0).setScrollFactor(0);
   for (let i = 0; i <= SHIM; i++) putTex(sc, `t2_shim${i}`, shimmerData(i / SHIM), LW, LH);
   const shim = sc.add.image(X0, Y0, "t2_shim0").setOrigin(0).setBlendMode(ADD).setScrollFactor(0).setVisible(!1);
   // 글씨를 훑는 달빛
@@ -110,8 +112,11 @@ export function buildTitle(sc, FG, o) {
   }
   L.add([halo, glow, em, shim, t2, rule]);
   sc.tweens.add({ targets: [halo, glow], alpha: "-=0.12", duration: 3200, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
+  const LY = PHONE ? 24 : 0; // 모바일: 아래 띠가 없어 로고를 화면 가운데 쪽으로
   // ── 명령 띠: 모두 한 컨테이너 (아래에서 솟아오른다) ──
   const bar = sc.add.container(0, 0).setDepth(71).setScrollFactor(0);
+  const menu = [];
+  if (!PHONE) {
   // 마우스 판정은 컨테이너가 아니라 각 물체의 scrollFactor를 쓴다 → 카메라가 훑어도 판정이 밀리지 않게 하나하나 고정
   const put = (o2) => (bar.add(o2), o2.setScrollFactor?.(0), o2);
   put(sc.add.image(-4, BY, ALB.darkPanelKey(sc, W + 8, Hh - BY + 6, 11)).setOrigin(0).setTint(0xa8a8f0));
@@ -139,7 +144,7 @@ export function buildTitle(sc, FG, o) {
     put(R.mkText(sc, x + CW - 5, y, b, "tiny", "#e4e8ff", ALB.darkStyle).setOrigin(1, 0));
   }));
   // 단추
-  const cy = BY + 18, menu = [];
+  const cy = BY + 18;
   o.items.forEach((m, i) => {
     let P;
     if (m.primary) P = plate(sc, o, put, W / 2 - 78, PY + 12, 156, 34, m.label, "moon", "big", i);
@@ -152,10 +157,11 @@ export function buildTitle(sc, FG, o) {
   // 시작 단추를 고르고 있으면 받침 뒤 진홍 빛이 맥박친다
   sc.tweens.add({ targets: pulse, alpha: { from: 0.12, to: 0.32 }, duration: 1100, yoyo: !0, repeat: -1, ease: "Sine.easeInOut" });
   menu[0] && (menu[0].onSel = (v) => pulse.setVisible(v));
+  } else o.items.forEach(() => menu.push({ select() {}, set() {}, refresh() {} }));
   const sub = R.mkText(sc, -200, -200, "", "tiny", "#000000").setVisible(!1);
   // ── 시작 연출: 불꽃 → 어둠이 걷힘 → 로고 쾅 → 띠가 아래에서 솟아오름 ──
   const black = sc.add.rectangle(0, 0, W, Hh, 0x000000, 1).setOrigin(0).setDepth(90).setScrollFactor(0);
-  L.setAlpha(0).setY(10);
+  L.setAlpha(0).setY(LY + 10);
   bar.setY(70);
   verT.setAlpha(0);
   let done = !1;
@@ -163,15 +169,16 @@ export function buildTitle(sc, FG, o) {
     if (done) return;
     done = !0;
     sc.tweens.killTweensOf([black, L, bar, verT]);
-    black.setAlpha(0), L.setAlpha(1).setY(0), bar.setY(0), verT.setAlpha(1);
+    black.setAlpha(0), L.setAlpha(1).setY(LY), bar.setY(0), verT.setAlpha(1);
     window.__ldHandoff?.(150);
   };
   // 시작 로딩의 초승달(index.html)은 이 어둠이 걷히기 시작할 때 사라진다
   sc.tweens.add({ targets: black, alpha: 0, delay: 250, duration: 1900, onStart: () => window.__ldHandoff?.(500) });
   sc.time.delayedCall(900, () => !done && R.sound.play("magic", 0.45));
-  sc.tweens.add({ targets: L, alpha: 1, y: 0, delay: 800, duration: 2000, ease: "Sine.easeOut" });
+  sc.tweens.add({ targets: L, alpha: 1, y: LY, delay: 800, duration: 2000, ease: "Sine.easeOut" });
   sc.tweens.add({ targets: bar, y: 0, delay: 2100, duration: 700, ease: "Cubic.easeOut", onComplete: () => (done = !0) });
   sc.tweens.add({ targets: verT, alpha: 1, delay: 2200, duration: 500 });
+  PHONE && (verT.setVisible(!1), mobileTitle(sc, o.items, { isDone: () => done, finish }));
   // 가로 순서 (←→): 게시판 · 시작 · 설정 · 맵 갤러리 · 초기화
   return { menu, sub, finish, isDone: () => done, order: [1, 0, 2, ...(menu.length > 4 ? [4, 3] : [3]), ...(menu.length > 5 ? [5] : [])] };
 }

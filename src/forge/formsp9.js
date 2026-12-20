@@ -29,7 +29,7 @@ export function formSpecials9(H) {
     dust(X.sc, x - r * 0.6, gy, 4), dust(X.sc, x + r * 0.6, gy, 4), crackFx(X.sc, x, gy, r * 0.5, 1), crackFx(X.sc, x, gy, r * 0.5, -1);
   };
 
-  // ── 공성 메 · 지진 삼연타: 세 번 내려찍을수록 넓고 세게 → 셋째에 둘레 땅에서 바위가 솟아 띄움 ──
+  // ── 공성 메 · 지진 삼연타: 세 번 내려찍을수록 넓고 세게 → 셋째에 둘레 땅이 갈라지며 띄움 ──
   const quakeTriple = (F, B) => ({
     dur: 1.7,
     start(X, c) { (c.n = 0), X.snd("swing", 0.6); },
@@ -42,7 +42,7 @@ export function formSpecials9(H) {
         quake(X, x, gy, r, B.slam * (1 + i * 0.4), { knock: i === 2 ? 160 : 40, stagger: 0.6 + i * 0.2, arc: "heavy", dir: d }, i === 2 ? 0 : 120);
         if (i === 2) for (let k = -2; k <= 2; k++) {
           const rx = x + k * 26, ry = groundY(X, rx, gy - 8);
-          flash(X, 0.6, (g, q) => { const h = 24 * Math.sin(Math.min(1, q * 3) * Math.PI * 0.5) * (1 - Math.max(0, q - 0.7) / 0.3); g.fillStyle(0x6a5a4a, 1).fillTriangle(rx - 9, ry, rx + 9, ry, rx + rnd(-2, 2), ry - h).fillStyle(0x9a8a74, 1).fillTriangle(rx - 4, ry, rx + 2, ry, rx - 1, ry - h * 0.8); }, 20.6, 0);
+          crackFx(sc, rx - d * 13, ry, 26, d), dust(sc, rx, ry - 1, 6);
           X.W.hitRect(rx - 10, ry - 30, 20, 30, new Set(), P(X, B.rock, { knock: 40, stagger: 1 }, d));
           for (const t of inBox(X, rx - 10, ry - 30, 20, 30)) isLight(X, t) && (t.body.vy = -460);
         }

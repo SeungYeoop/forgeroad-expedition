@@ -216,14 +216,14 @@ function chargeSlam(key, ember) {
         arcFx(sc, p.cx, gy - 22, 50, -2.2, 0.8, c.dir, { w: 13, dur: 240, core: ember ? 0xffd890 : 0xfaf4e8, mid: ember ? 0xff8a30 : 0xc8c4bc, edge: ember ? 0x8a2a10 : 0x8a929c });
         dust(sc, x0, gy - 2, 14), sparks(sc, x0, gy - 3, 8);
         X.fx.shake(3 + 5 * u), X.fx.stop(0.05 + 0.07 * u), X.snd("thud", 1.4 - 0.3 * u);
-        // 땅 가르기: 모은 만큼 길게, 돌이 차례로 솟는다
+        // 땅 가르기: 모은 만큼 길게, 금을 따라 흙먼지가 차례로 인다 (12/20: 돌가시 그림 없음)
         const segs = 2 + Math.round(5 * u), hs = new Set();
         crackFx(sc, x0, gy, 22 * segs + 10, c.dir, ember ? 0xff8a30 : 0);
         for (let i = 0; i < segs; i++)
           sc.time.delayedCall(50 * i, () => {
             if (X.p.dead) return;
             const x = x0 + c.dir * (14 + i * 22), y = groundY(X, x, gy - 8);
-            X.fx.anim("rockspike", x, y - 16, { scale: 0.8 + 0.4 * u, depth: 24 }), dust(sc, x, y, 3);
+            dust(sc, x, y, 6);
             for (const t of alive(X)) !hs.has(t) && Math.abs(t.body.x - x) < 14 + t.body.w / 2 && t.body.y > y - 40 && t.body.y - t.body.h < y + 4 && (hs.add(t), hit(X, t, P(X, B.fissure, { knock: 140, stagger: 0.5 }, c.dir), { knockUp: 240 }));
           });
         // 녹은 검: 잔불 줄기 셋 (앞 · 비스듬히 위아래)
@@ -483,7 +483,7 @@ S.W07 = {
         sc.time.delayedCall(60 * (i + 1), () => {
           if (X.p.dead) return;
           const x = x0 + c.dir * (22 + i * 24), y = groundY(X, x, gy - 8);
-          X.fx.anim("rockspike", x, y - 16, { scale: 1 + i * 0.04, depth: 24 }), dust(sc, x, y, 4), X.fx.shake(1.5);
+          dust(sc, x, y, 7), X.fx.shake(1.5);
           i % 2 || X.snd("thud", 1.6);
           for (const t of alive(X)) !hs.has(t) && Math.abs(t.body.x - x) < 16 + t.body.w / 2 && t.body.y > y - 44 && t.body.y - t.body.h < y + 4 && (hs.add(t), hit(X, t, P(X, B.wave, { knock: 160, stagger: 0.7 }, c.dir), { knockUp: 280 }));
         });

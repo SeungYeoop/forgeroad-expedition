@@ -331,17 +331,8 @@ export function formSpecials(H) {
     pose: (Fm, c) => spF(Fm, c.ph === 0 ? (c.t < 0.07 ? 0 : 1) : c.ph === 1 ? [2, 3, 4, 3][Math.floor(c.t / 0.05) % 4] : c.t - c.t2 < 0.1 ? 4 : 5),
   });
 
-  // ── 도약 지진: 앞으로 높이 뛰어 내려찍고, 찍은 자리부터 앞으로 땅이 차례로 솟구친다 ──
+  // ── 도약 지진: 앞으로 높이 뛰어 내려찍고, 찍은 자리부터 앞으로 땅이 차례로 갈라진다 ──
   //   몸 장(fin.leap): 0 웅크림 · 1 솟음 · 2 떨어짐 · 3 찍음 · 4 박힘 · 5 거둠
-  const pillar = (sc, x, y, h, F) => {
-    const g = sc.add.graphics().setDepth(9.6), e = elOf(F), top = e ? e.mid : 0x8a7e70;
-    g.fillStyle(0x120c08, 1).fillTriangle(x - 7, y + 1, x + 7, y + 1, x + 1, y - h - 2);
-    g.fillStyle(0x6a5e52, 1).fillTriangle(x - 5, y, x + 5, y, x + 1, y - h);
-    g.fillStyle(top, 1).fillTriangle(x - 1, y - h * 0.55, x + 3, y - h * 0.5, x + 1, y - h);
-    g.setScale(1, 0.1).setPosition(0, y * 0.9);
-    sc.tweens.add({ targets: g, scaleY: 1, y: 0, duration: 90, ease: "Back.easeOut" });
-    sc.tweens.add({ targets: g, alpha: 0, delay: 420, duration: 260, onComplete: () => g.destroy() });
-  };
   const leapQuake = (F, B) => ({
     dur: 2.2,
     start(X, c) { const b = X.p.body; (c.ph = 0), b.onGround && (b.vy = -440), (b.vx = c.dir * 150), X.snd("jump"); },
@@ -358,7 +349,7 @@ export function formSpecials(H) {
           sc.time.delayedCall(80 + i * 85, () => {
             if (X.p.dead) return;
             const px = x + d * (28 + i * B.gap), py = groundY(X, px, gy - 20);
-            pillar(sc, px, py, 16 + i * 3, F), dust(sc, px, py - 1, 4), X.fx.shake(2), X.snd("thud", 1.3 + i * 0.08);
+            crackFx(sc, px - d * B.gap * 0.5, py, B.gap, d), dust(sc, px, py - 1, 7), elPuff(X, F, px, py - 4, 3), X.fx.shake(2), X.snd("thud", 1.3 + i * 0.08);
             for (const t of alive(X)) !hs.has(t) && Math.abs(t.body.x - px) < 12 + t.body.w / 2 && t.body.y > py - 30 && t.body.y - t.body.h < py + 4 && (hs.add(t), hit(X, t, P(X, B.pillar, { knock: 60, stagger: 0.7 }, d), { knockUp: 300 }));
           });
       }

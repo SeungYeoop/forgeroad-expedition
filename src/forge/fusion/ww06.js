@@ -164,7 +164,7 @@ export function row06(PT) {
   });
   F("W06+W14", "룬 도끼", "1h", ["axe.0", "fin.cast", "axe.1"], "runeSplitter", runeAxe, {
     el: "arcane", shot: "arcane",
-    desc: "날에 빛나는 룬 셋을 새긴 보랏빛 도끼. 어깨 너머로 내려찍고 → 끝에서 마력탄을 쏘고 → 앞 아래로 벤다. 특수 「룬 쪼개기」: 땅을 찍으면 룬이 새겨진 금이 앞으로 달려 나가며 세 곳에서 보랏빛 가시가 솟아 위의 적을 띄운다",
+    desc: "날에 빛나는 룬 셋을 새긴 보랏빛 도끼. 어깨 너머로 내려찍고 → 끝에서 마력탄을 쏘고 → 앞 아래로 벤다. 특수 「룬 쪼개기」: 땅을 찍으면 룬이 새겨진 금이 앞으로 달려 나가며 세 곳에서 보랏빛 룬이 터져 위의 적을 띄운다",
   });
   F("W06+W15", "판결 도끼", "pole", ["two.2", "fin.pages", "axe.0"], "verdict", verdictAxe, {
     el: "arcane", shot: "pages",

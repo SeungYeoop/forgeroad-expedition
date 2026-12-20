@@ -258,7 +258,7 @@ export function formSpecials8(H) {
     pose: (Fm, c) => spF(Fm, c.t < 0.12 ? 0 : c.t < 0.25 ? 1 : c.t < 0.4 ? 2 : c.wh ? 3 : 5),
   });
 
-  // ── 룬 도끼 · 룬 쪼개기: 땅을 찍으면 룬 금이 앞으로 달려 세 곳에서 보랏빛 가시가 솟아 적을 띄움 ──
+  // ── 룬 도끼 · 룬 쪼개기: 땅을 찍으면 룬 금이 앞으로 달려 세 곳에서 룬 빛이 터져 적을 띄움 ──
   const runeSplitter = (F, B) => ({
     dur: 1.4,
     start(X, c) { (c.n = 0), X.snd("swing", 0.8); },
@@ -274,10 +274,10 @@ export function formSpecials8(H) {
       if (c.hit0 && c.n < 3 && c.t > 0.4 + c.n * 0.13) {
         const i = c.n++, x = c.x0 + d * (i + 1) * B.step, gy = groundY(X, x, c.gy - 8);
         crackFx(sc, x - d * B.step * 0.5, gy, B.step, d);
-        flash(X, 0.4, (g, k) => { const h = 40 * Math.sin(Math.min(1, k * 3) * Math.PI * 0.5) * (1 - Math.max(0, k - 0.6) / 0.4); g.fillStyle(0xa878e0, 0.8).fillTriangle(x - 7, gy, x + 7, gy, x, gy - h).fillStyle(0xf6eaff, 1).fillTriangle(x - 2, gy, x + 2, gy, x, gy - h * 0.9); });
+        flash(X, 0.4, (g, k) => { const r = 6 + 12 * Math.min(1, k * 2.5), a = 1 - k; g.lineStyle(2, 0xa878e0, a).strokeEllipse(x, gy, r * 2, r * 0.5).fillStyle(0xf6eaff, a).fillRect(x - r * 0.5, gy - 1, r, 1); });
         X.W.hitRect(x - 14, gy - 44, 28, 44, new Set(), P(X, B.spike, { knock: 30, stagger: 0.9 }, d));
         for (const t of inBox(X, x - 14, gy - 44, 28, 44)) isLight(X, t) && (t.body.vy = -380);
-        VFX.puff(sc, "star", "arcane", x, gy - 20, 4), X.fx.shake(2), X.snd("magic", 1.2 + i * 0.12);
+        VFX.puff(sc, "star", "arcane", x, gy - 8, 6), X.fx.shake(2), X.snd("magic", 1.2 + i * 0.12);
       }
       c.t > 1.0 && (c.done = !0);
     },

@@ -899,7 +899,7 @@ export class Enemy {
     for (const R of this.traits)
       switch (((this.traitT[R] -= S), R)) {
         case "regen":
-          this.sinceHit > 2 &&
+          this.sinceHit > 6 && // 싸우는 동안에는 낫지 않는다 (12/20)
             this.hp < this.maxHp &&
             ((this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.04 * S)),
             Math.random() < S * 4 && C.fx.burst("rise", this.cx, this.cy, 1, 6348896));

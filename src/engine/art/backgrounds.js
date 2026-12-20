@@ -563,7 +563,8 @@ export function AiAsync(A, S, urgent) {
   J.raw = (d) => {
     rawDone = new Promise((r) => {
       const L = [0, 1, 2].map((l) => () => put(`${T}_${l}`, d.raw[l], J.msg.w, J.msg.h)).concat(() => put(T + "_sky", d.sky, J.msg.w, J.msg.sh));
-      const step = () => { const f = L.shift(); f ? (f(), setTimeout(step, 30)) : r(); };
+      // 미리 만드는 것은 띄엄띄엄 올린다 (12/20)
+      const step = () => { const f = L.shift(); f ? (f(), setTimeout(step, J.hot ? 30 : 180)) : r(); };
       step();
     });
   };

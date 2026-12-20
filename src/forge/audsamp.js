@@ -4,6 +4,8 @@
 //   소리마다: 변주 여러 개(같은 것을 연달아 쓰지 않음) · 음높이 ±흔들림 · 크기 ±2dB · 최소 간격 · 동시 발음 상한 · 우선순위
 //   위치 소리: play(name, amt, {x, y}) → 듣는 자리(카메라 가운데)에서의 거리로 크기 · 좌우 · 높은음 깎기
 import MAN from "./sndman.json";
+import { SET } from "./settle.js";
+/* global __SNDPACK__ */
 
 const BASE = (typeof import.meta !== "undefined" && import.meta.env?.BASE_URL) || "/";
 const MAXV = 32, MAXSAME = 4;
@@ -11,11 +13,24 @@ const MAXV = 32, MAXSAME = 4;
 const ONE_K = Math.pow(10, -9 / 20);
 const dbg = (db) => Math.pow(10, db / 20);
 
-// 한꺼번에 수십 개를 부르면 그 순간 멈칫한다 → 동시에 4개까지 차례로 (12/19)
+// 큰 묶음(공용 · 효과 · 보스 · 시설 = 파일 1,100개)은 한 파일로 합쳐 한 번에 받는다 (12/20 — 하나씩 받느라 들어간 뒤 한참 끊기던 것)
+//   합친 파일은 vite.config.js가 만든다: [머리 길이 u32][머리 JSON: [이름, 크기] 목록][알맹이]
+const PACKS = typeof __SNDPACK__ === "undefined" ? {} : __SNDPACK__;
+const GOT = new Map(); // 묶음 → 받는 중인 약속
+const grab = (g) => {
+  GOT.has(g) || GOT.set(g, fetch(BASE + "snd/" + PACKS[g]).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))));
+  return GOT.get(g);
+};
+// 타이틀에서 공용 소리를 미리 받아 둔다 (푸는 것은 소리를 켤 수 있게 된 뒤)
+export const sndAhead = () => PACKS.core && grab("core").catch(() => {});
+// 놀고 있는 동안에는 쉬엄쉬엄 (화면이 가려진 동안은 바로)
+const rest = (ms) => new Promise((ok) => setTimeout(ok, SET.on ? 0 : ms));
+
+// 낱개 파일은 동시에 2개까지 · 사이를 띄워 차례로
 const WAIT = [];
 let busy = 0;
 const pump = () => {
-  while (busy < 4 && WAIT.length) (busy++, WAIT.shift()().finally(() => (busy--, pump())));
+  while (busy < 2 && WAIT.length) (busy++, WAIT.shift()().then(() => rest(90)).finally(() => (busy--, pump())));
 };
 const slot = (f) => new Promise((ok) => (WAIT.push(() => f().then(ok, ok)), pump()));
 export class Sampler {
@@ -47,7 +62,7 @@ export class Sampler {
     if (p) return p;
     const files = MAN.groups[group] ?? [];
     this.used.set(group, this.E.ctx.currentTime);
-    p = Promise.all(
+    const each = () => Promise.all(
       files.map((f) =>
         this.buf.has(f)
           ? null
@@ -58,8 +73,24 @@ export class Sampler {
               .catch(() => {})),
       ),
     );
+    p = PACKS[group] ? this.unpack(group).catch(() => each()) : each();
     this.groups.set(group, p);
     return p;
+  }
+  async unpack(group) {
+    const ab = await grab(group), n = new DataView(ab).getUint32(0, !0), L = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, n)));
+    GOT.delete(group);
+    let at = 4 + n, i = 0;
+    const Q = L.map(([f, size]) => [f, at, (at += size)]);
+    const one = async () => {
+      while (i < Q.length) {
+        const [f, a, b] = Q[i++];
+        if (this.buf.has(f)) continue;
+        await new Promise((ok, no) => this.E.ctx.decodeAudioData(ab.slice(a, b), ok, no)).then((x) => this.buf.set(f, x), () => {});
+        await rest(24);
+      }
+    };
+    await Promise.all([one(), one()]);
   }
   // 구역 묶음은 하나만 들고 있음 (이전 구역 음원은 놓아줌 — core는 늘)
   useZone(group) {

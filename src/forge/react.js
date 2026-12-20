@@ -128,13 +128,17 @@ function build(S, sc, src) {
   const key0 = (S.want = src.key), L = (src.P.props ?? []).filter(swingProp);
   askProps(L.map((p) => propArgs(p, pal)), () => S.alive && S.want === key0 && L.length && hang(S, sc, src, pal, L));
 }
-function hang(S, sc, src, pal, L) {
-  for (const p of L) {
+// 하나씩 나눠 붙인다 (한꺼번에 붙이면 50ms쯤 멈칫한다 — 12/20)
+function hang(S, sc, src, pal, L, i = 0) {
+  if (!S.alive || S.want !== src.key || !sc.sys?.isActive()) return;
+  const p = L[i];
+  if (p) {
     const [key, D] = propTex(sc, p, pal);
     const img = sc.add.image(0, 0, key).setOrigin(D.ax / D.w, D.ay / D.h).setDepth(2).setVisible(!1);
     // 추 길이: 매단 점에서 무게 중심까지 (그림 높이의 60%)
     const len = Math.max(16, D.h * 0.6);
     S.swings.push({ p, img, D, L: len, th: 0, w: 0, ph: hash(p.x, p.y) * 6.28, x: src.ox + p.x, y: p.y, k: p.k });
+    i + 1 < L.length && setTimeout(() => hang(S, sc, src, pal, L, i + 1), 30);
   }
 }
 

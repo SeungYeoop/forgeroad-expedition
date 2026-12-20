@@ -7,6 +7,8 @@ import { testLoad } from "../testload.js";
 import { warmProps, prepaintStep, bandPri, askGate } from "../terrain.js";
 import * as GA from "../gateart.js";
 import { RUSH, rush, calm, onCalm } from "../rush.js";
+import { SET, settler } from "../settle.js";
+import { bakeLeft } from "../hero.js";
 import { prep, aheadDone, exitAhead } from "./ahead.js";
 import { WORLD_SEED } from "./foes.js";
 import * as FOES from "../foes/core.js";
@@ -331,8 +333,13 @@ export function loadGate(sc, dt) {
     L.total = Math.max(L.total, bands);
     L.painted = bands - pend;
     const el = L.t - (L.t0 ?? 0);
-    // 보이는 띠가 다 그려지고 HUD가 떴으면 끝 (아무리 늦어도 8초)
-    if (((el > 0.25 && bands > 0 && pend === 0) || el > 8) && sc.hud?.()) {
+    // 보이는 띠가 다 그려지고 HUD가 떴으면, 남은 일이 가라앉을 때까지만 더 (12/20 · settle.js) — 아무리 늦어도 8초
+    const ready = el > 0.25 && bands > 0 && pend === 0 && sc.hud?.();
+    SET.on = !0;
+    // 풀 · 매단 것 · 부서지는 것 · 그림자도 걷히기 전에 만들어 둔다 (tick.js)
+    ready && HOOKS.warmLook?.(sc);
+    if (((ready && (L.calmed ??= settler(bakeLeft, 900))()) || el > 8) && sc.hud?.()) {
+      SET.on = !1;
       const f = L.onDone;
       L.close();
       calm();
@@ -353,7 +360,7 @@ function arrive(sc, z) {
     sc.fr.visited[z.id] || ((sc.fr.visited[z.id] = 1), (sc.run.frZones = Object.keys(sc.fr.visited).length));
   }
   R.save.write();
-  sc.time.delayedCall(800, () => sc.world && prefetchNeighbors(sc, z));
+  sc.time.delayedCall(2500, () => sc.world && prefetchNeighbors(sc, z));
   sc.time.delayedCall(4000, () => WM.warmMap()); // 큰 지도 바탕 — 들어오는 일(설계 · 배경 · 지형)이 끝난 뒤에
   const D = ZN.dangerOf(z);
   // 지역 이름 배너는 띄우지 않는다 (2026-11-28 사용자 요청: 맵 이름 라벨 필요 없음 — 이름은 로딩 화면에서 본다)
@@ -446,7 +453,7 @@ function exitObj(sc, chunk, x, y, z, e) {
   const shut = dst && ZN.isLocked(dst.id);
   shut && (glow.setTint(0x6a6a72), arch.setTint(0x8a8a90));
   e.at === "DG" && sc.fr && ((sc.fr.dgSeen ??= []).includes(z.id) || sc.fr.dgSeen.push(z.id));
-  const o = { chunk, x, y, sprites: [arch, glow], alive: !0, prompt, noLabel: e.at !== "DG" }; // 문 위 이름 없음 (12/19) — 던전 입구만 다가가면 등급을 알려 준다
+  const o = { chunk, x, y, sprites: [arch, glow], alive: !0, prompt, noLabel: e.at !== "DG", tag: what, tagY: L.th }; // 다가가면 건너편 이름만 (12/20) · 던전 입구는 등급까지
   let t = Math.random() * 6, fxT = 0;
   const up = e.at === "U" ? -1 : e.at === "D" || e.at === "DG" ? 1 : 0;
   let gT = 0, guarded = !1;
@@ -481,7 +488,7 @@ function goExit(sc, z, e) {
 //   빛 = 건너편 위험도 색 · 잠긴 곳은 빛이 꺼진 문 · 보스가 지키면 붉고 어두운 빛
 function zoneGate(sc, chunk, x, y, z, e, dst, D) {
   const shut = dst && ZN.isLocked(dst.id), key = `zg_${z.id}_${e.at}`, sp = [];
-  const o = { chunk, x, y, sprites: sp, alive: !0, prompt: " ", noLabel: 1 };
+  const o = { chunk, x, y, sprites: sp, alive: !0, prompt: " ", noLabel: 1, tag: dst?.name ?? "거점", tagY: 102 }; // 다가가면 건너편 이름만 (12/20)
   let sw = null, ru = null, halo = null, t = Math.random() * 6, gT = 0, fxT = 0, guarded = !1;
   const tint = (c) => [sw, ru, halo].forEach((q) => q?.setTint(c));
   const build = () => {

@@ -60,6 +60,9 @@ export const foeReady = (id) => FOES.hasSpec(id);
 // ── 몬스터 영역: 태어난 구역 + 층(하늘섬·땅·지하) + 집에서 가로 480px(정예 600px) ──
 // 플레이어가 영역을 벗어나면 쫓기를 그만두고 집으로 돌아가며, 그동안(그리고 플레이어가 밖에 있는 동안) 체력이 차오른다
 const LEASH = 480, LEASH_ELITE = 600;
+// 싸우는 중: 맞은 지 8초가 안 됐고 둘이 아직 가까우면(가로 620 · 세로 320) 층 · 둘레를 벗어나도 놓지 않고, 체력도 차지 않는다 (12/20)
+const apart = (e, p) => Math.abs(p.cx - e.cx) > 620 || Math.abs(p.body.y - e.body.y) > 320;
+const fighting = (e, p) => e.sinceHit < 8 && !apart(e, p);
 
 function planIfReady(sc, z) {
   const o = planOpts(sc, z);
@@ -92,6 +95,7 @@ export function playerLayer(sc) {
 
 export function inTerritory(e, p) {
   if (e.opts?.tm || e.opts?.boss || e.opts?.midBoss || e.opts?.exam || e.opts?.hunted || e.opts?.lair || e.opts?.summoned || e.def.ai === "golden" || !e.host?.world || !p || p.dead) return !0;
+  if (fighting(e, p)) return !0;
   const sc = e.host;
   if (!e._terr) {
     const L = layerOfPos(sc, e.homeX, e._hy ?? e.body.y);
@@ -110,6 +114,9 @@ export function leashTick(e, dt) {
     e.aggro = !1;
     e.def.foe ? FOES.goHome(e) : e.state === "chase" && e.setState("return", 5);
   }
+  const p = e.host?.player;
+  // 맞은 지 8초가 지나고 멀어진 뒤에만 낫는다 (가까이 있는 동안은 싸움이 이어지는 것으로 본다)
+  if (!p || e.sinceHit < 8 || !apart(e, p)) return;
   e.hp > 0 && e.hp < e.maxHp && (e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.15 * dt));
 }
 

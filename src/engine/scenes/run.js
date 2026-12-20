@@ -1228,10 +1228,10 @@ export class RunScene extends Phaser.Scene {
     const t = this.evm.nearest;
     (t && !R.dead
       ? (this.prompt
-          .setText(t.noLabel ? "" : t.prompt ?? "") // 구역 문은 이름을 띄우지 않는다 (12/19)
-          .setPosition(t.x - this.prompt.width / 2 + (globalThis.__touch?.active ? 0 : 8), t.y - 46)
+          .setText(t.noLabel ? t.tag ?? "" : t.prompt ?? "") // 구역 문은 다가가면 건너편 이름만 (12/20)
+          .setPosition(t.x - this.prompt.width / 2 + (globalThis.__touch?.active ? 0 : 8), t.y - (t.tagY ?? 46))
           .setVisible(!0),
-        this.promptKey.setPosition(this.prompt.x - 9, t.y - 46).setVisible(!globalThis.__touch?.active), // 터치: F 표시 없이 눌러서 연다
+        this.promptKey.setPosition(this.prompt.x - 9, t.y - (t.tagY ?? 46)).setVisible(!globalThis.__touch?.active), // 터치: F 표시 없이 눌러서 연다
         this.promptKeyText ||
           (this.promptKeyText = this.add
             .text(0, 0, "F", { fontFamily: FONT_SMALL, fontSize: "10px", color: "#302830" })

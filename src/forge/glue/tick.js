@@ -10,6 +10,7 @@ import * as SND from "../sndgame.js";
 import * as DEV from "../devices.js";
 import * as BR from "../bossroom.js";
 import * as FOES from "../foes/core.js";
+import { HOOKS } from "../codex.js";
 import * as LOOK from "../look.js";
 import * as HERO from "../hero.js";
 import * as SKF from "../skillfx.js";
@@ -26,6 +27,15 @@ import { oxygenTick, recallTick } from "./recall.js";
 import { hubBagOpen, hubFrOf } from "./bag.js";
 import { safely } from "../noflop.js";
 import { audioSpace, bossSrc, devSrc, natAnimSrc, zoneOfPlayer } from "./zonesys.js";
+
+// 로딩 화면이 덮고 있는 동안 풍경 조각(풀 · 매단 것 · 그림자 · 먼 탑)을 미리 만든다 (zonesys.js loadGate)
+HOOKS.warmLook = (sc) => safely("풍경 준비", () => {
+  const src = natAnimSrc(sc);
+  NATANIM.update(sc, 0.016, src);
+  REACT.update(sc, 0.016, src && { ...src, z: zoneOfPlayer(sc) });
+  SHADOWS.update(sc, 0.016, src);
+  SCAPE.farLandmark?.(sc, src);
+});
 
 // ── 매 프레임 ───────────────────────────────────────
 export function update(sc, dt) {

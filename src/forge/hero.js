@@ -7,6 +7,7 @@
 //   · 텍스처: hero_<갑옷>_cape · _body · _arm · _full(세 겹 합침: 잔상·분신용) — 장비한 갑옷만 굽는다
 //            player_<갑옷> = 창(UI)용 합친 그림 (대기 장면만, 모든 갑옷)
 import { PARTS as C } from "./char.js";
+import { SET } from "./settle.js";
 import { MOVES, STEPS } from "./heropose.js";
 import { FAMILIES as FAM1, FAM_OF, HIT_PICK } from "./heroatk.js";
 import { FAMILIES2, ART_FAM, FAM_PICK, HOLD_ART } from "./heroatk2.js";
@@ -389,7 +390,7 @@ export function* heroJob(scene, R0, id, lvl = 0) {
   for (let k = JOBS.length - 1; k >= 0; k--) JOBS[k].id === id && JOBS.splice(k, 1);
   baked.add(id), (bakedTier[id] = tier);
 }
-// ── 무기 계열 장 나눠 굽기: 한 장면에 6ms까지만 그려서 무기를 바꿀 때 멈칫하지 않게 ──
+// ── 무기 계열 장 나눠 굽기: 한 장면에 조금씩만 그려서 무기를 바꿀 때 멈칫하지 않게 ──
 //   다 구워지기 전에는 그 계열 공격이 옛 장(13~15)을 쓴다
 const BAKE = {}; // 갑옷 → { A, L, fams: 다 구운 계열, tex }
 const JOBS = []; // { id, fam, i }
@@ -399,7 +400,9 @@ export function wantFamily(p, wid) {
   BAKE[id]?.fams.has(fam) || JOBS.some((j) => j.id === id && j.fam === fam) || JOBS.push({ id, fam, i: 0 });
 }
 export const famReady = (p, fam) => !!BAKE[p?.stats?.armorId]?.fams.has(fam);
-export function bakeTick(budget = 6) {
+export const bakeLeft = () => JOBS.length;
+// 화면이 가려진 동안에는 크게, 놀고 있을 때는 한 장씩만 (12/20)
+export function bakeTick(budget = SET.on ? 22 : 2) {
   const R0 = R0g, t0 = performance.now();
   if (!R0) return;
   while (JOBS.length && performance.now() - t0 < budget) {

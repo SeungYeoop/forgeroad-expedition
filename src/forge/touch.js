@@ -3,6 +3,7 @@
 import * as K from "./keys.js";
 import { VIEW, anchorPt, cssToGame, setAnchorOffset } from "./view.js";
 import { needAim } from "./aimneed.js";
+import { outside } from "./outtap.js";
 
 export const TOUCH = { active: !1, aimDir: null, target: null, free: !1, hold: !1 }; // free = 활류를 끌어 쏘는 중: 적에게 맞추지 않고 끈 방향 그대로
 
@@ -23,11 +24,11 @@ const JOY = { cx: 41.03, cb: 34.72, k: 29 / 28 }; // 12/16 크기 조금 줄임 
 // HUD 조각 자리 · 크기 (게임 픽셀, 높이 360 기준): x = 왼쪽에서, r = 오른쪽에서, y = 위에서, w = 그릴 폭
 const HUD_LAY = {
   medal: { x: 14.06, y: 4.15, w: 33.6 },
-  bars: { x: 49.99, y: 6.53, w: 158.95 },
+  bars: { x: 49.99, y: 3.87, w: 158.95 },
   uses: { r: 8.59, y: 172, w: 147.55 }, // 12/16 오른쪽 아래 묶음과 같이 조금 아래로
   quest: { r: 142.26, y: 4.51, w: 125.54 },
   mini: { r: 3.64, y: 3.59, w: 139.59 },
-  dst: { x: 209.89, y: 7.75, w: 28.03 }, // 체력판과 가운데 높이 같게
+  dst: { x: 209.89, y: 5.09, w: 28.03 }, // 체력판과 가운데 높이 같게
   gear: { r: 93.83, y: 108.94, w: 24.51 },
 };
 const UNIT_MAX = 5.0; // 단추 단위 상한 px — 패드처럼 큰 화면에서 단추가 화면 비례로 커지지 않게 (12/14)
@@ -671,11 +672,15 @@ export function initTouch(opts = {}) {
   const leftDown = () => (mouse("mousedown", G.x0, G.y0, 0, 1), (G.mode = "down"), G.x !== G.x0 || G.y !== G.y0 ? mouse("mousemove", G.x, G.y, 0, 1) : 0);
   const endSingle = () => {
     clearT();
+    const out = G.out && !moved() && (G.mode === "wait" || G.mode === "down");
+    G.out = !1;
     if (G.mode === "wait") mouse("mousedown", G.x0, G.y0, 0, 1), mouse("mouseup", G.x0, G.y0, 0, 0);
     else if (G.mode === "down") mouse("mouseup", G.x, G.y, 0, 0);
     else if (G.mode === "right") mouse("mouseup", G.x, G.y, 2, 0);
     else if (G.mode === "scroll" && G.zok) G.zs.z.drag("end", 0, G.zs.b);
     G.mode = "";
+    // 창 바깥 빈 곳을 톡 누르면 창을 닫는다 (12/20) — 그 누름으로 이미 닫혔으면 그냥 둔다
+    out && setTimeout(() => modeNow() === "modal" && (sendKey("keydown", "ESC"), setTimeout(() => sendKey("keyup", "ESC"), 80)), 50);
   };
   const onStart = (e) => {
     const c = canvas();
@@ -692,6 +697,7 @@ export function initTouch(opts = {}) {
           G.mode = "hud";
           continue;
         }
+        G.out = lastMode === "modal" && outside(scn(), toGame(t.clientX, t.clientY));
         TOUCH.hold = !1; // 창 단추를 누르고 있는 동안만 켜진다: 길게 눌러도 우클릭으로 바뀌지 않게 (iteminfo.js)
         mouse("mousemove", G.x0, G.y0, 0, 0);
         const g = toGame(G.x0, G.y0);
@@ -711,6 +717,7 @@ export function initTouch(opts = {}) {
         }, 520);
       } else {
         // 두 번째 손가락: 하던 것을 끝내고 집기(확대 · 축소)로
+        G.out = !1;
         endSingle();
         const a = [...e.touches].find((x) => x.identifier === G.id) ?? { clientX: G.x, clientY: G.y };
         G.pinch = { a: G.id, b: t.identifier, pa: { x: a.clientX, y: a.clientY }, pb: { x: t.clientX, y: t.clientY } };

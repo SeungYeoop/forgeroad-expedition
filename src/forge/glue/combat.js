@@ -98,17 +98,20 @@ function shieldTex(sc) {
 export function guard(sc, held, pressed) {
   const fr = sc.fr, p = sc.player;
   if (!fr || !p) return !1;
-  const can = !!fr.afx?.block;
-  if (pressed && !can && !p.dead && (fr.guardWarn ?? 0) < Date.now()) {
+  // 막기 방어구가 없으면 든 무기로 막는다 (12/20)
+  const arm = !!fr.afx?.block, can = arm || !!(fr.equip?.weapon && p.weapons?.ws?.visible) || !!fr.guard;
+  if (pressed && !arm && !fr.equip?.weapon && !p.dead && (fr.guardWarn ?? 0) < Date.now()) {
     fr.guardWarn = Date.now() + 1500;
-    sc.fx.text(p.cx, p.body.y - 36, "막기 가능한 방어구가 없습니다", "#a0a0b0");
+    sc.fx.text(p.cx, p.body.y - 36, "막을 무기가 없습니다", "#a0a0b0");
   }
   held = held && can && !p.dead && !sc.dying && !sc.hud?.()?.modalOpen;
   if (held && !fr.guard) {
-    shieldTex(sc);
-    const s = sc.add.image(p.cx, p.cy, "fr_guard_shield").setDepth(32).setOrigin(0.5, 0.55);
+    const ws = p.weapons?.ws;
+    arm && shieldTex(sc);
+    const s = arm ? sc.add.image(p.cx, p.cy, "fr_guard_shield").setOrigin(0.5, 0.55) : sc.add.image(p.cx, p.cy, ws.texture.key, ws.frame.name).setOrigin(0.5, 0.5);
+    s.setDepth(32);
     const gl = sc.add.image(p.cx, p.cy, "vx_glow").setTint(0xfff0b0).setBlendMode(R.Phaser.BlendModes.ADD).setDepth(31).setScale(0.45, 0.7).setAlpha(0);
-    fr.guard = { t0: Date.now(), s, gl, raise: 0, kick: 0 };
+    fr.guard = { t0: Date.now(), s, gl, raise: 0, kick: 0, wp: !arm };
     sc.fx.burst("spark", p.cx + p.facing * 10, p.cy, 5, 0xffe0a0);
     R.sound.play("block", 0.5);
   } else if (!held && fr.guard) {
@@ -123,14 +126,19 @@ export function guard(sc, held, pressed) {
     G.kick = Math.max(0, G.kick - 0.12);
     // 방패를 들어 올리는 동작: 아래에서 앞으로 올라와 몸 앞에 고정, 맞으면 뒤로 밀렸다 돌아옴
     const x = p.cx + p.facing * (6 + 6 * G.raise - G.kick * 5), y = p.cy + 6 - 7 * G.raise + G.kick * 1.5;
-    G.s.setPosition(x, y).setFlipX(p.facing < 0).setAngle(p.facing * (1 - G.raise) * 40 - p.facing * G.kick * 12).setScale(1 + G.kick * 0.15);
+    if (G.wp) {
+      // 무기를 몸 앞에 비스듬히 세워 받는다 (그림은 오른쪽을 가리킨다 → 왼쪽을 볼 때는 뒤집어 거울상으로)
+      const ws = p.weapons?.ws, up = -20 - 52 * G.raise + G.kick * 14;
+      ws && G.s.texture.key !== ws.texture.key && G.s.setTexture(ws.texture.key);
+      G.s.setPosition(x - p.facing * 2, y - 2).setFlipY(p.facing < 0).setAngle(p.facing < 0 ? 180 - up : up);
+    } else G.s.setPosition(x, y).setFlipX(p.facing < 0).setAngle(p.facing * (1 - G.raise) * 40 - p.facing * G.kick * 12).setScale(1 + G.kick * 0.15);
     G.gl.setPosition(x, y).setAlpha(perfect ? 0.6 : G.kick * 0.6);
     p.body.vx *= (fr.afx?.block ?? 0) >= 0.9 ? 0 : 0.8;
-    p.weapons?.ws && (p.weapons.ws.alpha = 0.25);
+    p.weapons?.ws && (p.weapons.ws.alpha = G.wp ? 0 : 0.25), G.wp && (p.weapons.ws2 && (p.weapons.ws2.alpha = 0), p.weapons.bowG?.setAlpha(0), p.weapons.flexG?.setAlpha(0));
     for (const q of sc.projectiles.list)
       q.active && q.owner === "enemy" && Math.abs(q.x - x) < 14 && Math.abs(q.y - y) < 22 && Math.sign(q.x - p.cx) === p.facing &&
         (sc.projectiles.kill(q), guardImpact(sc, x, y), perfect && guardPerfect(sc, null));
-  } else p.weapons?.ws && p.weapons.ws.alpha < 1 && (p.weapons.ws.alpha = 1);
+  } else p.weapons?.ws && p.weapons.ws.alpha < 1 && ((p.weapons.ws.alpha = 1), p.weapons.ws2 && (p.weapons.ws2.alpha = 1), p.weapons.bowG?.setAlpha(1), p.weapons.flexG?.setAlpha(1));
   return !!G;
 }
 
@@ -171,6 +179,7 @@ export function guardHurt(sc, player, S, C) {
   }
   const fx = sc.fr.afx ?? {};
   fx.blockStun && at && !at.dead && at.statuses.apply({ type: "stun", chance: 1, dur: 0.8 }, 0);
+  if (G.wp) return C * 0.6; // 무기로 막으면 방패보다 덜 막는다 (40%)
   return C * (1 - Math.min(0.9, Math.max(0.6, fx.block ?? 0.6)));
 }
 

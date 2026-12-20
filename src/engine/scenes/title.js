@@ -9,6 +9,7 @@ import { InputPad, PAD_BTN } from "../input.js";
 import { SettingsPanel } from "../panels.js";
 import { HUB_FLOOR_Y } from "./hub.js";
 import { bootRest, bootRestSoon, bootRestWait } from "./boot.js";
+import { sndAhead } from "../../forge/audsamp.js";
 import { COVER, dreamGate, dreamPrep } from "../../forge/dreamgate.js";
 
 export class TitleScene extends Phaser.Scene {
@@ -86,7 +87,7 @@ export class TitleScene extends Phaser.Scene {
     this.pad = new InputPad(this);
     bootRestSoon(this); // 미룬 그림 굽기 (연출이 끝난 뒤)
     this.time.delayedCall(1500, () => this.started || FG.resumeAhead(this)); // 이어 할 자리를 미리
-    this.time.addEvent({ delay: 500, startAt: -2900, repeat: 1, callback: () => this.started || dreamPrep(1) }); // 들어가는 연출 그림을 미리
+    this.time.addEvent({ delay: 500, startAt: -2900, repeat: 1, callback: () => this.started || (dreamPrep(1), sndAhead()) }); // 들어가는 연출 그림을 미리
     sound.prime(); // 소리 엔진 준비 (뒤 스레드)
     // (어둠에서 밝아지는 연출은 title2가 한다)
   }

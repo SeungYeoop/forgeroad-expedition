@@ -11,7 +11,7 @@ import { Ambience } from "./audamb.js";
 import { MusicRec } from "./audmusrec.js";
 // 녹음 환경음이 있는 갈래는 합성 대신 빈 자리표 (소리는 sndgame.ambience가 녹음 음원으로 냄)
 const stubAmb = (type) => ({ type, rec: !0, dead: !1, stop() { this.dead = !0; }, setLevel() {}, scheduleUntil() {} });
-import { Sampler } from "./audsamp.js";
+import { Sampler, snapBuf } from "./audsamp.js";
 
 const MUSIC_K = 0.5, SFX_K = 1.0, AMB_K = 1.5, LOOK = 0.3;
 
@@ -219,6 +219,18 @@ export class AudioEngine {
     try {
       fn(this, at ?? now + 0.004, Math.min(1.5, amt ?? 1) * (LVL[name] ?? 1), 0.94 + this.rnd() * 0.12);
     } catch (e) {}
+  }
+  // 휴대폰 타격의 앞머리 (sndgame.js hit): vol = hitpunch.js PUNCH.snap
+  snap(big, hard, vol) {
+    const ctx = this.ctx;
+    if (!ctx || this.sfxVol <= 0 || ctx.currentTime - (this.snapT ?? -1) < 0.03) return;
+    this.snapT = ctx.currentTime;
+    const s = ctx.createBufferSource(), g = ctx.createGain(), k = hard ? "snapH" : "snapS";
+    s.buffer = this[k] ??= snapBuf(ctx, hard);
+    s.playbackRate.value = (big ? 0.85 : 1) * (0.94 + this.rnd() * 0.12);
+    g.gain.value = vol * (big ? 1.4 : 1);
+    s.connect(g).connect(this.sfxIn);
+    s.start();
   }
   playMusic(key, spec) {
     // 첫 클릭 전(오디오가 아직 꺼져 있음)에 부른 음악은 기억해 두었다가 켜지는 순간 튼다 (타이틀 음악)

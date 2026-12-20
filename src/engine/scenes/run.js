@@ -690,7 +690,7 @@ export class RunScene extends Phaser.Scene {
     if (
       // 무기 · 특수 타격은 타격 순서(hitfeel.js): 무게별 멈춤 · 적 떨림 · 멈춤 끝 파편 · 카메라 밀림 · 숫자 +60ms
       (C.source === "weapon" || C.source === "special" || C.hfw
-        ? HF.onHit(this, T, C, t, !!save.data.settings.shake, [0, 0, o ? `${n}` : t ? `${n}!` : `${n}`, i, t])
+        ? HF.onHit(this, T, C, t, !!save.data.settings.shake, [0, 0, o ? `${n}` : t ? `${n}!` : `${n}`, i, t], o)
         : this.fx.number(T.body.x, T.body.y - T.body.h - 2, o ? `${n}` : t ? `${n}!` : `${n}`, i, t),
       o
         ? (FG.SND.block(T.body.x, T.body.y - T.body.h / 2),
@@ -1176,8 +1176,20 @@ export class RunScene extends Phaser.Scene {
       this.inp.interact && (this.evm.interact(), sound.play("click"), this.player && (this.player.interactT = 0.21)),
       this.fx.hitstop > 0)
     ) {
+      // 멈춤 동안 누른 것(점프 · 회피 · 기술 · 특수 · 무기 바꾸기)은 버리지 않고 멈춤이 끝나면 쓴다
+      const q = this.inp, k = (this._hsKeep ??= { skills: [!1, !1, !1, !1], swap: -1 });
+      for (const a of ["jump", "dash", "special"]) q[a] && (k[a] = !0);
+      (q.skills.forEach((v, i) => v && (k.skills[i] = !0)), q.swap >= 0 && (k.swap = q.swap));
       ((this.fx.hitstop -= E), this.fx.update(E * 0.3));
       return;
+    }
+    if (this._hsKeep) {
+      const q = this.inp, k = this._hsKeep;
+      this._hsKeep = null;
+      if (!FG.bagBlocks(this)) {
+        for (const a of ["jump", "dash", "special"]) k[a] && (q[a] = !0);
+        (k.skills.forEach((v, i) => v && (q.skills[i] = !0)), k.swap >= 0 && q.swap < 0 && (q.swap = k.swap));
+      }
     }
     ((this.run.time += E), (this.diffCache = zoneScaling(this.dist)));
     const R = this.player;

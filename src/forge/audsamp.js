@@ -33,6 +33,30 @@ const pump = () => {
   while (busy < 2 && WAIT.length) (busy++, WAIT.shift()().then(() => rest(90)).finally(() => (busy--, pump())));
 };
 const slot = (f) => new Promise((ok) => (WAIT.push(() => f().then(ok, ok)), pump()));
+// 음원 앞의 조용한 부분 길이(초): 가장 큰 소리의 12%를 처음 넘는 곳 바로 앞 (한 번만 잰다)
+const LEAD = new WeakMap();
+const lead = (b) => {
+  if (LEAD.has(b)) return LEAD.get(b);
+  const a = b.getChannelData(0);
+  let pk = 0, i = 0;
+  for (const v of a) pk = Math.max(pk, Math.abs(v));
+  while (i < a.length && Math.abs(a[i]) < pk * 0.12) i++;
+  const s = Math.max(0, i / b.sampleRate - 0.003);
+  return LEAD.set(b, s), s;
+};
+// 맞는 순간의 짧은 "탁" (0.07초): 폰 스피커가 잘 내는 700~3500Hz. hard = 쇠 · 돌 · 뼈 · 껍질
+export function snapBuf(ctx, hard) {
+  const sr = ctx.sampleRate, n = Math.floor(sr * 0.07), b = ctx.createBuffer(1, n, sr), a = b.getChannelData(0);
+  let lo = 0, hi = 0, ph = 0;
+  const cut = hard ? 0.42 : 0.24;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr, w = Math.random() * 2 - 1;
+    lo += (w - lo) * cut, hi += (lo - hi) * 0.06;
+    ph += (Math.PI * 2 * (hard ? 1500 : 620) * (0.55 + Math.exp(-t * 60))) / sr;
+    a[i] = Math.min(1, t / 0.0008) * ((lo - hi) * Math.exp(-t * 110) * 1.5 + Math.sin(ph) * Math.exp(-t * (hard ? 90 : 70)) * 0.55) * Math.min(1, (n - i) / (sr * 0.01));
+  }
+  return b;
+}
 export class Sampler {
   constructor(E) {
     this.E = E;
@@ -179,7 +203,7 @@ export class Sampler {
       tail.connect(s);
       s.connect(E.sfxSend);
     }
-    src.start(t);
+    src.start(t, pos?.quick ? lead(bufs[vi]) : 0);
     const dur = bufs[vi].duration / src.playbackRate.value;
     const v = { src, g, name, prio: S.prio ?? 1, t0: t, end: t + dur + 0.05 };
     src.onended = () => {

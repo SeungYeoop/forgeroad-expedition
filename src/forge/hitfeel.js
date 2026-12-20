@@ -5,6 +5,7 @@
 //   수치는 balance.js HITFEEL. 화면 흔들림 설정을 끄면 카메라 밀림도 0
 import { HITFEEL as H } from "./balance.js";
 import { matOf } from "./materials.js";
+import * as HP from "./hitpunch.js";
 
 const WEIGHT = { dual: "quick", gauntlet: "quick", greatsword: "two", hammer: "two", scythe: "two" };
 export const weightOf = (weaponId) => WEIGHT[weaponId] ?? "one";
@@ -20,27 +21,35 @@ function st(sc) {
 
 // 이 타격의 멈춤 길이 (초) — 상한 안에서 늘어나는 만큼만
 export function stopFor(sc, C, crit) {
-  const S = st(sc), w = H[(C.hfw ?? weightOf(C.weaponId))], now = performance.now();
+  const S = st(sc), k = C.hfw ?? weightOf(C.weaponId), w = H[k], now = performance.now(), P = HP.punchOn() ? HP.PUNCH : null;
   let d = crit ? w.crit : C.heavy ? w.heavy : w.base;
+  P && (d = Math.min(P.max, d * (k === "magic" ? P.magicStop : P.stop)));
   S.log = S.log.filter((e) => now - e.t < H.win * 1000);
   const used = S.log.reduce((a, e) => a + e.d, 0), cur = Math.max(0, sc.fx.hitstop);
-  const add = Math.max(0, Math.min(d - cur, H.cap - used));
+  const add = Math.max(0, Math.min(d - cur, (P?.cap ?? H.cap) - used));
   add > 0 && S.log.push({ t: now, d: add });
   return Math.max(cur, Math.min(d, cur + add));
 }
 
 // 무기 · 특수 타격 하나: 멈춤 · 떨림 · (멈춤 끝) 파편 · 카메라 · 숫자
-export function onHit(sc, T, C, crit, shakeOn, numArgs) {
+export function onHit(sc, T, C, crit, shakeOn, numArgs, blocked) {
   const S = st(sc), dur = stopFor(sc, C, crit);
   try { T?.cx != null && sc._react?.poke?.(T.cx, T.cy ?? T.body?.y, crit || C.heavy ? 1.6 : 1); } catch (e) {} // ⑤ 5-1 맞힘이 매단 것 · 풀을 민다
   dur > 0 && sc.fx.stop(dur);
   const spr = T.sprite;
   spr && !S.frozen.some((f) => f.spr === spr) && S.frozen.push({ spr, x: spr.x, dir: C.dir || 1, T, tick: S.tick });
-  const w = H[(C.hfw ?? weightOf(C.weaponId))], px = crit || C.heavy ? w.push[1] : w.push[0];
+  const kind = C.hfw ?? weightOf(C.weaponId), w = H[kind], P = HP.punchOn() ? HP.PUNCH : null, big = crit || !!C.heavy;
+  const px = Math.min(P?.pushMax ?? 99, (big ? w.push[1] : w.push[0]) * (P?.push ?? 1));
   const ang = C.ang ?? (C.dir < 0 ? Math.PI : 0) + (C.dir < 0 ? 1 : -1) * 0.25;
   // 멈춤이 끝나면 할 일 (여럿을 같이 때리면 가장 센 카메라 밀림 하나)
   const mat = matOf(T), ev = { x: T.body.x - (C.dir || 1) * 2, y: T.body.y - T.body.h / 2, ang, mat, crit, ground: T.body.onGround ? T.body.y : null };
   flash(sc, T.body.x - (C.dir || 1) * 3, T.body.y - T.body.h / 2, C.dir || 1, mat, crit, dur);
+  if (P) {
+    const strong = (big || T.dead) && !blocked; // 마지막 한 방도 크게
+    blocked || HP.impact(sc, T, C, mat, strong, dur, kind === "magic");
+    HP.buzz(P.buzz[kind][strong ? 1 : 0]);
+    strong && shakeOn && kind !== "magic" && HP.pull(sc, P.zoom);
+  }
   S.armed ??= { evs: [], push: 0, dir: 1 };
   S.armed.evs.length < 6 && S.armed.evs.push(ev);
   shakeOn && px > S.armed.push && ((S.armed.push = px), (S.armed.dir = C.dir || 1));
@@ -52,10 +61,11 @@ function post(S) {
   const sc = S.sc, now = performance.now(), frozen = sc.fx && sc.fx.hitstop > 0;
   S.tick++;
   if (frozen) {
+    const jit = HP.punchOn() ? HP.PUNCH.jitter : 1;
     // 맞은 적만 1px 떨림 (한 장 걸러)
     for (const f of S.frozen) {
       if (!f.spr.active) continue;
-      f.spr.x = f.x + (S.tick & 1 ? f.dir : 0);
+      f.spr.x = f.x + (S.tick & 1 ? f.dir * jit : jit > 1 ? -f.dir : 0);
       // 하얗게는 맞은 장 하나만
       S.tick > f.tick && !f.unwhite && ((f.unwhite = !0), f.T.flashT > 0 && !f.T.statuses?.has?.("freeze") && ((f.T.flashT = 0), f.spr.clearTint()));
     }
@@ -63,7 +73,7 @@ function post(S) {
     // 멈춤이 한 장보다 짧은 타격(마법 · 장판 틱)도 하얗게는 한 장만 (② 2-6): 맞은 뒤 한 번 그려지면 흰색을 걷는다
     S.frozen = S.frozen.filter((f) => {
       if (!f.spr.active) return !1;
-      Math.abs(f.spr.x - f.x) <= 1 && (f.spr.x = f.x);
+      Math.abs(f.spr.x - f.x) <= 2 && (f.spr.x = f.x);
       if (S.tick <= f.tick + 1) return !0;
       !f.unwhite && f.T.flashT > 0 && !f.T.statuses?.has?.("freeze") && ((f.T.flashT = 0), f.spr.clearTint());
       return !1;

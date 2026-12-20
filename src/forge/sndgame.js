@@ -6,6 +6,7 @@
 //   ⑤ 반응: 풀 스침 · 베임, 쇠사슬 삐걱, 물 첨벙 · 헤엄 · 물방울, 부서짐 6종, 생물 달아남, 날씨(비 · 바람 · 모래 · 천둥), 횃불 타닥
 import { SND_MAN } from "./audsamp.js";
 import { matOf } from "./materials.js";
+import { PUNCH, punchOn } from "./hitpunch.js";
 
 let J = null;
 export const bind = (j) => { J = j; j.recAmb = (t) => ambOk(t); };
@@ -27,7 +28,10 @@ export function swing(id, step) {
 }
 export function hit(T, C, crit) {
   const mat = matOf(T), x = T?.body?.x, y = T?.body ? T.body.y - T.body.h / 2 : undefined;
-  play(pick("hit_" + mat, "hit"), C?.heavy ? 1.3 : 1, x, y);
+  // 휴대폰: 작은 스피커에서 저음이 빠지고 음원 앞이 늦다 → 앞을 잘라 바로 내고, 맞는 순간의 "탁"을 겹친다 (audsamp.js snap)
+  const tap = punchOn() && C?.source !== "dot";
+  J?.play(pick("hit_" + mat, "hit"), C?.heavy ? 1.3 : 1, x == null ? (tap ? { quick: 1 } : undefined) : { x, y, quick: tap });
+  tap && J?.snap?.(crit || C?.heavy || T?.dead, mat === "armor" || mat === "stone" || mat === "shell" || mat === "bone", PUNCH.snap);
   crit && play("crit", 0.9, x, y);
   T?.def && C?.source !== "dot" && foeHurt(T);
 }

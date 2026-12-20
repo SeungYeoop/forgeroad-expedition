@@ -9,7 +9,7 @@ export const TOUCH = { active: !1, aimDir: null, target: null, free: !1, hold: !
 
 // ── 터치 설정 (기기마다 · localStorage): 단추 크기 · 진하기 · 조이스틱 고정 · 자동 조준 (알비온 모바일 HUD 설정) ──
 const CFG_KEY = "forgeroad.touch";
-const CFG = { size: 1, alpha: 1, fixed: !1, aim: !0, pick: !0 };
+const CFG = { size: 1, alpha: 1, fixed: !1, aim: !0, pick: !0, vib: !0 };
 try { Object.assign(CFG, JSON.parse(localStorage.getItem(CFG_KEY) ?? "{}") ?? {}); } catch {}
 // 예전 설정 창은 쓸어 넘기다 스치기만 해도 값이 바뀌어, 자동 조준이 꺼진 채 저장된 폰이 있다 → 한 번만 다시 켠다 (12/19, 그 뒤 끈 것은 그대로)
 if (!CFG.aimFix) { CFG.aimFix = 1; CFG.aim = !0; try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch {} }
@@ -17,6 +17,7 @@ let applyCfg = () => {};
 // 기본 배치 (사용자가 배치 도구 public/layout.html 에서 보내 준 값): { 단추 id: { r, b, s } } — 오른쪽 · 아래에서 잰 단위, 크기
 const DEFAULT_LAY = {};
 export const autoPick = () => TOUCH.active && CFG.pick; // 휴대폰: 지나가면 저절로 줍기 (glue/loot.js)
+export const vibOn = () => CFG.vib; // 때릴 때 · 맞을 때 진동 (hitpunch.js)
 const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch {} applyCfg(); };
 const BASE = 0.87; // 기본 크기 (12/14 줄임)
 // 12/16 배치 도구 값: 조이스틱 가운데 (vmin, 왼쪽 · 아래에서) · 크기 배율 (원래 28)
@@ -46,6 +47,7 @@ export function touchRows() {
     { label: () => `조이스틱: ${CFG.fixed ? "고정" : "누른 자리"}`, apply: () => ((CFG.fixed = !CFG.fixed), saveCfg()) },
     { label: () => `자동 조준: ${CFG.aim ? "켜짐" : "꺼짐"}`, apply: () => ((CFG.aim = !CFG.aim), saveCfg()) },
     { label: () => `자동 줍기: ${CFG.pick ? "켜짐" : "꺼짐"}`, apply: () => ((CFG.pick = !CFG.pick), saveCfg()) },
+    ...(navigator.vibrate ? [{ label: () => `전투 진동: ${CFG.vib ? "켜짐" : "꺼짐"}`, apply: () => ((CFG.vib = !CFG.vib), saveCfg()) }] : []), // 아이폰은 진동을 못 쓴다
   ];
 }
 

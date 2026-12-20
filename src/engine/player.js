@@ -227,6 +227,7 @@ export class Player {
       this.host.fx.shake(C > this.maxHp * 0.15 ? 4 : 2),
       this.host.fx.stop(0.05),
       FG.SND.heroHurt(C > this.maxHp * 0.15),
+      FG.hurtBuzz(C > this.maxHp * 0.15),
       S.status && this.statuses.apply(S.status, S.dmg, T.resist),
       this.hp <= 0 && this.run.revives > 0)
     ) {

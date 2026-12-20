@@ -1,5 +1,6 @@
 // 속성 스탯 · 막기 · 충전 공격
 import { perfectGuard } from "../guardfx.js";
+import { buzz } from "../hitpunch.js";
 import * as IT from "../items.js";
 import * as FOES from "../foes/core.js";
 import { sahar } from "../foes/m6.js";
@@ -142,6 +143,7 @@ export function guard(sc, held) {
 function guardImpact(sc, x, y) {
   const G = sc.fr.guard;
   G && (G.kick = 1);
+  buzz(18);
   sc.fx.burst("spark", x + sc.player.facing * 4, y, 10, 0xffe0a0);
   sc.fx.anim("hitspark", x + sc.player.facing * 4, y, { scale: 1.2, tint: 0xfff0c0 });
   sc.player.body.vx -= sc.player.facing * 60;
@@ -151,6 +153,7 @@ function guardImpact(sc, x, y) {
 function guardPerfect(sc, at) {
   const p = sc.player;
   perfectGuard(sc, p);
+  buzz([24, 30, 46]);
   sc.cameras.main.flash(60, 120, 108, 70);
   sc.fx.stop?.(0.08);
   if (at && !at.dead) {

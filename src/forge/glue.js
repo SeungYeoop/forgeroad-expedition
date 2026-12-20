@@ -161,6 +161,7 @@ export { enterTestMode } from "./glue/testmode.js";
 
 export { noteHurt, deathScreen, resultPick } from "./glue/death.js";
 
+export { hurtBuzz } from "./hitpunch.js";
 export { ATTR, progOf, loadProg, saveProg, levelPoints, guard, chargeInput, makeMidBoss } from "./glue/combat.js";
 
 export { foeDef, foeThink, foeGoHome, projTex, foeSees, foeReady, inTerritory, leashTick, foeAnim, foeBlocks, foeDamage, foeDie, foeBoss, foeHurt, foeFlinch, foeBreak, dodgeHit, foeFrame, foeEnsure, foePreloadIds, foePreload, foeAlias, unstick, fixTraps, WORLD_SEED, worldSeed } from "./glue/foes.js";

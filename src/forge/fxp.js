@@ -167,7 +167,8 @@ export function play(sc, pack, name, x, y, o = {}) {
   const sp = sc.add.sprite(Math.round(x), Math.round(y), m.tex, `${key}.0`).setDepth(o.depth ?? 29).setFlipX(!!o.flip);
   // 티어: 크기(장판은 이어 깔아서 그대로)와 덧붙는 빛 (fxtier.js)
   if (TG) {
-    const k = m.loop && /^(field|cloud|s_)/.test(name) ? 1 : FXT.size() * VK * (o.scale ?? 1);
+    let k = m.loop && /^(field|cloud|s_)/.test(name) ? 1 : FXT.size() * VK * (o.scale ?? 1);
+    pack === "core" && /^(slash|heavy|spin|twin|stab)/.test(name) && (k = Math.min(k, 1.3 * (o.scale ?? 1))); // 근접 기본 칼빛: 크기 차이는 티어 칼빛(tierfx.js)이 맡는다 — 3배 넘게 늘리면 굵은 흰 막대가 된다
     k !== 1 && (o = { ...o, scale: k });
     sc.__fxt && FXT.dress(sc, play, sp, name, x, y, Math.max(m.w, m.h) * 0.3 * k, el0, o);
   }
@@ -219,7 +220,7 @@ export function tierHit(sc, T, C, g) {
   let pk = FXT.packOf(g, colOf(C.element ?? "phys"));
   ready(pk) || ((pk = FXT.packOf(g, "phys")), ready(pk) || need(sc, pk));
   const s = FXT.run(0, () => play(sc, pk, "hit", T.body.x + (Math.random() - 0.5) * 6, T.body.y - T.body.h * 0.5, { depth: 30.5, flip: Math.random() < 0.5 }));
-  s && s.setScale(0.8 + 0.12 * (g - 2) * (TP.W.k < 1 ? 0.5 : 1));
+  s && s.setScale(TP.W.k < 1 ? 0.7 : 1); // 크기는 구운 그림이 티어마다 정한다 (늘리면 도트가 뭉개진다)
 }
 
 // 티어 투사체 그림 (12/21): 주인공 투사체 뒤에 그 티어만의 pixelFX 탄(t{g}_속성 pj — 2~3 광선 · 4~5 플라스마 · 6~7 에너지 원반 · 8 큰 플라스마 · 9 톱니 원반)이 날아가는 쪽으로 돌아 따라붙는다. alive() → {x, y, vx, vy} | null

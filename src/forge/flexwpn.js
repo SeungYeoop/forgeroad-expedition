@@ -150,9 +150,10 @@ function crackFx(sc, x, y, col, W) {
   const it = W?.def?.frItem, tg = FXT.tierOf(it), el = FXP.colOf(it?.el ? VFX.pfxEl(it.el) : "phys");
   if (it) {
     FXP.need(sc, "core");
-    FXT.run(tg, () => FXP.play(sc, "core", "crit", x, y, { depth: 22.5, flip: Math.random() < 0.5 }));
+    const cs = FXT.run(0, () => FXP.play(sc, "core", "crit", x, y, { depth: 22.5, flip: Math.random() < 0.5 })); // 티어로 늘리면 도트가 뭉개진다 — 크기는 맞힘 그림(티어마다 구움)이 맡는다
+    cs && cs.setScale(0.8 + 0.05 * tg);
     const pk = FXT.packOf(tg, el), pk2 = pk && (FXP.ready(pk) ? pk : FXT.packOf(tg, "phys"));
-    pk2 && FXT.run(0, () => FXP.play(sc, pk2, "hit", x, y, { depth: 22.6, scale: 0.55 + 0.1 * (tg - 2) }));
+    pk2 && FXT.run(0, () => FXP.play(sc, pk2, "hit", x, y, { depth: 22.6, scale: 0.85 }));
   }
   const g = FXL.g(sc).setDepth(22).setBlendMode(1);
   g.fillStyle(0xffffff, 1).fillRect(R(x) - 3, R(y), 7, 1).fillRect(R(x), R(y) - 3, 1, 7);

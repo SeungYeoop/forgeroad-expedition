@@ -86,8 +86,14 @@ export async function list() {
   // 근접 칼빛 사다리 (12/21 일곱째): 티어마다 모양이 전혀 다른 pixelfx 근접 그림 — 원점 = 발밑, 오른쪽을 본다 (forge/tierfx.js swing)
   //   베기: 2 가는 베임 · 3 초승달 · 4 칼날 호 + 불티 · 5 엑스자 · 6 회전 고리 · 7 큰 달 베기 · 8 큰 낫 휩쓸기 · 9 땅을 쪼개는 내려찍기
   //   찌르기: 2~6 찌르기 (길어짐) · 7~8 창 휩쓸기 · 9 긴 찌르기
-  const CUT = { 2: ["melee/moon-hit", 0.85, 0, 0.45], 3: ["melee/moon-combo", 0.8, 0, 0.6], 4: ["melee/sword-slash", 0.85, 0.05, 0.6], 5: ["melee/double-slash", 0.95, 0.05, 0.75], 6: ["melee/spin-slash", 1.0, 0.08, 0.7], 7: ["melee/moon-cleave", 1.1, 0, 0.8], 8: ["melee/scythe-reap", 1.25, 0, 0.85], 9: ["melee/heavy-cleave", 1.5, 0.2, 1.3] };
-  const STAB = { 2: ["melee/thrust", 0.6, { reach: 40 }], 3: ["melee/thrust", 0.68, { reach: 48 }], 4: ["melee/thrust", 0.76, { reach: 56 }], 5: ["melee/thrust", 0.85, { reach: 64 }], 6: ["melee/thrust", 0.95, { reach: 74 }], 7: ["melee/spear-sweep", 0.95, {}], 8: ["melee/spear-sweep", 1.1, {}], 9: ["melee/thrust", 1.3, { reach: 96 }] };
+  // [이펙트, 줄임(구울 때 크기 — 게임에서 늘리면 도트가 뭉개진다), 시작, 끝(초), 덧옵션]. 시작은 휘두르기 전 빛 구슬을 잘라낸 자리
+  const CUT = { 2: ["melee/moon-hit", 0.85, 0, 0.45], 3: ["melee/moon-combo", 0.8, 0, 0.6], 4: ["melee/sword-slash", 0.85, 0.05, 0.6], 5: ["melee/double-slash", 0.95, 0.05, 0.75], 6: ["melee/spin-slash", 1.0, 0.08, 0.7], 7: ["melee/moon-cleave", 1.1, 0, 0.8], 8: ["melee/scythe-reap", 1.25, 0.2, 0.9], 9: ["melee/heavy-cleave", 1.5, 0.3, 1.3] };
+  // 찌르기(창): 2~5 찌르기가 길어짐 · 6~9 창 휩쓸기가 커짐
+  const STAB = { 2: ["melee/thrust", 0.6, 0.05, 0.6, { reach: 40 }], 3: ["melee/thrust", 0.68, 0.05, 0.6, { reach: 50 }], 4: ["melee/thrust", 0.76, 0.05, 0.6, { reach: 60 }], 5: ["melee/thrust", 0.85, 0.05, 0.6, { reach: 70 }], 6: ["melee/spear-sweep", 0.8, 0.1, 0.8], 7: ["melee/spear-sweep", 0.92, 0.1, 0.8], 8: ["melee/spear-sweep", 1.05, 0.1, 0.8], 9: ["melee/spear-sweep", 1.25, 0.1, 0.9] };
+  // 둔기(망치): 2~3 둔탁한 타격(앞에서 — tierfx.js가 옮김) · 4~5 망치 내려찍기 · 6~8 땅 울림 · 9 땅을 쪼개는 내려찍기
+  const BLUNT = { 2: ["impacts/blunt-hit", 0.7, 0, 0.5], 3: ["impacts/blunt-hit", 0.9, 0, 0.6], 4: ["melee/hammer-smash", 0.62, 0.08, 1.0], 5: ["melee/hammer-smash", 0.75, 0.08, 1.0], 6: ["impacts/ground-slam", 0.5, 0, 1.1], 7: ["impacts/ground-slam", 0.6, 0, 1.1], 8: ["impacts/ground-slam", 0.72, 0, 1.2], 9: ["melee/heavy-cleave", 1.5, 0.3, 1.3] };
+  // 빠른 무기(쌍검 · 너클): 2 할퀴기 · 3 가는 베임 · 4 단검 난무 · 5 큰 할퀴기 · 6 큰 난무 · 7 엑스자 · 8 더 큰 난무 · 9 큰 엑스자
+  const QUICK = { 2: ["melee/claw-swipe", 0.6, 0.05, 0.6], 3: ["melee/moon-hit", 1.0, 0, 0.45], 4: ["melee/dagger-flurry", 0.65, 0.05, 0.8], 5: ["melee/claw-swipe", 0.9, 0.05, 0.6], 6: ["melee/dagger-flurry", 0.85, 0.05, 0.8], 7: ["melee/double-slash", 1.0, 0.05, 0.75], 8: ["melee/dagger-flurry", 1.1, 0.05, 0.8], 9: ["melee/double-slash", 1.35, 0.05, 0.75] };
   // ── 티어 빛 (forge/fxtier.js): 티어 여덟(2~9) × 속성 열. 폰에서 색을 다시 칠하지 않게 속성마다 구워 두고, 낀 장비 것만 받는다 ──
   const mx = (a, b, k) => { const f = (s) => Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k); return (f(16) << 16) | (f(8) << 8) | f(0); }, hx = (c) => hex("#" + c.toString(16).padStart(6, "0"));
   for (const [el, P] of Object.entries(TCOL)) for (const b of [2, 3, 4, 5, 6, 7, 8, 9]) {
@@ -102,9 +108,9 @@ export async function list() {
     // 투사체 (12/21 넷째): 티어마다 모양 · 크기가 다른 날아가는 빛 — 2~3 레이저 탄 · 4~5 플라스마 탄 · 6~7 회전 원반 · 8 큰 플라스마 · 9 금빛 큰 원반. 머리 = 원점, 오른쪽을 본다
     const PQ = PJ[b];
     add(pk, "pj", { m: await lib(PQ[0], { palette: HS, ...PQ[2] }), k: PQ[1], loop: 1, fps: 20, n: 10 });
-    const SP = { sparks: [HS[7], HS[6], HS[5], HS[4]] }, CQ = CUT[b], SQ = STAB[b];
-    add(pk, "cut", { m: await lib(CQ[0], { palette: HS, ...SP, ...(/heavy|spear|moon-cleave/.test(CQ[0]) && { stone: HS[1] }) }), k: CQ[1], t0: CQ[2], t1: CQ[3], fps: 24 });
-    add(pk, "stab", { m: await lib(SQ[0], { palette: HS, ...SP, ...SQ[2], ...(/spear/.test(SQ[0]) && { stone: HS[1] }) }), k: SQ[1], t0: SQ[0].includes("spear") ? 0.1 : 0.05, t1: SQ[0].includes("spear") ? 0.8 : 0.6, fps: 24 });
+    const SP = { sparks: [HS[7], HS[6], HS[5], HS[4]] };
+    for (const [nm, Q] of [["cut", CUT[b]], ["stab", STAB[b]], ["blunt", BLUNT[b]], ["quick", QUICK[b]]])
+      add(pk, nm, { m: await lib(Q[0], { palette: HS, ...SP, ...(/heavy|spear|moon-cleave|hammer|ground/.test(Q[0]) && { stone: HS[1] }), ...(Q[0] === "impacts/blunt-hit" && { warm: HS[6], dust: HS[4], clod: HS[2] }), ...Q[4] }), k: Q[1], t0: Q[2], t1: Q[3], fps: 24 });
     for (const [s, r] of [[0, 22], [1, 36], [2, 58]]) add(pk, `rim${s}`, { m: own(() => rim(b, r, T)), loop: 1, D: 1.2, n: 12, fps: 10 });
   }
   // ── 전설 32종: 전설마다 한 묶음 (낀 것만 받는다) ──

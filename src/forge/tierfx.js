@@ -123,9 +123,11 @@ export function swing(W, p, wp) {
     let pk = FXT.packOf(g, FXP.colOf(String(W.def.element ?? "").split(/[+_]/)[0] || "phys"));
     FXP.ready(pk) || ((pk = FXT.packOf(g, "phys")), FXP.ready(pk) || FXP.need(W.ws.scene, pk));
     if (FXP.ready(pk)) {
-      const stab = kind === "jab" || kind === "lunge", R = Math.max(0.8, Math.min(1.35, (c.step?.range ?? 45) / 45)), sc = W.ws.scene;
-      const sp = FXT.run(0, () => FXP.play(sc, pk, stab ? "stab" : "cut", p.cx, p.body.y, { depth: 30, flip: p.facing < 0, follow: () => ({ x: p.cx, y: p.body.y }) }));
-      sp && sp.setScale(Math.max(0.85, Math.min(1.15, R)) * (last ? 1.1 : 1)); // 크기는 구운 그림이 티어마다 정한다 (fxlist.mjs CUT · STAB 줄임 0.85 → 1.5) — 늘려 키우면 도트가 뭉개진다
+      // 무기 종류마다 다른 사다리 (tools/fxlist.mjs): 창 = 찌르기 · 망치 = 둔기 · 쌍검 · 너클 = 빠른 무기 · 나머지 = 베기
+      const fam = W.id === "spear" ? "stab" : W.id === "hammer" ? "blunt" : W.id === "dual" || W.id === "gauntlet" ? "quick" : "cut";
+      const R = Math.max(0.9, Math.min(1.1, (c.step?.range ?? 45) / 45)), sc = W.ws.scene, d = p.facing < 0 ? -1 : 1, front = fam === "blunt" && g <= 3 ? [d * 30, -12] : [0, 0]; // 2~3 둔기는 맞는 자리 그림 → 앞으로
+      const sp = FXT.run(0, () => FXP.play(sc, pk, fam, p.cx + front[0], p.body.y + front[1], { depth: 30, flip: d < 0, follow: () => ({ x: p.cx + front[0], y: p.body.y + front[1] }) }));
+      sp && sp.setScale(R * (last ? 1.1 : 1)); // 크기는 구운 그림이 티어마다 정한다 — 늘려 키우면 도트가 뭉개진다
       if (sp) return (c._tfx = !0);
     }
   }

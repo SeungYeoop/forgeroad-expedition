@@ -944,14 +944,14 @@ export const engrMul = (t) => 1 + 0.1 * (Math.max(1, Math.min(9, t | 0)) - 1); /
 export const ENGR_VALUE = 0.25;
 // 보호 부적 (약방): 강화석 · 약초 · 천
 export const WARD_NEED = [["gem", 1, 1], ["herb", 0, 3], ["fiber", 1, 1]];
-// 티어 강화 (12/21, forge/tierpow.js): 티어가 하나 오를 때마다 실제로 세진다 — 값 × (1 + 칸 × (티어 − 1))
+// 티어 강화 (12/21, forge/tierpow.js): 티어가 하나 오를 때마다 같은 비율로 세진다 — 값 × 칸 ^ (티어 − 1)
 //   range 근접 사거리 · tall 근접 높이 · speed 투사체 속도 · psize 투사체 크기·판정 · area 기술·마법·폭발 범위 · knock 넉백 · dash 돌진 거리 · jump 도약 높이
-//   extraW / extraM = 티어별 덧붙는 투사체 수(무기·기술 / 마법) · sideDmg 덧붙는 것의 피해 배수 · pierce 티어별 관통 더함 · wave 휘두름 검기(몇 번째마다, 0 = 없음)
+//   extraW / extraM = 티어별 덧붙는 투사체 수(무기·기술 / 마법) · sideDmg 덧붙는 것의 피해 배수 · pierce 티어별 관통 더함
+//   한 칸마다 새것이 하나 이상: 2 바람 꼬리 · 3 +1발 · 4 관통 · 5 +2발 · 6 관통 2 + 공기 고리 · 7 +3발 + 나선 · 8 관통 3 + 겹 고리 · 9 +4발 + 금빛
 export const TIER_POW = {
-  range: 0.08, tall: 0.05, speed: 0.07, psize: 0.08, area: 0.08, knock: 0.07, dash: 0.1, jump: 0.07,
-  extraW: [0, 0, 0, 0, 1, 1, 2, 2, 3, 4],
-  extraM: [0, 0, 0, 0, 0, 1, 1, 2, 2, 2],
+  range: 1.085, tall: 1.05, speed: 1.07, psize: 1.08, area: 1.085, knock: 1.08, dash: 1.08, jump: 1.06,
+  extraW: [0, 0, 0, 1, 1, 2, 2, 3, 3, 4],
+  extraM: [0, 0, 0, 1, 1, 1, 2, 2, 2, 3],
   sideDmg: 0.4,
-  pierce: [0, 0, 0, 0, 0, 1, 1, 1, 2, 2],
-  wave: [0, 0, 0, 0, 0, 4, 3, 3, 2, 1], waveDmg: 0.45,
+  pierce: [0, 0, 0, 0, 1, 1, 2, 2, 3, 3],
 };

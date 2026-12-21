@@ -65,7 +65,7 @@ function nearEl(c) {
 }
 const MIXC = {};
 export const mixOf = (M) => { for (const [id, v] of Object.entries(M)) MIXC[id] = v[0]; };
-const USED = []; // 다시 칠한 벌 [열쇠, 그림 이름] (오래된 것부터)
+const USED = new Map(); // 다시 칠한 벌 열쇠 → 그림 이름 (가장 오래 안 쓴 것부터 — 쓸 때마다 뒤로)
 let TSEQ = 0;
 // 공통 묶음은 물들여 쓰는 일이 잦다: 밝기 · 투명도만 조금씩(한 번에 96줄) 미리 뽑아 두어, 새 색이 나올 때 큰 그림을 다시 풀지 않는다
 const GRAY = new Map(), GRAYING = new Set(); // 그림 열쇠 → { W, L 밝기, A 투명도 }
@@ -86,7 +86,7 @@ export function tinted(sc, key, tint, pal) {
   const m = META.get(key);
   if (!m) return null;
   const t = snap(tint), k2 = `${key}#${t.toString(16)}${pal ? "p" + snap(pal[1]).toString(16) : ""}`; // pal = [밝음 → 어둠] 다섯 색이 있으면 그 색 그대로
-  if (META.has(k2)) return k2;
+  if (META.has(k2)) { const tk = USED.get(k2); tk && (USED.delete(k2), USED.set(k2, tk)); return k2; }
   const n = m.n, f = m.f.slice(), at = [];
   let area = 0, big = 1;
   for (let i = 0; i < n; i++) (area += f[i * 6 + 2] * f[i * 6 + 3]), (big = Math.max(big, f[i * 6 + 2]));
@@ -111,9 +111,15 @@ export function tinted(sc, key, tint, pal) {
   for (let i = 0; i < n; i++) (f[i * 6] = at[i][0]), (f[i * 6 + 1] = at[i][1]);
   g.putImageData(im, 0, 0), tex.refresh();
   reg(sc.game, tex, k2, [m.w, m.h, m.ox, m.oy, m.fps, m.loop, ...f]);
-  USED.push([k2, tex.key]);
+  USED.set(k2, tex.key);
   // 오래된 벌은 지운다. 그림은 4초 뒤에(아직 도는 것이 끝나게) · 그 사이 같은 색을 다시 칠하면 새 이름으로 만든다
-  if (USED.length > 320) { const [old, tk] = USED.shift(); sc.anims.remove(old), META.delete(old), sc.time.delayedCall(4000, () => sc.textures.exists(tk) && sc.textures.remove(tk)); }
+  if (USED.size > 320) {
+    const [old, tk] = USED.entries().next().value;
+    USED.delete(old), sc.anims.remove(old), META.delete(old);
+    // 4초 뒤에 지우되, 그때도 화면에서 쓰는 그림이면 남겨 둔다 (지우면 그리던 것이 멈춘다)
+    const drop = () => { if (!sc.textures.exists(tk)) return; sc.sys?.displayList?.list?.some((o) => o.texture?.key === tk) ? sc.time.delayedCall(4000, drop) : sc.textures.remove(tk); };
+    sc.time.delayedCall(4000, drop);
+  }
   return k2;
 }
 

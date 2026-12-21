@@ -21,8 +21,11 @@ export const MELEE = (id) => !!PAL[id];
 export function palette(id, g, el5) {
   const n = (v) => hex("#" + v.toString(16).padStart(6, "0"));
   const C = el5 ? [n(el5[4]), n(el5[3]), mix(n(el5[3]), n(el5[2]), 0.5), n(el5[2]), n(el5[1]), n(el5[0]), WHITE] : PAL[id].map(hex), q = (1 - (g - 1) / 8) * (el5 ? 0.2 : 0.5);
-  return C.map((c, i) => mix(c, STEEL[i], q));
+  const D = C.map((c, i) => mix(c, STEEL[i], q));
+  // 티어 색 (tierpow.js와 같은 흐름): 6~8 푸른 흰빛이 점점 · 9 금빛
+  return g >= 9 ? D.map((c, i) => mix(c, hex(GOLD7[i]), 0.7)) : g >= 6 ? D.map((c, i) => mix(c, hex(ICE7[i]), (g - 5) * 0.17)) : D;
 }
+const GOLD7 = ["#3a2408", "#7a4a10", "#b8781c", "#e0a030", "#ffd060", "#fff0b4", "#ffffff"], ICE7 = ["#101a3a", "#24406a", "#4a7ab0", "#78b4e8", "#a8dcff", "#e0f4ff", "#ffffff"];
 
 const onArc = (s, r, a) => {
   const x = Math.cos(a) * r, y = Math.sin(a) * r * s.sy, c = Math.cos(s.rot), n = Math.sin(s.rot);
@@ -84,9 +87,10 @@ const CUTS = {
   fin: { cx: 4, cy: -18, R: 47, sy: 0.5, rot: -0.2, a0: -2.5, a1: 0.95 },
   land: { cx: 0, cy: -21, R: 43, sy: 0.86, rot: 0, a0: -2.0, a1: 0.55 },
 };
+// 칼빛 반지름 = 실제 사거리와 같은 비율(칸마다 1.085배), 굵기는 칸마다 1.2배 — 크기는 몸에 붙어 있고 화려함은 굵기 · 겹 · 빛으로 (12/21)
 const CREST = (kind) => (o) => {
-  const { C, g } = o, k = (g - 1) / 8, K = (0.66 + 1.3 * k) * o.len, big = kind === "fin" || kind === "land", c0 = CUTS[kind], R = new Rng(g * 31 + kind.length);
-  const A = { ...c0, R: c0.R * K, cy: c0.cy - (K > 1 && kind !== "fin" ? (K - 1) * 10 : 0), W: (big ? 6.5 : 4.5) + (big ? 16 : 11) * k, t0: 0, sweep: big ? 0.065 : 0.055, hold: 0.02 + 0.03 * k, trail: (big ? 0.17 : 0.13) + 0.1 * k, seed: 15 + g, lit: g >= 6 ? 0.5 + (g - 6) * 0.17 : g >= 3 ? 0.3 : 0 };
+  const { C, g } = o, k = (g - 1) / 8, K = 0.85 * 1.085 ** (g - 1) * o.len, big = kind === "fin" || kind === "land", c0 = CUTS[kind], R = new Rng(g * 31 + kind.length);
+  const A = { ...c0, R: c0.R * K, cy: c0.cy - (K > 1 && kind !== "fin" ? (K - 1) * 10 : 0), W: (big ? 6 : 4.2) * 1.2 ** (g - 1), t0: 0, sweep: big ? 0.065 : 0.055, hold: 0.02 + 0.03 * k, trail: (big ? 0.17 : 0.13) + 0.1 * k, seed: 15 + g, lit: g >= 6 ? 0.5 + (g - 6) * 0.17 : g >= 3 ? 0.3 : 0 };
   const L = [A];
   g >= 4 && L.unshift({ ...A, R: A.R * 0.76, W: A.W * 0.38, t0: 0.02, rot: A.rot + 0.1, trail: A.trail * 0.8, seed: A.seed + 9, lit: 0 });
   g >= 6 && L.push({ ...A, R: A.R * 1.12, W: A.W * 0.2, t0: 0.03, rot: A.rot - 0.07, a0: A.a0 + Math.sign(A.a1 - A.a0) * 0.6, trail: A.trail * 0.9, seed: A.seed + 17, lit: 0 });
@@ -121,7 +125,7 @@ const CREST = (kind) => (o) => {
 };
 // 찌르기 · 주먹: 앞으로 곧게 뻗는 빛. T4부터 위아래 곁줄, T7부터 끝에 고리
 const THRUST = (big) => (o) => {
-  const { C, g } = o, k = (g - 1) / 8, L = (big ? 40 : 31) * (0.66 + 1.3 * k) * o.len, W = (big ? 2.2 : 1.6) + (big ? 5.5 : 4) * k, R = new Rng(g * 17 + (big ? 5 : 0)), ps = new Particles({ rng: R, sparks: GILT }), x0 = 8, y0 = -21, lit = g >= 6 ? 0.5 + (g - 6) * 0.17 : 0, dur = 0.13 + 0.07 * k;
+  const { C, g } = o, k = (g - 1) / 8, L = (big ? 40 : 31) * 0.85 * 1.085 ** (g - 1) * o.len, W = (big ? 2.2 : 1.6) + (big ? 5.5 : 4) * k, R = new Rng(g * 17 + (big ? 5 : 0)), ps = new Particles({ rng: R, sparks: GILT }), x0 = 8, y0 = -21, lit = g >= 6 ? 0.5 + (g - 6) * 0.17 : 0, dur = 0.13 + 0.07 * k;
   let t = 0, done = !1;
   return {
     dur: dur + 0.14, w: L * 1.35 + 40, up: 70,

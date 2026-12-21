@@ -8,15 +8,15 @@ import { TCOL } from "./fxtiercol.js";
 const U = (g) => (g ? Math.max(0, Math.min(8, (g | 0) - 1)) : 0);
 const at = (L, g) => L[Math.max(0, Math.min(9, g | 0))] ?? 0;
 const cur = (g) => (g === void 0 ? FXT.CUR.g : g);
-export const range = (g) => 1 + B.range * U(cur(g));
-export const tall = (g) => 1 + B.tall * U(cur(g));
-export const speed = (g) => 1 + B.speed * U(cur(g));
-export const psize = (g) => 1 + B.psize * U(cur(g));
-export const area = (g) => 1 + B.area * U(cur(g));
-export const knock = (g) => 1 + B.knock * U(cur(g));
+// 한 티어마다 같은 비율로 (낮은 티어든 높은 티어든 한 칸 차이가 똑같이 느껴지게)
+export const range = (g) => B.range ** U(cur(g));
+export const tall = (g) => B.tall ** U(cur(g));
+export const speed = (g) => B.speed ** U(cur(g));
+export const psize = (g) => B.psize ** U(cur(g));
+export const area = (g) => B.area ** U(cur(g));
+export const knock = (g) => B.knock ** U(cur(g));
 export const extra = (g, magic) => at(magic ? B.extraM : B.extraW, cur(g));
 export const pierce = (g) => at(B.pierce, cur(g));
-export const waveEvery = (g) => at(B.wave, cur(g));
 
 // 덧붙는 투사체가 내는 피해는 sideDmg배 (engine/scenes/run.js hitTarget이 곱한다)
 export const W = { k: 1, quiet: 0 };
@@ -41,7 +41,7 @@ export function move(p, b, dt, f) {
   p.selfJumpT > 0 && (p.selfJumpT -= dt);
   const g = moveG(p);
   if (g < 2 || p.hurtT > 0 || b.inWater) return f();
-  const kx = 1 + B.dash * U(g), ky = 1 + B.jump * U(g), walk = Math.max(170, (p.moveSpeed?.() ?? 150) * 1.15);
+  const kx = B.dash ** U(g), ky = B.jump ** U(g), walk = Math.max(170, (p.moveSpeed?.() ?? 150) * 1.15);
   const vx = b.vx, vy = b.vy, sx = Math.abs(vx) > walk ? vx * kx : vx, sy = vy < -150 && !(p.selfJumpT > 0) ? vy * ky : vy;
   (b.vx = sx), (b.vy = sy);
   try { return f(); } finally { b.vx === sx && (b.vx = vx), b.vy === sy && (b.vy = vy); }
@@ -82,7 +82,7 @@ function nearest(c) {
 }
 
 // ── 바람 가르는 꼬리: 주인공 투사체가 날아가는 뒤로 바람 줄 · 앞머리 충격 갈매기 · 나선 바람 ──
-//   2 줄 둘 · 4 셋 · 6 넷 + 앞머리 갈매기 · 7 나선 · 8 줄 다섯 + 겹 갈매기 · 9 금빛. 장면마다 그림판 하나를 매 장 다시 그린다
+//   줄 수 · 길이는 티어마다 늘고 · 4~ 굵은 심 · 6~ 앞머리 갈매기 · 7~ 나선 · 8 겹 갈매기 · 9 금빛. 장면마다 그림판 하나를 매 장 다시 그린다
 const elCol = (el) => (TCOL[el] ? el : "phys");
 export function trails(sc) {
   if (!sc.add || !sc.sys?.isActive?.()) return;
@@ -98,12 +98,12 @@ export function trails(sc) {
     if (v < 60) continue;
     const dx = vx / v, dy = vy / v, nx = -dy, ny = dx, el = elCol(String(el0 ?? "").split(/[+_]/)[0]);
     const P = palOf(el, g) ?? TCOL[el], hi = g >= 9 ? GOLD[1] : P[0], mid = g >= 9 ? GOLD[2] : P[1];
-    const n = Math.min(5, 1 + Math.floor(g / 2)), spread = 2 + g * 0.6, len = 10 + g * 7, ph = now * 18 + seed;
+    const n = [0, 0, 2, 2, 3, 3, 4, 4, 5, 5][g], spread = 2 + g * 0.7, len = 9 * 1.2 ** (g - 2) + 6, ph = now * 18 + seed; // 2 두 줄 · 4 세 줄 · 6 네 줄 · 8 다섯 줄, 길이는 칸마다 1.2배
     for (let i = 0; i < n; i++) {
       const o = n === 1 ? 0 : (i / (n - 1) - 0.5) * 2 * spread, far = Math.abs(o) / (spread || 1);
       const l = len * (1 - far * 0.45) * (0.8 + 0.2 * Math.sin(ph + i * 1.7)), s = 3 + far * 4 + (Math.sin(ph * 0.7 + i) + 1) * 2;
       const x0 = x - dx * s + nx * o, y0 = y - dy * s + ny * o;
-      G.lineStyle(g >= 5 && far < 0.3 ? 2 : 1, i % 2 ? mid : hi, 0.9 - far * 0.35).lineBetween(Math.round(x0), Math.round(y0), Math.round(x0 - dx * l), Math.round(y0 - dy * l));
+      G.lineStyle(g >= 4 && far < 0.3 ? 2 : 1, i % 2 ? mid : hi, 0.9 - far * 0.35).lineBetween(Math.round(x0), Math.round(y0), Math.round(x0 - dx * l), Math.round(y0 - dy * l));
     }
     if (g >= 6) {
       const tip = 4 + g * 0.6, back = 5 + g * 1.1, w = 4 + g * 0.9;
@@ -122,11 +122,11 @@ export function trails(sc) {
   }
 }
 
-// 쏘는 순간 공기가 터지는 고리 (6티어부터 · 8티어부터 두 겹): 날아가는 쪽으로 납작하게 선 고리
+// 쏘는 순간 공기가 터지는 고리 (4티어 작게 · 6티어 크게 · 8티어부터 두 겹): 날아가는 쪽으로 납작하게 선 고리
 export function muzzle(sc, play, x, y, ang, g, el) {
-  if (g < 6 || !sc.add) return;
+  if (g < 4 || !sc.add) return;
   for (let k = 0; k < (g >= 8 ? 2 : 1); k++) {
-    const d = 6 + k * 9, sp = FXT.run(0, () => play(sc, "core", `ring${Math.min(3, g - 5 + k)}`, x + Math.cos(ang) * d, y + Math.sin(ang) * d, { depth: 27.6, rate: 1.8, tint: (palOf(elCol(String(el).split(/[+_]/)[0]), g) ?? TCOL.phys)[1] }));
+    const d = 6 + k * 9, sp = FXT.run(0, () => play(sc, "core", `ring${Math.min(3, ((g - 4) >> 1) + k)}`, x + Math.cos(ang) * d, y + Math.sin(ang) * d, { depth: 27.6, rate: 1.8, tint: (palOf(elCol(String(el).split(/[+_]/)[0]), g) ?? TCOL.phys)[1] }));
     sp && sp.setScale(0.35 + g * 0.03, 0.9 + g * 0.08 - k * 0.2).setRotation(ang);
   }
 }

@@ -9,9 +9,9 @@ export const tierOf = (it) => (it ? Math.max(1, Math.min(9, it.grade ?? 1)) : 0)
 export const packOf = (g, el) => (g >= 2 ? `t${g}_${el}` : null);
 export function run(g, f) { const o = CUR.g; CUR.g = g; try { return f(); } finally { CUR.g = o; } }
 export function cap(f) { const g = CUR.g; return !g || !f ? f : function (...a) { const o = CUR.g; CUR.g = g; try { return f.apply(this, a); } finally { CUR.g = o; } }; }
-// 크기: 티어마다 0.2배씩 — 1티어 0.65배 · 3티어 1.05배 · 9티어 2.25배 (12/21: 차이를 더 크게)
-export const size = (g = CUR.g) => (g ? 0.65 + 0.2 * (g - 1) : 1);
-export const wide = (g) => (g ? 0.7 + 0.17 * (g - 1) : 1);
+// 크기: 티어마다 1.19배씩(같은 비율) — 1티어 0.6배 · 3티어 0.85배 · 5티어 1.2배 · 9티어 2.4배 (12/21: 한 칸 차이가 어디서나 같게)
+export const size = (g = CUR.g) => (g ? 0.6 * 1.19 ** (g - 1) : 1);
+export const wide = (g) => (g ? 0.65 * 1.16 ** (g - 1) : 1);
 const GOLD = [0xffffff, 0xffe9a0];
 export const palT = (pal, g) => (g >= 9 ? [GOLD[0], GOLD[1], pal[2], pal[3], pal[4]] : pal);
 

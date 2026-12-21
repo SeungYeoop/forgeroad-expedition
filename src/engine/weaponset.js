@@ -4,8 +4,7 @@ import { safely } from "../forge/noflop.js";
 import * as FG from "../forge/glue.js";
 import * as SPX from "../forge/specials.js";
 import * as TP from "../forge/tierpow.js";
-import { CUR as FXCUR } from "../forge/fxtier.js";
-import { TIER_POW } from "../forge/balance.js";
+import * as TFX from "../forge/tierfx.js";
 import { defField } from "./consts.js";
 import { WEAPON_BY_ID, WEAPON_GRIP } from "./data/weapons.js";
 import { save } from "./save.js";
@@ -32,7 +31,6 @@ export class WeaponSet {
     defField(this, "mods");
     defField(this, "meleeSwings", 0);
     defField(this, "evoSwings", 0);
-    defField(this, "tierSwings", 0);
     this.p = S;
     const T = S.host.ph;
     ((this.ws = T.add.image(0, 0, "w_sword").setDepth(21)),
@@ -179,6 +177,7 @@ export class WeaponSet {
   update(S, T) {
     const C = this.p;
     ((this.cd -= S), (this.comboTimer -= S), this.comboTimer <= 0 && (this.combo = 0), FG.fzTick(this, S));
+    TFX.tick(this); // 티어 칼빛 그림을 낀 순간부터 매 장면 조금씩 굽는다 (전에는 휘두를 때만 구워져 한참 동안 예전 잔상이 나왔다)
     for (const E of Object.keys(this.specialCd)) this.specialCd[E] = Math.max(0, this.specialCd[E] - S);
     if (this.sp) {
       this.updateSpecial(S, T);
@@ -277,21 +276,8 @@ export class WeaponSet {
         { hit: this.hitParams(1, E, h) },
         { scale: 1.1, tint: 13166847 },
       ),
-      this.tierWave(T, E, h),
       FG.SND.swing(this.id, E), // 소리 2단계: 무기 무게별 휘두름
       FG.fzSwing(this, this.cur)); // 융합 동작 (5단계)
-  }
-  // 티어 강화: 5티어부터 근접 휘두름 몇 번째마다 검기가 날아간다 (5 넷째 · 6~7 셋째 · 8 둘째 · 9 매번, balance.js TIER_POW.wave)
-  tierWave(T, E, h) {
-    const g = FXCUR.g, n = TP.waveEvery(g);
-    if (!n || this.def.kind !== "melee" || E.projectile || ++this.tierSwings % n) return;
-    const el = String(this.def.element ?? "").split(/[+_]/)[0], col = { fire: 0xffb060, ice: 0xa8e8ff, lightning: 0xfff080, poison: 0xb8f070, dark: 0xc090ff, light: 0xfff0b0, earth: 0xe0b880, wind: 0xb8f8d8, arcane: 0xc0b8ff }[el] ?? (g >= 9 ? 0xffe9a0 : 0xe8f0ff);
-    T.host.projectiles.spawn(
-      { sprite: "p_swordwave", speed: 300 + g * 20, life: 0.32 + g * 0.03, radius: 9, pierce: 99 },
-      T.cx + h * 16, T.cy + (E.offsetY ?? 0), h > 0 ? 0 : Math.PI, "player",
-      { hit: this.hitParams(E.power * TIER_POW.waveDmg, E, h) },
-      { scale: 0.7 + g * 0.08, tint: col, __side: 1 },
-    );
   }
   updateAttack(S) {
     const T = this.p,

@@ -26,6 +26,7 @@ export const famOf = (W) => (typeof W === "string" ? FAM_OF[W] : (W?.def && (ART
 // 쉴 때 쥐는 법 (아이템 고유) — 없으면 null (엔진 WEAPON_HOLD)
 export { flexDraw, famStrike } from "./flexwpn.js";
 import * as TFX from "./tierfx.js";
+import * as TT from "./tiertrail.js";
 export const hitIndex = (W, C) => hitK(W, C);
 export const holdOf = (W) => {
   if (!W?.def) return null;
@@ -971,32 +972,12 @@ export function drawSmear(W, p, wp, hx, hy) {
   const g = (W.smearG ??= FXL.g(sc).setDepth(20.6)); // 보통 섞기: 날 재질 색이 하얗게 날아가지 않게
   g.clear();
   TFX.tick(W); // 이 무기 티어의 칼빛 그림을 조금씩 구워 둔다
-  if (!wp?.swing || p.stow) return;
-  // 채찍 · 사슬 분동은 줄 자체가 궤적 (flexwpn.js)
-  const wpr = FORM_PRIMS[wp.fam]?.[wp.k];
-  if (wp.fam === "whip" || wp.fam === "meteor" || wp.fam === "kusari" || (wp.fam === "snake" && wp.k === 2) || /^(kusari|meteor|whip)\.|snake\.2|fin\.throw/.test(wpr ?? "")) return; // 줄 · 사슬 무기는 줄 끝이 궤적을 그린다
-  if (TFX.swing(W, p, wp) || Math.abs((wp.sx ?? 1) - 1) > 0.1) return; // 티어 칼빛 (tierfx.js)이 준비됐으면 그것만
-  const T = p.facing, f = (c) => (T > 0 ? c : Math.PI - c);
-  const len = W.ws.width * (1 - W.ws.originX), r1 = len + 1, r0 = len * 0.45;
-  const a0 = f(wp.aFrom), a1 = f(wp.a);
-  if (Math.abs(a1 - a0) < 0.15) return;
-  const N = 10, pts = [];
-  for (let k = 0; k <= N; k++) { const a = a0 + ((a1 - a0) * k) / N, r = r0 + (r1 - r0) * Math.sin((k / N) * Math.PI * 0.5 + 0.2); pts.push([hx + Math.cos(a) * r1, hy + Math.sin(a) * r1, hx + Math.cos(a) * Math.min(r1 - 1, r), hy + Math.sin(a) * Math.min(r1 - 1, r)]); }
-  const fade = wp.i === 3 ? 1 - wp.u : 1, staff = famOf(W) === "staff";
-  // 날 재질 색 (② 2-5): 넓은 테두리 띠 + 칼끝 쪽 얇은 심. 지팡이는 장식 색
+  // 채찍 · 사슬 분동은 줄 끝이 궤적 (flexwpn.js → tiertrail.js rope)
+  const wpr = wp && FORM_PRIMS[wp.fam]?.[wp.k];
+  if (wp && (wp.fam === "whip" || wp.fam === "meteor" || wp.fam === "kusari" || (wp.fam === "snake" && wp.k === 2) || /^(kusari|meteor|whip)\.|snake\.2|fin\.throw/.test(wpr ?? ""))) return void W.trailG?.clear();
+  // 12/21: 무기 끝이 실제로 지나간 길을 따라 그리는 티어 칼빛 (tiertrail.js) — 위치가 늘 휘두름과 맞는다. 티어마다 길이 · 두께 · 겹 · 색 · 불티 · 섬광
+  const T = p.facing, f = (c) => (T > 0 ? c : Math.PI - c), staff = famOf(W) === "staff";
   const [rim, core] = staff ? [W.def?.look?.accent ?? 0xffc080, 0xfff2dc] : bladeColors(W.def);
-  const band = (col, al, inner) => {
-    g.fillStyle(col, al * fade).beginPath();
-    pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y)));
-    for (let k = N; k >= 0; k--) { const [ox, oy, ix, iy] = pts[k]; g.lineTo(ox + (ix - ox) * inner, oy + (iy - oy) * inner); }
-    g.closePath().fillPath();
-  };
-  const rim5 = [0xffffff, core, rim, dkc(rim, 0.5), dkc(rim, 0.22)], mid = pts.map(([ox, oy, ix, iy]) => { const dx = ox - ix, dy = oy - iy, d = Math.hypot(dx, dy) || 1; return { x: (ox + ix) / 2, y: (oy + iy) / 2, nx: dx / d, ny: dy / d, w: d }; });
-  if (!FXL.ribbon(g, mid, "blade", rim5, (1 - fade) * 0.95, 0.9)) band(rim, staff ? 0.5 : 0.36, 1), band(core, 0.62, 0.3);
-  // 속성 잔광: 속성이 있는 무기가 강화 5단계 이상(또는 2차 융합 이상)이면 칼끝에서 속성 알갱이가 떨어진다
-  const el = String(W.def?.element ?? "").split(/[+_]/)[0];
-  if (PFX_PAL[el] && el !== "phys" && ((W.level ?? 0) >= 5 || (W.def?.tier ?? 0) >= 2) && Math.random() < 0.7) {
-    const [tx, ty] = pts[N], P = PFX_PAL[el];
-    HFX.spawnBits(sc, tx, ty, a1 + Math.PI, 0.6, { cols: [P[1], P[2], P[3]], sp: [8, 30], g: el === "fire" || el === "light" ? -40 : el === "ice" || el === "poison" ? 60 : 0, drag: 2, life: [0.15, 0.32], wh: [[1, 1], [1, 1], [2, 1]] }, 2, { spark: 1 });
-  }
+  const len = W.ws.width * (1 - W.ws.originX) + 1, swinging = !!wp?.swing && !p.stow && Math.abs((wp.sx ?? 1) - 1) <= 0.1;
+  TT.blade(W, sc, TFX.tierOf(W), String(W.def?.element ?? "phys").split(/[+_]/)[0] || "phys", [0xffffff, core, rim, dkc(rim, 0.5), dkc(rim, 0.22)], hx, hy, swinging ? f(wp.a) : 0, len, swinging, wp?.i === 3 ? 1 : wp?.u ?? 0);
 }

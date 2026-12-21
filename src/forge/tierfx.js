@@ -119,7 +119,7 @@ export function swing(W, p, wp) {
   c._tk = kind;
   // 2티어부터: 티어마다 모양이 전혀 다른 pixelFX 근접 그림 (tools/fxlist.mjs CUT · STAB — 묶음 t{g}_속성 cut · stab). 찌르기 타는 찌르기 그림, 마무리 타는 더 크게
   const g = tierOf(W);
-  if (g >= 2) {
+  if (0 && g >= 2) { // 12/21: 근접 휘두름은 tiertrail.js(실제 궤적)가 맡는다 — hero.js drawSmear는 이 함수를 더 부르지 않는다
     let pk = FXT.packOf(g, FXP.colOf(String(W.def.element ?? "").split(/[+_]/)[0] || "phys"));
     FXP.ready(pk) || ((pk = FXT.packOf(g, "phys")), FXP.ready(pk) || FXP.need(W.ws.scene, pk));
     if (FXP.ready(pk)) {

@@ -6,6 +6,7 @@ import * as FXL from "./fxline.js";
 import * as VFX from "./vfx.js";
 import * as FXP from "./fxp.js";
 import * as FXT from "./fxtier.js";
+import * as TT from "./tiertrail.js";
 import { famOf, hitIndex, primOf } from "./hero.js";
 import { bladeColors, GRID_PAL } from "./weaponart.js";
 import { formOfFam } from "./heroatk4.js";
@@ -245,6 +246,7 @@ function kusari(W, p, g, S, now, dt) {
   (S.ex = ex), (S.ey = ey);
   Math.abs(side) > 0.6 && (S.fl = side > 0);
   const oy = 10.5 / ws.height, fl = !!S.fl;
+  S.tipPt = [ex + Math.cos(ang) * ws.width * 0.7, ey + Math.sin(ang) * ws.width * 0.7];
   img.setVisible(true).setPosition(R(ex), R(ey)).setRotation(ang).setFlipY(fl).setOrigin(1.5 / ws.width, fl ? 1 - oy : oy);
 }
 
@@ -360,7 +362,7 @@ function meteor(W, p, g, S, now, dt) {
   const pts = chainPts(S, now, hx, hy, Math.max(6, S.len), 3, lag, slack, gy);
   stroke(g, pts, () => 1, (s, i) => MCH[(i >> 1) & 1]);
   const [ex, ey] = pts[pts.length - 1];
-  ironBall(g, ex, ey, S.rot, 0);
+  ironBall(g, ex, ey, S.rot, 0), (S.tipPt = [ex, ey]);
 }
 
 // ── 융합 형태 (heroatk4.js · fusion/wwform.js): 칸 그림을 돌려 찍기 ──
@@ -585,6 +587,10 @@ export function flexDraw(W, p, AP) {
   S.t0 = now;
   if (p.dead || W.sheathed || p.stow) return void (ws.setVisible(false), S.img?.setVisible(false));
   fn(W, p, g, S, now, dt);
+  // 줄 끝 궤적 (tiertrail.js): 치는 동안 줄 끝(날 · 공)이 지나간 길에 티어 칼빛
+  const C = W.cur, [rim, core] = bladeColors(W.def), it = W.def?.frItem;
+  TT.rope(W, sc, FXT.tierOf(it) || 1, String(W.def?.element ?? "phys").split(/[+_]/)[0] || "phys", [0xffffff, core, rim, rim, rim], S.tipPt ?? S.tip, !!C && !C.step?.projectile && C.t >= (C.step?.windup ?? 0) * 0.5);
+  S.tipPt = null;
 }
 
 const FLEX = { whip, kusari, snake, meteor };

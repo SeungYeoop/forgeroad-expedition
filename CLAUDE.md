@@ -22,7 +22,7 @@ Phaser 3.80 · Vite 5 · 순수 JS(ES 모듈). 화면 640×360 도트. 게임 �
 - `node tools/fxbake.mjs [묶음…]` — 이펙트 그림(`tools/fxart` · `tools/fxlist.mjs` · `tools/pixelfx`)을 고친 뒤 **커밋 전에 꼭**: `public/baked/fx`와 `src/forge/fxsheets.json`을 같이 커밋. 파일 이름이 바뀌므로 개발 서버는 껐다 켠다. 게임에서는 `forge/fxp.js`가 튼다 (못 받으면 예전 그림)
 - 선 · 띠 이펙트는 `sc.add.graphics()` 대신 `forge/fxline.js`의 `g(sc)`로 만든다 (그은 획이 구운 띠 그림으로 나온다)
 - 티어가 오를수록 실제로 세지는 것(사거리 · 범위 · 투사체 속도 · 관통 · 돌진 거리 · 도약 높이 · 넉백 · 색 · 바람 꼬리 · 공기 고리)은 `forge/tierpow.js` (한 티어마다 같은 비율), 숫자는 balance.js `TIER_POW`. 캐릭터에 붙는 티어 효과는 넣지 않는다
-- 티어마다 모양이 다른 pixelFX 그림: 근접 칼빛 `tierfx.swing` (무기 종류마다 cut · stab · blunt · quick, fxlist.mjs CUT · STAB · BLUNT · QUICK — 크기는 구울 때 줄임으로, 늘려 키우면 도트가 뭉개진다) · 맞힘 `fxp.tierHit` · 투사체 `fxp.tierShot` (묶음 `t2~9_속성`의 hit · pj, tools/fxlist.mjs HIT · PJ) · 주인공 화살 몸통 `forge/tierarrow.js` · 4티어부터 터짐 그림 한 단계 위 모양(fxp.play)
+- 근접 칼빛 = 무기 끝이 실제로 지나간 길을 따라 그리는 띠 `forge/tiertrail.js` (hero.js drawSmear · 줄 무기는 flexwpn.js flexDraw). 티어 값은 `LOOK` 표 한 곳. pixelFX 라이브러리 그림은 정해진 궤적이라 위치가 안 맞아 휘두름에 쓰지 않는다. 맞힘 `fxp.tierHit` · 투사체 `fxp.tierShot` (묶음 `t2~9_속성`의 hit · pj) · 화살 몸통 `forge/tierarrow.js`. 그림을 게임에서 1.3배 넘게 늘리지 않는다(도트가 뭉개짐) — 크기는 구울 때
 - 티어별 이펙트(T1~T9 크기 · 덧붙는 빛)는 `forge/fxtier.js` 한 곳. 이펙트를 내는 새 자리는 `FXT.run(티어, f)` 안에서 부르고, 나중에 터지는 것은 `FXT.cap(f)`. 속성 · 단계 묶음 `t1~4_속성`은 낀 장비 것만 받는다(`glue/fields.js` gearArt)
 - `node tools/fxall.mjs <폴더> "W01@1,W01@9,M01+M02@5,F-LG-01"` — 아이템 이펙트를 실제 게임에서 찍어 한 장으로 (`@` 뒤 = 티어, `ww` · `lg` = 전체)
 - `npm run codemap` — 파일을 만들거나 나눈 뒤 코드 지도 다시 만들기

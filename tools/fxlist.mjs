@@ -109,7 +109,8 @@ export async function list() {
     const PQ = PJ[b];
     add(pk, "pj", { m: await lib(PQ[0], { palette: HS, ...PQ[2] }), k: PQ[1], loop: 1, fps: 20, n: 10 });
     const SP = { sparks: [HS[7], HS[6], HS[5], HS[4]] };
-    for (const [nm, Q] of [["cut", CUT[b]], ["stab", STAB[b]], ["blunt", BLUNT[b]], ["quick", QUICK[b]]])
+    // 12/21 아홉째: 근접 휘두름은 실제 궤적을 따르는 칼빛(forge/tiertrail.js)으로 바꿨다 — 라이브러리 휘두름 그림은 굽지 않는다 (사다리 표는 참고로 남김)
+    if (0) for (const [nm, Q] of [["cut", CUT[b]], ["stab", STAB[b]], ["blunt", BLUNT[b]], ["quick", QUICK[b]]])
       add(pk, nm, { m: await lib(Q[0], { palette: HS, ...SP, ...(/heavy|spear|moon-cleave|hammer|ground/.test(Q[0]) && { stone: HS[1] }), ...(Q[0] === "impacts/blunt-hit" && { warm: HS[6], dust: HS[4], clod: HS[2] }), ...Q[4] }), k: Q[1], t0: Q[2], t1: Q[3], fps: 24 });
     for (const [s, r] of [[0, 22], [1, 36], [2, 58]]) add(pk, `rim${s}`, { m: own(() => rim(b, r, T)), loop: 1, D: 1.2, n: 12, fps: 10 });
   }

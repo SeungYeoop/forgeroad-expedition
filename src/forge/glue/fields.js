@@ -5,6 +5,7 @@ import * as SKF from "../skillfx.js";
 import * as PFX from "../pfx.js";
 import * as FXP from "../fxp.js";
 import * as FXT from "../fxtier.js";
+import * as TT from "../tiertrail.js";
 import * as TP from "../tierpow.js";
 import * as HF from "../hitfeel.js";
 import { R, elColor } from "./base.js";
@@ -103,6 +104,7 @@ export function gearArt(sc) {
     const g = FXT.tierOf(it), T = FXT.packOf(g, FXP.colOf(it.el ? VFX.pfxEl(it.el) : "phys"));
     T && FXP.need(sc, T), T && i === 0 && FXP.need(sc, FXT.packOf(g, "phys"));
     FXP.warmTier(sc, it.el ? VFX.pfxEl(it.el) : "phys", g); // 티어 색 그림을 싸움 전에 칠해 둔다 (tierpow.js palOf)
+    i === 0 && TT.warm(sc, g, String(sc.player?.weapons?.def?.element ?? "phys").split(/[+_]/)[0] || "phys"); // 칼빛 궤적 색 (tiertrail.js)
   });
 }
 export const updateZones = (sc, dt) => (gearArt(sc), TP.trails(sc), FXT.run(0, () => tickZones(sc, dt))); // TP.trails: 티어 투사체 뒤 바람 가르는 꼬리

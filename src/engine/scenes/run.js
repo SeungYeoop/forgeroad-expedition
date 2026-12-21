@@ -6,6 +6,8 @@ import * as SPX from "../../forge/specials.js";
 import * as HF from "../../forge/hitfeel.js";
 import * as DE from "../../forge/death.js";
 import * as K from "../../forge/keys.js";
+import * as TP from "../../forge/tierpow.js";
+import { CUR as FXCUR } from "../../forge/fxtier.js";
 import { VIEW } from "../../forge/view.js";
 import { TOUCH, touchAim } from "../../forge/touch.js";
 import { CHUNK_TILES, DIST_OFS, FONT_SMALL, GAME_H, GAME_W, OREF, TILE, UGR, WORLD_PX_H, WORLD_ROWS, defField } from "../consts.js";
@@ -643,6 +645,9 @@ export class RunScene extends Phaser.Scene {
     if (T.dead || ((r = T.invulnerable) != null && r.call(T))) return 0;
     // ② 2-7: 반응 · 연쇄 · 장판 등 그 밖의 주인공 피해도 타격 순서(짧은 마법 무게)로 — 옛 흰 빛 줄기 · 별빛 · 사방 불티를 쓰지 않음. 지속 피해(dot)만 숫자만
     C = C.source !== "dot" && C.source !== "weapon" && C.source !== "special" && C.hfw == null ? { ...C, hfw: "magic" } : C;
+    // 티어 강화 (tierpow.js): 덧붙는 투사체의 피해는 줄이고, 넉백은 티어만큼 세게
+    TP.W.k !== 1 && (C = { ...C, dmg: C.dmg * TP.W.k });
+    FXCUR.g >= 2 && C.source !== "dot" && (C = { ...C, knock: (C.knock ?? 0) * TP.knock(FXCUR.g), ...(C.knockUp && { knockUp: C.knockUp * TP.knock(FXCUR.g) }) });
     const E = this.player,
       R = E.stats;
     if (T.kind === "object") return T.receive(C.dmg, !1, C);

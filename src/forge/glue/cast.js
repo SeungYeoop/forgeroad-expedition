@@ -11,7 +11,7 @@ import * as PFX from "../pfx.js";
 import * as HF from "../hitfeel.js";
 import * as LFX from "../legendfx.js";
 import * as FXT from "../fxtier.js";
-import * as FXP from "../fxp.js";
+import * as TP from "../tierpow.js";
 import { landAhead, landBy, placeAt, seen } from "../blink.js";
 import { R, dispEl, dist2, elColor, elCss, elTxtOn, pick, rnd } from "./base.js";
 import { castMods, itemMana } from "./items.js";
@@ -55,7 +55,7 @@ function castGo(sk, S, T) {
   const mana = itemMana(it);
   if (mana > 0 && !castMods(it).bloodCast && fr.mana < mana) return castNow(sk, S, T);
   const p = sk.p, col = it.el ? elColor(it.el) : rarityColor(it), rar = IT.RARITY_OF(it);
-  fr.windup = { t: 0, w, S, T: { ...T }, sk, col, it, big: RAR_I[rar] >= 3, g: FXT.run(FXT.tierOf(it), () => FXL.g(sc)).setDepth(12), fxT: 0 };
+  fr.windup = { t: 0, w, S, T: { ...T }, sk, col, it, big: RAR_I[rar] >= 3, g: FXT.run(0, () => FXL.g(sc)).setDepth(12), fxT: 0 };
   p.castT = w + 0.05;
   p.castSlow = 0.5;
   R.sound.play("magic", 0.5);
@@ -64,7 +64,7 @@ function castGo(sk, S, T) {
 export function windupTick(sc, dt) {
   const W = sc.fr?.windup;
   if (!W) return;
-  return FXT.run(FXT.tierOf(W.it), () => windupGo(sc, dt, W));
+  return FXT.run(0, () => windupGo(sc, dt, W)); // 손에 모이는 빛은 캐릭터에 붙는 것이라 티어 없음 (12/21) — 기술 자체는 castBody가 티어로 낸다
 }
 function windupGo(sc, dt, W) {
   const p = sc.player;
@@ -149,7 +149,7 @@ function castNow(sk, S, T) {
 // 시전 본체 (castNow에서 마나 · 쿨타임 · 방향을 정한 뒤). 사진 도구도 이것으로 융합 · 전설을 바로 시전한다
 export function castBody(sc, it, opts, prim, dir) {
   FXT.run(FXT.tierOf(it), () => {
-    FXT.castFx(sc, FXP.play, sc.player, FXP.colOf(it.el ? VFX.pfxEl(it.el) : "phys"));
+    TP.act(sc.player, FXT.CUR.g, 0.6); // 이 기술이 내는 돌진 · 도약은 티어만큼 멀리 · 높이 (tierpow.js)
     castRun(sc, it, opts, prim, dir);
   });
 }
@@ -343,7 +343,7 @@ export function makeK(sc, it, o, isMagic) {
   cm.lifesteal && (ex.frLs = cm.lifesteal);
   cm.chain && (ex.frChain = cm.chain);
   const K = {
-    sc, p, it, el, B, ang: o.ang, aimX: o.aimX, aimY: o.aimY, size: 1 + (cm.size ?? 0), pays: [], payAt: () => {}, spec: o.spec ?? null,
+    sc, p, it, el, B, ang: o.ang, aimX: o.aimX, aimY: o.aimY, size: (1 + (cm.size ?? 0)) * TP.area(), pays: [], payAt: () => {}, spec: o.spec ?? null,
     hit: (t, m, extra = {}) => (t.dead ? 0 : sc.hitTarget(t, params(sc, it, B * m, { el, dir: t.body.x < p.cx ? -1 : 1, hfw: isMagic ? "magic" : HF.weightOf(p.weapons?.id), ...ex, ...extra }))), // hfw: 마법 · 융합 명중도 타격 순서로 (옛 흰 줄 대신 재질 섬광)
     tin: (x, y, r, set) => targetsIn(sc, x, y, r, set),
     trect: (x0, x1, y0, y1, set) => targetsRect(sc, x0, x1, y0, y1, set),
@@ -422,7 +422,7 @@ export function runAction(sc, actId, it, o = {}) {
   const dir = p.facing;
   const B = base(sc, it, isMagic) * (o.mult ?? 1) * (it && it.tier === 0 ? 1 : 1);
   const P = (m, extra) => params(sc, it, B * m, { el, hfw: HF.weightOf(p.weapons?.id), ...extra }); // hfw: 기술 타격도 타격 순서(hitfeel.js)로
-  const size = 1 + (cm.size ?? 0);
+  const size = (1 + (cm.size ?? 0)) * TP.area(); // 티어만큼 넓게 (tierpow.js)
   const ex = {};
   cm.knock && (ex.knock = 360);
   cm.bleed && (ex.status = { type: "bleed", chance: 1, dur: 3, power: 0.25 });

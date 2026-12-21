@@ -85,7 +85,7 @@ const CUTS = {
   land: { cx: 0, cy: -21, R: 43, sy: 0.86, rot: 0, a0: -2.0, a1: 0.55 },
 };
 const CREST = (kind) => (o) => {
-  const { C, g } = o, k = (g - 1) / 8, K = (0.72 + 1.05 * k) * o.len, big = kind === "fin" || kind === "land", c0 = CUTS[kind], R = new Rng(g * 31 + kind.length);
+  const { C, g } = o, k = (g - 1) / 8, K = (0.66 + 1.3 * k) * o.len, big = kind === "fin" || kind === "land", c0 = CUTS[kind], R = new Rng(g * 31 + kind.length);
   const A = { ...c0, R: c0.R * K, cy: c0.cy - (K > 1 && kind !== "fin" ? (K - 1) * 10 : 0), W: (big ? 6.5 : 4.5) + (big ? 16 : 11) * k, t0: 0, sweep: big ? 0.065 : 0.055, hold: 0.02 + 0.03 * k, trail: (big ? 0.17 : 0.13) + 0.1 * k, seed: 15 + g, lit: g >= 6 ? 0.5 + (g - 6) * 0.17 : g >= 3 ? 0.3 : 0 };
   const L = [A];
   g >= 4 && L.unshift({ ...A, R: A.R * 0.76, W: A.W * 0.38, t0: 0.02, rot: A.rot + 0.1, trail: A.trail * 0.8, seed: A.seed + 9, lit: 0 });
@@ -121,7 +121,7 @@ const CREST = (kind) => (o) => {
 };
 // 찌르기 · 주먹: 앞으로 곧게 뻗는 빛. T4부터 위아래 곁줄, T7부터 끝에 고리
 const THRUST = (big) => (o) => {
-  const { C, g } = o, k = (g - 1) / 8, L = (big ? 40 : 31) * (0.72 + 1.05 * k) * o.len, W = (big ? 2.2 : 1.6) + (big ? 5.5 : 4) * k, R = new Rng(g * 17 + (big ? 5 : 0)), ps = new Particles({ rng: R, sparks: GILT }), x0 = 8, y0 = -21, lit = g >= 6 ? 0.5 + (g - 6) * 0.17 : 0, dur = 0.13 + 0.07 * k;
+  const { C, g } = o, k = (g - 1) / 8, L = (big ? 40 : 31) * (0.66 + 1.3 * k) * o.len, W = (big ? 2.2 : 1.6) + (big ? 5.5 : 4) * k, R = new Rng(g * 17 + (big ? 5 : 0)), ps = new Particles({ rng: R, sparks: GILT }), x0 = 8, y0 = -21, lit = g >= 6 ? 0.5 + (g - 6) * 0.17 : 0, dur = 0.13 + 0.07 * k;
   let t = 0, done = !1;
   return {
     dur: dur + 0.14, w: L * 1.35 + 40, up: 70,

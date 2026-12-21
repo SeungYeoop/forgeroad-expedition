@@ -21,6 +21,7 @@ Phaser 3.80 · Vite 5 · 순수 JS(ES 모듈). 화면 640×360 도트. 게임 �
 - `npm run bake` — 몬스터 시트 · 배경 · 덮개 · 세계 지도 그림이나 지형 설계(natgen · zones와 딸린 파일)를 고친 뒤 **커밋 전에 꼭**: 바뀐 묶음만 다시 구워 `public/baked`와 `src/forge/baked.json`에 넣는다 (같이 커밋). 몬스터 일부만: `npm run bake -- foe gm_goblin`. 안 돌리면 빌드가 `[baked]` 경고를 내고 그 묶음은 폰이 직접 구워 초반에 심하게 끊긴다
 - `node tools/fxbake.mjs [묶음…]` — 이펙트 그림(`tools/fxart` · `tools/fxlist.mjs` · `tools/pixelfx`)을 고친 뒤 **커밋 전에 꼭**: `public/baked/fx`와 `src/forge/fxsheets.json`을 같이 커밋. 파일 이름이 바뀌므로 개발 서버는 껐다 켠다. 게임에서는 `forge/fxp.js`가 튼다 (못 받으면 예전 그림)
 - 선 · 띠 이펙트는 `sc.add.graphics()` 대신 `forge/fxline.js`의 `g(sc)`로 만든다 (그은 획이 구운 띠 그림으로 나온다)
+- 티어가 오를수록 실제로 세지는 것(사거리 · 범위 · 투사체 속도 · 개수 · 관통 · 돌진 거리 · 도약 높이 · 넉백 · 색 · 바람 꼬리 · 검기)은 `forge/tierpow.js`, 숫자는 balance.js `TIER_POW`. 캐릭터에 붙는 티어 효과는 넣지 않는다
 - 티어별 이펙트(T1~T9 크기 · 덧붙는 빛)는 `forge/fxtier.js` 한 곳. 이펙트를 내는 새 자리는 `FXT.run(티어, f)` 안에서 부르고, 나중에 터지는 것은 `FXT.cap(f)`. 속성 · 단계 묶음 `t1~4_속성`은 낀 장비 것만 받는다(`glue/fields.js` gearArt)
 - `node tools/fxall.mjs <폴더> "W01@1,W01@9,M01+M02@5,F-LG-01"` — 아이템 이펙트를 실제 게임에서 찍어 한 장으로 (`@` 뒤 = 티어, `ww` · `lg` = 전체)
 - `npm run codemap` — 파일을 만들거나 나눈 뒤 코드 지도 다시 만들기

@@ -5,6 +5,7 @@ import * as SKF from "../skillfx.js";
 import * as PFX from "../pfx.js";
 import * as FXP from "../fxp.js";
 import * as FXT from "../fxtier.js";
+import * as TP from "../tierpow.js";
 import * as HF from "../hitfeel.js";
 import { R, elColor } from "./base.js";
 import { clearEnemyProj, elBurst, groundY, params, targetsIn } from "./cast.js";
@@ -101,9 +102,10 @@ export function gearArt(sc) {
     it.id?.startsWith?.("F-LG-") && FXP.need(sc, `lg_${it.id.slice(-2)}`), PFX.MIX[it.el] && FXP.need(sc, `mx_${it.el}`);
     const g = FXT.tierOf(it), T = FXT.packOf(g, FXP.colOf(it.el ? VFX.pfxEl(it.el) : "phys"));
     T && FXP.need(sc, T), T && i === 0 && FXP.need(sc, FXT.packOf(g, "phys"));
+    FXP.warmTier(sc, it.el ? VFX.pfxEl(it.el) : "phys", g); // 티어 색 그림을 싸움 전에 칠해 둔다 (tierpow.js palOf)
   });
 }
-export const updateZones = (sc, dt) => (gearArt(sc), FXT.run(0, () => tickZones(sc, dt)));
+export const updateZones = (sc, dt) => (gearArt(sc), TP.trails(sc), FXT.run(0, () => tickZones(sc, dt))); // TP.trails: 티어 투사체 뒤 바람 가르는 꼬리
 export const updateEnts = (sc, dt) => FXT.run(0, () => tickEnts(sc, dt));
 function tickZones(sc, dt) {
   const fr = sc.fr;

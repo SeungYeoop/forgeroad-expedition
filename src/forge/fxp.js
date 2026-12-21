@@ -4,6 +4,7 @@
 // 쓰는 곳: pfx.js · vfx.js · skillfx.js · glue/fxbridge.js · foeproj.js · hitpunch.js · guardfx.js
 import * as FXT from "./fxtier.js";
 import { TCOL } from "./fxtiercol.js";
+import * as TP from "./tierpow.js";
 /* global __FXSHEETS__ */
 const MAN = typeof __FXSHEETS__ === "undefined" ? {} : __FXSHEETS__; // { 묶음: 파일 지문 } (vite.config.js)
 
@@ -67,7 +68,7 @@ export const mixOf = (M) => { for (const [id, v] of Object.entries(M)) MIXC[id] 
 const USED = []; // 다시 칠한 벌 [열쇠, 그림 이름] (오래된 것부터)
 let TSEQ = 0;
 // 공통 묶음은 물들여 쓰는 일이 잦다: 밝기 · 투명도만 조금씩(한 번에 96줄) 미리 뽑아 두어, 새 색이 나올 때 큰 그림을 다시 풀지 않는다
-const GRAY = new Map(); // 그림 열쇠 → { W, L 밝기, A 투명도 }
+const GRAY = new Map(), GRAYING = new Set(); // 그림 열쇠 → { W, L 밝기, A 투명도 }
 function gray(im, key) {
   const W = im.width, H = im.height, G = { W, L: new Uint8Array(W * H), A: new Uint8Array(W * H) }, c = document.createElement("canvas"), STEP = 96;
   (c.width = W), (c.height = STEP);
@@ -93,6 +94,8 @@ export function tinted(sc, key, tint, pal) {
   let x = 0, y = 0, rh = 0;
   for (let i = 0; i < n; i++) { const w = f[i * 6 + 2], h = f[i * 6 + 3]; x + w > MW && ((x = 0), (y += rh), (rh = 0)), at.push([x, y]), (x += w), (rh = Math.max(rh, h)); }
   const MH = Math.max(1, y + rh), tex = sc.textures.createCanvas(`fxt_${k2}~${++TSEQ}`, MW, MH), g = tex.getContext(), G = GRAY.get(m.tex);
+  // 처음 다시 칠하는 묶음: 밝기 원본을 뒤에서 조금씩 뽑아 둔다 (티어 색은 칠하는 일이 잦다 — 다음부터 빠른 길)
+  G || GRAYING.has(m.tex) || (GRAYING.add(m.tex), gray(sc.textures.get(m.tex).getSourceImage(), m.tex));
   const R = pal ? [pal[4] ?? dn(t, 0.22), pal[3] ?? dn(t, 0.55), t, pal[1], pal[0]] : [dn(t, 0.22), dn(t, 0.55), t, up(t, 0.45), 0xffffff], L = new Uint8Array(768);
   for (let v = 0; v < 256; v++) { const u = (v / 255) * 4, i = Math.min(3, Math.floor(u)), k = u - i; for (let c = 0; c < 3; c++) { const s = 16 - c * 8; L[v * 3 + c] = ((R[i] >> s) & 255) * (1 - k) + ((R[i + 1] >> s) & 255) * k; } }
   let im;
@@ -110,8 +113,34 @@ export function tinted(sc, key, tint, pal) {
   reg(sc.game, tex, k2, [m.w, m.h, m.ox, m.oy, m.fps, m.loop, ...f]);
   USED.push([k2, tex.key]);
   // 오래된 벌은 지운다. 그림은 4초 뒤에(아직 도는 것이 끝나게) · 그 사이 같은 색을 다시 칠하면 새 이름으로 만든다
-  if (USED.length > 160) { const [old, tk] = USED.shift(); sc.anims.remove(old), META.delete(old), sc.time.delayedCall(4000, () => sc.textures.exists(tk) && sc.textures.remove(tk)); }
+  if (USED.length > 320) { const [old, tk] = USED.shift(); sc.anims.remove(old), META.delete(old), sc.time.delayedCall(4000, () => sc.textures.exists(tk) && sc.textures.remove(tk)); }
   return k2;
+}
+
+// 티어 색 미리 칠하기 (12/21): 낀 장비의 속성 · 티어 색을 싸움 전에 장면마다 2ms씩 칠해 둔다 — 처음 칠하는 순간 끊기지 않게 (glue/fields.js gearArt)
+const CORE_HOT = /^(slash|heavy|spin|twin|stab|spark|slam|ring|star|crit)/;
+export function warmTier(sc, el, g) {
+  const P = TP.palOf(colOf(el), g);
+  if (!P || !sc.events) return;
+  const W = sc.__fxw ?? (sc.__fxw = { q: [], done: new Set(), on: !1 });
+  for (const pack of [colOf(el), "core"]) W.q.push({ pack, P, g });
+  if (W.on) return;
+  W.on = !0;
+  const f = () => {
+    const t0 = performance.now();
+    while (W.q.length && performance.now() - t0 < 2) {
+      const J = W.q[0];
+      if (!need(sc, J.pack)) return; // 아직 받는 중
+      const tex = META.get(`${J.pack}.${J.pack === "core" ? "slash0" : "burst0"}`)?.tex;
+      if (tex && !GRAY.has(tex)) { GRAYING.has(tex) || (GRAYING.add(tex), gray(sc.textures.get(tex).getSourceImage(), tex)); return; } // 밝기 원본부터
+      J.keys ??= [...META.keys()].filter((k) => k.startsWith(J.pack + ".") && k.split(".").length === 2 && (J.pack !== "core" || CORE_HOT.test(k.slice(5))));
+      const k = J.keys.shift();
+      if (k && !W.done.has(k + J.g + J.P[2])) W.done.add(k + J.g + J.P[2]), tinted(sc, k, J.P[2], J.P);
+      J.keys.length || W.q.shift();
+    }
+    W.q.length || (sc.events.off("update", f), (W.on = !1));
+  };
+  sc.events.on("update", f), sc.events.once("shutdown", () => (sc.events.off("update", f), (sc.__fxw = null)));
 }
 
 // 한 장면에 떠 있는 수를 막는다: 넘치면 가장 오래된 한 번짜리부터 지운다
@@ -120,16 +149,18 @@ const MAX = 120;
 export function play(sc, pack, name, x, y, o = {}) {
   if (!need(sc, pack) || !sc.add) return null;
   let key = `${pack}.${name}`;
+  // 티어 색 (tierpow.js palOf): 1 칙칙 · 4~5 밝게 · 6~8 뜨거운 덧색 · 9 금빛
+  const TG = FXT.CUR.g && !/^t\d_/.test(pack) && !pack.startsWith("lg_") && !(pack === "core" && /^(aura|charge)/.test(name)) ? FXT.CUR.g : 0, /* 몸에 두르는 빛(aura · charge)은 티어 없음 */ el0 = TG ? (o.tint != null ? nearEl(o.tint) : colOf(MIXC[pack.slice(3)] ?? pack)) : null, TPAL = TG && !o.pal && !(pack === "core" && /^(dust|rock|vine|tent|s_(chain|rope|crack|pool))/.test(name)) ? TP.palOf(el0, TG) : null; // 흙먼지 · 돌 · 사슬은 제 색
+  TPAL && (o = { ...o, tint: TPAL[2], pal: TPAL });
   o.tint != null && (key = tinted(sc, key, o.tint, o.pal) ?? key);
   const m = META.get(key);
   if (!m) return null;
   const sp = sc.add.sprite(Math.round(x), Math.round(y), m.tex, `${key}.0`).setDepth(o.depth ?? 29).setFlipX(!!o.flip);
   // 티어: 크기(장판은 이어 깔아서 그대로)와 덧붙는 빛 (fxtier.js)
-  if (FXT.CUR.g && !/^t\d_/.test(pack) && !pack.startsWith("lg_")) {
+  if (TG) {
     const k = m.loop && /^(field|cloud|s_)/.test(name) ? 1 : FXT.size() * (o.scale ?? 1);
     k !== 1 && (o = { ...o, scale: k });
-    const el = o.tint != null ? nearEl(o.tint) : colOf(MIXC[pack.slice(3)] ?? pack);
-    sc.__fxt && FXT.dress(sc, play, sp, name, x, y, Math.max(m.w, m.h) * 0.3 * k, el, o);
+    sc.__fxt && FXT.dress(sc, play, sp, name, x, y, Math.max(m.w, m.h) * 0.3 * k, el0, o);
   }
   o.rot && sp.setRotation(o.rot), o.alpha != null && sp.setAlpha(o.alpha), o.scale && sp.setScale(o.scale);
   sp.play(o.rate ? { key, timeScale: o.rate } : key);

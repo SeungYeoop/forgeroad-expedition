@@ -8,6 +8,7 @@
 import * as FXP from "./fxp.js";
 import * as FXL from "./fxline.js";
 import * as FXT from "./fxtier.js";
+import * as TP from "./tierpow.js";
 import * as VFX from "./vfx.js";
 import * as SKF from "./skillfx.js";
 import * as TFX from "./tierfx.js";
@@ -48,12 +49,14 @@ function ray(X, x, y, ang, len, step = 3) {
   for (let d = step; d <= len; d += step) if (solid(X, x + c * d, y + s * d)) return { x: x + c * (d - step), y: y + s * (d - step), d: d - step };
   return null;
 }
+// 판정 범위는 티어만큼 넓다 (tierpow.js area — 가운데를 두고 늘림)
 function inRect(t, x, y, w, h) {
-  const b = t.body;
+  const k = TP.area(), b = t.body;
+  k !== 1 && ((x -= (w * (k - 1)) / 2), (y -= (h * (k - 1)) / 2), (w *= k), (h *= k));
   return b.x + b.w / 2 > x && b.x - b.w / 2 < x + w && b.y > y && b.y - b.h < y + h;
 }
 function near(X, x, y, r, pred = () => true) {
-  let best = null, bd = r;
+  let best = null, bd = r * TP.area();
   for (const t of alive(X)) {
     const d = Math.hypot(t.body.x - x, t.body.y - t.body.h / 2 - y);
     d < bd && pred(t) && ((bd = d), (best = t));

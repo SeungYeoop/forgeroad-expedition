@@ -2,6 +2,7 @@
 // 각 마법 = 전달 방식(del) + 착탄 효과(pay). 융합 마법은 A의 전달 방식에 B의 착탄 효과를 실어 하나로 나간다.
 import * as FXL from "./fxline.js";
 import * as FXT from "./fxtier.js";
+import * as TP from "./tierpow.js";
 import * as IT from "./items.js";
 import { PROJ as EPROJ } from "./interp.js";
 import * as PFX from "./pfx.js";
@@ -483,7 +484,20 @@ function projSpr(sc, el, o, sz) {
   }
   return PFX.play(sc, el, "proj", sz, o.x, o.y, { depth: 28, dur: 99 }).setScale(bigMul(sc2, 2.4));
 }
+// 티어 강화 (tierpow.js): 주인공 마법 투사체는 티어만큼 빠르고 · 판정이 크고 · 더 꿰뚫고 · 높은 티어에서 옆으로 덧붙는 것(맞힘 · 터짐 피해 sideDmg배)
 export function proj(K, o) {
+  const g = FXT.CUR.g || FXT.tierOf(K.it);
+  if (g < 2 || o.__side) return proj0(K, o);
+  const o2 = { ...o, speed: o.speed * TP.speed(g), r: (o.r ?? 7) * TP.psize(g), pierce: (o.pierce ?? 0) + TP.pierce(g) };
+  const P = proj0(K, o2), n = TP.W.quiet ? 0 : TP.extra(g, !0);
+  TP.muzzle(K.sc, FXP.play, o2.x, o2.y, o2.ang, g, pfxEl(o2.el ?? K.el));
+  for (let i = 1; i <= n; i++) {
+    const d = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.16;
+    proj0(K, { ...o2, __side: 1, ang: o2.ang + d, scale: (o2.scale ?? 1) * 0.8, onHit: TP.weak(o2.onHit), onEnd: TP.weak(o2.onEnd), tick: void 0 });
+  }
+  return P;
+}
+function proj0(K, o) {
   const sc = K.sc;
   const c = palOf(o.el ?? K.el);
   // 투사체 그림 (② 2-6): 작은 조각(바늘 · 파편 · 돌)은 그 그림, 나머지는 속성 발사체(pfx.js, 도트 6장 반복) — 흐린 핵 · 빛 번짐은 없음

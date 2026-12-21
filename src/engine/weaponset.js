@@ -3,6 +3,9 @@ import { kickCorpsesRect } from "../forge/death.js";
 import { safely } from "../forge/noflop.js";
 import * as FG from "../forge/glue.js";
 import * as SPX from "../forge/specials.js";
+import * as TP from "../forge/tierpow.js";
+import { CUR as FXCUR } from "../forge/fxtier.js";
+import { TIER_POW } from "../forge/balance.js";
 import { defField } from "./consts.js";
 import { WEAPON_BY_ID, WEAPON_GRIP } from "./data/weapons.js";
 import { save } from "./save.js";
@@ -29,6 +32,7 @@ export class WeaponSet {
     defField(this, "mods");
     defField(this, "meleeSwings", 0);
     defField(this, "evoSwings", 0);
+    defField(this, "tierSwings", 0);
     this.p = S;
     const T = S.host.ph;
     ((this.ws = T.add.image(0, 0, "w_sword").setDepth(21)),
@@ -168,7 +172,7 @@ export class WeaponSet {
       const a = t.body,
         v = clamp(S, a.x - a.w / 2, a.x + a.w / 2),
         o = clamp(T, a.y - a.h, a.y);
-      Math.hypot(v - S, o - T) <= C && (E == null || E.add(t), m++, h.hitTarget(t, { ...R, dir: a.x < S ? -1 : 1 }), R.fzNo || FG.fzHit(this, t));
+      Math.hypot(v - S, o - T) <= C * TP.area() && (E == null || E.add(t), m++, h.hitTarget(t, { ...R, dir: a.x < S ? -1 : 1 }), R.fzNo || FG.fzHit(this, t));
     }
     return m;
   }
@@ -273,8 +277,21 @@ export class WeaponSet {
         { hit: this.hitParams(1, E, h) },
         { scale: 1.1, tint: 13166847 },
       ),
+      this.tierWave(T, E, h),
       FG.SND.swing(this.id, E), // 소리 2단계: 무기 무게별 휘두름
       FG.fzSwing(this, this.cur)); // 융합 동작 (5단계)
+  }
+  // 티어 강화: 5티어부터 근접 휘두름 몇 번째마다 검기가 날아간다 (5 넷째 · 6~7 셋째 · 8 둘째 · 9 매번, balance.js TIER_POW.wave)
+  tierWave(T, E, h) {
+    const g = FXCUR.g, n = TP.waveEvery(g);
+    if (!n || this.def.kind !== "melee" || E.projectile || ++this.tierSwings % n) return;
+    const el = String(this.def.element ?? "").split(/[+_]/)[0], col = { fire: 0xffb060, ice: 0xa8e8ff, lightning: 0xfff080, poison: 0xb8f070, dark: 0xc090ff, light: 0xfff0b0, earth: 0xe0b880, wind: 0xb8f8d8, arcane: 0xc0b8ff }[el] ?? (g >= 9 ? 0xffe9a0 : 0xe8f0ff);
+    T.host.projectiles.spawn(
+      { sprite: "p_swordwave", speed: 300 + g * 20, life: 0.32 + g * 0.03, radius: 9, pierce: 99 },
+      T.cx + h * 16, T.cy + (E.offsetY ?? 0), h > 0 ? 0 : Math.PI, "player",
+      { hit: this.hitParams(E.power * TIER_POW.waveDmg, E, h) },
+      { scale: 0.7 + g * 0.08, tint: col, __side: 1 },
+    );
   }
   updateAttack(S) {
     const T = this.p,
@@ -295,11 +312,12 @@ export class WeaponSet {
       return;
     }
     if ((C.t >= h && !C.fxDone && ((C.fxDone = !0), this.strikeFx(C), FG.fzStrike(this, C)), C.t >= h && C.t <= h + m)) {
-      const t = E.range * (1 + this.mods.range) * (this.evolved("spear") ? 1.4 : 1),
+      const t = E.range * (1 + this.mods.range) * (this.evolved("spear") ? 1.4 : 1) * TP.range(), // 티어만큼 길게 (tierpow.js)
         a = E.back ?? 0,
         v = C.dir > 0 ? T.cx - a : T.cx - t,
         o = T.cy + (E.offsetY ?? 0),
-        n = this.hitRect(v, o - E.height / 2, t + a, E.height, C.hits, this.hitParams(E.power, E, E.pull ? -C.dir : C.dir)); // pull: 걸어 당기는 타 — 내 쪽으로 밀린다
+        eh = E.height * TP.tall(),
+        n = this.hitRect(v, o - eh / 2, t + a, eh, C.hits, this.hitParams(E.power, E, E.pull ? -C.dir : C.dir)); // pull: 걸어 당기는 타 — 내 쪽으로 밀린다
       (n > 0 && E.shake && T.host.fx.shake(E.shake),
         n >= 3 &&
           this.id === "greatsword" &&
@@ -384,7 +402,7 @@ export class WeaponSet {
     const T = this.p,
       C = S.step,
       E = T.host.fx,
-      R = C.range * (1 + this.mods.range),
+      R = C.range * (1 + this.mods.range) * TP.range(),
       h = S.dir < 0,
       m =
         this.id === "scythe"

@@ -1,6 +1,7 @@
 // 주인공(Player)
 import * as FG from "../forge/glue.js";
 import * as SPX from "../forge/specials.js";
+import * as TP from "../forge/tierpow.js";
 import { defField } from "./consts.js";
 import { sound } from "./sound.js";
 import { approach, clamp } from "./ui.js";
@@ -360,6 +361,7 @@ export class Player {
         ? T.down && C.onGround && (C.groundCode === 2 || C.groundCode === 3 || C.groundCode === 20)
           ? ((C.dropThrough = 0.25), (C.y += 2), (this.jumpBuf = 0))
           : ((C.vy = -500 * (this.surface.quicksand ? 0.75 : 1) * (C.onGround && C.groundCode === 20 ? 1.25 : 1)),
+            (this.selfJumpT = 0.8),
             (this.jumpBuf = 0),
             (this.coyote = 0),
             (this.jumpCutDone = !1),
@@ -372,6 +374,7 @@ export class Player {
           this.airJumps > 0 &&
           (this.airJumps--,
           (C.vy = -500 * 0.88),
+          (this.selfJumpT = 0.8),
           (this.jumpBuf = 0),
           (this.jumpCutDone = !1),
           sound.play("jump", 1.25),
@@ -396,7 +399,7 @@ export class Player {
       for (let a = 0; a < 4; a++) T.skills[a] && this.skills.cast(a, T);
     } else FG.wpnTier(this, () => this.weapons.update(S, { ...T, attack: !1, attackHeld: !1, special: !1 }));
     (this.skills.update(S),
-      this.host.collider.move(C, S),
+      TP.move(this, C, S, () => this.host.collider.move(C, S)), // 티어 강화: 특수 · 기술 동작의 돌진 · 도약은 티어만큼 멀리 · 높이 (tierpow.js)
       SPX.afterMove(this, C, S), // 특수가 남긴 물건(차크람 · 볼트 발판 · 룬 원 …)과 발판 딛기
       C.onGround && !this.wasGround && C.vy >= 0 && this.host.fx.burst("dust", C.x, C.y, 3, 14209216), // 착지 소리는 sndgame.step (땅 재질 · 떨어진 속도)
       (this.wasGround = C.onGround),

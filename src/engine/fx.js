@@ -3,6 +3,8 @@ import * as FXT from "../forge/fxtier.js";
 import Phaser from "phaser";
 import * as FG from "../forge/glue.js";
 import * as FXP from "../forge/fxp.js";
+import * as TP from "../forge/tierpow.js";
+import { TIER_POW } from "../forge/balance.js";
 import { FONT_BODY, FONT_SMALL, defField } from "./consts.js";
 import { save } from "./save.js";
 import { rectsOverlap } from "./ui.js";
@@ -233,7 +235,26 @@ export class Projectiles {
       S
     );
   }
+  // 티어 강화 (forge/tierpow.js): 주인공 것은 티어만큼 빠르고 · 크고 · 더 꿰뚫고 · 옆으로 덧붙는 투사체(피해 sideDmg배)가 함께 나간다
   spawn(S, T, C, E, R, h, m = {}) {
+    const g = R === "player" ? FXT.CUR.g : 0;
+    if (g < 2) return this.spawn0(S, T, C, E, R, h, m);
+    const k = TP.speed(g), z = TP.psize(g);
+    const S2 = { ...S, speed: S.speed * k, radius: (S.radius ?? 4) * z, aoe: S.aoe ? S.aoe * TP.area(g) : S.aoe };
+    const m2 = { ...m, scale: (m.scale ?? 1) * z, pierce: (m.pierce ?? 0) + TP.pierce(g) };
+    m.vx !== void 0 && (m2.vx = m.vx * k), m.vy !== void 0 && (m2.vy = m.vy * k);
+    const t = this.spawn0(S2, T, C, E, R, h, m2);
+    S.sprite = S2.sprite;
+    m.__side || m.ground || TP.muzzle(this.host.ph, FXP.play, T, C, m2.vx !== void 0 ? Math.atan2(m2.vy ?? 0, m2.vx) : E, g, String(h?.hit?.element ?? ""));
+    const n = m.__side || m.ground || TP.W.quiet || !h?.hit ? 0 : TP.extra(g);
+    for (let i = 1; i <= n; i++) {
+      const d = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.13, c = Math.cos(d), s = Math.sin(d), o = { ...m2, __side: 1, onDone: void 0, scale: m2.scale * 0.8 };
+      m2.vx !== void 0 && ((o.vx = m2.vx * c - (m2.vy ?? 0) * s), (o.vy = m2.vx * s + (m2.vy ?? 0) * c));
+      this.spawn0(S2, T, C, E + d, R, { ...h, hit: { ...h.hit, dmg: h.hit.dmg * TIER_POW.sideDmg } }, o);
+    }
+    return t;
+  }
+  spawn0(S, T, C, E, R, h, m = {}) {
     const t = this.get(),
       a = S.speed * (m.speedMul ?? 1);
     ((t.active = !0),
@@ -281,12 +302,11 @@ export class Projectiles {
       t.ground
         ? (t.sprite.setRotation(0), t.sprite.setFlipX(t.vx < 0), t.sprite.setOrigin(0.5, 1))
         : t.sprite.setOrigin(0.5, 0.5),
-      t.g9 && (t.sprite.setScale((m.scale ?? 1) * FXT.wide(t.g9)), FXT.shotFx(this.host.ph, FXP.play, t, FXP.colOf(h.hit?.element))),
       t
     );
   }
   kill(S) {
-    return FXT.run(S.g9 ?? 0, () => this.kill0(S));
+    return FXT.run(S.g9 ?? 0, () => TP.quiet(() => this.kill0(S))); // 끝에서 생기는 것(돌아오는 차크람 등)은 다시 나눠지지 않게
   }
   kill0(S) {
     var T;

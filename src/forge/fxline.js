@@ -3,6 +3,7 @@
 //   ribbon(g, P, name, pal, u) = 가운데 줄 P[{x, y, nx, ny, w}]에 띠 하나 (skillfx.js 칼빛). 그림이 아직 없으면 false → 부르는 쪽이 예전대로
 import * as FXP from "./fxp.js";
 import * as FXT from "./fxtier.js";
+import * as TP from "./tierpow.js";
 
 const hy = Math.hypot;
 let CALC = null, TINT = null;
@@ -72,6 +73,8 @@ const wider = (P, k, off = 0) => P.map((q) => ({ x: q.x + q.nx * q.w * off, y: q
 function tiered(g, pipe, cm, o, al) {
   const t = o.g;
   if (!t || !GLOWS.has(o.name)) return draw(g, pipe, cm, o, al);
+  // 티어 색 (tierpow.js): 1 칙칙 · 4~5 밝게 · 6~8 덧색 · 9 금빛
+  if (o.pal != null && t !== 2 && t !== 3 && t < 9) { const a5 = Array.isArray(o.pal) ? o.pal : [o.pal, o.pal, o.pal, o.pal, o.pal], s5 = TP.shiftPal(a5, t); s5 !== a5 && (o = { ...o, pal: s5 }); }
   const P = wider(o.P, FXT.wide(t)), col = Array.isArray(o.pal) ? o.pal[2] : o.pal ?? 0xb4c2d8, pl = pale(col) === col, edge = o.name === "blade" || o.name === "lens";
   t >= 3 && (o.name !== "beam" || pl) && draw(g, pipe, cm, { ...o, P: wider(P, o.name === "beam" ? 1.05 + t * 0.06 : 1.15 + t * 0.14), name: "haze", pal: col, f: null, one: !1, a: o.a * (pl ? 0.06 + t * 0.055 : 0.03 + t * 0.03) }, al);
   t >= 6 && edge && draw(g, pipe, cm, { ...o, P: wider(P, 0.6, -0.62), a: o.a * (0.3 + (t - 6) * 0.12) }, al);

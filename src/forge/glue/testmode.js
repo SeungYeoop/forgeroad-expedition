@@ -81,7 +81,7 @@ function tick() {
   p.stats && p.stats !== T.st && overStats(p);
   T.god && ((p.iframes = Math.max(p.iframes ?? 0, 0.2)), (p.hp = p.maxHp));
   T.nocd && p.skills?.cds && p.skills.cds.fill(0);
-  T.mana && p.maxMana && (p.mana = p.maxMana);
+  T.mana && sc.fr && (sc.fr.mana = sc.fr.maxMana ?? 100); // 마법이 쓰는 마나는 sc.fr.mana (예전엔 쓰이지 않는 p.mana를 채워 무한이 안 먹었다)
   for (const e of sc.enemies ?? []) e.__tmStill && ((e.aggro = !1), e.body && (e.body.vx = 0));
 }
 // 능력치 덮어쓰기: 장비를 바꿔 능력치가 새로 계산되면(p.stats가 바뀜) 다시 덮는다

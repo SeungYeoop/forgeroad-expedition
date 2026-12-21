@@ -5,6 +5,8 @@ import { composite } from "./pfxcore/composite.js";
 import { ART, MELEE, palette } from "./tierfxart.js";
 import { PAL5 } from "./pfx.js";
 import { TOUCH } from "./touch.js";
+import * as FXP from "./fxp.js";
+import * as FXT from "./fxtier.js";
 
 const FPS = 40, BUDGET = 2.5, KEEP = 3; // 구운 그림의 초당 장수 · 한 장면에 굽는 시간(ms) · 남겨 두는 무기 벌 수
 const SETS = new Map(); // 열쇠 → { jobs, art: { 종류: [장…] }, use }
@@ -115,6 +117,18 @@ export function swing(W, p, wp) {
   if (Math.abs(turn) < 0.3 && wp.i === 2 && wp.u < 0.6) return !1; // 아직 방향을 모른다
   const kind = Math.abs(turn) < 0.3 || W.id === "gauntlet" ? (last ? "lunge" : "jab") : last ? "fin" : turn > 0 ? "down" : "up";
   c._tk = kind;
+  // 2티어부터: 티어마다 모양이 전혀 다른 pixelFX 근접 그림 (tools/fxlist.mjs CUT · STAB — 묶음 t{g}_속성 cut · stab). 찌르기 타는 찌르기 그림, 마무리 타는 더 크게
+  const g = tierOf(W);
+  if (g >= 2) {
+    let pk = FXT.packOf(g, FXP.colOf(String(W.def.element ?? "").split(/[+_]/)[0] || "phys"));
+    FXP.ready(pk) || ((pk = FXT.packOf(g, "phys")), FXP.ready(pk) || FXP.need(W.ws.scene, pk));
+    if (FXP.ready(pk)) {
+      const stab = kind === "jab" || kind === "lunge", R = Math.max(0.8, Math.min(1.35, (c.step?.range ?? 45) / 45)), sc = W.ws.scene;
+      const sp = FXT.run(0, () => FXP.play(sc, pk, stab ? "stab" : "cut", p.cx, p.body.y, { depth: 30, flip: p.facing < 0, follow: () => ({ x: p.cx, y: p.body.y }) }));
+      sp && sp.setScale(Math.max(0.85, Math.min(1.15, R)) * (last ? 1.1 : 1)); // 크기는 구운 그림이 티어마다 정한다 (fxlist.mjs CUT · STAB 줄임 0.85 → 1.5) — 늘려 키우면 도트가 뭉개진다
+      if (sp) return (c._tfx = !0);
+    }
+  }
   return (c._tfx = play(W, kind, p.cx, p.body.y, p.facing, { follow: () => ({ x: p.cx, y: p.body.y }) }));
 }
 let frame = -1, nHit = 0;

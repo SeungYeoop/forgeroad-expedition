@@ -950,8 +950,8 @@ export const WARD_NEED = [["gem", 1, 1], ["herb", 0, 3], ["fiber", 1, 1]];
 //   12/21 넷째: 한 칸 차이를 훨씬 크게 — 2티어부터 바로 +1발
 export const TIER_POW = {
   range: 1.1, tall: 1.07, speed: 1.09, psize: 1.12, area: 1.1, knock: 1.1, dash: 1.1, jump: 1.075,
-  extraW: [0, 0, 1, 1, 2, 2, 3, 4, 5, 6],
-  extraM: [0, 0, 1, 1, 1, 2, 2, 2, 3, 3],
+  extraW: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], // 12/21: 티어로 투사체가 늘어나는 것은 빼달라는 요청 — 0
+  extraM: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   sideDmg: 0.35,
   pierce: [0, 0, 0, 1, 1, 2, 2, 3, 3, 4],
 };

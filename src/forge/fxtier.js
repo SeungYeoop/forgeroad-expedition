@@ -9,9 +9,9 @@ export const tierOf = (it) => (it ? Math.max(1, Math.min(9, it.grade ?? 1)) : 0)
 export const packOf = (g, el) => (g >= 2 ? `t${g}_${el}` : null);
 export function run(g, f) { const o = CUR.g; CUR.g = g; try { return f(); } finally { CUR.g = o; } }
 export function cap(f) { const g = CUR.g; return !g || !f ? f : function (...a) { const o = CUR.g; CUR.g = g; try { return f.apply(this, a); } finally { CUR.g = o; } }; }
-// 크기: 티어마다 1.19배씩(같은 비율) — 1티어 0.6배 · 3티어 0.85배 · 5티어 1.2배 · 9티어 2.4배 (12/21: 한 칸 차이가 어디서나 같게)
-export const size = (g = CUR.g) => (g ? 0.6 * 1.19 ** (g - 1) : 1);
-export const wide = (g) => (g ? 0.65 * 1.16 ** (g - 1) : 1);
+// 크기: 티어마다 1.27배씩 — 1티어 0.5배 · 3티어 0.8배 · 5티어 1.3배 · 7티어 2.1배 · 9티어 3.4배 (12/21 넷째: 차원이 다르게)
+export const size = (g = CUR.g) => (g ? 0.5 * 1.27 ** (g - 1) : 1);
+export const wide = (g) => (g ? 0.6 * 1.2 ** (g - 1) : 1);
 const GOLD = [0xffffff, 0xffe9a0];
 export const palT = (pal, g) => (g >= 9 ? [GOLD[0], GOLD[1], pal[2], pal[3], pal[4]] : pal);
 
@@ -41,6 +41,7 @@ export function dress(sc, play, sp, name, x, y, r, el, o) {
   if (r < 20 && q && Math.abs(x - q.cx) < 36 && Math.abs(y - q.cy) < 36) return; // 손앞 불꽃에는 얹지 않는다 (캐릭터에 붙는 빛 없음)
   const i = small || r < 20 ? 0 : r < 42 ? 1 : 2, up = /^(slam|nova|pillar|strike|heal|tornado)/.test(name) ? 14 + i * 4 : 0;
   play(sc, T, `crown${i}`, x, y - up, { ...P, depth: Math.min(28, (o.depth ?? 29) - 0.5) }), S.L.push({ x, y, t: now }); // 이펙트 뒤에서 뻗어 나오게
+  small || play(sc, T, "hit", x, y - up * 0.5, { ...P, scale: 0.7 + 0.12 * (g - 2) + i * 0.15 }); // 그 티어만의 터짐 그림 (fxlist.mjs HIT)
 }
 // 마법 · 기술 · 무기 특수를 쓰는 순간 발밑
 //   12/21: 캐릭터에 붙는 효과는 빼달라는 요청으로 없앴다 (부르는 자리는 그대로 두고 아무것도 안 함)

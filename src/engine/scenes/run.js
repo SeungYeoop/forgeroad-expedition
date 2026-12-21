@@ -7,6 +7,7 @@ import * as HF from "../../forge/hitfeel.js";
 import * as DE from "../../forge/death.js";
 import * as K from "../../forge/keys.js";
 import * as TP from "../../forge/tierpow.js";
+import { tierHit } from "../../forge/fxp.js";
 import { CUR as FXCUR } from "../../forge/fxtier.js";
 import { VIEW } from "../../forge/view.js";
 import { TOUCH, touchAim } from "../../forge/touch.js";
@@ -681,6 +682,7 @@ export class RunScene extends Phaser.Scene {
     let o = !1;
     ((l = T.blocks) != null && l.call(T, C) && ((m *= 0.15), (o = !0)), (m = Math.max(1, Math.round(m))));
     const n = T.receive(m, t, { ...C, knock: o ? C.knock * 0.2 : C.knock, stagger: o ? 0 : C.stagger });
+    o || tierHit(this, T, C, FXCUR.g); // 티어 맞힘 그림 (fxp.js)
     ((this.run.dmgDealt = (this.run.dmgDealt ?? 0) + n),
       n > (this.run.maxHit ?? 0) && (this.run.maxHit = n),
       C.status && !o && T.statuses.apply(C.status, C.dmg),

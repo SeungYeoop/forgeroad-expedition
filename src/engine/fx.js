@@ -3,6 +3,7 @@ import * as FXT from "../forge/fxtier.js";
 import Phaser from "phaser";
 import * as FG from "../forge/glue.js";
 import * as FXP from "../forge/fxp.js";
+import { arrowTex } from "../forge/tierarrow.js";
 import * as TP from "../forge/tierpow.js";
 import { TIER_POW } from "../forge/balance.js";
 import { FONT_BODY, FONT_SMALL, defField } from "./consts.js";
@@ -238,21 +239,35 @@ export class Projectiles {
   // 티어 강화 (forge/tierpow.js): 주인공 것은 티어만큼 빠르고 · 크고 · 더 꿰뚫고 · 옆으로 덧붙는 투사체(피해 sideDmg배)가 함께 나간다
   spawn(S, T, C, E, R, h, m = {}) {
     const g = R === "player" ? FXT.CUR.g : 0;
-    if (g < 2) return this.spawn0(S, T, C, E, R, h, m);
+    if (g < 2) return this.arrow(this.spawn0(S, T, C, E, R, h, m), S, g, h);
     const k = TP.speed(g), z = TP.psize(g);
     const S2 = { ...S, speed: S.speed * k, radius: (S.radius ?? 4) * z, aoe: S.aoe ? S.aoe * TP.area(g) : S.aoe };
     const m2 = { ...m, scale: (m.scale ?? 1) * z, pierce: (m.pierce ?? 0) + TP.pierce(g) };
     m.vx !== void 0 && (m2.vx = m.vx * k), m.vy !== void 0 && (m2.vy = m.vy * k);
-    const t = this.spawn0(S2, T, C, E, R, h, m2);
+    const t = this.arrow(this.spawn0(S2, T, C, E, R, h, m2), S2, g, h);
     S.sprite = S2.sprite;
+    m.ground || this.tierShot(t, g, h, m.__side);
     m.__side || m.ground || TP.muzzle(this.host.ph, FXP.play, T, C, m2.vx !== void 0 ? Math.atan2(m2.vy ?? 0, m2.vx) : E, g, String(h?.hit?.element ?? ""));
     const n = m.__side || m.ground || TP.W.quiet || !h?.hit ? 0 : TP.extra(g);
     for (let i = 1; i <= n; i++) {
       const d = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.13, c = Math.cos(d), s = Math.sin(d), o = { ...m2, __side: 1, onDone: void 0, scale: m2.scale * 0.8 };
       m2.vx !== void 0 && ((o.vx = m2.vx * c - (m2.vy ?? 0) * s), (o.vy = m2.vx * s + (m2.vy ?? 0) * c));
-      this.spawn0(S2, T, C, E + d, R, { ...h, hit: { ...h.hit, dmg: h.hit.dmg * TIER_POW.sideDmg } }, o);
+      this.tierShot(this.arrow(this.spawn0(S2, T, C, E + d, R, { ...h, hit: { ...h.hit, dmg: h.hit.dmg * TIER_POW.sideDmg } }, o), S2, g, h, 1), g, h, 1);
     }
     return t;
+  }
+  // 티어 화살 몸통 (tierarrow.js): 주인공 화살 · 볼트는 티어마다 새로 그린 그림 (티어 1도)
+  arrow(t, S, g, h, side) {
+    if (!t || !g || t.owner !== "player" || (S.sprite !== "p_arrow" && S.sprite !== "p_bolt")) return t;
+    const k = arrowTex(this.host.ph, g, String(h?.hit?.element ?? "").split(/[+_]/)[0], S.sprite === "p_bolt");
+    t.sprite.stop(), t.sprite.setTexture(k).clearTint().setScale(side ? 0.85 : 1);
+    return t;
+  }
+  // 티어 탄 그림 (fxp.js tierShot): 묶음 안 같은 칸이 다시 쓰이면 끊는다
+  tierShot(t, g, h, side) {
+    if (!t?.sprite) return;
+    const id = (t.__pj = (t.__pj ?? 0) + 1);
+    FXP.tierShot(this.host.ph, g, String(h?.hit?.element ?? "").split(/[+_]/)[0], () => (t.active && t.__pj === id ? t : null), side, (t.sprite.depth || 28) - 0.05);
   }
   spawn0(S, T, C, E, R, h, m = {}) {
     const t = this.get(),

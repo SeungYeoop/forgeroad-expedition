@@ -80,6 +80,9 @@ export async function list() {
   // ── 융합 무기의 마법 물체 ──
   for (const [n, f] of Object.entries(fuseArt(H))) { const D = f().meta.duration, one = D <= 0.2; add("fuse", n, { m: own(f), loop: 1, D, fps: one ? 5 : 15, n: one ? 1 : Math.min(12, Math.round(D * 15)) }); }
   for (const el of ELS) if (el !== "phys") ORBS.forEach((r, s) => add("fuse", `wz_orb_${el}_${s}`, { m: own(eorb(el, r, H(el))), loop: 1, D: 0.8, n: 8, fps: 12 }));
+  // 티어 맞힘 사다리: [pixelfx 이펙트, 줄임, 시작, 끝(초)] — 2 불꽃 튐 · 3 묵직한 타격 · 4 치명 섬광 · 5 플라스마 폭발 · 6 마나 폭발 · 7 빨려 들었다 터짐 · 8 불꽃놀이 · 9 금빛 빛기둥
+  const HIT = { 2: ["impacts/hit-spark", 0.9, 0, 0.36], 3: ["impacts/blunt-hit", 0.9, 0, 0.55], 4: ["impacts/crit-hit", 0.62, 0, 0.6], 5: ["explosions/plasma-explosion", 0.5, 0, 0.9], 6: ["arcane/mana-burst", 0.55, 0.15, 1.2], 7: ["explosions/implosion", 0.5, 0.1, 1.45], 8: ["explosions/firework-burst", 0.48, 0.4, 2.1], 9: ["holy/smite", 0.62, 0.8, 2.1] };
+  const PJ = { 2: ["projectiles/laser-bolt", 0.5, { length: 24 }], 3: ["projectiles/laser-bolt", 0.62, { length: 36 }], 4: ["projectiles/plasma-shot", 0.5, { size: 5 }], 5: ["projectiles/plasma-shot", 0.62, { size: 6 }], 6: ["projectiles/energy-disc", 0.55, { size: 8 }], 7: ["projectiles/energy-disc", 0.7, { size: 9 }], 8: ["projectiles/plasma-shot", 0.85, { size: 7 }], 9: ["projectiles/energy-disc", 0.9, { size: 10, teeth: 10 }] };
   // ── 티어 빛 (forge/fxtier.js): 티어 여덟(2~9) × 속성 열. 폰에서 색을 다시 칠하지 않게 속성마다 구워 두고, 낀 장비 것만 받는다 ──
   const mx = (a, b, k) => { const f = (s) => Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k); return (f(16) << 16) | (f(8) << 8) | f(0); }, hx = (c) => hex("#" + c.toString(16).padStart(6, "0"));
   for (const [el, P] of Object.entries(TCOL)) for (const b of [2, 3, 4, 5, 6, 7, 8, 9]) {
@@ -87,6 +90,13 @@ export async function list() {
     for (const [s, r] of [[0, 15], [1, 28], [2, 46]]) add(pk, `crown${s}`, { m: own(() => crown(b, r, T)), fps: 22 });
     for (const [s, r] of [[0, 9], [1, 15]]) add(pk, `orbit${s}`, { m: own(() => orbit(b, r, T)), loop: 1, D: 0.8, n: 12, fps: 15 });
     add(pk, "cast", { m: own(() => cast(b, T)), fps: 20 });
+    // 맞힘 (12/21 넷째): 티어마다 모양이 전혀 다른 pixelfx 이펙트 — 모든 공격이 맞힐 때 (forge/tierpow.js hitFx)
+    const HS = T.map((c) => "#" + [c.r, c.g, c.b].map((v) => Math.round(v * (v <= 1 ? 255 : 1)).toString(16).padStart(2, "0")).join(""));
+    const HQ = HIT[b];
+    add(pk, "hit", { m: await lib(HQ[0], { palette: HS, ...(HQ[0] === "impacts/blunt-hit" && { warm: HS[6], dust: HS[4], clod: HS[2] }), ...(HQ[0] === "explosions/firework-burst" && { core: HS }), ...(HQ[0] === "holy/smite" && { stone: HS[1] }), ...(HQ[0] === "explosions/plasma-explosion" && { accent: HS.slice(3) }) }), k: HQ[1], t0: HQ[2], t1: HQ[3], fps: 24 });
+    // 투사체 (12/21 넷째): 티어마다 모양 · 크기가 다른 날아가는 빛 — 2~3 레이저 탄 · 4~5 플라스마 탄 · 6~7 회전 원반 · 8 큰 플라스마 · 9 금빛 큰 원반. 머리 = 원점, 오른쪽을 본다
+    const PQ = PJ[b];
+    add(pk, "pj", { m: await lib(PQ[0], { palette: HS, ...PQ[2] }), k: PQ[1], loop: 1, fps: 20, n: 10 });
     for (const [s, r] of [[0, 22], [1, 36], [2, 58]]) add(pk, `rim${s}`, { m: own(() => rim(b, r, T)), loop: 1, D: 1.2, n: 12, fps: 10 });
   }
   // ── 전설 32종: 전설마다 한 묶음 (낀 것만 받는다) ──

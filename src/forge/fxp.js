@@ -158,13 +158,16 @@ export function play(sc, pack, name, x, y, o = {}) {
   // 티어 색 (tierpow.js palOf): 1 칙칙 · 4~5 밝게 · 6~8 뜨거운 덧색 · 9 금빛
   const TG = FXT.CUR.g && !/^t\d_/.test(pack) && !pack.startsWith("lg_") && !(pack === "core" && /^(aura|charge)/.test(name)) ? FXT.CUR.g : 0, /* 몸에 두르는 빛(aura · charge)은 티어 없음 */ el0 = TG ? (o.tint != null ? nearEl(o.tint) : colOf(MIXC[pack.slice(3)] ?? pack)) : null, TPAL = TG && !o.pal && !(pack === "core" && /^(dust|rock|vine|tent|s_(chain|rope|crack|pool))/.test(name)) ? TP.palOf(el0, TG) : null; // 흙먼지 · 돌 · 사슬은 제 색
   TPAL && (o = { ...o, tint: TPAL[2], pal: TPAL });
+  // 12/21: 티어가 오르면 같은 이펙트도 한 단계 위 모양으로 (4티어 +1 · 7티어 +2) — 크기는 그만큼 덜 키워 커지는 비율은 그대로
+  let VK = 1;
+  if (TG >= 4) { const mm = /^(burst|nova|proj|orb|slam|ring|spark|star|strike|pillar|heal|tornado|breath)(\d)$/.exec(name); if (mm) { const b0 = META.get(key); for (let up = TG >= 7 ? 2 : 1; up > 0; up--) { const n2 = `${pack}.${mm[1]}${+mm[2] + up}`, b1 = META.get(n2); if (b0 && b1) { key = n2, name = `${mm[1]}${+mm[2] + up}`, VK = Math.min(1, (Math.max(b0.w, b0.h) / Math.max(b1.w, b1.h)) ** 0.5); break; } } } }
   o.tint != null && (key = tinted(sc, key, o.tint, o.pal) ?? key);
   const m = META.get(key);
   if (!m) return null;
   const sp = sc.add.sprite(Math.round(x), Math.round(y), m.tex, `${key}.0`).setDepth(o.depth ?? 29).setFlipX(!!o.flip);
   // 티어: 크기(장판은 이어 깔아서 그대로)와 덧붙는 빛 (fxtier.js)
   if (TG) {
-    const k = m.loop && /^(field|cloud|s_)/.test(name) ? 1 : FXT.size() * (o.scale ?? 1);
+    const k = m.loop && /^(field|cloud|s_)/.test(name) ? 1 : FXT.size() * VK * (o.scale ?? 1);
     k !== 1 && (o = { ...o, scale: k });
     sc.__fxt && FXT.dress(sc, play, sp, name, x, y, Math.max(m.w, m.h) * 0.3 * k, el0, o);
   }
@@ -175,7 +178,7 @@ export function play(sc, pack, name, x, y, o = {}) {
   if (m.loop) sc.time.delayedCall((o.dur ?? 2) * 1000, () => sp.active && sc.tweens.add({ targets: sp, alpha: 0, duration: 200, onComplete: () => sp.destroy() }));
   else L.push(sp), L.length > MAX && L.shift().destroy(), sp.once("animationcomplete", () => sp.destroy());
   if (o.ride) { const k = o.ride; k.once("destroy", () => sp.active && sp.destroy()); }
-  if (o.follow) { const f = () => { if (!sp.active) return void sc.events.off("postupdate", f); const q = o.follow(); q && sp.setPosition(Math.round(q.x), Math.round(q.y)); }; sc.events.on("postupdate", f); }
+  if (o.follow) { const f = () => { if (!sp.active) return void sc.events.off("postupdate", f); const q = o.follow(); if (q === !1) return void (sc.events.off("postupdate", f), sp.destroy()); q && (sp.setPosition(Math.round(q.x), Math.round(q.y)), q.r != null && sp.setRotation(q.r)); }; sc.events.on("postupdate", f); }
   return sp;
 }
 // 땅이 밀릴 때(새 구역을 이을 때) 떠 있는 그림도 같이
@@ -203,3 +206,31 @@ export function sheet(sc, pack, name, crop = 0) {
 // 크기 고르기: 목록에서 가장 가까운 것
 export const near = (L, v) => { let b = 0; for (let i = 1; i < L.length; i++) Math.abs(L[i] - v) < Math.abs(L[b] - v) && (b = i); return b; };
 export const RINGS = [14, 19, 26, 35, 47, 63, 84, 112], SLAMS = [18, 30, 46, 70], BURSTS = [10, 17, 28, 44, 66], SPIKES = [15, 25, 40];
+
+// 티어 맞힘 그림 (12/21): 주인공 공격이 맞을 때마다 그 티어만의 pixelFX 그림(t{g}_속성 hit — 2 불티 · 3 둔탁 · 4 치명 · 5 플라스마 · 6 마나 · 7 안으로 터짐 · 8 불꽃놀이 · 9 신성 낙뢰). 같은 적 90ms · 한 번에 6개까지
+const HITQ = { t: 0, n: 0 };
+export function tierHit(sc, T, C, g) {
+  if (g < 2 || !T?.body || C.source === "dot") return;
+  const now = sc.time?.now ?? 0;
+  if (now - (T.__thit ?? -1e9) < 90) return;
+  now - HITQ.t > 100 && ((HITQ.t = now), (HITQ.n = 0));
+  if (++HITQ.n > 6) return;
+  T.__thit = now;
+  let pk = FXT.packOf(g, colOf(C.element ?? "phys"));
+  ready(pk) || ((pk = FXT.packOf(g, "phys")), ready(pk) || need(sc, pk));
+  const s = FXT.run(0, () => play(sc, pk, "hit", T.body.x + (Math.random() - 0.5) * 6, T.body.y - T.body.h * 0.5, { depth: 30.5, flip: Math.random() < 0.5 }));
+  s && s.setScale(0.8 + 0.12 * (g - 2) * (TP.W.k < 1 ? 0.5 : 1));
+}
+
+// 티어 투사체 그림 (12/21): 주인공 투사체 뒤에 그 티어만의 pixelFX 탄(t{g}_속성 pj — 2~3 광선 · 4~5 플라스마 · 6~7 에너지 원반 · 8 큰 플라스마 · 9 톱니 원반)이 날아가는 쪽으로 돌아 따라붙는다. alive() → {x, y, vx, vy} | null
+export function tierShot(sc, g, el, alive, side, depth = 27.9) {
+  if (g < 2 || !sc.add) return null;
+  let pk = FXT.packOf(g, colOf(el || "phys"));
+  ready(pk) || ((pk = FXT.packOf(g, "phys")), ready(pk) || need(sc, pk));
+  const q0 = alive();
+  if (!q0) return null;
+  const f = () => { const q = alive(); return q ? { x: q.x, y: q.y, r: Math.atan2(q.vy, q.vx) } : !1; };
+  const s = FXT.run(0, () => play(sc, pk, "pj", q0.x, q0.y, { depth, dur: 99, follow: f, rot: Math.atan2(q0.vy, q0.vx) || 1e-4 }));
+  s && s.setScale((side ? 0.75 : 1) * (1 + 0.14 * (g - 2))).setAlpha(side ? 0.8 : 1);
+  return s;
+}

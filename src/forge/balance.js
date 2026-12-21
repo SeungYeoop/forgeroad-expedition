@@ -947,11 +947,11 @@ export const WARD_NEED = [["gem", 1, 1], ["herb", 0, 3], ["fiber", 1, 1]];
 // 티어 강화 (12/21, forge/tierpow.js): 티어가 하나 오를 때마다 같은 비율로 세진다 — 값 × 칸 ^ (티어 − 1)
 //   range 근접 사거리 · tall 근접 높이 · speed 투사체 속도 · psize 투사체 크기·판정 · area 기술·마법·폭발 범위 · knock 넉백 · dash 돌진 거리 · jump 도약 높이
 //   extraW / extraM = 티어별 덧붙는 투사체 수(무기·기술 / 마법) · sideDmg 덧붙는 것의 피해 배수 · pierce 티어별 관통 더함
-//   한 칸마다 새것이 하나 이상: 2 바람 꼬리 · 3 +1발 · 4 관통 · 5 +2발 · 6 관통 2 + 공기 고리 · 7 +3발 + 나선 · 8 관통 3 + 겹 고리 · 9 +4발 + 금빛
+//   12/21 넷째: 한 칸 차이를 훨씬 크게 — 2티어부터 바로 +1발
 export const TIER_POW = {
-  range: 1.085, tall: 1.05, speed: 1.07, psize: 1.08, area: 1.085, knock: 1.08, dash: 1.08, jump: 1.06,
-  extraW: [0, 0, 0, 1, 1, 2, 2, 3, 3, 4],
-  extraM: [0, 0, 0, 1, 1, 1, 2, 2, 2, 3],
-  sideDmg: 0.4,
-  pierce: [0, 0, 0, 0, 1, 1, 2, 2, 3, 3],
+  range: 1.1, tall: 1.07, speed: 1.09, psize: 1.12, area: 1.1, knock: 1.1, dash: 1.1, jump: 1.075,
+  extraW: [0, 0, 1, 1, 2, 2, 3, 4, 5, 6],
+  extraM: [0, 0, 1, 1, 1, 2, 2, 2, 3, 3],
+  sideDmg: 0.35,
+  pierce: [0, 0, 0, 1, 1, 2, 2, 3, 3, 4],
 };

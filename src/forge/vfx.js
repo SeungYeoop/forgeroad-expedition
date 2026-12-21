@@ -513,6 +513,7 @@ function proj0(K, o) {
     el: o.el ?? K.el, onHit: o.onHit, onEnd: o.onEnd, tick: o.tick, hits: new Set(), noTerrain: o.noTerrain, tt: 0, trail: o.trail ?? 1, speed: o.speed, dead: !1, g: FXT.CUR.g || FXT.tierOf(K.it),
   };
   (sc.frv ?? (sc.frv = { ems: new Map(), ps: [], items: [] })).ps.push(P);
+  P.g >= 2 && !small && FXP.tierShot(sc, P.g, pfxEl(P.el), () => (P.dead ? null : P), o.__side); // 티어 탄 그림 (fxp.js)
   K.focus || (K.focus = () => (P.dead ? null : { x: P.x, y: P.y }));
   return P;
 }

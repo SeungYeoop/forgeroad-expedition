@@ -4,6 +4,8 @@
 //   모든 선은 1칸 단위 사각형으로 찍는다 (게임 그림처럼 또렷하게) — 바깥 짙은 선 + 안 색
 import * as FXL from "./fxline.js";
 import * as VFX from "./vfx.js";
+import * as FXP from "./fxp.js";
+import * as FXT from "./fxtier.js";
 import { famOf, hitIndex, primOf } from "./hero.js";
 import { bladeColors, GRID_PAL } from "./weaponart.js";
 import { formOfFam } from "./heroatk4.js";
@@ -128,7 +130,7 @@ function whip(W, p, g, S, now, dt) {
     if (C && C.t >= C.step.windup + C.step.active * 0.45 && S.crack !== C) {
       S.crack = C;
       const [tx, ty] = S.tip;
-      crackFx(sc, tx, ty, core);
+      crackFx(sc, tx, ty, core, W);
       play("swing_quick", 1.4), play("crit", 0.5);
       O.onCrack?.(W, C, tx, ty, pts);
     }
@@ -143,7 +145,15 @@ function whip(W, p, g, S, now, dt) {
   }
 }
 // 채찍 끝 터짐: 짧은 흰 빛 + 불티
-function crackFx(sc, x, y, col) {
+// 줄 끝이 튀는 순간 (12/21): pixelFX 치명 불꽃(티어만큼 크게 · 티어 색) + 2티어부터 그 티어만의 맞힘 그림(t{g}_속성 hit)
+function crackFx(sc, x, y, col, W) {
+  const it = W?.def?.frItem, tg = FXT.tierOf(it), el = FXP.colOf(it?.el ? VFX.pfxEl(it.el) : "phys");
+  if (it) {
+    FXP.need(sc, "core");
+    FXT.run(tg, () => FXP.play(sc, "core", "crit", x, y, { depth: 22.5, flip: Math.random() < 0.5 }));
+    const pk = FXT.packOf(tg, el), pk2 = pk && (FXP.ready(pk) ? pk : FXT.packOf(tg, "phys"));
+    pk2 && FXT.run(0, () => FXP.play(sc, pk2, "hit", x, y, { depth: 22.6, scale: 0.55 + 0.1 * (tg - 2) }));
+  }
   const g = FXL.g(sc).setDepth(22).setBlendMode(1);
   g.fillStyle(0xffffff, 1).fillRect(R(x) - 3, R(y), 7, 1).fillRect(R(x), R(y) - 3, 1, 7);
   g.fillStyle(col, 0.7).fillRect(R(x) - 1, R(y) - 1, 3, 3);
@@ -286,7 +296,7 @@ function snake(W, p, g, S, now, dt) {
   stroke(g, pts, () => 1, () => cab, 0.8);
   plates(g, pts, T, core, PC);
   S.tip = pts[pts.length - 1];
-  if (C && lash && C.t >= C.step.windup + C.step.active * 0.4 && S.crack !== C) ((S.crack = C), crackFx(sc, S.tip[0], S.tip[1], core), play("swing", 1.2), play("crit", 0.45));
+  if (C && lash && C.t >= C.step.windup + C.step.active * 0.4 && S.crack !== C) ((S.crack = C), crackFx(sc, S.tip[0], S.tip[1], core, W), play("swing", 1.2), play("crit", 0.45));
 }
 
 // ── 유성추 (융합 형태 W07+W16): 손은 사슬, 끝에 가시 쇠공. 공의 길은 타마다 시간으로 정한다 (판정 구간에 공이 닿게) ──
@@ -691,7 +701,11 @@ export function famStrike(W, C) {
         sc.tweens.add({ targets: gr, alpha: 0, delay: 500, duration: 800, onComplete: () => gr.destroy() });
       });
     }
-  } else if (fam === "meteor") {
+  } else if (fam === "meteor" || fam === "kusari") {
+    // 쇠공 · 낫 끝이 닿는 자리에 줄 끝 불꽃 (티어 그림)
+    const tip = W._flex?.tip;
+    crackFx(sc, tip?.[0] ?? p.cx + d * (C.step?.range ?? 50) * 0.85, tip?.[1] ?? p.cy - 4, 0xffffff, W);
+    if (fam === "kusari") return;
     if (k === 1) {
       // 쇠공이 앞 땅을 찍는다: 흙 · 돌 · 양옆으로 퍼지는 먼지
       const x = p.cx + d * 52, y = b.y - 1;
